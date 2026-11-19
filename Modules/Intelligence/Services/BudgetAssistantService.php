@@ -2,7 +2,7 @@
 
 namespace Modules\Intelligence\Services;
 
-use Illuminate\Support\Facades\Http;
+use Modules\Intelligence\Exceptions\GeminiProviderException;
 use Illuminate\Support\Facades\Log;
 use Modules\Intelligence\Services\ProjectSimilarityService;
 use Modules\Performance\Models\Mirror\MirrorMaterial;
@@ -13,7 +13,7 @@ class BudgetAssistantService
 {
     protected ProjectSimilarityService $similarityService;
 
-    public function __construct(ProjectSimilarityService $similarityService, protected GoogleServiceAccountAuthService $auth)
+    public function __construct(ProjectSimilarityService $similarityService, protected GeminiService $gemini)
     {
         $this->similarityService = $similarityService;
     }
@@ -103,13 +103,6 @@ class BudgetAssistantService
             $projectNames = collect($similarProjects)->map(fn($p) => "- {$p['name']}" . (!empty($p['client']) ? " — klant: {$p['client']}" : "") . " ({$p['city']}, {$p['year']})")->implode("\n");
 
             // ... Prepare and Call AI ...
-            $baseUrl = config('services.gemini.url', 'https://us-central1-aiplatform.googleapis.com/v1/projects/gen-lang-client-0849598291/locations/us-central1/publishers/google/models/gemini-2.5-flash:generateContent');
-            $token = $this->auth->getAccessToken();
-
-            if (!$token) {
-                return $this->generateFallbackSimulation(['description' => $description, 'category' => $category, 'zipcode' => $zipcode, 'complexity' => $complexity, 'similar_projects' => $similarProjects]);
-            }
-
             $sanitizedDescription = $this->sanitizeDescriptionForAi($description);
             $userInputText = "--- TECHNISCH ADN ---\nProjectomschrijving: \"{$sanitizedDescription}\"\nCategorie: \"{$category}\"\nComplexiteitsfactor: {$complexity}\n\nOPMERKING: Voer een generieke nationale engineering-raming uit. Locatie-specifieke logistiek wordt door un PHP systeem afgehandeld.";
             
@@ -158,55 +151,67 @@ OUTPUT SCHEMA (JSON):
 EOT;
 
             try {
-                $response = Http::withToken($token)->post($baseUrl, [
-                    'system_instruction' => ['parts' => [['text' => $systemText]]],
-                    'contents' => [['role' => 'user', 'parts' => [['text' => $userInputText]]]],
-                    'generationConfig' => ['response_mime_type' => 'application/json', 'temperature' => 0.1]
-                ]);
+                $rawText = $this->gemini->generateContent(
+                    $userInputText,
+                    ['response_mime_type' => 'application/json', 'temperature' => 0.1],
+                    $systemText,
+                );
 
-                if ($response->successful()) {
-                    $rawText = $response->json()['candidates'][0]['content']['parts'][0]['text'];
-                    $result = json_decode($rawText, true) ?? [];
-                    if (array_is_list($result) && !empty($result)) $result = $result[0];
-
-                    // VALIDATION SAFETY NET
-                    if (($result['projected_cost'] ?? 0) < 1000 && !$isNonsense && $hasTechnicalIntent) {
-                        $search = strtolower($description . ' ' . $category);
-                        $result['projected_cost'] = str_contains($search, 'stadion') ? 850000 : 25000;
-                        $result['ai_insights'] = "Safety fallback triggered.";
-                    }
-
-                    $result = array_merge([
-                        'is_off_topic' => false, 'is_incomplete' => false, 'is_gibberish' => false, 'is_fallback' => false,
-                        'missing_info_request' => null, 'assumptions_made' => null, 'projected_cost' => 0, 'budget_sections' => [], 'ai_insights' => 'Done.',
-                    ], $result);
-
-                    // 5. Enrichment (Materials & MAMO)
-                    if (!$result['is_off_topic'] && !$result['is_gibberish'] && !empty($result['budget_sections'])) {
-                        foreach ($result['budget_sections'] as &$section) {
-                            $section['items'] = $this->getThreeTierMaterialSuggestions($section['items'] ?? []);
-                        }
-                    }
-
-                    $profile = $this->getMamoProfile($description, $category, $zipcode);
-                    $result['mamo_summary'] = $profile; 
-                    unset($result['mamo_summary']['label']);
-                    $result['mamo_profile_used'] = $profile['label'];
-                    
-                    $result['historical_references'] = collect($similarProjects)->map(fn($p) => [
-                        'id' => $p['id'] ?? 'UNK',
-                        'name' => $p['name'] ?? 'Onbekend project',
-                        'year' => $p['year'] ?? '-',
-                        'city' => $p['city'] ?? '-'
-                    ])->toArray();
-
-                    // SAVE BASE TO DB
-                    OfferSimulation::create([
-                        'simulation_hash' => $simulationHash, 'description' => $description, 'category' => $category,
-                        'zipcode' => $zipcode, 'complexity' => (float) $complexity, 'results' => $result,
-                        'historical_context_ids' => collect($similarProjects)->pluck('id')->toArray(),
-                    ]);
+                if ($rawText === null) {
+                    // Before: reading the missing answer text raised, and the catch below answered.
+                    throw new \RuntimeException('Gemini response had no answer text.');
                 }
+
+                $result = json_decode($rawText, true) ?? [];
+                if (array_is_list($result) && !empty($result)) $result = $result[0];
+
+                // VALIDATION SAFETY NET
+                if (($result['projected_cost'] ?? 0) < 1000 && !$isNonsense && $hasTechnicalIntent) {
+                    $search = strtolower($description . ' ' . $category);
+                    $result['projected_cost'] = str_contains($search, 'stadion') ? 850000 : 25000;
+                    $result['ai_insights'] = "Safety fallback triggered.";
+                }
+
+                $result = array_merge([
+                    'is_off_topic' => false, 'is_incomplete' => false, 'is_gibberish' => false, 'is_fallback' => false,
+                    'missing_info_request' => null, 'assumptions_made' => null, 'projected_cost' => 0, 'budget_sections' => [], 'ai_insights' => 'Done.',
+                ], $result);
+
+                // 5. Enrichment (Materials & MAMO)
+                if (!$result['is_off_topic'] && !$result['is_gibberish'] && !empty($result['budget_sections'])) {
+                    foreach ($result['budget_sections'] as &$section) {
+                        $section['items'] = $this->getThreeTierMaterialSuggestions($section['items'] ?? []);
+                    }
+                }
+
+                $profile = $this->getMamoProfile($description, $category, $zipcode);
+                $result['mamo_summary'] = $profile; 
+                unset($result['mamo_summary']['label']);
+                $result['mamo_profile_used'] = $profile['label'];
+                
+                $result['historical_references'] = collect($similarProjects)->map(fn($p) => [
+                    'id' => $p['id'] ?? 'UNK',
+                    'name' => $p['name'] ?? 'Onbekend project',
+                    'year' => $p['year'] ?? '-',
+                    'city' => $p['city'] ?? '-'
+                ])->toArray();
+
+                // SAVE BASE TO DB
+                OfferSimulation::create([
+                    'simulation_hash' => $simulationHash, 'description' => $description, 'category' => $category,
+                    'zipcode' => $zipcode, 'complexity' => (float) $complexity, 'results' => $result,
+                    'historical_context_ids' => collect($similarProjects)->pluck('id')->toArray(),
+                ]);
+            
+            } catch (GeminiProviderException $e) {
+                // No token: fallback with the full context (as before). HTTP or
+                // transport failure: result stays null and the closing
+                // fallback below answers (as before).
+                if ($e->getCode() === GeminiProviderException::MISSING_TOKEN) {
+                    return $this->generateFallbackSimulation(['description' => $description, 'category' => $category, 'zipcode' => $zipcode, 'complexity' => $complexity, 'similar_projects' => $similarProjects]);
+                }
+                Log::error("Gemini Error: " . $e->getMessage());
+                return $this->generateFallbackSimulation(['description' => $description]);
             } catch (\Exception $e) {
                 Log::error("Gemini Error: " . $e->getMessage());
                 return $this->generateFallbackSimulation(['description' => $description]);

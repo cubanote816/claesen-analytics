@@ -2,9 +2,12 @@
 
 namespace Modules\Intelligence\Services;
 
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 use Modules\Intelligence\Exceptions\GeminiProviderException;
 
 class GeminiService
@@ -36,33 +39,79 @@ class GeminiService
     }
 
     /**
-     * CLA-694: same call as generateStructuredResponse() but failures are
-     * thrown, so a failed call is never mistaken for an empty translation.
+     * CLA-702: the ONLY place that sends a Gemini HTTP request. Every feature
+     * goes through here so usage can be recorded in a single spot.
      *
-     * @throws GeminiProviderException no token, HTTP failure, transport error, or non-JSON answer
+     * generationConfig and the optional system instruction are sent verbatim.
+     * Returns the first candidate's answer text, or null when the response has
+     * none. Transport errors are retried once; HTTP errors are never retried.
+     *
+     * @param  array<string, mixed>  $generationConfig
+     * @return string|null answer text
+     *
+     * @throws GeminiProviderException no token, transport error, or HTTP failure
      */
-    private function requestStructuredResponse(string $prompt): array
+    public function generateContent(
+        string $prompt,
+        array $generationConfig = ['response_mime_type' => 'application/json', 'temperature' => 0.2],
+        ?string $systemInstruction = null,
+    ): ?string {
+        $response = $this->sendRequest($prompt, $generationConfig, $systemInstruction);
+
+        // F1 (usage recording) hooks in here: $response is the one place that
+        // holds the provider answer, including usageMetadata.
+        $text = $response->json('candidates.0.content.parts.0.text');
+
+        return is_string($text) ? $text : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $generationConfig
+     */
+    private function sendRequest(string $prompt, array $generationConfig, ?string $systemInstruction): Response
     {
         $token = $this->auth->getAccessToken();
 
         if (empty($token)) {
             Log::error('Gemini: could not obtain a service account access token.');
 
-            throw new GeminiProviderException('Gemini access token could not be obtained.');
+            throw new GeminiProviderException('Gemini access token could not be obtained.', GeminiProviderException::MISSING_TOKEN);
         }
 
-        try {
-            $response = Http::withToken($token)->post($this->apiUrl, [
-                'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
-                'generationConfig' => [
-                    'response_mime_type' => 'application/json',
-                    'temperature' => 0.2,
-                ],
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Gemini Exception: '.$e->getMessage());
+        $payload = [
+            'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+            'generationConfig' => $generationConfig,
+        ];
 
-            throw new GeminiProviderException('Gemini request failed: '.$e->getMessage(), 0, $e);
+        if ($systemInstruction !== null) {
+            $payload['system_instruction'] = ['parts' => [['text' => $systemInstruction]]];
+        }
+
+        $attempts = 2;
+
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                $response = Http::withToken($token)
+                    ->timeout((int) config('services.gemini.timeout', 30))
+                    ->connectTimeout((int) config('services.gemini.connect_timeout', 10))
+                    ->post($this->apiUrl, $payload);
+
+                break;
+            } catch (ConnectionException $e) {
+                if ($attempt < $attempts) {
+                    Sleep::for(500)->milliseconds();
+
+                    continue;
+                }
+
+                Log::error('Gemini Exception: '.$e->getMessage());
+
+                throw new GeminiProviderException('Gemini request failed: '.$e->getMessage(), 0, $e);
+            } catch (\Exception $e) {
+                Log::error('Gemini Exception: '.$e->getMessage());
+
+                throw new GeminiProviderException('Gemini request failed: '.$e->getMessage(), 0, $e);
+            }
         }
 
         if ($response->failed()) {
@@ -71,10 +120,21 @@ class GeminiService
             throw new GeminiProviderException('Gemini request failed with HTTP '.$response->status().'.');
         }
 
+        return $response;
+    }
+
+    /**
+     * CLA-694: same call as generateStructuredResponse() but failures are
+     * thrown, so a failed call is never mistaken for an empty translation.
+     *
+     * @throws GeminiProviderException no token, HTTP failure, transport error, or non-JSON answer
+     */
+    private function requestStructuredResponse(string $prompt): array
+    {
+        $content = $this->generateContent($prompt);
+
         // A 200 without answer text (proxy HTML page, blocked candidate) is a
         // failure too; the generic caller still maps it to [] as before.
-        $content = $response->json('candidates.0.content.parts.0.text');
-
         if (! is_string($content)) {
             Log::error('Gemini: response had no answer text.');
 

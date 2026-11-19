@@ -1,0 +1,47 @@
+# AI observability: inventory, usage and cost of every AI provider
+
+- **Tickets:** CLA-701 (parent), CLA-702 (F0), CLA-703 (F1). **Branch:** `feat/ai-observability` (worktree `.worktrees/ai-observability`).
+- **Status:** F0 and F1 in progress; F2–F6 not started (each gets its own sub-ticket when it starts).
+
+## Specs
+
+- **S1** Inventory: "detecta y analisa todas las funcionalidades que consumen AI de nuestra app".
+- **S2** Section: "una seccion donde se muestre todas la AI que tenemos los modelos que usamos".
+- **S3** Usage: "y el consumoo de las misma".
+- **S4** Balance: "como el dinero que tienen disponible para consumir sus api". No provider exposes the remaining balance through its API, so this is an estimate: budget or top-ups entered by hand, minus measured spend (approved plan, F3).
+- **S5** Start order: "cominza con el ticket en Linear y odd/tasks/ai-observability.md, y arranco por la F0 y la F1."
+- **S6** F0 (approved plan): "Pasar las 8 llamadas directas a Gemini por un único cliente, sacar los `env()` fuera de config, agregar timeout y un reintento acotado". Each feature keeps its current behavior.
+- **S7** F1 (approved plan): "Tabla `ai_usage_events` con: proveedor, modelo, función (enum `AiFeature`), módulo, tokens de entrada, de salida y cacheados, cantidad de imágenes, costo estimado, latencia, estado y error, `cache_hit`, usuario, organización y fecha." A recorder reads "`usageMetadata` en Gemini, `$message->usage` en Claude, `usage` en OpenAI". "Si el registro falla, la función sigue andando." "No se guardan prompts ni respuestas."
+
+## Tasks
+
+| ID | Specs | Route | Status | Commit |
+|---|---|---|---|---|
+| T1 | S6 | F0: single Gemini call point (`GeminiService::generateContent`), no `env()` outside config, timeout + one retry on connection errors only, regression tests per caller | done (263/263 Intelligence+Performance+Technician suites) | see git log CLA-702 |
+| T2 | S3, S7 | F1: `ai_usage_events` migration + model + `AiFeature` enum + `AiUsageRecorder` | pending | |
+| T3 | S3, S7 | F1: wire the recorder into Gemini (single call point), Claude (3 calls), OpenAI (2 calls) | pending | |
+| T4 | S1 | Close F0/F1: docs (`CLAUDE.md`, `handoff.md`, `docs/ai/known-risks.md`), Linear | pending | |
+| T5 | S4 | F2 price catalog + F3 budget/balance | not started | |
+| T6 | S2 | F4 Filament page "AI Usage & Costs" | not started | |
+| T7 | S4 | F5 alerts, F6 optional reconciliation | not started | |
+
+Out of scope here: CLA-577 (Claude direct API vs. EU residency) and the model comparison the user declined.
+
+## Inventory (S1, 2026-11-18)
+
+| Provider | Model | Features |
+|---|---|---|
+| Gemini (Vertex AI, service account) | Set by `GEMINI_API_URL`; code default `gemini-2.5-flash` | Translations, gallery metadata, project audit + SWOT, employee analysis, cash-flow watchdog, technician archetype, budget assistant, material brain, FieldOps maintenance intake |
+| Anthropic (SDK, direct API) | `claude-sonnet-5` | FieldOps luminaire / frame-type / multi-luminaire identification |
+| OpenAI (raw `Http`) | `gpt-image-2`, `gpt-5.4-nano` | FieldOps frame-type image generation and naming |
+
+No call reads token usage today, and no usage table exists.
+
+## Log
+
+- **L1** (2026-11-18, user): "detecta y analisa  todas las funcionalidades que consumen AI de nuestra app y crea un plam para implementar una seccion donde se muestre todas la AI que tenemos los modelos que usamos y el consumoo de las misma como el dinero que tienen disponible para consumir sus api"
+- **L2** (user): "verifica que realmente estamas consumiendo o se llama ala la api de anthropic" → Yes: direct SDK calls to api.anthropic.com. Real calls are documented in dev; prod use is unproven.
+- **L3** (user): "fijate si esa funcionalidad de identificar las luminaria y frame de luminaria no se realiza con openai" → No: identification uses Claude. OpenAI only generates the frame-type image and its name.
+- **L4** (user): "el trabajo que hace anthropic en esta funcionalidad no lo puede hacer openai con la misma calidad? cual seria mas economico sin perder calidad" → Estimated per photo: GPT-5.4 > Sonnet 5 > GPT-5.4-mini > Gemini 3 Flash. Quality is unproven without our own labeled photos.
+- **L6** (F0 evidence): the direct Gemini callers were 5, not 8: TechnicianAnalysisService, AuditProjectService (no caller), MaterialIntelligenceService, BudgetAssistantService, GenerateBudgetSimulationJob (no dispatch). RED observed for the 7 `GeminiGenerateContentTest` tests (undefined method); caller tests were written after the migration (no separate RED). Log text changes: those callers now log GeminiService's generic messages. Found, not fixed: `MaterialIntelligenceService::learn()` always fails because `MirrorMaterial` has no array cast on `tags` ("Array to string conversion").
+- **L5** (user): "no no lo arme cominza con  el ticket en Linear y odd/tasks/ai-observability.md, y arranco por la F0 y la F1." → Created CLA-701/702/703 and this document.
