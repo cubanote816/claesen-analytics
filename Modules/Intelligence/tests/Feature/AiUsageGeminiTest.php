@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Exceptions\GeminiProviderException;
@@ -214,6 +215,35 @@ final class AiUsageGeminiTest extends TestCase
         }
 
         $this->assertSame(['a' => 1], $result);
+    }
+
+    public function test_a_failing_recorder_and_failing_warning_log_do_not_break_the_feature(): void
+    {
+        Http::fake([self::URL => Http::response($this->answer('{"a":1}', ['promptTokenCount' => 1]))]);
+        Log::shouldReceive('warning')->andThrow(new \RuntimeException('disk full'));
+        AiUsageEvent::creating(function (): never {
+            throw new \RuntimeException('insert failed');
+        });
+
+        try {
+            $result = app(GeminiService::class)->generateContent('prompt');
+        } finally {
+            AiUsageEvent::flushEventListeners();
+        }
+
+        $this->assertSame('{"a":1}', $result);
+    }
+
+    public function test_a_200_with_empty_answer_text_records_an_error_row_and_returns_it_unchanged(): void
+    {
+        Http::fake([self::URL => Http::response($this->answer('', ['promptTokenCount' => 5, 'candidatesTokenCount' => 0]))]);
+
+        $this->assertSame('', app(GeminiService::class)->generateContent('prompt'));
+
+        $event = AiUsageEvent::query()->sole();
+        $this->assertSame('error', $event->status);
+        $this->assertSame(5, $event->input_tokens);
+        $this->assertSame('GeminiProviderException: no_answer_text', $event->error);
     }
 
     public function test_translation_provider_call_is_attributed_to_translation(): void

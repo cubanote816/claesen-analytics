@@ -139,7 +139,11 @@ final class AiUsageOpenAiTest extends TestCase
             self::CHAT => Http::response(['choices' => [['message' => ['content' => '{}']]], 'usage' => ['prompt_tokens' => 9, 'completion_tokens' => 2]]),
         ]);
 
-        (new OpenAiImageGenerationService)->generateFrameTypeImage($this->photo(), 'image/png');
+        $result = (new OpenAiImageGenerationService)->generateFrameTypeImage($this->photo(), 'image/png');
+
+        $this->assertSame('generated', $result['status']);
+        $this->assertNotNull($result['image_base64']);
+        $this->assertNull($result['suggested_name']);
 
         $event = AiUsageEvent::query()->where('feature', AiFeature::FrameTypeNaming->value)->sole();
         $this->assertSame('error', $event->status);

@@ -68,7 +68,8 @@ class GeminiService
         $text = $response->json('candidates.0.content.parts.0.text');
 
         // A 200 without answer text (safety block) is a failure that still bills tokens.
-        $this->recordUsage($feature, $startedAt, $response, is_string($text) ? null : new GeminiProviderException('no answer text'), 'no_answer_text');
+        $answered = is_string($text) && $text !== '';
+        $this->recordUsage($feature, $startedAt, $response, $answered ? null : new GeminiProviderException('no answer text'), 'no_answer_text');
 
         return is_string($text) ? $text : null;
     }
