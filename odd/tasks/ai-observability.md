@@ -1,6 +1,6 @@
 # AI observability: inventory, usage and cost of every AI provider
 
-- **Tickets:** CLA-701 (parent), CLA-702 (F0), CLA-703 (F1). **Branch:** `feat/ai-observability` (worktree `.worktrees/ai-observability`).
+- **Tickets:** CLA-701 (parent), CLA-702 (F0, Done), CLA-703 (F1, Done), CLA-730 (F2). **Branch:** `feat/ai-observability` (worktree `.worktrees/ai-observability`).
 - **Status:** F0 (`253f56e4`) and F1 (`fc76fd02`, `90a300b0`) done, awaiting the user's technical GO; F2–F6 not started (each gets its own sub-ticket when it starts). Slice note: F0+F1 add ~2.1k authored lines (over half are tests) in 3 commits; F2 onward stays in ~400-line commits.
 
 ## Specs
@@ -13,6 +13,8 @@
 - **S6** F0 (approved plan): "Pasar las 8 llamadas directas a Gemini por un único cliente, sacar los `env()` fuera de config, agregar timeout y un reintento acotado". Each feature keeps its current behavior.
 - **S7** F1 (approved plan): "Tabla `ai_usage_events` con: proveedor, modelo, función (enum `AiFeature`), módulo, tokens de entrada, de salida y cacheados, cantidad de imágenes, costo estimado, latencia, estado y error, `cache_hit`, usuario, organización y fecha." A recorder reads "`usageMetadata` en Gemini, `$message->usage` en Claude, `usage` en OpenAI". "Si el registro falla, la función sigue andando." "No se guardan prompts ni respuestas."
 
+- **S8** F2 (approved plan): "Tabla de precios. `ai_model_prices` por modelo y fecha de vigencia, editable por `super_admin`. El costo de cada llamada se calcula al registrarla y queda fijo. Los precios se cargan desde las páginas oficiales al implementar, no de memoria." Start: "arranca por F2" (user, 2026-11-20). Editing prices from the UI ships with F4 (the super_admin page); F2 delivers the table, the initial catalog, the calculator, cost on record and a reprice command.
+
 ## Tasks
 
 | ID | Specs | Route | Status | Commit |
@@ -21,7 +23,8 @@
 | T2 | S3, S7 | F1: `ai_usage_events` migration + model + `AiFeature` enum + `AiUsageRecorder` | done | see git log CLA-703 (schema) |
 | T3 | S3, S7 | F1: wire the recorder into Gemini (single call point), Claude (3 calls), OpenAI (2 calls) | done (Intelligence+Performance 297/297, FieldOps 607/607, ClaesenBaseline 78/78) | see git log CLA-703 (wiring) |
 | T4 | S1 | Close F0/F1: docs (`CLAUDE.md` rule 15, `handoff.md`, `docs/ai/known-risks.md`), Linear | done, awaiting user's technical GO | see git log `docs(ai)` CLA-701 |
-| T5 | S4 | F2 price catalog + F3 budget/balance | not started | |
+| T5 | S8 | F2 (CLA-730): `ai_model_prices` + initial catalog + `AiCostCalculator` + cost on record + `intelligence:ai-usage-reprice` | done (Intelligence+Performance 326/326, ClaesenBaseline 78/78; RED 20/21 first) | see git log CLA-730 |
+| T5b | S4 | F3 budget/credits per provider and estimated balance | not started | |
 | T6 | S2 | F4 Filament page "AI Usage & Costs" (`super_admin` only; usage split by organization, per L9) | not started | |
 | T7 | S4 | F5 alerts, F6 optional reconciliation | not started | |
 
@@ -47,4 +50,13 @@ No call reads token usage today, and no usage table exists.
 - **L7** (F1 evidence): RED observed only for the 4 recorder tests (table/enum/model/recorder missing). The Gemini/Claude/OpenAI/caller tests were written together with the wiring (no separate RED). `organization_id` = `auth()->user()->organization_id` (plain attribute read, null in queue jobs). Gemini `output_tokens` = candidates + thoughts; `reasoning_tokens` = thoughts. Translation cache hits record a `cache_hit` row. `estimated_cost` stays null until F2. Tests that call a provider service now need `RefreshDatabase` (3 test files updated). FieldOps page tests need `public/build` in the worktree (`npm ci && npm run build` in the container).
 - **L8** (native review, lineage `review-48d4a2b03be1e36a`, lenses risk/resilience/reliability over 06cb20ca..afb56a6c): 5 candidate-caused findings. R1-001 a missing `services.gemini.url` sent budget/material prompts to a hard-coded us-central1 project. R3-001/R4 a 200 without answer text recorded `success`. R3-002 the raw exception message (up to 255 chars) was stored in `error`. R3-003 a failing warning log could escape the recorder. One bounded correction `2e1dedcc` (163 diff lines; Intelligence+Performance 303/303, FieldOps 607/607). The targeted validator **rejected** it and the lineage closed `escalated`: (a) an empty text string still recorded success, and two tests did not assert the feature outcome (fixed in a follow-up commit, outside the lineage); (b) **REG-001**: removing the hard-coded fallback also makes translation fail closed when the URL is unset, not only budget/material. Kept on purpose pending the user's decision: the fallback pointed to us-central1 while CLA-576 moved Gemini to the EU.
 - **L9** (user, 2026-11-20): "1 acepto tu recomendacion. 2 go. 3 si". Meaning: (1) REG-001 is decided: Gemini fails closed when `GEMINI_API_URL` is unset, for every feature, translation included, with no US fallback. (2) Technical GO for F0/F1 (CLA-702/703 move to Done once the FieldOps rerun is green). (3) F4: the section is visible to `super_admin` only, and usage is split by company (organization).
+- **L10** (user, 2026-11-20): "arranca por F@ y como confirmo que GEMINI_API_URL está definido en el shared/.env de producción." → F2 started as CLA-730. Prices checked 2026-11-20, all USD per 1M tokens:
+  - Vertex official pricing page (cloud.google.com/vertex-ai/generative-ai/pricing):
+    - Gemini 2.5 Flash 0.30 / cached 0.03 / out 2.50, and 2.5 Flash-Lite 0.10 / 0.01 / 0.40; the page shows no global vs. non-global split for 2.5.
+    - Gemini 3.6–3.8 Flash non-global 0.825 / 0.0825 / 4.125 as a promo until 2026-12-31, then 1.65 / 0.165 / 8.25.
+    - 3.5 Flash non-global 1.65 / 0.165 / 9.90; 3.5 Flash-Lite 0.33 / 0.033 / 2.75; 3.1 Flash-Lite 0.275 / 0.0275 / 1.65.
+  - Anthropic official: Claude Sonnet 5 2.00 / cache read 0.20 / cache write 5m 2.50 / out 10.00 (direct API).
+  - OpenAI official: gpt-5.4-nano 0.20 / cached 0.02 / out 1.25.
+  - gpt-image-2: text in 5.00, image in 8.00 (cached 2.00), image out 30.00. Only total input tokens are recorded, so input is priced at the image rate, an approximation.
+  - A third-party source says Gemini 2.5 was retired from Vertex on 2026-10-20; unconfirmed on the official page. Check which model prod uses (`modelVersion` in `ai_usage_events`, or the URL).
 - **L5** (user): "no no lo arme cominza con  el ticket en Linear y odd/tasks/ai-observability.md, y arranco por la F0 y la F1." → Created CLA-701/702/703 and this document.

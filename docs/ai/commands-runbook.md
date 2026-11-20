@@ -315,6 +315,23 @@ php artisan intelligence:map-warehouse-categories
 
 ---
 
+### `intelligence:ai-usage-reprice`
+
+**Función:** Rellena `ai_usage_events.estimated_cost` (USD) con el catálogo `ai_model_prices`, usando el precio vigente en el `created_at` de cada fila (CLA-730).
+
+```bash
+php artisan intelligence:ai-usage-reprice               # solo filas sin costo
+php artisan intelligence:ai-usage-reprice --all         # recalcula todas
+php artisan intelligence:ai-usage-reprice --from=2026-11-01   # solo created_at >= esa fecha
+```
+
+**Notas:**
+- Imprime `N rows priced, M rows without a price`; sale con 0.
+- El costo se calcula al registrar la llamada y queda fijo; este command sirve para filas sin costo (modelo sin precio en su momento) o para recalcular tras corregir precios (`--all`).
+- Cálculo con enteros (sin floats), redondeo a 6 decimales.
+
+---
+
 ## Módulo Performance
 
 ### `performance:sync-all`
