@@ -104,7 +104,7 @@ final class AiUsageClaudeTest extends TestCase
         $this->assertSame(3, AiUsageEvent::query()->where('status', 'error')->count());
         $event = AiUsageEvent::query()->where('feature', AiFeature::LuminaireDetection->value)->sole();
         $this->assertNull($event->input_tokens);
-        $this->assertStringContainsString('RuntimeException: api down', (string) $event->error);
+        $this->assertSame('RuntimeException', $event->error);
     }
 
     public function test_no_key_or_empty_catalog_records_nothing(): void

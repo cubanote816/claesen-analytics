@@ -116,7 +116,7 @@ final class AiUsageOpenAiTest extends TestCase
         $this->assertSame(AiFeature::FrameTypeImageGeneration, $event->feature);
         $this->assertSame('error', $event->status);
         $this->assertSame(0, $event->output_images);
-        $this->assertStringNotContainsString('boom', (string) $event->error);
+        $this->assertSame('http_500', $event->error);
     }
 
     public function test_naming_failure_records_an_error_row_and_keeps_the_image_row(): void
@@ -130,6 +130,22 @@ final class AiUsageOpenAiTest extends TestCase
 
         $this->assertSame('error', AiUsageEvent::query()->where('feature', AiFeature::FrameTypeNaming->value)->sole()->status);
         $this->assertSame('success', AiUsageEvent::query()->where('feature', AiFeature::FrameTypeImageGeneration->value)->sole()->status);
+    }
+
+    public function test_naming_200_without_a_name_records_an_error_row_keeping_tokens(): void
+    {
+        Http::fake([
+            self::IMAGES => Http::response(['data' => [['b64_json' => base64_encode('png')]]]),
+            self::CHAT => Http::response(['choices' => [['message' => ['content' => '{}']]], 'usage' => ['prompt_tokens' => 9, 'completion_tokens' => 2]]),
+        ]);
+
+        (new OpenAiImageGenerationService)->generateFrameTypeImage($this->photo(), 'image/png');
+
+        $event = AiUsageEvent::query()->where('feature', AiFeature::FrameTypeNaming->value)->sole();
+        $this->assertSame('error', $event->status);
+        $this->assertSame(9, $event->input_tokens);
+        $this->assertSame(2, $event->output_tokens);
+        $this->assertSame('no_answer_text', $event->error);
     }
 
     public function test_no_key_records_nothing(): void

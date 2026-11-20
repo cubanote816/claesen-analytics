@@ -128,7 +128,7 @@ class ClaudeVisionService
                 status: AiUsageRecorder::STATUS_ERROR,
                 inputImages: 1,
                 latencyMs: (int) round((hrtime(true) - $startedAt) / 1_000_000),
-                error: AiUsageRecorder::describe($e),
+                error: AiUsageRecorder::describe($e, is_int($e->status ?? null) ? 'http_'.$e->status : null),
             );
 
             throw $e;

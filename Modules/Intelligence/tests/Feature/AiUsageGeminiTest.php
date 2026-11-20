@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Intelligence\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -102,8 +103,7 @@ final class AiUsageGeminiTest extends TestCase
         $this->assertSame(AiFeature::MaterialBrain, $event->feature);
         $this->assertNull($event->input_tokens);
         $this->assertNull($event->output_tokens);
-        $this->assertStringContainsString('HTTP 500', (string) $event->error);
-        $this->assertStringNotContainsString('boom', (string) $event->error);
+        $this->assertSame('GeminiProviderException: http_500', $event->error);
     }
 
     public function test_structured_response_still_returns_empty_array_on_failure_and_records_error(): void
@@ -158,6 +158,46 @@ final class AiUsageGeminiTest extends TestCase
 
         $this->assertSame('error', AiUsageEvent::query()->sole()->status);
         Http::assertNothingSent();
+    }
+
+    public function test_empty_endpoint_sends_nothing_and_records_missing_endpoint(): void
+    {
+        config(['services.gemini.url' => '']);
+        Http::fake();
+
+        try {
+            app(GeminiService::class)->generateContent('prompt', feature: AiFeature::MaterialBrain);
+            $this->fail('Expected GeminiProviderException.');
+        } catch (GeminiProviderException) {
+        }
+
+        Http::assertNothingSent();
+        $event = AiUsageEvent::query()->sole();
+        $this->assertSame('error', $event->status);
+        $this->assertNull($event->model);
+        $this->assertSame('GeminiProviderException: missing_endpoint', $event->error);
+    }
+
+    public function test_a_200_without_answer_text_records_one_error_row_keeping_tokens(): void
+    {
+        Http::fake([self::URL => Http::response(['candidates' => [['finishReason' => 'SAFETY']], 'usageMetadata' => ['promptTokenCount' => 12, 'candidatesTokenCount' => 3]])]);
+
+        $this->assertSame([], app(GeminiService::class)->generateStructuredResponse('prompt'));
+
+        $event = AiUsageEvent::query()->sole();
+        $this->assertSame('error', $event->status);
+        $this->assertSame(12, $event->input_tokens);
+        $this->assertSame(3, $event->output_tokens);
+        $this->assertSame('GeminiProviderException: no_answer_text', $event->error);
+    }
+
+    public function test_provider_exception_messages_are_never_stored(): void
+    {
+        Http::fake(fn () => throw new ConnectionException('LEAK-MARKER-42'));
+
+        $this->assertSame([], app(GeminiService::class)->generateStructuredResponse('prompt'));
+
+        $this->assertSame('GeminiProviderException: transport', AiUsageEvent::query()->sole()->error);
     }
 
     public function test_a_failing_recorder_does_not_break_the_feature(): void

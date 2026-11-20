@@ -120,7 +120,7 @@ class OpenAiImageGenerationService
 
             if ($response->failed()) {
                 Log::error('OpenAiImageGenerationService: image request failed.', ['body' => $response->body()]);
-                $this->recordUsage(AiFeature::FrameTypeImageGeneration, $startedAt, $model, $response, $inputImages, 0, 'OpenAI image request failed with HTTP '.$response->status().'.');
+                $this->recordUsage(AiFeature::FrameTypeImageGeneration, $startedAt, $model, $response, $inputImages, 0, 'http_'.$response->status());
 
                 return null;
             }
@@ -129,7 +129,7 @@ class OpenAiImageGenerationService
 
             if (empty($b64)) {
                 Log::warning('OpenAiImageGenerationService: response had no image data.');
-                $this->recordUsage(AiFeature::FrameTypeImageGeneration, $startedAt, $model, $response, $inputImages, 0, 'OpenAI image response had no image data.');
+                $this->recordUsage(AiFeature::FrameTypeImageGeneration, $startedAt, $model, $response, $inputImages, 0, 'no_image_data');
 
                 return null;
             }
@@ -139,7 +139,7 @@ class OpenAiImageGenerationService
             return ['base64' => $b64, 'mime_type' => 'image/png'];
         } catch (\Throwable $e) {
             Log::error('OpenAiImageGenerationService: image request exception: '.$e->getMessage());
-            $this->recordUsage(AiFeature::FrameTypeImageGeneration, $startedAt, $model, null, $inputImages, 0, AiUsageRecorder::describe($e));
+            $this->recordUsage(AiFeature::FrameTypeImageGeneration, $startedAt, $model, null, $inputImages, 0, AiUsageRecorder::describe($e, 'transport'));
 
             return null;
         }
@@ -183,21 +183,22 @@ class OpenAiImageGenerationService
 
             if ($response->failed()) {
                 Log::warning('OpenAiImageGenerationService: naming request failed.', ['body' => $response->body()]);
-                $this->recordUsage(AiFeature::FrameTypeNaming, $startedAt, $model, $response, 1, 0, 'OpenAI naming request failed with HTTP '.$response->status().'.');
+                $this->recordUsage(AiFeature::FrameTypeNaming, $startedAt, $model, $response, 1, 0, 'http_'.$response->status());
 
                 return null;
             }
 
-            $this->recordUsage(AiFeature::FrameTypeNaming, $startedAt, $model, $response, 1, 0);
-
             $content = $response->json('choices.0.message.content');
             $decoded = json_decode((string) $content, true);
             $name = $decoded['name'] ?? null;
+            $usable = is_string($name) && $name !== '';
 
-            return is_string($name) && $name !== '' ? $name : null;
+            $this->recordUsage(AiFeature::FrameTypeNaming, $startedAt, $model, $response, 1, 0, $usable ? null : 'no_answer_text');
+
+            return $usable ? $name : null;
         } catch (\Throwable $e) {
             Log::warning('OpenAiImageGenerationService: naming request exception: '.$e->getMessage());
-            $this->recordUsage(AiFeature::FrameTypeNaming, $startedAt, $model, null, 1, 0, AiUsageRecorder::describe($e));
+            $this->recordUsage(AiFeature::FrameTypeNaming, $startedAt, $model, null, 1, 0, AiUsageRecorder::describe($e, 'transport'));
 
             return null;
         }

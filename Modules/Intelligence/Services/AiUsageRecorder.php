@@ -65,13 +65,21 @@ class AiUsageRecorder
                 'organization_id' => $user?->organization_id,
             ]);
         } catch (\Throwable $e) {
-            Log::warning('AI usage event could not be recorded.', ['exception' => $e::class, 'message' => $e->getMessage()]);
+            try {
+                // Class only: the message may echo provider content.
+                Log::warning('AI usage event could not be recorded.', ['exception' => $e::class]);
+            } catch (\Throwable) {
+                // Logging itself failed (e.g. storage full): recording must still never throw.
+            }
         }
     }
 
-    /** Exception class + short message, for the `error` column. */
-    public static function describe(\Throwable $e): string
+    /**
+     * Allowlisted summary for the `error` column: exception class basename plus
+     * an optional fixed reason code. Never the exception message (it may echo content).
+     */
+    public static function describe(\Throwable $e, ?string $reason = null): string
     {
-        return mb_substr($e::class.': '.$e->getMessage(), 0, 255);
+        return class_basename($e).($reason === null ? '' : ': '.$reason);
     }
 }

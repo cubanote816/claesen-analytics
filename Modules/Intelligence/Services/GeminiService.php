@@ -22,7 +22,8 @@ class GeminiService
         protected GoogleServiceAccountAuthService $auth,
         protected AiUsageRecorder $usage = new AiUsageRecorder,
     ) {
-        $this->apiUrl = config('services.gemini.url') ?: 'https://us-central1-aiplatform.googleapis.com/v1/projects/gen-lang-client-0849598291/locations/us-central1/publishers/google/models/gemini-2.5-flash:generateContent';
+        // No hard-coded fallback: a missing endpoint must fail closed, never reach another region/project.
+        $this->apiUrl = (string) config('services.gemini.url');
     }
 
     /**
@@ -60,9 +61,14 @@ class GeminiService
         ?string $systemInstruction = null,
         ?AiFeature $feature = null,
     ): ?string {
-        $response = $this->sendRequest($prompt, $generationConfig, $systemInstruction, $feature ?? AiFeature::Unattributed);
+        $feature ??= AiFeature::Unattributed;
+        $startedAt = hrtime(true);
+        $response = $this->sendRequest($prompt, $generationConfig, $systemInstruction, $feature, $startedAt);
 
         $text = $response->json('candidates.0.content.parts.0.text');
+
+        // A 200 without answer text (safety block) is a failure that still bills tokens.
+        $this->recordUsage($feature, $startedAt, $response, is_string($text) ? null : new GeminiProviderException('no answer text'), 'no_answer_text');
 
         return is_string($text) ? $text : null;
     }
@@ -70,16 +76,24 @@ class GeminiService
     /**
      * @param  array<string, mixed>  $generationConfig
      */
-    private function sendRequest(string $prompt, array $generationConfig, ?string $systemInstruction, AiFeature $feature): Response
+    private function sendRequest(string $prompt, array $generationConfig, ?string $systemInstruction, AiFeature $feature, int $startedAt): Response
     {
-        $startedAt = hrtime(true);
+        if ($this->apiUrl === '') {
+            Log::error('Gemini: services.gemini.url is not configured; request not sent.');
+
+            $exception = new GeminiProviderException('Gemini endpoint is not configured.');
+            $this->recordFailure($feature, $startedAt, $exception, 'missing_endpoint');
+
+            throw $exception;
+        }
+
         $token = $this->auth->getAccessToken();
 
         if (empty($token)) {
             Log::error('Gemini: could not obtain a service account access token.');
 
             $exception = new GeminiProviderException('Gemini access token could not be obtained.', GeminiProviderException::MISSING_TOKEN);
-            $this->recordFailure($feature, $startedAt, $exception);
+            $this->recordFailure($feature, $startedAt, $exception, 'missing_token');
 
             throw $exception;
         }
@@ -113,14 +127,14 @@ class GeminiService
                 Log::error('Gemini Exception: '.$e->getMessage());
 
                 $exception = new GeminiProviderException('Gemini request failed: '.$e->getMessage(), 0, $e);
-                $this->recordFailure($feature, $startedAt, $exception);
+                $this->recordFailure($feature, $startedAt, $exception, 'transport');
 
                 throw $exception;
             } catch (\Exception $e) {
                 Log::error('Gemini Exception: '.$e->getMessage());
 
                 $exception = new GeminiProviderException('Gemini request failed: '.$e->getMessage(), 0, $e);
-                $this->recordFailure($feature, $startedAt, $exception);
+                $this->recordFailure($feature, $startedAt, $exception, 'transport');
 
                 throw $exception;
             }
@@ -130,12 +144,10 @@ class GeminiService
             Log::error('Gemini API Error: '.$response->body());
 
             $exception = new GeminiProviderException('Gemini request failed with HTTP '.$response->status().'.');
-            $this->recordFailure($feature, $startedAt, $exception);
+            $this->recordFailure($feature, $startedAt, $exception, 'http_'.$response->status());
 
             throw $exception;
         }
-
-        $this->recordSuccess($feature, $startedAt, $response);
 
         return $response;
     }
@@ -144,7 +156,7 @@ class GeminiService
      * CLA-703: usage metadata only — never the prompt or the answer text.
      * output_tokens counts every billed output token (candidates + thoughts).
      */
-    private function recordSuccess(AiFeature $feature, int $startedAt, Response $response): void
+    private function recordUsage(AiFeature $feature, int $startedAt, Response $response, ?\Throwable $failure = null, ?string $reason = null): void
     {
         $usage = $response->json('usageMetadata');
         $usage = is_array($usage) ? $usage : [];
@@ -156,15 +168,17 @@ class GeminiService
             provider: AiUsageRecorder::PROVIDER_GEMINI,
             feature: $feature,
             model: is_string($modelVersion) && $modelVersion !== '' ? $modelVersion : $this->modelFromUrl(),
+            status: $failure === null ? AiUsageRecorder::STATUS_SUCCESS : AiUsageRecorder::STATUS_ERROR,
             inputTokens: $this->tokenCount($usage['promptTokenCount'] ?? null),
             outputTokens: $candidates === null && $thoughts === null ? null : ($candidates ?? 0) + ($thoughts ?? 0),
             cachedInputTokens: $this->tokenCount($usage['cachedContentTokenCount'] ?? null),
             reasoningTokens: $thoughts,
             latencyMs: $this->elapsedMs($startedAt),
+            error: $failure === null ? null : AiUsageRecorder::describe($failure, $reason),
         );
     }
 
-    private function recordFailure(AiFeature $feature, int $startedAt, \Throwable $exception): void
+    private function recordFailure(AiFeature $feature, int $startedAt, \Throwable $exception, string $reason): void
     {
         $this->usage->record(
             provider: AiUsageRecorder::PROVIDER_GEMINI,
@@ -172,7 +186,7 @@ class GeminiService
             model: $this->modelFromUrl(),
             status: AiUsageRecorder::STATUS_ERROR,
             latencyMs: $this->elapsedMs($startedAt),
-            error: AiUsageRecorder::describe($exception),
+            error: AiUsageRecorder::describe($exception, $reason),
         );
     }
 
@@ -189,7 +203,7 @@ class GeminiService
 
     private function modelFromUrl(): ?string
     {
-        return preg_match('#models/([^/:?]+):#', $this->apiUrl, $matches) === 1 ? $matches[1] : null;
+        return $this->apiUrl !== '' && preg_match('#models/([^/:?]+):#', $this->apiUrl, $matches) === 1 ? $matches[1] : null;
     }
 
     private function tokenCount(mixed $value): ?int

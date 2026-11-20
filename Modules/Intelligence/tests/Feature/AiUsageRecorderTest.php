@@ -85,6 +85,28 @@ final class AiUsageRecorderTest extends TestCase
         Log::shouldHaveReceived('warning')->once();
     }
 
+    public function test_it_never_throws_when_the_warning_itself_fails(): void
+    {
+        Log::shouldReceive('warning')->andThrow(new \RuntimeException('disk full'));
+        AiUsageEvent::creating(function (): never {
+            throw new \RuntimeException('insert failed');
+        });
+
+        try {
+            app(AiUsageRecorder::class)->record('gemini', AiFeature::Translation, 'm');
+        } finally {
+            AiUsageEvent::flushEventListeners();
+        }
+
+        $this->assertSame(0, AiUsageEvent::query()->count());
+    }
+
+    public function test_describe_keeps_only_the_class_and_reason_never_the_message(): void
+    {
+        $this->assertSame('RuntimeException', AiUsageRecorder::describe(new \RuntimeException('LEAK-MARKER')));
+        $this->assertSame('RuntimeException: http_500', AiUsageRecorder::describe(new \RuntimeException('LEAK-MARKER'), 'http_500'));
+    }
+
     public function test_the_table_has_no_prompt_or_response_column(): void
     {
         $this->assertEqualsCanonicalizing([
