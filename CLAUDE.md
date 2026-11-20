@@ -106,6 +106,8 @@ El detalle completo de cada cierre técnico (CLA-515 a CLA-532) se archivó en `
 
 14. **Desde un worktree, los tests se corren con `bin/wt-test`, no con `php artisan test` a secas** (CLA-690, 2026-11-15). Todos los worktrees comparten el MySQL de Sail; con una sola base de test, dos sesiones con `RefreshDatabase` se borran las tablas entre sí (`Table migrations doesn't exist`). `bin/wt-test [opciones]` usa una base propia `testing_<carpeta>_<hash8>` (hash8 = primeros 8 hex del sha256 de la ruta absoluta del checkout, así dos carpetas homónimas o un worktree `main` nunca comparten base; checkout principal → `testing_main_<hash8>`; carpeta cortada a 47), la crea si falta y corre en el contenedor como `sail` con `APP_LOCALE=en`. Antes de `git worktree remove`, correr `bin/wt-test --drop-db` (solo ese argumento; con otros sale 2 sin tocar nada). Detalle: `docs/ai/commands-runbook.md` → Tests.
 
+15. **Toda llamada a Gemini pasa por `GeminiService::generateContent()` y toda llamada a un proveedor de IA registra su consumo con `AiUsageRecorder`** (CLA-702/703, 2026-11-20). No agregar `Http::post` directos a Vertex/Anthropic/OpenAI ni leer `GEMINI_API_URL` con `env()`: el consumo quedaría fuera de `ai_usage_events`. Cada llamada nueva pasa su `AiFeature` (agregar el caso al enum si es una función nueva). Nunca guardar prompts ni respuestas en esa tabla. Un test que ejerce un servicio de IA escribe filas de uso: necesita `RefreshDatabase`.
+
 ---
 
 ## Módulos
@@ -114,7 +116,7 @@ El detalle completo de cada cierre técnico (CLA-515 a CLA-532) se archivó en `
 |--------|-------------|--------|
 | **Cafca** | Modelos ReadOnly del SQL Server ERP (Project, Labor, Invoice, Employee…) | ✅ ~90% |
 | **Core** | Auth (Azure OAuth + Laravel), RBAC Spatie, Filament V5 admin panel, user provisioning (USR-001) | ✅ ~98% |
-| **Intelligence** | Gemini (`gemini-flash-latest`), Claude Sonnet 5 (visión FieldOps), Mirror SQL→MySQL, Similarity (Nearest Neighbors), Budget Assistant | ✅ ~90% |
+| **Intelligence** | Gemini (`gemini-flash-latest`), Claude Sonnet 5 (visión FieldOps), Mirror SQL→MySQL, Similarity (Nearest Neighbors), Budget Assistant, registro de consumo de IA (`ai_usage_events`, CLA-703) | ✅ ~90% |
 | **Performance** | Project insights, arquetipos de técnicos, Watchdog (€20k), SWOT | ✅ ~85% |
 | **Prospects** | Sync federaciones deportivas (RBFA, LBFA, AFT), CRM, campañas email | 🚧 ~75% |
 | **Safety** | Checklists seguridad en obra, inspecciones, incidents — **sprint completado** | ✅ ~100% |

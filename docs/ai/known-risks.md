@@ -275,6 +275,17 @@ Los módulos Safety y Mailing tienen suites de tests completas. El módulo Websi
 
 **Actualizado 2026-11-16 (CLA-694):** la nota anterior («Intelligence y Performance no tienen tests») quedó desactualizada: `Modules/Intelligence/tests/Feature/` tiene 23 archivos (motor de traducción, billing guardian, mirror sync, accesos, visión, imagen). Siguen **sin tests** `BudgetAssistantService`, `ProjectSimilarityService`, `MaterialIntelligenceService`, `GenerateBudgetSimulationJob` y `GeminiService::analyzeProject/analyzeEmployee/generateMediaMetadata` (solo mockeados desde otros módulos). Performance no se re-auditó.
 
+**Actualizado 2026-11-20 (CLA-702/703):** `BudgetAssistantService`, `MaterialIntelligenceService::learn()`, `GenerateBudgetSimulationJob`, `TechnicianAnalysisService` y `AuditProjectService` ya tienen tests de su llamada a Gemini (camino feliz + fallback) en `Modules/{Intelligence,Performance}/tests/Feature/GeminiCallersTest.php`. `ProjectSimilarityService` sigue sin tests.
+
+### IA: consumo, costo y residencia de datos (CLA-701, 2026-11-20)
+
+- **`MaterialIntelligenceService::learn()` falla siempre**: `MirrorMaterial` no castea `tags` a array, así que guardar las etiquetas de la IA da «Array to string conversion» y `learn()` devuelve `false` (`intelligence:build-material-brain`). Preexistente, no corregido en CLA-702 (el test lo esquiva con una subclase).
+- **Código sin llamadores:** `AuditProjectService` y `GenerateBudgetSimulationJob` no tienen ningún llamador ni dispatch. Se migraron a `GeminiService` igual; decidir si se borran.
+- **`ai_usage_events` crece sin poda**: una fila por llamada y por acierto de caché de traducción. Sin retención configurada todavía (pendiente para F4/F5).
+- **El saldo de los proveedores no se puede leer por API**: Anthropic y OpenAI exponen gasto (Admin API, `cost_report` / `organization/costs`) pero no saldo; Gemini en Vertex es pospago (GCP Billing/Budgets). El «dinero disponible» de F3 será una estimación: presupuesto o cargas ingresadas a mano menos el consumo medido. Los créditos de Anthropic vencen al año de la compra.
+- **Fallos silenciosos de visión:** `ClaudeVisionService` devuelve `unknown` tanto si no reconoce la luminaria como si falta la key, se acabó el crédito o la API falla. Desde CLA-703 el error queda en `ai_usage_events.error`, pero la PWA sigue sin distinguirlo.
+- **Residencia UE:** la identificación visual va a la API directa de Anthropic (CLA-577, Backlog, decisión «Claude por API no debemos usarlo») y la generación de imagen de tipo de marco manda la foto del técnico a la API directa de OpenAI (`api.openai.com`, sin proyecto EU). Ninguna de las dos tiene residencia UE contractual hoy.
+
 ### Resend instalado pero no usado
 
 `resend/resend-laravel ^1.1` está en `composer.json` pero `SaaSMailer` (que debería usarlo) es un stub vacío. La dependencia está preparada para MAI-026.

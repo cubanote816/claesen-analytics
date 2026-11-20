@@ -1,7 +1,7 @@
 # AI observability: inventory, usage and cost of every AI provider
 
 - **Tickets:** CLA-701 (parent), CLA-702 (F0), CLA-703 (F1). **Branch:** `feat/ai-observability` (worktree `.worktrees/ai-observability`).
-- **Status:** F0 and F1 in progress; F2–F6 not started (each gets its own sub-ticket when it starts).
+- **Status:** F0 (`253f56e4`) and F1 (`fc76fd02`, `90a300b0`) done, awaiting the user's technical GO; F2–F6 not started (each gets its own sub-ticket when it starts). Slice note: F0+F1 add ~2.1k authored lines (over half are tests) in 3 commits; F2 onward stays in ~400-line commits.
 
 ## Specs
 
@@ -20,7 +20,7 @@
 | T1 | S6 | F0: single Gemini call point (`GeminiService::generateContent`), no `env()` outside config, timeout + one retry on connection errors only, regression tests per caller | done (263/263 Intelligence+Performance+Technician suites) | see git log CLA-702 |
 | T2 | S3, S7 | F1: `ai_usage_events` migration + model + `AiFeature` enum + `AiUsageRecorder` | done | see git log CLA-703 (schema) |
 | T3 | S3, S7 | F1: wire the recorder into Gemini (single call point), Claude (3 calls), OpenAI (2 calls) | done (Intelligence+Performance 297/297, FieldOps 607/607, ClaesenBaseline 78/78) | see git log CLA-703 (wiring) |
-| T4 | S1 | Close F0/F1: docs (`CLAUDE.md`, `handoff.md`, `docs/ai/known-risks.md`), Linear | pending | |
+| T4 | S1 | Close F0/F1: docs (`CLAUDE.md` rule 15, `handoff.md`, `docs/ai/known-risks.md`), Linear | done, awaiting user's technical GO | see git log `docs(ai)` CLA-701 |
 | T5 | S4 | F2 price catalog + F3 budget/balance | not started | |
 | T6 | S2 | F4 Filament page "AI Usage & Costs" | not started | |
 | T7 | S4 | F5 alerts, F6 optional reconciliation | not started | |
