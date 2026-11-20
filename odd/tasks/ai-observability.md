@@ -18,8 +18,8 @@
 | ID | Specs | Route | Status | Commit |
 |---|---|---|---|---|
 | T1 | S6 | F0: single Gemini call point (`GeminiService::generateContent`), no `env()` outside config, timeout + one retry on connection errors only, regression tests per caller | done (263/263 Intelligence+Performance+Technician suites) | see git log CLA-702 |
-| T2 | S3, S7 | F1: `ai_usage_events` migration + model + `AiFeature` enum + `AiUsageRecorder` | pending | |
-| T3 | S3, S7 | F1: wire the recorder into Gemini (single call point), Claude (3 calls), OpenAI (2 calls) | pending | |
+| T2 | S3, S7 | F1: `ai_usage_events` migration + model + `AiFeature` enum + `AiUsageRecorder` | done | see git log CLA-703 (schema) |
+| T3 | S3, S7 | F1: wire the recorder into Gemini (single call point), Claude (3 calls), OpenAI (2 calls) | done (Intelligence+Performance 297/297, FieldOps 607/607, ClaesenBaseline 78/78) | see git log CLA-703 (wiring) |
 | T4 | S1 | Close F0/F1: docs (`CLAUDE.md`, `handoff.md`, `docs/ai/known-risks.md`), Linear | pending | |
 | T5 | S4 | F2 price catalog + F3 budget/balance | not started | |
 | T6 | S2 | F4 Filament page "AI Usage & Costs" | not started | |
@@ -44,4 +44,5 @@ No call reads token usage today, and no usage table exists.
 - **L3** (user): "fijate si esa funcionalidad de identificar las luminaria y frame de luminaria no se realiza con openai" → No: identification uses Claude. OpenAI only generates the frame-type image and its name.
 - **L4** (user): "el trabajo que hace anthropic en esta funcionalidad no lo puede hacer openai con la misma calidad? cual seria mas economico sin perder calidad" → Estimated per photo: GPT-5.4 > Sonnet 5 > GPT-5.4-mini > Gemini 3 Flash. Quality is unproven without our own labeled photos.
 - **L6** (F0 evidence): the direct Gemini callers were 5, not 8: TechnicianAnalysisService, AuditProjectService (no caller), MaterialIntelligenceService, BudgetAssistantService, GenerateBudgetSimulationJob (no dispatch). RED observed for the 7 `GeminiGenerateContentTest` tests (undefined method); caller tests were written after the migration (no separate RED). Log text changes: those callers now log GeminiService's generic messages. Found, not fixed: `MaterialIntelligenceService::learn()` always fails because `MirrorMaterial` has no array cast on `tags` ("Array to string conversion").
+- **L7** (F1 evidence): RED observed only for the 4 recorder tests (table/enum/model/recorder missing). The Gemini/Claude/OpenAI/caller tests were written together with the wiring (no separate RED). `organization_id` = `auth()->user()->organization_id` (plain attribute read, null in queue jobs). Gemini `output_tokens` = candidates + thoughts; `reasoning_tokens` = thoughts. Translation cache hits record a `cache_hit` row. `estimated_cost` stays null until F2. Tests that call a provider service now need `RefreshDatabase` (3 test files updated). FieldOps page tests need `public/build` in the worktree (`npm ci && npm run build` in the container).
 - **L5** (user): "no no lo arme cominza con  el ticket en Linear y odd/tasks/ai-observability.md, y arranco por la F0 y la F1." → Created CLA-701/702/703 and this document.

@@ -2,6 +2,7 @@
 
 namespace Modules\Intelligence\Jobs;
 
+use Modules\Intelligence\Enums\AiFeature;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -109,6 +110,6 @@ PROMPT;
         return $gemini->generateContent($prompt, [
             'temperature' => 0.1,
             'topK' => 10,
-        ]) ?? 'No analysis returned.';
+        ], feature: AiFeature::BudgetSimulation) ?? 'No analysis returned.';
     }
 }

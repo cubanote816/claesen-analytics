@@ -2,6 +2,7 @@
 
 namespace Modules\Intelligence\Services;
 
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Performance\Models\Mirror\MirrorMaterial;
 use Modules\Performance\Models\Mirror\MirrorCost;
 use Modules\Performance\Models\Mirror\MirrorProject;
@@ -49,7 +50,7 @@ JSON FORMAAT:
 EOT;
 
         try {
-            $text = $this->gemini->generateContent($prompt, ['response_mime_type' => 'application/json']);
+            $text = $this->gemini->generateContent($prompt, ['response_mime_type' => 'application/json'], feature: AiFeature::MaterialBrain);
             $result = json_decode((string) $text, true);
 
             $material->category_ai = $result['category_ai'] ?? 'Onbekend';

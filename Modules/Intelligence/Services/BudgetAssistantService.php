@@ -2,6 +2,7 @@
 
 namespace Modules\Intelligence\Services;
 
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Exceptions\GeminiProviderException;
 use Illuminate\Support\Facades\Log;
 use Modules\Intelligence\Services\ProjectSimilarityService;
@@ -155,6 +156,7 @@ EOT;
                     $userInputText,
                     ['response_mime_type' => 'application/json', 'temperature' => 0.1],
                     $systemText,
+                    AiFeature::BudgetAssistant,
                 );
 
                 if ($rawText === null) {

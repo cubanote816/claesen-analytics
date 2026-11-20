@@ -2,6 +2,7 @@
 
 namespace Modules\Performance\Services;
 
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Cafca\Models\Labor;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
@@ -42,7 +43,7 @@ class TechnicianAnalysisService
                 $text = $this->gemini->generateContent($prompt, [
                     'temperature'      => 0.1,
                     'responseMimeType' => 'application/json',
-                ]) ?? '{}';
+                ], feature: AiFeature::TechnicianArchetype) ?? '{}';
                 $text = str_replace(['```json', '```'], '', $text);
 
                 return json_decode(trim($text), true) ?? static::fallbackProfile();

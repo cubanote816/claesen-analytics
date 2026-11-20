@@ -11,8 +11,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Sleep;
+use Modules\Intelligence\Enums\AiFeature;
+use Modules\Intelligence\Models\AiUsageEvent;
 use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
 use Modules\Performance\Services\AuditProjectService;
+use Modules\Performance\Services\CashFlowWatchdogService;
+use Modules\Performance\Services\ProjectStrategyService;
 use Modules\Performance\Services\TechnicianAnalysisService;
 use Tests\TestCase;
 
@@ -165,5 +169,58 @@ final class GeminiCallersTest extends TestCase
         $result = app(AuditProjectService::class)->auditProject(self::DATA, self::METRICS);
 
         $this->assertSame('Audit mislukt: Systeemfout tijdens de audit.', $result['user_display']);
+    }
+
+    // --- CLA-703: each caller attributes its usage event to its feature ------
+
+    public function test_technician_analysis_records_the_technician_archetype_feature(): void
+    {
+        $this->token();
+        Http::fake([self::URL => Http::response($this->answer('{"archetype_label":"Workhorse"}'))]);
+
+        app(TechnicianAnalysisService::class)->analyzeTechnician('E1', 'Jan');
+
+        $this->assertSame(AiFeature::TechnicianArchetype, AiUsageEvent::query()->sole()->feature);
+    }
+
+    public function test_audit_project_records_the_legacy_project_audit_feature(): void
+    {
+        $this->token();
+        Http::fake([self::URL => Http::response($this->answer('{"user_display":"ok"}'))]);
+
+        app(AuditProjectService::class)->auditProject(self::DATA, self::METRICS);
+
+        $this->assertSame(AiFeature::ProjectAuditLegacy, AiUsageEvent::query()->sole()->feature);
+    }
+
+    public function test_cash_flow_watchdog_records_the_cash_flow_watchdog_feature(): void
+    {
+        $this->token();
+        Http::fake([self::URL => Http::response($this->answer('{"risky_projects":[]}'))]);
+        $method = new \ReflectionMethod(CashFlowWatchdogService::class, 'buildAndSendStructuredPrompt');
+
+        $method->invoke(app(CashFlowWatchdogService::class), collect([
+            ['id' => 'P1', 'name' => 'N', 'client_name' => null, 'wip' => 3000.0, 'stale_days' => 40, 'risk_level' => 'MEDIUM'],
+        ]));
+
+        $this->assertSame(AiFeature::CashFlowWatchdog, AiUsageEvent::query()->sole()->feature);
+    }
+
+    public function test_project_strategy_records_the_project_strategy_feature(): void
+    {
+        $this->token();
+        Http::fake([self::URL => Http::response($this->answer('{"user_summary":"s"}'))]);
+        Schema::connection('sqlsrv')->create('project', function ($table): void {
+            $table->string('id')->primary();
+            $table->string('name')->nullable();
+            $table->string('descr')->nullable();
+            $table->string('relation_id')->nullable();
+        });
+        DB::connection('sqlsrv')->table('project')->insert(['id' => 'P1', 'name' => 'Client', 'descr' => 'Pitch']);
+
+        $result = app(ProjectStrategyService::class)->generateSwotAnalysis('P1');
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(AiFeature::ProjectStrategy, AiUsageEvent::query()->sole()->feature);
     }
 }

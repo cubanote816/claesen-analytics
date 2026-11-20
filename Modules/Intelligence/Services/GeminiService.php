@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Exceptions\GeminiProviderException;
 
 class GeminiService
@@ -17,8 +18,10 @@ class GeminiService
 
     protected string $apiUrl;
 
-    public function __construct(protected GoogleServiceAccountAuthService $auth)
-    {
+    public function __construct(
+        protected GoogleServiceAccountAuthService $auth,
+        protected AiUsageRecorder $usage = new AiUsageRecorder,
+    ) {
         $this->apiUrl = config('services.gemini.url') ?: 'https://us-central1-aiplatform.googleapis.com/v1/projects/gen-lang-client-0849598291/locations/us-central1/publishers/google/models/gemini-2.5-flash:generateContent';
     }
 
@@ -29,10 +32,10 @@ class GeminiService
      * that must distinguish failure from an empty answer (translation) use
      * requestStructuredResponse() instead.
      */
-    public function generateStructuredResponse(string $prompt): array
+    public function generateStructuredResponse(string $prompt, ?AiFeature $feature = null): array
     {
         try {
-            return $this->requestStructuredResponse($prompt);
+            return $this->requestStructuredResponse($prompt, $feature);
         } catch (GeminiProviderException) {
             return [];
         }
@@ -55,11 +58,10 @@ class GeminiService
         string $prompt,
         array $generationConfig = ['response_mime_type' => 'application/json', 'temperature' => 0.2],
         ?string $systemInstruction = null,
+        ?AiFeature $feature = null,
     ): ?string {
-        $response = $this->sendRequest($prompt, $generationConfig, $systemInstruction);
+        $response = $this->sendRequest($prompt, $generationConfig, $systemInstruction, $feature ?? AiFeature::Unattributed);
 
-        // F1 (usage recording) hooks in here: $response is the one place that
-        // holds the provider answer, including usageMetadata.
         $text = $response->json('candidates.0.content.parts.0.text');
 
         return is_string($text) ? $text : null;
@@ -68,14 +70,18 @@ class GeminiService
     /**
      * @param  array<string, mixed>  $generationConfig
      */
-    private function sendRequest(string $prompt, array $generationConfig, ?string $systemInstruction): Response
+    private function sendRequest(string $prompt, array $generationConfig, ?string $systemInstruction, AiFeature $feature): Response
     {
+        $startedAt = hrtime(true);
         $token = $this->auth->getAccessToken();
 
         if (empty($token)) {
             Log::error('Gemini: could not obtain a service account access token.');
 
-            throw new GeminiProviderException('Gemini access token could not be obtained.', GeminiProviderException::MISSING_TOKEN);
+            $exception = new GeminiProviderException('Gemini access token could not be obtained.', GeminiProviderException::MISSING_TOKEN);
+            $this->recordFailure($feature, $startedAt, $exception);
+
+            throw $exception;
         }
 
         $payload = [
@@ -106,21 +112,94 @@ class GeminiService
 
                 Log::error('Gemini Exception: '.$e->getMessage());
 
-                throw new GeminiProviderException('Gemini request failed: '.$e->getMessage(), 0, $e);
+                $exception = new GeminiProviderException('Gemini request failed: '.$e->getMessage(), 0, $e);
+                $this->recordFailure($feature, $startedAt, $exception);
+
+                throw $exception;
             } catch (\Exception $e) {
                 Log::error('Gemini Exception: '.$e->getMessage());
 
-                throw new GeminiProviderException('Gemini request failed: '.$e->getMessage(), 0, $e);
+                $exception = new GeminiProviderException('Gemini request failed: '.$e->getMessage(), 0, $e);
+                $this->recordFailure($feature, $startedAt, $exception);
+
+                throw $exception;
             }
         }
 
         if ($response->failed()) {
             Log::error('Gemini API Error: '.$response->body());
 
-            throw new GeminiProviderException('Gemini request failed with HTTP '.$response->status().'.');
+            $exception = new GeminiProviderException('Gemini request failed with HTTP '.$response->status().'.');
+            $this->recordFailure($feature, $startedAt, $exception);
+
+            throw $exception;
         }
 
+        $this->recordSuccess($feature, $startedAt, $response);
+
         return $response;
+    }
+
+    /**
+     * CLA-703: usage metadata only — never the prompt or the answer text.
+     * output_tokens counts every billed output token (candidates + thoughts).
+     */
+    private function recordSuccess(AiFeature $feature, int $startedAt, Response $response): void
+    {
+        $usage = $response->json('usageMetadata');
+        $usage = is_array($usage) ? $usage : [];
+        $thoughts = $this->tokenCount($usage['thoughtsTokenCount'] ?? null);
+        $candidates = $this->tokenCount($usage['candidatesTokenCount'] ?? null);
+        $modelVersion = $response->json('modelVersion');
+
+        $this->usage->record(
+            provider: AiUsageRecorder::PROVIDER_GEMINI,
+            feature: $feature,
+            model: is_string($modelVersion) && $modelVersion !== '' ? $modelVersion : $this->modelFromUrl(),
+            inputTokens: $this->tokenCount($usage['promptTokenCount'] ?? null),
+            outputTokens: $candidates === null && $thoughts === null ? null : ($candidates ?? 0) + ($thoughts ?? 0),
+            cachedInputTokens: $this->tokenCount($usage['cachedContentTokenCount'] ?? null),
+            reasoningTokens: $thoughts,
+            latencyMs: $this->elapsedMs($startedAt),
+        );
+    }
+
+    private function recordFailure(AiFeature $feature, int $startedAt, \Throwable $exception): void
+    {
+        $this->usage->record(
+            provider: AiUsageRecorder::PROVIDER_GEMINI,
+            feature: $feature,
+            model: $this->modelFromUrl(),
+            status: AiUsageRecorder::STATUS_ERROR,
+            latencyMs: $this->elapsedMs($startedAt),
+            error: AiUsageRecorder::describe($exception),
+        );
+    }
+
+    /** A translation answered from the `ai-trans:` cache: no provider call, no tokens. */
+    private function recordCacheHit(AiFeature $feature): void
+    {
+        $this->usage->record(
+            provider: AiUsageRecorder::PROVIDER_GEMINI,
+            feature: $feature,
+            model: $this->modelFromUrl(),
+            cacheHit: true,
+        );
+    }
+
+    private function modelFromUrl(): ?string
+    {
+        return preg_match('#models/([^/:?]+):#', $this->apiUrl, $matches) === 1 ? $matches[1] : null;
+    }
+
+    private function tokenCount(mixed $value): ?int
+    {
+        return is_numeric($value) ? max(0, (int) $value) : null;
+    }
+
+    private function elapsedMs(int $startedAt): int
+    {
+        return (int) round((hrtime(true) - $startedAt) / 1_000_000);
     }
 
     /**
@@ -129,9 +208,9 @@ class GeminiService
      *
      * @throws GeminiProviderException no token, HTTP failure, transport error, or non-JSON answer
      */
-    private function requestStructuredResponse(string $prompt): array
+    private function requestStructuredResponse(string $prompt, ?AiFeature $feature = null): array
     {
-        $content = $this->generateContent($prompt);
+        $content = $this->generateContent($prompt, feature: $feature);
 
         // A 200 without answer text (proxy HTML page, blocked candidate) is a
         // failure too; the generic caller still maps it to [] as before.
@@ -184,6 +263,7 @@ class GeminiService
 
         if (is_array($cached)) {
             Log::info('Gemini translation served from cache.', ['cache' => true, 'locales' => $targetLocales]);
+            $this->recordCacheHit(AiFeature::Translation);
 
             return $cached;
         }
@@ -240,6 +320,7 @@ class GeminiService
 
             if (is_array($cached) && filled($cached['translations'][$targetLocale] ?? null)) {
                 $results[$index] = $cached['translations'];
+                $this->recordCacheHit(AiFeature::TranslationBatch);
 
                 continue;
             }
@@ -278,7 +359,7 @@ Return JSON: {"translations": {"1": "...", "2": "..."}}
 PROMPT;
 
         try {
-            $result = $this->requestStructuredResponse($prompt);
+            $result = $this->requestStructuredResponse($prompt, AiFeature::TranslationBatch);
         } finally {
             Log::info('Gemini batch translation call.', ['provider_call' => true, 'source_strings' => count($pending), 'locale' => $targetLocale]);
         }
@@ -318,7 +399,7 @@ Return JSON: {"detected_locale": "ISO", "translations": {"code": "text"}}
 PROMPT;
 
         try {
-            $result = $this->requestStructuredResponse($prompt);
+            $result = $this->requestStructuredResponse($prompt, AiFeature::Translation);
         } finally {
             Log::info('Gemini translation call.', ['provider_call' => true, 'locales' => $targetLocales]);
         }
@@ -377,7 +458,7 @@ PROMPT;
     {
         $prompt = 'Analyze this employee data: '.json_encode($payload).". Return JSON with archetype_label, archetype_icon, manager_insight, analysis in {$locale}.";
 
-        return $this->generateStructuredResponse($prompt);
+        return $this->generateStructuredResponse($prompt, AiFeature::EmployeeAnalysis);
     }
 
     /**
@@ -388,7 +469,7 @@ PROMPT;
         $locale = $context->locale ?? 'nl';
         $prompt = 'Analyze this project data: '.json_encode($payload).". Return JSON: {efficiency_score: int, ai_summary: string, critical_leak: string, golden_rule: string} in {$locale}.";
 
-        $result = $this->generateStructuredResponse($prompt);
+        $result = $this->generateStructuredResponse($prompt, AiFeature::ProjectAudit);
         $result['full_dna'] = $payload;
 
         return $result;
@@ -433,7 +514,7 @@ Return JSON exactly like this, with all {$localesList} locales filled:
 {"caption":{"nl":"...","en":"...","fr":"...","de":"..."},"alt":{"nl":"...","en":"...","fr":"...","de":"..."}}
 PROMPT;
 
-        $result = $this->generateStructuredResponse($prompt);
+        $result = $this->generateStructuredResponse($prompt, AiFeature::GalleryMetadata);
 
         return [
             'caption' => array_merge(

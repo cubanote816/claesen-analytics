@@ -18,6 +18,7 @@ use Modules\FieldOps\Models\FoMaintenanceType;
 use Modules\FieldOps\Models\FoMaintenanceWorkOrder;
 use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Notifications\ClientRequestNotification;
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Services\GeminiService;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
@@ -298,7 +299,7 @@ Return JSON with: category (light_out|flickering|physical_damage|electrical_issu
 Never infer a client, site, asset id, authorization, or work-order decision.
 PROMPT;
         try {
-            $result = $this->gemini->generateStructuredResponse($prompt."\nDescription: ".trim($description));
+            $result = $this->gemini->generateStructuredResponse($prompt."\nDescription: ".trim($description), AiFeature::MaintenanceIntake);
         } catch (Throwable $exception) {
             report($exception);
             $result = [];

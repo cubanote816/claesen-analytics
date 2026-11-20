@@ -4,6 +4,7 @@ namespace Modules\Intelligence\Services;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Modules\Intelligence\Enums\AiFeature;
 
 /**
  * CLA-440 — replaces GeminiImageGenerationService (CLA-409). Real side-by-side
@@ -95,6 +96,10 @@ class OpenAiImageGenerationService
      */
     protected function requestImage(string $apiKey, array $referenceFiles, string $photoBytes): ?array
     {
+        $startedAt = hrtime(true);
+        $model = (string) config('services.openai.image_model', 'gpt-image-2');
+        $inputImages = count($referenceFiles) + 1;
+
         try {
             $request = Http::withToken($apiKey)->timeout(self::IMAGE_TIMEOUT_SECONDS);
 
@@ -105,7 +110,7 @@ class OpenAiImageGenerationService
             $request = $request->attach('image[]', $photoBytes, 'photo.jpg');
 
             $response = $request->post('https://api.openai.com/v1/images/edits', [
-                'model' => config('services.openai.image_model', 'gpt-image-2'),
+                'model' => $model,
                 'prompt' => $this->buildImagePrompt(),
                 'background' => 'transparent',
                 'output_format' => 'png',
@@ -115,6 +120,7 @@ class OpenAiImageGenerationService
 
             if ($response->failed()) {
                 Log::error('OpenAiImageGenerationService: image request failed.', ['body' => $response->body()]);
+                $this->recordUsage(AiFeature::FrameTypeImageGeneration, $startedAt, $model, $response, $inputImages, 0, 'OpenAI image request failed with HTTP '.$response->status().'.');
 
                 return null;
             }
@@ -123,13 +129,17 @@ class OpenAiImageGenerationService
 
             if (empty($b64)) {
                 Log::warning('OpenAiImageGenerationService: response had no image data.');
+                $this->recordUsage(AiFeature::FrameTypeImageGeneration, $startedAt, $model, $response, $inputImages, 0, 'OpenAI image response had no image data.');
 
                 return null;
             }
 
+            $this->recordUsage(AiFeature::FrameTypeImageGeneration, $startedAt, $model, $response, $inputImages, 1);
+
             return ['base64' => $b64, 'mime_type' => 'image/png'];
         } catch (\Throwable $e) {
             Log::error('OpenAiImageGenerationService: image request exception: '.$e->getMessage());
+            $this->recordUsage(AiFeature::FrameTypeImageGeneration, $startedAt, $model, null, $inputImages, 0, AiUsageRecorder::describe($e));
 
             return null;
         }
@@ -141,11 +151,14 @@ class OpenAiImageGenerationService
      */
     protected function requestName(string $apiKey, string $imageBase64, string $mimeType): ?string
     {
+        $startedAt = hrtime(true);
+        $model = (string) config('services.openai.name_model', 'gpt-5.4-nano-2026-03-17');
+
         try {
             $response = Http::withToken($apiKey)
                 ->timeout(self::NAME_TIMEOUT_SECONDS)
                 ->post('https://api.openai.com/v1/chat/completions', [
-                    'model' => config('services.openai.name_model', 'gpt-5.4-nano-2026-03-17'),
+                    'model' => $model,
                     'messages' => [[
                         'role' => 'user',
                         'content' => [
@@ -170,9 +183,12 @@ class OpenAiImageGenerationService
 
             if ($response->failed()) {
                 Log::warning('OpenAiImageGenerationService: naming request failed.', ['body' => $response->body()]);
+                $this->recordUsage(AiFeature::FrameTypeNaming, $startedAt, $model, $response, 1, 0, 'OpenAI naming request failed with HTTP '.$response->status().'.');
 
                 return null;
             }
+
+            $this->recordUsage(AiFeature::FrameTypeNaming, $startedAt, $model, $response, 1, 0);
 
             $content = $response->json('choices.0.message.content');
             $decoded = json_decode((string) $content, true);
@@ -181,9 +197,38 @@ class OpenAiImageGenerationService
             return is_string($name) && $name !== '' ? $name : null;
         } catch (\Throwable $e) {
             Log::warning('OpenAiImageGenerationService: naming request exception: '.$e->getMessage());
+            $this->recordUsage(AiFeature::FrameTypeNaming, $startedAt, $model, null, 1, 0, AiUsageRecorder::describe($e));
 
             return null;
         }
+    }
+
+    /**
+     * CLA-703: usage metadata only. The image endpoint reports input_tokens /
+     * output_tokens; chat completions report prompt_tokens / completion_tokens.
+     * An error row still carries tokens when the response had them.
+     */
+    private function recordUsage(AiFeature $feature, int $startedAt, string $model, ?\Illuminate\Http\Client\Response $response, int $inputImages, int $outputImages, ?string $error = null): void
+    {
+        $usage = $response?->json('usage');
+        $usage = is_array($usage) ? $usage : [];
+        $count = fn (string ...$keys): ?int => is_numeric($value = data_get($usage, implode('.', $keys))) ? (int) $value : null;
+        $reportedModel = $response?->json('model');
+
+        app(AiUsageRecorder::class)->record(
+            provider: AiUsageRecorder::PROVIDER_OPENAI,
+            feature: $feature,
+            model: is_string($reportedModel) && $reportedModel !== '' ? $reportedModel : $model,
+            status: $error === null ? AiUsageRecorder::STATUS_SUCCESS : AiUsageRecorder::STATUS_ERROR,
+            inputTokens: $count('input_tokens') ?? $count('prompt_tokens'),
+            outputTokens: $count('output_tokens') ?? $count('completion_tokens'),
+            cachedInputTokens: $count('input_tokens_details', 'cached_tokens') ?? $count('prompt_tokens_details', 'cached_tokens'),
+            reasoningTokens: $count('completion_tokens_details', 'reasoning_tokens'),
+            inputImages: $inputImages,
+            outputImages: $outputImages,
+            latencyMs: (int) round((hrtime(true) - $startedAt) / 1_000_000),
+            error: $error,
+        );
     }
 
     /**

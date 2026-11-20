@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Jobs\GenerateBudgetSimulationJob;
+use Modules\Intelligence\Models\AiUsageEvent;
 use Modules\Intelligence\Models\OfferSimulation;
 use Modules\Intelligence\Services\BudgetAssistantService;
 use Modules\Intelligence\Services\GeminiService;
@@ -207,5 +209,39 @@ final class GeminiCallersTest extends TestCase
 
         $this->assertStringStartsWith('Error during analysis execution: ', (string) Cache::get('job-key'));
         Http::assertSentCount(1);
+    }
+
+    // --- CLA-703: each caller attributes its usage event to its feature ------
+
+    public function test_material_learn_records_the_material_brain_feature(): void
+    {
+        $this->token();
+        Http::fake([self::URL => Http::response($this->answer('{"category_ai":"Masten","tags":["LED"]}'))]);
+
+        app(MaterialIntelligenceService::class)->learn($this->material());
+
+        $this->assertSame(AiFeature::MaterialBrain, AiUsageEvent::query()->sole()->feature);
+    }
+
+    public function test_budget_assistant_records_the_budget_assistant_feature(): void
+    {
+        $this->token();
+        Http::fake([self::URL => Http::response($this->answer(json_encode([
+            'projected_cost' => 1, 'breakdown' => [], 'budget_sections' => [],
+        ])))]);
+
+        $this->budgetService()->simulate(self::DESCRIPTION, 'Sport', '2490');
+
+        $this->assertSame(AiFeature::BudgetAssistant, AiUsageEvent::query()->sole()->feature);
+    }
+
+    public function test_budget_job_records_the_budget_simulation_feature(): void
+    {
+        $this->token();
+        Http::fake([self::URL => Http::response($this->answer('Low risk.'))]);
+
+        $this->runJob();
+
+        $this->assertSame(AiFeature::BudgetSimulation, AiUsageEvent::query()->sole()->feature);
     }
 }

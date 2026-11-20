@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Intelligence\Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -17,6 +18,8 @@ use Tests\TestCase;
  */
 final class GeminiGenerateContentTest extends TestCase
 {
+    use RefreshDatabase;
+
     private const URL = 'https://gemini.test/v1/models/fake:generateContent';
 
     protected function setUp(): void

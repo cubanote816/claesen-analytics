@@ -2,6 +2,7 @@
 
 namespace Modules\Performance\Services;
 
+use Modules\Intelligence\Enums\AiFeature;
 use Illuminate\Support\Facades\Log;
 use Modules\Intelligence\Exceptions\GeminiProviderException;
 use Modules\Intelligence\Services\GeminiService;
@@ -54,7 +55,7 @@ PROMPT;
             $result = $this->gemini->generateContent($prompt, [
                 'temperature' => 0.1,
                 'responseMimeType' => 'application/json'
-            ]) ?? '{}';
+            ], feature: AiFeature::ProjectAuditLegacy) ?? '{}';
             $result = str_replace(['```json', '```'], '', $result);
 
             return json_decode(trim($result), true) ?? $this->fallbackJson("Ongeldig JSON formaat ontvangen.");
