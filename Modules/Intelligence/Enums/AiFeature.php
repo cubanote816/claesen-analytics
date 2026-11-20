@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Intelligence\Enums;
+
+/**
+ * CLA-703: every feature that calls an AI provider. The value is stored in
+ * `ai_usage_events.feature`; never rename a value once rows exist.
+ */
+enum AiFeature: string
+{
+    case Translation = 'translation';
+    case TranslationBatch = 'translation_batch';
+    case GalleryMetadata = 'gallery_metadata';
+    case ProjectAudit = 'project_audit';
+    case ProjectAuditLegacy = 'project_audit_legacy';
+    case ProjectStrategy = 'project_strategy';
+    case EmployeeAnalysis = 'employee_analysis';
+    case CashFlowWatchdog = 'cash_flow_watchdog';
+    case TechnicianArchetype = 'technician_archetype';
+    case BudgetAssistant = 'budget_assistant';
+    case BudgetSimulation = 'budget_simulation';
+    case MaterialBrain = 'material_brain';
+    case MaintenanceIntake = 'maintenance_intake';
+    case LuminaireIdentification = 'luminaire_identification';
+    case LuminaireDetection = 'luminaire_detection';
+    case FrameTypeIdentification = 'frame_type_identification';
+    case FrameTypeImageGeneration = 'frame_type_image_generation';
+    case FrameTypeNaming = 'frame_type_naming';
+    case Unattributed = 'unattributed';
+
+    /** Module that owns the feature (lowercase module name). */
+    public function module(): string
+    {
+        return match ($this) {
+            self::Translation,
+            self::TranslationBatch,
+            self::ProjectAudit,
+            self::BudgetAssistant,
+            self::BudgetSimulation,
+            self::MaterialBrain => 'intelligence',
+            self::GalleryMetadata => 'website',
+            self::ProjectAuditLegacy,
+            self::ProjectStrategy,
+            self::EmployeeAnalysis,
+            self::CashFlowWatchdog,
+            self::TechnicianArchetype => 'performance',
+            self::MaintenanceIntake,
+            self::LuminaireIdentification,
+            self::LuminaireDetection,
+            self::FrameTypeIdentification,
+            self::FrameTypeImageGeneration,
+            self::FrameTypeNaming => 'fieldops',
+            self::Unattributed => 'unknown',
+        };
+    }
+}
