@@ -59,4 +59,9 @@ No call reads token usage today, and no usage table exists.
   - OpenAI official: gpt-5.4-nano 0.20 / cached 0.02 / out 1.25.
   - gpt-image-2: text in 5.00, image in 8.00 (cached 2.00), image out 30.00. Only total input tokens are recorded, so input is priced at the image rate, an approximation.
   - A third-party source says Gemini 2.5 was retired from Vertex on 2026-10-20; unconfirmed on the official page. Check which model prod uses (`modelVersion` in `ai_usage_events`, or the URL).
+- **L11** (user, prod-priv-01, 2026-11-20): `GEMINI_API_URL` is set (grep = 1), but `config('services.gemini.url')` points to host `generativelanguage.googleapis.com` with model `gemini-flash-latest`. That is the Gemini Developer API (AI Studio) with a moving alias, NOT Vertex AI `europe-west1` as CLA-576 decided. Consequences:
+  - No EU processing guarantee.
+  - The real model is only visible in each response's `modelVersion` (recorded by F1).
+  - The F2 catalog has Vertex non-global prices, so Developer API calls are priced about 10% high for Gemini 3.x.
+  - Still to check: whether the service-account credential exists in prod (the release notes listed it as missing). The log file `laravel-<date>.log` does not exist, so the log channel or file name differs.
 - **L5** (user): "no no lo arme cominza con  el ticket en Linear y odd/tasks/ai-observability.md, y arranco por la F0 y la F1." → Created CLA-701/702/703 and this document.
