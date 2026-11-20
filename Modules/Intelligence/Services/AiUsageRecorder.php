@@ -43,6 +43,7 @@ class AiUsageRecorder
     ): void {
         try {
             $user = auth()->user();
+            $cost = $this->estimateCost($provider, $model, $inputTokens, $outputTokens, $cachedInputTokens, $cacheWriteTokens, $cacheHit);
 
             AiUsageEvent::query()->create([
                 'provider' => $provider,
@@ -54,6 +55,7 @@ class AiUsageRecorder
                 'cached_input_tokens' => $cachedInputTokens,
                 'cache_write_tokens' => $cacheWriteTokens,
                 'reasoning_tokens' => $reasoningTokens,
+                'estimated_cost' => $cost,
                 'input_images' => $inputImages,
                 'output_images' => $outputImages,
                 'latency_ms' => $latencyMs,
@@ -71,6 +73,26 @@ class AiUsageRecorder
             } catch (\Throwable) {
                 // Logging itself failed (e.g. storage full): recording must still never throw.
             }
+        }
+    }
+
+    /**
+     * CLA-730: the cost is computed once, now, and stays fixed. A calculator
+     * failure yields a null cost (fillable later with intelligence:ai-usage-reprice)
+     * instead of losing the usage row.
+     */
+    private function estimateCost(string $provider, ?string $model, ?int $input, ?int $output, ?int $cached, ?int $cacheWrite, bool $cacheHit): ?string
+    {
+        try {
+            return app(AiCostCalculator::class)->estimate($provider, $model, $input, $output, $cached, $cacheWrite, $cacheHit, now());
+        } catch (\Throwable $e) {
+            try {
+                Log::warning('AI usage cost could not be estimated.', ['exception' => $e::class]);
+            } catch (\Throwable) {
+                // Logging failed: the row is still recorded without a cost.
+            }
+
+            return null;
         }
     }
 

@@ -53,7 +53,7 @@ final class AiUsageRecorderTest extends TestCase
         $this->assertSame(120, $event->latency_ms);
         $this->assertSame('success', $event->status);
         $this->assertFalse($event->cache_hit);
-        $this->assertNull($event->estimated_cost);
+        $this->assertSame('0.000065', $event->estimated_cost); // CLA-730: priced from the seeded catalog
         $this->assertNull($event->user_id);
         $this->assertNotNull($event->created_at);
     }
