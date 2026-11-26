@@ -23,7 +23,7 @@
 | T2 | S3, S7 | F1: `ai_usage_events` migration + model + `AiFeature` enum + `AiUsageRecorder` | done | see git log CLA-703 (schema) |
 | T3 | S3, S7 | F1: wire the recorder into Gemini (single call point), Claude (3 calls), OpenAI (2 calls) | done (Intelligence+Performance 297/297, FieldOps 607/607, ClaesenBaseline 78/78) | see git log CLA-703 (wiring) |
 | T4 | S1 | Close F0/F1: docs (`CLAUDE.md` rule 15, `handoff.md`, `docs/ai/known-risks.md`), Linear | done, awaiting user's technical GO | see git log `docs(ai)` CLA-701 |
-| T5 | S8 | F2 (CLA-730): `ai_model_prices` + initial catalog + `AiCostCalculator` + cost on record + `intelligence:ai-usage-reprice` | done (Intelligence+Performance 326/326, ClaesenBaseline 78/78; RED 20/21 first) | see git log CLA-730 |
+| T5 | S8 | F2 (CLA-730, Done): `ai_model_prices` + initial catalog + `AiCostCalculator` + cost on record + `intelligence:ai-usage-reprice` | done (Intelligence+Performance 326/326, ClaesenBaseline 78/78; RED 20/21 first) | see git log CLA-730 |
 | T5b | S4 | F3 budget/credits per provider and estimated balance | not started | |
 | T6 | S2 | F4 Filament page "AI Usage & Costs" (`super_admin` only; usage split by organization, per L9) | not started | |
 | T7 | S4 | F5 alerts, F6 optional reconciliation | not started | |
@@ -65,4 +65,5 @@ No call reads token usage today, and no usage table exists.
   - The F2 catalog has Vertex non-global prices, so Developer API calls are priced about 10% high for Gemini 3.x.
   - Still to check: whether the service-account credential exists in prod (the release notes listed it as missing). The log file `laravel-<date>.log` does not exist, so the log channel or file name differs.
 - **L12** (user, prod-priv-01, 2026-11-26): `shared/storage/app/private/credentials/gemini-service-account.json` is **missing**. GeminiService only authenticates with that service account (`GoogleServiceAccountAuthService`; `GEMINI_API_KEY` is unused), so no Gemini call in production can obtain a token. The log count is still pending: the user's command failed on the `<archivo-más-reciente>` placeholder.
+- **L13** (user, 2026-11-26): "A y f2 tiene go". Decided: production Gemini moves to Vertex AI europe-west1 (option A), tracked as the ops ticket CLA-736. Technical GO for F2, so CLA-730 is Done.
 - **L5** (user): "no no lo arme cominza con  el ticket en Linear y odd/tasks/ai-observability.md, y arranco por la F0 y la F1." → Created CLA-701/702/703 and this document.
