@@ -64,4 +64,5 @@ No call reads token usage today, and no usage table exists.
   - The real model is only visible in each response's `modelVersion` (recorded by F1).
   - The F2 catalog has Vertex non-global prices, so Developer API calls are priced about 10% high for Gemini 3.x.
   - Still to check: whether the service-account credential exists in prod (the release notes listed it as missing). The log file `laravel-<date>.log` does not exist, so the log channel or file name differs.
+- **L12** (user, prod-priv-01, 2026-11-26): `shared/storage/app/private/credentials/gemini-service-account.json` is **missing**. GeminiService only authenticates with that service account (`GoogleServiceAccountAuthService`; `GEMINI_API_KEY` is unused), so no Gemini call in production can obtain a token. The log count is still pending: the user's command failed on the `<archivo-más-reciente>` placeholder.
 - **L5** (user): "no no lo arme cominza con  el ticket en Linear y odd/tasks/ai-observability.md, y arranco por la F0 y la F1." → Created CLA-701/702/703 and this document.
