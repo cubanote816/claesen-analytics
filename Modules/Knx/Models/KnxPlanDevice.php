@@ -21,6 +21,9 @@ class KnxPlanDevice extends Model
 
     public const STATUSES = ['proposed', 'confirmed', 'rejected'];
 
+    /** Where a device came from (KNX-68, S1). Old rows read as `ai` through the column default. */
+    public const SOURCES = ['ai', 'template', 'manual', 'field'];
+
     protected $table = 'knx_plan_devices';
 
     protected $fillable = [
@@ -38,6 +41,8 @@ class KnxPlanDevice extends Model
         'symbol_id',
         'label',
         'status',
+        'source',
+        'client_id',
         'doubts',
         'analysis_id',
         'updated_by_employee_id',

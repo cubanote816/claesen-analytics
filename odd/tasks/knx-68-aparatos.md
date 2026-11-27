@@ -61,3 +61,10 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   any device the field model shows (confirmed + field-origin); a PATCH on a device it does not show (office
   proposal, office-rejected) is 404; `proposed` (restore) is accepted only on a `rejected` device, else 422; a
   `clientId` replay returns the original device (repo convention). B5 implements and documents these.
+- **L6** B2 migration `2026_11_27_100000_add_manual_and_field_to_knx_plan_devices_table.php`: `source` string(10)
+  NOT NULL default `ai` (old rows backfill `ai`); `client_id` string(64) nullable, globally unique (repo convention
+  for field keys); `symbol_id`/`bbox`/`doubts` nullable; new `knx_plan_device_sets` (revision per document+page,
+  unique) + model `KnxPlanDeviceSet` (unused until B4). `down()` deletes manual/field rows (null symbol/bbox),
+  sets null doubts to `[]`, restores NOT NULL. RED for all 5 tests; GREEN: KnxPlanDeviceMigrationTest 5,
+  KnxPlanDevicesTest 6, KnxPlanAnalysis 81, OpenApiContractTest 6; Pint clean. Note: the round-trip test commits
+  DDL and cleans its own rows (RefreshDatabase cannot roll DDL back).
