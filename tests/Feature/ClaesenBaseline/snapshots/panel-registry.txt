@@ -68,6 +68,7 @@ page Modules\Intelligence\Filament\Pages\ProjectIntelligenceDetail
 page Modules\Mailing\Filament\Pages\MailingDocumentation
 page Modules\Performance\Filament\Pages\EmployeeInsight
 page Modules\Prospects\Filament\Pages\SyncDashboardPage
+page Modules\Safety\Filament\Pages\SafetyDocumentation
 page Modules\Website\Filament\Pages\WebsiteDocumentation
 widget Modules\Employee\Filament\Widgets\EmployeeHoursSummaryWidget
 widget Modules\FieldOps\Filament\Widgets\MaintenanceRequestLifecycleWidget
