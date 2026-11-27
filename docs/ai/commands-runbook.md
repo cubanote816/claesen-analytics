@@ -332,6 +332,25 @@ php artisan intelligence:ai-usage-reprice --from=2026-11-01   # solo created_at 
 
 ---
 
+### `intelligence:ai-balance`
+
+**Función:** Muestra el dinero estimado disponible por proveedor de IA (gemini, anthropic, openai), todo en EUR: crédito o presupuesto cargado a mano menos el gasto medido en `ai_usage_events` (CLA-738).
+
+```bash
+php artisan intelligence:ai-balance                    # todos los proveedores
+php artisan intelligence:ai-balance --organization=12  # gasto solo de esa organización
+```
+
+**Notas:**
+- Columnas: Provider, Mode, Spend this month (EUR), Total spend (EUR), Credit/Budget (EUR), Available (EUR), Unpriced calls, Next expiry. Sale con 0.
+- `prepaid` (hay recargas en `ai_credit_topups`): recargas vigentes (convertidas a EUR a su fecha de compra) menos el gasto desde la compra más antigua vigente. `postpaid` (presupuesto en `ai_provider_budgets`, sin recargas): presupuesto del mes menos gasto del mes. `none`: Available `-`.
+- Available puede ser negativo (no se recorta). `*` marca filas con llamadas sin costo (`Unpriced calls` > 0): el gasto está subestimado; `intelligence:ai-usage-reprice` puede rellenarlas.
+- USD→EUR con `ai_exchange_rates` (1 EUR = rate USD), día por día, redondeo half-up a centavos; sin tasa vigente usa la más antigua. Es una estimación: el gasto prepago no se reparte entre recargas y Google factura en su moneda.
+- `--organization` filtra solo el gasto; crédito y presupuesto son globales (cuentas compartidas).
+- Recargas, presupuestos y tasas se cargan a mano hasta que F4 agregue los formularios.
+
+---
+
 ## Módulo Performance
 
 ### `performance:sync-all`

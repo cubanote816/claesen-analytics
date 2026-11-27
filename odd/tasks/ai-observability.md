@@ -1,6 +1,6 @@
 # AI observability: inventory, usage and cost of every AI provider
 
-- **Tickets:** CLA-701 (parent), CLA-702 (F0, Done), CLA-703 (F1, Done), CLA-730 (F2). **Branch:** `feat/ai-observability` (worktree `.worktrees/ai-observability`).
+- **Tickets:** CLA-701 (parent), CLA-702 (F0, Done), CLA-703 (F1, Done), CLA-730 (F2, Done), CLA-736 (prod Gemini on Vertex EU, ops), CLA-738 (F3). **Branch:** `feat/ai-observability` (worktree `.worktrees/ai-observability`).
 - **Status:** F0 (`253f56e4`) and F1 (`fc76fd02`, `90a300b0`) done, awaiting the user's technical GO; F2–F6 not started (each gets its own sub-ticket when it starts). Slice note: F0+F1 add ~2.1k authored lines (over half are tests) in 3 commits; F2 onward stays in ~400-line commits.
 
 ## Specs
@@ -15,6 +15,8 @@
 
 - **S8** F2 (approved plan): "Tabla de precios. `ai_model_prices` por modelo y fecha de vigencia, editable por `super_admin`. El costo de cada llamada se calcula al registrarla y queda fijo. Los precios se cargan desde las páginas oficiales al implementar, no de memoria." Start: "arranca por F2" (user, 2026-11-20). Editing prices from the UI ships with F4 (the super_admin page); F2 delivers the table, the initial catalog, the calculator, cost on record and a reprice command.
 
+- **S9** F3 (approved plan + user): "como el dinero que tienen disponible para consumir sus api" → the money available is entered by hand. Prepaid providers (Anthropic, OpenAI) get credit top-ups with amount, currency, purchase date and expiry. Postpaid Google gets a monthly budget. The estimated balance is top-ups or budget minus measured spend. User, 2026-11-27: "adelante solo que los montos se muestren en euros": every amount is shown in EUR, using a dated USD→EUR rate. Entering top-ups, budgets and rates from the UI ships with F4.
+
 ## Tasks
 
 | ID | Specs | Route | Status | Commit |
@@ -24,7 +26,7 @@
 | T3 | S3, S7 | F1: wire the recorder into Gemini (single call point), Claude (3 calls), OpenAI (2 calls) | done (Intelligence+Performance 297/297, FieldOps 607/607, ClaesenBaseline 78/78) | see git log CLA-703 (wiring) |
 | T4 | S1 | Close F0/F1: docs (`CLAUDE.md` rule 15, `handoff.md`, `docs/ai/known-risks.md`), Linear | done, awaiting user's technical GO | see git log `docs(ai)` CLA-701 |
 | T5 | S8 | F2 (CLA-730, Done): `ai_model_prices` + initial catalog + `AiCostCalculator` + cost on record + `intelligence:ai-usage-reprice` | done (Intelligence+Performance 326/326, ClaesenBaseline 78/78; RED 20/21 first) | see git log CLA-730 |
-| T5b | S4 | F3 budget/credits per provider and estimated balance | not started | |
+| T5b | S4, S9 | F3 (CLA-738): top-ups, monthly budgets, USD→EUR rates, `AiBalanceService`, `intelligence:ai-balance` | done (Intelligence+Performance 342/342, ClaesenBaseline 78/78; RED 16/16 first) | see git log CLA-738 |
 | T6 | S2 | F4 Filament page "AI Usage & Costs" (`super_admin` only; usage split by organization, per L9) | not started | |
 | T7 | S4 | F5 alerts, F6 optional reconciliation | not started | |
 
@@ -66,4 +68,9 @@ No call reads token usage today, and no usage table exists.
   - Still to check: whether the service-account credential exists in prod (the release notes listed it as missing). The log file `laravel-<date>.log` does not exist, so the log channel or file name differs.
 - **L12** (user, prod-priv-01, 2026-11-26): `shared/storage/app/private/credentials/gemini-service-account.json` is **missing**. GeminiService only authenticates with that service account (`GoogleServiceAccountAuthService`; `GEMINI_API_KEY` is unused), so no Gemini call in production can obtain a token. The log count is still pending: the user's command failed on the `<archivo-más-reciente>` placeholder.
 - **L13** (user, 2026-11-26): "A y f2 tiene go". Decided: production Gemini moves to Vertex AI europe-west1 (option A), tracked as the ops ticket CLA-736. Technical GO for F2, so CLA-730 is Done.
+- **L14** (user, 2026-11-27): "adelante solo que los montos se muestren en euros". F3 started as CLA-738. Initial rate: ECB reference rate 2026-11-27, 1 EUR = 1.0957 USD (dpa-AFX / BTA report of the ECB fixing).
+- **L15** (F3 evidence): integer arithmetic throughout, with micro-USD and EUR cents; EUR = USD / rate, rounded half up, with spend converted per day at that day's rate. Open points the worker flagged:
+  - A provider whose top-ups have all expired shows `prepaid` with 0.00 available.
+  - A budget that only starts in the future shows mode `none`.
+  - The spend query uses `DATE(created_at)` (MySQL).
 - **L5** (user): "no no lo arme cominza con  el ticket en Linear y odd/tasks/ai-observability.md, y arranco por la F0 y la F1." → Created CLA-701/702/703 and this document.

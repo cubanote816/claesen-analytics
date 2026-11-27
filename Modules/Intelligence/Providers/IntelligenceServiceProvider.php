@@ -56,6 +56,7 @@ class IntelligenceServiceProvider extends ServiceProvider
             \Modules\Intelligence\Console\Commands\DismissPartialPaymentAlerts::class,
             \Modules\Intelligence\Console\Commands\TranslatePendingTranslationsCommand::class,
             \Modules\Intelligence\Console\Commands\RepriceAiUsageCommand::class,
+            \Modules\Intelligence\Console\Commands\AiBalanceCommand::class,
         ]);
     }
 
