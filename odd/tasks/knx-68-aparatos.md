@@ -32,7 +32,7 @@ Contract proposal: Kantoor `docs/knx-68-pedido-backend.md` (branch `feat/kantoor
 |----|-------|--------|
 | B0 Isolated worktree, test DB `testing_knx68_testing`, Knx baseline | — | — |
 | B1 This document + contract in `docs/Knx/openapi-next.yaml` | all | (this commit) |
-| B2 Migration: `source`, `client_id`, nullable `symbol_id`/`bbox`/`doubts`, page revision; old rows read as `ai` | S1, S2, S5 | |
+| B2 Migration: `source`, `client_id`, nullable `symbol_id`/`bbox`/`doubts`, page revision; old rows read as `ai` | S1, S2, S5 | `518f515a` ✓ (L7) |
 | B3 Office PUT/GET: `source`, manual devices, keep field rows' source | S1, S2 | |
 | B4 Office PUT `baseRevision` → 409; GET exposes `devicesRevision` | S5 | |
 | B5 Field POST (add, idempotent by `clientId`) and PATCH (reject/restore → `proposed`) | S3, S4, S5 | |
@@ -68,3 +68,9 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   sets null doubts to `[]`, restores NOT NULL. RED for all 5 tests; GREEN: KnxPlanDeviceMigrationTest 5,
   KnxPlanDevicesTest 6, KnxPlanAnalysis 81, OpenApiContractTest 6; Pint clean. Note: the round-trip test commits
   DDL and cleans its own rows (RefreshDatabase cannot roll DDL back).
+- **L7** B2 independent verification (executed, MySQL 8.4.8, test DB only): item 1 cleared. Old rows keep every
+  value and read `ai`; `client_id` global scope matches field-key convention; sets table, FKs and unique OK;
+  `down()` restores the pre-B2 `SHOW CREATE TABLE` byte-identical; migration test leaves the DB clean (run twice);
+  KnxPlanDevicesTest 6, KnxPlanAnalysis 81, KnxFieldProjectTest 15, OpenApiContractTest 6; Pint clean.
+  Advisory (operational): rollback deletes rows by null symbol/bbox, not by `source`; before a real rollback,
+  back up manual/field devices and page revisions. Unreachable via the API (an `ai` row always has a symbol).
