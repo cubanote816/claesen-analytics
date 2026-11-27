@@ -81,3 +81,9 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   OpenAPI: implemented parts moved to `openapi.yaml`; B4 parts stay in `openapi-next.yaml`. B2 migration test
   strengthened (old row compared byte-for-byte across `up()`). RED 7 failing; GREEN KnxPlanDevicesTest 14,
   KnxPlanDeviceMigrationTest 5, KnxPlanAnalysis 81, KnxFieldProjectTest 15, OpenApiContractTest 6; Pint clean.
+- **L9** B3 verification (executed suites green) found: `source: null` accepted while OpenAPI says non-nullable;
+  openapi-next claimed every id regenerates on PUT; a keyed `devices` object bypassed `devices.*` rules (500 on
+  missing `bbox`). Fixed test-first: null source → 422 `devices.N.source`; `devices` must be a `list`; id note
+  corrected. RED 3 (500 vs 422; 200 vs 422; test raw-key order, fixed in the test). GREEN KnxPlanDevicesTest 17,
+  KnxPlanDeviceMigrationTest 5, OpenApiContractTest 6; KnxPlanAnalysis 80/1 — the failure is the 3000-symbol
+  timing test (6.67 s > 5 s) on an untouched endpoint under load ~16, passed in the B3 run.

@@ -62,7 +62,7 @@ class PlanDeviceController extends Controller
 
         $rules = [
             'page' => ['required', 'integer', 'min:1'],
-            'devices' => ['present', 'array', 'max:1000'],
+            'devices' => ['present', 'array', 'list', 'max:1000'],
             'devices.*.provisionalId' => ['required', 'string', 'regex:/^D\d{1,6}$/', 'distinct'],
             'devices.*.type' => ['required', 'string', Rule::in(KnxPlanDevice::TYPES)],
             'devices.*.nx' => ['required', 'numeric', 'between:0,1'],
@@ -76,7 +76,7 @@ class PlanDeviceController extends Controller
             'devices.*.symbolId' => ['nullable', 'string', 'regex:/^s\d{1,9}$/'],
             'devices.*.label' => ['nullable', 'string', 'max:255'],
             'devices.*.status' => ['required', 'string', Rule::in(KnxPlanDevice::STATUSES)],
-            'devices.*.source' => ['sometimes', 'nullable', 'string', Rule::in(KnxPlanDevice::SOURCES)],
+            'devices.*.source' => ['sometimes', 'string', Rule::in(KnxPlanDevice::SOURCES)],
             'devices.*.doubts' => ['sometimes', 'array', 'max:20'],
             'devices.*.doubts.*' => ['string', 'max:200'],
             // A proposal of THIS document, never of another one.
@@ -88,8 +88,8 @@ class PlanDeviceController extends Controller
             }
             $provisionalId = $device['provisionalId'] ?? null;
             $resendsField = is_string($provisionalId) && in_array($provisionalId, $fieldIds, true);
-            $source = $device['source'] ?? 'ai';
-            if ($source === null || $source === 'ai' || $source === 'template') {
+            $source = $device['source'] ?? 'ai'; // an explicit null is a 422 (no nullable rule)
+            if ($source === 'ai' || $source === 'template') {
                 // `ai`/`template` carry the PDF symbol; a resent field row has none.
                 if (! $resendsField) {
                     $rules["devices.{$index}.symbolId"] = ['required', 'string', 'regex:/^s\d{1,9}$/'];

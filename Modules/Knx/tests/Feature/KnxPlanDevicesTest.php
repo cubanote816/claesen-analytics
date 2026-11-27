@@ -201,6 +201,63 @@ final class KnxPlanDevicesTest extends TestCase
         $this->assertSame(['D7', 'field', 'client-field-1'], [$row->provisional_id, $row->source, $row->client_id]);
     }
 
+    public function test_mismatched_field_resend_and_rejected_mixed_put(): void
+    {
+        $document = $this->document();
+        $field = $this->fieldRow($document);
+        $otherPage = $this->fieldRow($document, 'D7', [
+            'page' => 2,
+            'client_id' => 'client-field-page-2',
+        ])->refresh();
+        $otherBefore = $otherPage->getRawOriginal();
+        $draft = $this->device('D7', [
+            'source' => 'template', 'bbox' => null, 'symbolId' => null,
+            'nx' => 0, 'label' => 'Office edit',
+        ]);
+
+        $this->putJson($this->url($document), [
+            'page' => 1, 'devices' => [$draft, $this->device('D1')],
+        ])->assertOk();
+        $this->assertSame('field', $field->refresh()->source);
+        $this->assertSame('client-field-1', $field->client_id);
+        $this->assertSame('Office edit', $field->label);
+        $this->assertNull($field->symbol_id);
+        $this->assertNull($field->bbox);
+        $this->assertSame($otherBefore, $otherPage->refresh()->getRawOriginal());
+
+        $snapshot = static fn () => KnxPlanDevice::query()->orderBy('id')->get()
+            ->map(fn (KnxPlanDevice $row) => $row->getRawOriginal())->all();
+        $before = $snapshot();
+        $this->putJson($this->url($document), [
+            'page' => 1,
+            'devices' => [
+                array_replace($draft, ['label' => 'Must not persist']),
+                $this->device('D9', ['source' => 'field']),
+            ],
+        ])->assertUnprocessable()->assertJsonValidationErrors('devices.1.source');
+        $this->assertSame($before, $snapshot());
+    }
+
+    public function test_keyed_device_input_cannot_bypass_symbol_validation(): void
+    {
+        $device = $this->device();
+        unset($device['symbolId'], $device['bbox']);
+
+        $this->putJson($this->url($this->document()), [
+            'page' => 1, 'devices' => ['row' => $device],
+        ])->assertUnprocessable();
+        $this->assertSame(0, KnxPlanDevice::query()->count());
+    }
+
+    public function test_a_null_source_is_refused(): void
+    {
+        $document = $this->document();
+
+        $this->putJson($this->url($document), ['page' => 1, 'devices' => [$this->device('D1'), $this->device('D2', ['source' => null])]])
+            ->assertUnprocessable()->assertJsonValidationErrors('devices.1.source');
+        $this->assertSame(0, KnxPlanDevice::query()->count());
+    }
+
     public function test_the_devices_endpoints_require_authentication(): void
     {
         $document = $this->document();

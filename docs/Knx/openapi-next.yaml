@@ -435,7 +435,7 @@ paths:
       x-ticket: KNX-68
       x-status: planned
       description: >-
-        Se direcciona por `provisionalId` y `page`, no por `id` (el PUT de oficina regenera los `id`).
+        Se direcciona por `provisionalId` y `page`, no por `id` (el PUT de oficina regenera los `id` de los aparatos que no son de obra).
         `rejected` oculta el aparato (recuperable, no hay borrado); `proposed` lo restaura y SIEMPRE
         queda `proposed`, nunca `confirmed`: confirmar es decisión de la oficina. Repetir el mismo
         `status` devuelve `200` sin cambios. Sube `devicesRevision` de la página.
@@ -1104,7 +1104,7 @@ components:
       type: object
       required: [id, provisionalId, type, nx, ny, status, source, doubts]
       properties:
-        id: { type: string, description: "Se regenera en cada PUT de oficina; no usarlo como ancla." }
+        id: { type: string, description: "Se regenera en cada PUT de oficina salvo en los aparatos `field` reenviados (se actualizan en su sitio y conservan el `id`); no usarlo como ancla." }
         provisionalId: { type: string, pattern: "^D\\d{1,6}$" }
         type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
         nx: { type: number, minimum: 0, maximum: 1 }
