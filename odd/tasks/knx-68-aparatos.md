@@ -1,0 +1,63 @@
+# KNX-68 · Aparatos KNX del plano editables en oficina y obra (backend)
+
+Linear KNX-68 (shared with Kantoor and Veld: do not move it to Done; comment "Parte backend hecha: <hashes>").
+Branch `feat/knx-68-aparatos` (worktree `.worktrees/knx-68`, from `059c3eda` on `feat/knx-48-plano-limpio`).
+Contract proposal: Kantoor `docs/knx-68-pedido-backend.md` (branch `feat/kantoor-knx-68-aparatos`).
+
+## Specs
+
+- **S1 Origen del aparato.** Every plan device has `source`: `ai` | `template` | `manual` | `field`. Old rows
+  read as `ai`. An office PUT without `source` is accepted; a PUT never changes the `source` of a `field` device
+  and never creates one.
+- **S2 Aparato manual.** Owner: "que me permita borrar el que este incorrecto o agregar nuevos". A `manual` or
+  `field` device has no PDF symbol: `symbolId` and `bbox` are null; `ai`/`template` still require both.
+  `doubts` is optional (default `[]`).
+- **S3 Borrar = rechazar.** Owner decision: "Rechazar (oculto y recuperable)". No hard delete.
+- **S4 Oficina y obra.** Owner: "ya que en muchas ocaciones en la oficina se planfica una coso en en la obra se
+  termina desarrollando otra"; decision "Oficina y obra (Kantoor y Veld)". The field adds and rejects/restores
+  devices one at a time (never the office whole-set PUT), idempotent by `clientId`. A field-added device is born
+  `proposed`. Restoring a field device from the field returns it to `proposed` (owner, 2026-11-26: "A propuesta").
+- **S5 Una edición de obra nunca se pierde por la oficina.** The office PUT carries `baseRevision`; if the page's
+  device set changed since (any office or field write), it answers 409 with the current set and writes nothing.
+  A PUT without `baseRevision` is still accepted (compatibility). The page revision is exposed as
+  `devicesRevision` (`revision` is already the document revision label).
+- **S6 Modelo de campo.** Owner: "que los aparatos lleguen al modelo de Veld". The field model returns
+  `devices[]`: confirmed devices, plus field-origin `proposed` (owner, 2026-11-20) and field-origin `rejected`
+  devices (owner, 2026-11-26: "Sí, los de obra") so the installer can restore them. Office-rejected and office
+  proposals are not returned.
+
+## Tasks
+
+| ID | Specs | Commit |
+|----|-------|--------|
+| B0 Isolated worktree, test DB `testing_knx68_testing`, Knx baseline | — | — |
+| B1 This document + contract in `docs/Knx/openapi-next.yaml` | all | (this commit) |
+| B2 Migration: `source`, `client_id`, nullable `symbol_id`/`bbox`/`doubts`, page revision; old rows read as `ai` | S1, S2, S5 | |
+| B3 Office PUT/GET: `source`, manual devices, keep field rows' source | S1, S2 | |
+| B4 Office PUT `baseRevision` → 409; GET exposes `devicesRevision` | S5 | |
+| B5 Field POST (add, idempotent by `clientId`) and PATCH (reject/restore → `proposed`) | S3, S4, S5 | |
+| B6 `devices[]` in the field model | S6 | |
+| B7 Handover doc + front copies, module doc, `handoff.md` row, Engram, Linear comment | — | |
+
+High-risk commits (migration, contract, field auth) each stand alone. Tests run in Docker:
+`docker exec -u sail -w /var/www/html/.worktrees/knx-68 -e DB_DATABASE=testing_knx68_testing knx-api-tmp php artisan test --filter=…`.
+
+## Log
+
+- **L1** (user, 2026-11-26, verbatim): "si crealo y cominza con la implementacion en el backend".
+- **L2** Owner answers to the plan (2026-11-26): GO; restore from the field → "A propuesta (recomendado)";
+  field model returns field rejected → "Sí, los de obra (recomendado)"; own test DB → "Sí, una propia
+  (recomendado)" (created as `testing_knx68_testing`: the app user may create only `testing%` databases).
+- **L3** Isolation: the main worktree holds uncommitted KNX-26 (photos) work touching `routes/api.php` and
+  `openapi*.yaml`; `knx-api-tmp` (:8002) serves that directory. This work lives in `.worktrees/knx-68` (excluded
+  via the common `info/exclude`), `.env` is a symlink (never read or copied), `vendor/` is a copy with its own
+  autoload.
+- **L4** Baseline (worktree, unchanged code): `php artisan test --filter=Knx` → 557 passed, 2 failed, 1 skipped
+  (1307 s). One failure is environmental: `KnxPlanAiAuthorizationTest` "by default no provider is authorized"
+  expects OpenAI unavailable, but the local `.env` configures it.
+- **L5** B1 contract (`docs/Knx/openapi-next.yaml`, +279, `x-status: planned`): `devicesRevision` is an opaque
+  string; changed existing routes are re-declared under their path (the KNX-47 `/documents` pattern).
+  OpenApiContractTest 6 passed. Open points resolved by the parent (technical, within S4): the field may reject
+  any device the field model shows (confirmed + field-origin); a PATCH on a device it does not show (office
+  proposal, office-rejected) is 404; `proposed` (restore) is accepted only on a `rejected` device, else 422; a
+  `clientId` replay returns the original device (repo convention). B5 implements and documents these.

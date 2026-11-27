@@ -302,6 +302,174 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationError" }
 
+  # ---------------------------------------------------------------------------
+  # KNX-68 · Aparatos del plano editables en oficina y obra
+  # ---------------------------------------------------------------------------
+  #
+  # Las tres primeras rutas YA existen en docs/Knx/openapi.yaml; aquí se redeclaran con el cambio
+  # (mismo criterio que `/documents`, KNX-47) y al implementarse sustituyen a la entrada vigente.
+  # Las dos últimas son nuevas. Cada ruta pasa a openapi.yaml en el commit que la implementa.
+
+  /projects/{code}/plans/{documentId}/devices:
+    get:
+      tags: [plans]
+      summary: Aparatos KNX de una página del plano, con origen y revisión
+      x-ticket: KNX-68
+      x-status: planned
+      description: >-
+        Cambio respecto del contrato actual: cada aparato lleva `source` (`ai|template|manual|field`;
+        las filas antiguas se leen `ai`), `symbolId` y `bbox` pueden ser `null` (aparato `manual` o
+        `field`) y la respuesta añade `devicesRevision`, la revisión del conjunto de la página.
+        Cambia con cualquier escritura de aparatos de esa página, de oficina o de campo.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanDeviceSet" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    put:
+      tags: [plans]
+      summary: Reemplaza atómicamente los aparatos de una página (con precondición opcional)
+      x-ticket: KNX-68
+      x-status: planned
+      description: >-
+        Cambio respecto del contrato actual. `source` es opcional (sin él, `ai`); un PUT nunca cambia el
+        `source` de un aparato `field` ni crea uno. `symbolId` y `bbox` son obligatorios con `ai` y
+        `template`, y pueden ser `null` o faltar con `manual` y `field`; `doubts` es opcional (por defecto
+        `[]`). `baseRevision` (opcional) es el `devicesRevision` que el cliente leyó: si ya no es el
+        vigente, responde `409` con el conjunto actual y no escribe nada. Sin `baseRevision` se acepta
+        (compatibilidad). Un `422` usa claves punteadas: `devices.N.source`, `devices.N.symbolId`,
+        `devices.N.bbox`.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlanDeviceSetInput" }
+      responses:
+        "200":
+          description: El conjunto resultante de la página, con su nuevo `devicesRevision`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanDeviceSet" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`baseRevision` no coincide: se devuelve el conjunto vigente y no se escribió nada"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanDeviceConflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /field/projects/{code}/plans/{documentId}/model:
+    get:
+      tags: [field]
+      summary: Modelo de plano cacheable, ahora con aparatos
+      x-ticket: KNX-68
+      x-status: planned
+      description: >-
+        Cambio respecto del contrato actual: añade `devices[]` y `devicesRevision`. Aparatos devueltos:
+        los `confirmed` y, además, los de origen campo (`source: field`) en `proposed` o `rejected`, para
+        que el técnico los vea y pueda restaurarlos. Las propuestas de oficina y los aparatos rechazados
+        por la oficina no viajan a obra. Veld dibuja el ícono estándar del tipo (sin `symbolId` ni `bbox`).
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - $ref: "#/components/parameters/Page"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FieldPlanModel" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/ProjectNotAssignedToday" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /field/projects/{code}/plans/{documentId}/devices:
+    post:
+      tags: [field]
+      summary: Añade un aparato al plano desde obra (idempotente por `clientId`)
+      x-ticket: KNX-68
+      x-status: planned
+      description: >-
+        El campo añade de uno en uno; nunca usa el PUT de conjunto de la oficina. El aparato nace
+        `proposed` con `source: field`, sin `symbolId` ni `bbox`. El servidor asigna `provisionalId`
+        (`D<n>` libre de la página) y lo devuelve. Repetir el mismo `clientId` devuelve el mismo aparato
+        con `200`. Sube `devicesRevision` de la página.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - $ref: "#/components/parameters/Page"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FieldPlanDeviceInput" }
+      responses:
+        "201":
+          description: Aparato creado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FieldPlanDevice" }
+        "200":
+          description: Reintento del mismo `clientId` — mismo aparato
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FieldPlanDevice" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/ProjectNotAssignedToday" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /field/projects/{code}/plans/{documentId}/devices/{provisionalId}:
+    patch:
+      tags: [field]
+      summary: Rechaza o restaura un aparato del plano desde obra
+      x-ticket: KNX-68
+      x-status: planned
+      description: >-
+        Se direcciona por `provisionalId` y `page`, no por `id` (el PUT de oficina regenera los `id`).
+        `rejected` oculta el aparato (recuperable, no hay borrado); `proposed` lo restaura y SIEMPRE
+        queda `proposed`, nunca `confirmed`: confirmar es decisión de la oficina. Repetir el mismo
+        `status` devuelve `200` sin cambios. Sube `devicesRevision` de la página.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - name: provisionalId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^D\\d{1,6}$" }
+        - $ref: "#/components/parameters/Page"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [rejected, proposed] }
+      responses:
+        "200":
+          description: Aparato ya actualizado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FieldPlanDevice" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/ProjectNotAssignedToday" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -718,6 +886,11 @@ components:
         rooms:
           type: array
           items: { $ref: "#/components/schemas/PlanRoom" }
+        devicesRevision: { type: string, description: "KNX-68. Revisión opaca de los aparatos de la página." }
+        devices:
+          type: array
+          description: "KNX-68. `confirmed` + los de origen campo `proposed`/`rejected`."
+          items: { $ref: "#/components/schemas/FieldPlanDevice" }
         markers:
           type: array
           description: "Marcadores de cuadro de esta página (misma forma que el contrato de marcadores)."
@@ -918,3 +1091,109 @@ components:
         revision: { type: string, nullable: true }
         isCurrent: { type: boolean }
         approvedBy: { type: string, nullable: true }
+
+    # --- KNX-68 · aparatos del plano ---
+
+    PlanDeviceBbox:
+      type: object
+      required: [x, y, w, h]
+      properties:
+        x: { type: number, minimum: 0, maximum: 1 }
+        y: { type: number, minimum: 0, maximum: 1 }
+        w: { type: number, minimum: 0, maximum: 1 }
+        h: { type: number, minimum: 0, maximum: 1 }
+
+    PlanDevice:
+      type: object
+      required: [id, provisionalId, type, nx, ny, status, source, doubts]
+      properties:
+        id: { type: string, description: "Se regenera en cada PUT de oficina; no usarlo como ancla." }
+        provisionalId: { type: string, pattern: "^D\\d{1,6}$" }
+        type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
+        nx: { type: number, minimum: 0, maximum: 1 }
+        ny: { type: number, minimum: 0, maximum: 1 }
+        bbox: { allOf: [{ $ref: "#/components/schemas/PlanDeviceBbox" }], nullable: true, description: "null con `manual` y `field`." }
+        rotationDeg: { type: number, nullable: true }
+        symbolId: { type: string, nullable: true, pattern: "^s\\d{1,9}$", description: "null con `manual` y `field`." }
+        label: { type: string, nullable: true, maxLength: 255 }
+        status: { type: string, enum: [proposed, confirmed, rejected] }
+        source: { type: string, enum: [ai, template, manual, field], default: ai }
+        doubts: { type: array, items: { type: string } }
+        analysisId: { type: string, nullable: true }
+        updatedAt: { type: string, format: date-time }
+
+    PlanDeviceSet:
+      type: object
+      required: [devicesRevision, devices]
+      properties:
+        devicesRevision:
+          type: string
+          description: >-
+            Opaca: el cliente solo la devuelve tal cual en `baseRevision`, nunca la interpreta ni la
+            compara. Es cadena (como los demás ids) para poder cambiar su implementación sin romper
+            a los fronts. No confundir con `revision`, la etiqueta de revisión del documento.
+        devices:
+          type: array
+          items: { $ref: "#/components/schemas/PlanDevice" }
+
+    PlanDeviceInput:
+      type: object
+      required: [provisionalId, type, nx, ny, status]
+      description: "`symbolId` y `bbox` son obligatorios si `source` es `ai` o `template` (o falta)."
+      properties:
+        provisionalId: { type: string, pattern: "^D\\d{1,6}$" }
+        type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
+        nx: { type: number, minimum: 0, maximum: 1 }
+        ny: { type: number, minimum: 0, maximum: 1 }
+        bbox: { allOf: [{ $ref: "#/components/schemas/PlanDeviceBbox" }], nullable: true }
+        rotationDeg: { type: number, nullable: true, minimum: -360, maximum: 360 }
+        symbolId: { type: string, nullable: true, pattern: "^s\\d{1,9}$" }
+        label: { type: string, nullable: true, maxLength: 255 }
+        status: { type: string, enum: [proposed, confirmed, rejected] }
+        source: { type: string, enum: [ai, template, manual, field], default: ai }
+        doubts: { type: array, maxItems: 20, items: { type: string, maxLength: 200 }, description: "Opcional; por defecto `[]`." }
+        analysisId: { type: integer, nullable: true }
+
+    PlanDeviceSetInput:
+      type: object
+      required: [page, devices]
+      properties:
+        page: { type: integer, minimum: 1 }
+        baseRevision: { type: string, description: "El `devicesRevision` leído. Opcional; si no coincide, `409`." }
+        devices:
+          type: array
+          maxItems: 1000
+          items: { $ref: "#/components/schemas/PlanDeviceInput" }
+
+    PlanDeviceConflict:
+      type: object
+      required: [message, devicesRevision, devices]
+      properties:
+        message: { type: string }
+        devicesRevision: { type: string }
+        devices:
+          type: array
+          items: { $ref: "#/components/schemas/PlanDevice" }
+
+    FieldPlanDeviceInput:
+      type: object
+      required: [clientId, type, nx, ny]
+      properties:
+        clientId: { type: string, maxLength: 64 }
+        type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
+        nx: { type: number, minimum: 0, maximum: 1 }
+        ny: { type: number, minimum: 0, maximum: 1 }
+        label: { type: string, nullable: true, maxLength: 255 }
+
+    FieldPlanDevice:
+      type: object
+      required: [provisionalId, type, nx, ny, rotationDeg, label, source, status]
+      properties:
+        provisionalId: { type: string, pattern: "^D\\d{1,6}$" }
+        type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
+        nx: { type: number, minimum: 0, maximum: 1 }
+        ny: { type: number, minimum: 0, maximum: 1 }
+        rotationDeg: { type: number, nullable: true }
+        label: { type: string, nullable: true }
+        source: { type: string, enum: [ai, template, manual, field] }
+        status: { type: string, enum: [proposed, confirmed, rejected] }
