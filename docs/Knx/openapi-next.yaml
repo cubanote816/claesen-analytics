@@ -313,14 +313,13 @@ paths:
   /projects/{code}/plans/{documentId}/devices:
     get:
       tags: [plans]
-      summary: Aparatos KNX de una página del plano, con origen y revisión
+      summary: Aparatos KNX de una página del plano, con revisión
       x-ticket: KNX-68
       x-status: planned
       description: >-
-        Cambio respecto del contrato actual: cada aparato lleva `source` (`ai|template|manual|field`;
-        las filas antiguas se leen `ai`), `symbolId` y `bbox` pueden ser `null` (aparato `manual` o
-        `field`) y la respuesta añade `devicesRevision`, la revisión del conjunto de la página.
-        Cambia con cualquier escritura de aparatos de esa página, de oficina o de campo.
+        Cambio pendiente (B4): la respuesta añade `devicesRevision`, la revisión del conjunto de la
+        página. Cambia con cualquier escritura de aparatos de esa página, de oficina o de campo.
+        (`source` y los `symbolId`/`bbox` nulos ya están implementados y en `docs/Knx/openapi.yaml`.)
       parameters:
         - $ref: "#/components/parameters/Code"
         - $ref: "#/components/parameters/DocumentId"
@@ -340,13 +339,11 @@ paths:
       x-ticket: KNX-68
       x-status: planned
       description: >-
-        Cambio respecto del contrato actual. `source` es opcional (sin él, `ai`); un PUT nunca cambia el
-        `source` de un aparato `field` ni crea uno. `symbolId` y `bbox` son obligatorios con `ai` y
-        `template`, y pueden ser `null` o faltar con `manual` y `field`; `doubts` es opcional (por defecto
-        `[]`). `baseRevision` (opcional) es el `devicesRevision` que el cliente leyó: si ya no es el
-        vigente, responde `409` con el conjunto actual y no escribe nada. Sin `baseRevision` se acepta
-        (compatibilidad). Un `422` usa claves punteadas: `devices.N.source`, `devices.N.symbolId`,
-        `devices.N.bbox`.
+        Cambio pendiente (B4). `baseRevision` (opcional) es el `devicesRevision` que el cliente leyó: si
+        ya no es el vigente, responde `409` con el conjunto actual y no escribe nada. Sin `baseRevision`
+        se acepta (compatibilidad); la respuesta añade el nuevo `devicesRevision`. (`source`, los
+        `symbolId`/`bbox` nulos, `doubts` opcional y las claves `422` ya están implementados y en
+        `docs/Knx/openapi.yaml`.)
       parameters:
         - $ref: "#/components/parameters/Code"
         - $ref: "#/components/parameters/DocumentId"

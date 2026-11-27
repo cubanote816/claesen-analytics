@@ -29,6 +29,7 @@ class PlanDeviceResource extends KnxResource
             'symbolId' => $device->symbol_id,
             'label' => $device->label,
             'status' => $device->status,
+            'source' => $device->source ?? 'ai',
             'doubts' => $device->doubts ?? [],
             'analysisId' => $device->analysis_id === null ? null : (string) $device->analysis_id,
             'updatedAt' => $device->updated_at?->toIso8601String(),

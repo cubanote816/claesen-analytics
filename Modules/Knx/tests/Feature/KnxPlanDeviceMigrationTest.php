@@ -138,7 +138,6 @@ final class KnxPlanDeviceMigrationTest extends TestCase
         $migration = $this->migration();
 
         try {
-            DB::table('knx_plan_devices')->insert($this->oldShapeRow('D1'));
             DB::table('knx_plan_devices')->insert(array_replace($this->oldShapeRow('D2'), ['doubts' => null]));
             DB::table('knx_plan_devices')->insert(array_replace($this->oldShapeRow('D3'), [
                 'symbol_id' => null, 'bbox' => null, 'source' => 'field', 'client_id' => 'f1',
@@ -150,6 +149,12 @@ final class KnxPlanDeviceMigrationTest extends TestCase
             ]);
 
             $migration->down();
+            $id = DB::table('knx_plan_devices')->insertGetId(array_replace(
+                $this->oldShapeRow('D1'),
+                ['label' => 'Étage — licht', 'rotation_deg' => -90.25, 'doubts' => '["review"]'],
+            ));
+            $readRow = fn (): array => (array) DB::table('knx_plan_devices')->where('id', $id)->first();
+            $before = $readRow();
 
             $this->assertFalse(Schema::hasColumn('knx_plan_devices', 'source'));
             $this->assertFalse(Schema::hasColumn('knx_plan_devices', 'client_id'));
@@ -166,6 +171,12 @@ final class KnxPlanDeviceMigrationTest extends TestCase
             }
 
             $migration->up();
+
+            $after = $readRow();
+            $this->assertSame('ai', $after['source']);
+            $this->assertNull($after['client_id']);
+            unset($after['source'], $after['client_id']);
+            $this->assertSame($before, $after);
 
             $this->assertSame(
                 ['ai', 'ai'],

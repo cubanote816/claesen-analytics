@@ -70,6 +70,146 @@ final class KnxPlanDevicesTest extends TestCase
         ], $overrides);
     }
 
+    /** A device born in the field (KNX-68): no symbol, no bbox, a client id. */
+    private function fieldRow(KnxDocument $document, string $provisionalId = 'D7', array $overrides = []): KnxPlanDevice
+    {
+        return KnxPlanDevice::query()->create(array_replace([
+            'project_id' => $document->project_id,
+            'document_id' => $document->getKey(),
+            'page' => 1,
+            'document_revision' => $document->revision,
+            'provisional_id' => $provisionalId,
+            'type' => 'pushbutton',
+            'nx' => 0.5,
+            'ny' => 0.5,
+            'bbox' => null,
+            'symbol_id' => null,
+            'label' => 'Veld',
+            'status' => 'proposed',
+            'source' => 'field',
+            'client_id' => 'client-field-1',
+            'doubts' => [],
+        ], $overrides));
+    }
+
+    public function test_a_manual_device_needs_no_symbol_nor_bbox_and_reads_back_as_manual(): void
+    {
+        $document = $this->document();
+        $manual = ['source' => 'manual', 'symbolId' => null, 'bbox' => null];
+        $absent = $this->device('D2', ['source' => 'manual']);
+        unset($absent['symbolId'], $absent['bbox'], $absent['doubts']);
+
+        $put = $this->putJson($this->url($document), ['page' => 1, 'devices' => [$this->device('D1', $manual), $absent]])->assertOk();
+        $get = $this->getJson($this->url($document, '?page=1'))->assertOk();
+
+        foreach ([$put, $get] as $response) {
+            $list = $response->json('devices');
+            $this->assertSame(['manual', 'manual'], array_column($list, 'source'));
+            $this->assertSame([null, null], array_column($list, 'symbolId'));
+            $this->assertSame([null, null], array_column($list, 'bbox'));
+            $this->assertSame([['no_legend_entry'], []], array_column($list, 'doubts'));
+        }
+    }
+
+    public function test_ai_and_template_devices_still_require_symbol_and_bbox(): void
+    {
+        $document = $this->document();
+
+        foreach (['ai', 'template', null] as $source) {
+            $base = $source === null ? [] : ['source' => $source];
+            foreach (['symbolId', 'bbox'] as $key) {
+                $device = $this->device('D1', $base);
+                unset($device[$key]);
+                $this->putJson($this->url($document), ['page' => 1, 'devices' => [$this->device('D5'), $device]])
+                    ->assertUnprocessable()->assertJsonValidationErrors("devices.1.{$key}");
+                $device[$key] = null;
+                $this->putJson($this->url($document), ['page' => 1, 'devices' => [$device]])
+                    ->assertUnprocessable()->assertJsonValidationErrors("devices.0.{$key}");
+            }
+        }
+        $this->assertSame(0, KnxPlanDevice::query()->count());
+    }
+
+    public function test_an_unknown_source_and_a_new_field_source_are_refused(): void
+    {
+        $document = $this->document();
+
+        foreach (['robot', 'field'] as $source) {
+            $this->putJson($this->url($document), ['page' => 1, 'devices' => [$this->device('D1'), $this->device('D2', ['source' => $source])]])
+                ->assertUnprocessable()->assertJsonValidationErrors('devices.1.source');
+        }
+        $this->assertSame(0, KnxPlanDevice::query()->count());
+    }
+
+    public function test_a_put_without_source_stores_ai_and_old_rows_read_as_ai(): void
+    {
+        $document = $this->document();
+        $this->putJson($this->url($document), ['page' => 1, 'devices' => [$this->device('D1')]])->assertOk()
+            ->assertJsonPath('devices.0.source', 'ai');
+        $this->assertSame('ai', KnxPlanDevice::query()->where('provisional_id', 'D1')->sole()->source);
+
+        // A row written without a source (the pre-KNX-68 shape) reads through the column default.
+        $old = KnxPlanDevice::query()->create([
+            'project_id' => $document->project_id, 'document_id' => $document->getKey(), 'page' => 2,
+            'document_revision' => 'Rev. C', 'provisional_id' => 'D1', 'type' => 'bord', 'nx' => 0.1, 'ny' => 0.1,
+            'bbox' => ['x' => 0.1, 'y' => 0.1, 'w' => 0.1, 'h' => 0.1], 'symbol_id' => 's1', 'status' => 'proposed',
+        ]);
+        $this->assertNotNull($old->getKey());
+        $this->getJson($this->url($document, '?page=2'))->assertOk()->assertJsonPath('devices.0.source', 'ai');
+    }
+
+    public function test_resending_a_field_device_keeps_its_source_and_client_id(): void
+    {
+        $document = $this->document();
+        $this->fieldRow($document, 'D7');
+
+        $resent = $this->device('D7', ['source' => 'field', 'symbolId' => null, 'bbox' => null, 'type' => 'bord', 'nx' => 0.7, 'status' => 'confirmed', 'label' => 'Kantoor']);
+        $noSource = $this->device('D8', ['source' => 'manual', 'symbolId' => null, 'bbox' => null]);
+        $this->putJson($this->url($document), ['page' => 1, 'devices' => [$resent, $noSource]])->assertOk();
+
+        $row = KnxPlanDevice::query()->where('provisional_id', 'D7')->sole();
+        $this->assertSame('field', $row->source);
+        $this->assertSame('client-field-1', $row->client_id);
+        $this->assertSame('confirmed', $row->status);
+        $this->assertSame('bord', $row->type);
+        $this->assertSame('Kantoor', $row->label);
+        $this->assertEquals(0.7, $row->nx);
+        $this->assertSame(1, KnxPlanDevice::query()->where('provisional_id', 'D7')->count());
+    }
+
+    public function test_a_put_can_never_turn_a_non_field_device_into_field(): void
+    {
+        $document = $this->document();
+        $this->putJson($this->url($document), ['page' => 1, 'devices' => [$this->device('D1')]])->assertOk();
+
+        $this->putJson($this->url($document), ['page' => 1, 'devices' => [$this->device('D1', ['source' => 'field', 'symbolId' => null, 'bbox' => null])]])
+            ->assertUnprocessable()->assertJsonValidationErrors('devices.0.source');
+        $this->assertSame('ai', KnxPlanDevice::query()->where('provisional_id', 'D1')->sole()->source);
+    }
+
+    public function test_a_field_device_the_put_omits_is_kept_and_other_pages_are_untouched(): void
+    {
+        $document = $this->document();
+        $this->fieldRow($document, 'D7');
+        $this->putJson($this->url($document), ['page' => 1, 'devices' => [$this->device('D1')]])->assertOk();
+
+        $list = $this->getJson($this->url($document, '?page=1'))->json('devices');
+        $this->assertEqualsCanonicalizing(['D1', 'D7'], array_column($list, 'provisionalId'));
+
+        $this->putJson($this->url($document), ['page' => 1, 'devices' => []])->assertOk();
+        $row = KnxPlanDevice::query()->sole();
+        $this->assertSame(['D7', 'field', 'client-field-1'], [$row->provisional_id, $row->source, $row->client_id]);
+    }
+
+    public function test_the_devices_endpoints_require_authentication(): void
+    {
+        $document = $this->document();
+        $this->app['auth']->forgetGuards();
+
+        $this->getJson($this->url($document))->assertUnauthorized();
+        $this->putJson($this->url($document), ['page' => 1, 'devices' => []])->assertUnauthorized();
+    }
+
     public function test_a_page_without_devices_is_an_empty_list(): void
     {
         $document = $this->document();
@@ -97,7 +237,7 @@ final class KnxPlanDevicesTest extends TestCase
             $list = $response->json('devices');
             $this->assertSame(['devices'], array_keys($response->json()));
             $this->assertSame(
-                ['id', 'provisionalId', 'type', 'nx', 'ny', 'bbox', 'rotationDeg', 'symbolId', 'label', 'status', 'doubts', 'analysisId', 'updatedAt'],
+                ['id', 'provisionalId', 'type', 'nx', 'ny', 'bbox', 'rotationDeg', 'symbolId', 'label', 'status', 'source', 'doubts', 'analysisId', 'updatedAt'],
                 array_keys($list[0]),
             );
             $this->assertSame(['D1', 'D2'], array_column($list, 'provisionalId'));

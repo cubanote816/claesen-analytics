@@ -1500,7 +1500,9 @@ paths:
       description: >-
         Capa de aparatos (BORD, pulsadores, detectores BD 180/360) de una página, separada del dibujo.
         Posición y `bbox` en fracciones 0..1 con origen arriba a la izquierda; `symbolId` apunta al
-        símbolo original del PDF. Sin aparatos es un `200` con `devices: []`.
+        símbolo original del PDF. Sin aparatos es un `200` con `devices: []`. KNX-68: cada aparato lleva
+        `source` (`ai|template|manual|field`; las filas antiguas se leen `ai`) y `symbolId` y `bbox` son
+        `null` en un aparato `manual` o `field`.
       parameters:
         - $ref: "#/components/parameters/Code"
         - $ref: "#/components/parameters/DocumentId"
@@ -1524,6 +1526,7 @@ paths:
                     symbolId: s123
                     label: D1
                     status: proposed
+                    source: ai
                     doubts: [no_legend_entry]
                     analysisId: "12"
                     updatedAt: "2026-11-16T09:00:00+00:00"
@@ -1539,6 +1542,13 @@ paths:
         `type` y `status` del enum; coordenadas fuera de 0..1, `symbolId` mal formado o un `analysisId`
         que no sea de este documento es `422` y no cambia nada. Mismo control de organización, proyecto y
         documento que los demás endpoints de plano; un documento ajeno es `404`.
+        KNX-68: `source` es opcional (sin él, `ai`) y la oficina sólo envía `ai|template|manual`; `field`
+        sólo es válido al reenviar un aparato de obra ya existente (mismo `provisionalId` en la página).
+        `symbolId` y `bbox` son obligatorios con `ai` y `template`, y `null` o ausentes con `manual`;
+        `doubts` es opcional (por defecto `[]`). Un aparato `field` reenviado conserva su `source`
+        (nunca cambia) y su `clientId`; la oficina puede cambiar su estado, tipo, posición y etiqueta.
+        Un aparato `field` que el PUT no menciona se conserva (no se borra). Un `422` usa claves
+        punteadas: `devices.N.source`, `devices.N.symbolId`, `devices.N.bbox`.
       parameters:
         - $ref: "#/components/parameters/Code"
         - $ref: "#/components/parameters/DocumentId"
@@ -1556,7 +1566,7 @@ paths:
                   maxItems: 1000
                   items:
                     type: object
-                    required: [provisionalId, type, nx, ny, bbox, symbolId, status, doubts]
+                    required: [provisionalId, type, nx, ny, status]
                     properties:
                       provisionalId: { type: string, pattern: "^D\\d{1,6}$" }
                       type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
@@ -1564,6 +1574,8 @@ paths:
                       ny: { type: number, minimum: 0, maximum: 1 }
                       bbox:
                         type: object
+                        nullable: true
+                        description: Obligatorio con `ai`/`template`; `null` o ausente con `manual`.
                         required: [x, y, w, h]
                         properties:
                           x: { type: number, minimum: 0, maximum: 1 }
@@ -1571,10 +1583,11 @@ paths:
                           w: { type: number, minimum: 0, maximum: 1 }
                           h: { type: number, minimum: 0, maximum: 1 }
                       rotationDeg: { type: number, nullable: true, minimum: -360, maximum: 360 }
-                      symbolId: { type: string, pattern: "^s\\d{1,9}$" }
+                      symbolId: { type: string, nullable: true, pattern: "^s\\d{1,9}$", description: "Obligatorio con `ai`/`template`; `null` o ausente con `manual`." }
                       label: { type: string, nullable: true, maxLength: 255 }
                       status: { type: string, enum: [proposed, confirmed, rejected] }
-                      doubts: { type: array, maxItems: 20, items: { type: string, maxLength: 200 } }
+                      source: { type: string, enum: [ai, template, manual, field], default: ai, description: "`field` sólo al reenviar un aparato de obra existente." }
+                      doubts: { type: array, maxItems: 20, items: { type: string, maxLength: 200 }, description: "Opcional; por defecto `[]`." }
                       analysisId: { type: integer, nullable: true }
       responses:
         "200":

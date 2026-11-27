@@ -74,3 +74,10 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   KnxPlanDevicesTest 6, KnxPlanAnalysis 81, KnxFieldProjectTest 15, OpenApiContractTest 6; Pint clean.
   Advisory (operational): rollback deletes rows by null symbol/bbox, not by `source`; before a real rollback,
   back up manual/field devices and page revisions. Unreachable via the API (an `ai` row always has a symbol).
+- **L8** B3 office GET/PUT: `source` optional (default `ai`); `symbolId`/`bbox` required for `ai`/`template`, null for
+  `manual`/`field`; `doubts` optional. Field rows: the replace deletes only non-field rows, so an omitted field
+  device is kept (removal = reject, S3); a resent field device (same `provisionalId`, page) is updated in place,
+  keeping `source`/`client_id`; `source: field` on anything else is 422 `devices.N.source`. Resource adds `source`.
+  OpenAPI: implemented parts moved to `openapi.yaml`; B4 parts stay in `openapi-next.yaml`. B2 migration test
+  strengthened (old row compared byte-for-byte across `up()`). RED 7 failing; GREEN KnxPlanDevicesTest 14,
+  KnxPlanDeviceMigrationTest 5, KnxPlanAnalysis 81, KnxFieldProjectTest 15, OpenApiContractTest 6; Pint clean.
