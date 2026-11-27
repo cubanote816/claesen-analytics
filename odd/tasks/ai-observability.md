@@ -1,6 +1,6 @@
 # AI observability: inventory, usage and cost of every AI provider
 
-- **Tickets:** CLA-701 (parent), CLA-702 (F0, Done), CLA-703 (F1, Done), CLA-730 (F2, Done), CLA-736 (prod Gemini on Vertex EU, ops), CLA-738 (F3). **Branch:** `feat/ai-observability` (worktree `.worktrees/ai-observability`).
+- **Tickets:** CLA-701 (parent), CLA-702 (F0, Done), CLA-703 (F1, Done), CLA-730 (F2, Done), CLA-736 (prod Gemini on Vertex EU, ops), CLA-738 (F3, Done), CLA-741 (F4). **Branch:** `feat/ai-observability` (worktree `.worktrees/ai-observability`).
 - **Status:** F0 (`253f56e4`) and F1 (`fc76fd02`, `90a300b0`) done, awaiting the user's technical GO; F2–F6 not started (each gets its own sub-ticket when it starts). Slice note: F0+F1 add ~2.1k authored lines (over half are tests) in 3 commits; F2 onward stays in ~400-line commits.
 
 ## Specs
@@ -17,6 +17,8 @@
 
 - **S9** F3 (approved plan + user): "como el dinero que tienen disponible para consumir sus api" → the money available is entered by hand. Prepaid providers (Anthropic, OpenAI) get credit top-ups with amount, currency, purchase date and expiry. Postpaid Google gets a monthly budget. The estimated balance is top-ups or budget minus measured spend. User, 2026-11-27: "adelante solo que los montos se muestren en euros": every amount is shown in EUR, using a dated USD→EUR rate. Entering top-ups, budgets and rates from the UI ships with F4.
 
+- **S10** F4 (approved plan + user decisions L9, L14): "Una página \"AI Usage & Costs\" en el grupo **Intelligence Hub**", "una tarjeta por proveedor con modelo, si está configurado, gasto del mes, saldo estimado y % del presupuesto; el inventario de funciones → modelo; un gráfico diario; las funciones que más gastan; la tasa de errores; las últimas llamadas." Visible to `super_admin` only (L9: "3 si"). Usage split by company (L9). Amounts in EUR (L14). Entering top-ups, budgets, rates and prices from the UI moves here from F2/F3.
+
 ## Tasks
 
 | ID | Specs | Route | Status | Commit |
@@ -26,8 +28,8 @@
 | T3 | S3, S7 | F1: wire the recorder into Gemini (single call point), Claude (3 calls), OpenAI (2 calls) | done (Intelligence+Performance 297/297, FieldOps 607/607, ClaesenBaseline 78/78) | see git log CLA-703 (wiring) |
 | T4 | S1 | Close F0/F1: docs (`CLAUDE.md` rule 15, `handoff.md`, `docs/ai/known-risks.md`), Linear | done, awaiting user's technical GO | see git log `docs(ai)` CLA-701 |
 | T5 | S8 | F2 (CLA-730, Done): `ai_model_prices` + initial catalog + `AiCostCalculator` + cost on record + `intelligence:ai-usage-reprice` | done (Intelligence+Performance 326/326, ClaesenBaseline 78/78; RED 20/21 first) | see git log CLA-730 |
-| T5b | S4, S9 | F3 (CLA-738): top-ups, monthly budgets, USD→EUR rates, `AiBalanceService`, `intelligence:ai-balance` | done (Intelligence+Performance 342/342, ClaesenBaseline 78/78; RED 16/16 first) | see git log CLA-738 |
-| T6 | S2 | F4 Filament page "AI Usage & Costs" (`super_admin` only; usage split by organization, per L9) | not started | |
+| T5b | S4, S9 | F3 (CLA-738, Done): top-ups, monthly budgets, USD→EUR rates, `AiBalanceService`, `intelligence:ai-balance` | done (Intelligence+Performance 342/342, ClaesenBaseline 78/78; RED 16/16 first) | see git log CLA-738 |
+| T6 | S2, S10 | F4 (CLA-741): Filament page "AI Usage & Costs" (`super_admin` only, per organization, EUR) + management actions | in progress | |
 | T7 | S4 | F5 alerts, F6 optional reconciliation | not started | |
 
 Out of scope here: CLA-577 (Claude direct API vs. EU residency) and the model comparison the user declined.
@@ -73,4 +75,5 @@ No call reads token usage today, and no usage table exists.
   - A provider whose top-ups have all expired shows `prepaid` with 0.00 available.
   - A budget that only starts in the future shows mode `none`.
   - The spend query uses `DATE(created_at)` (MySQL).
+- **L16** (user, 2026-11-27): "go". Technical GO for F3 (CLA-738 Done). The user accepted the recommendation that a provider whose top-ups have all expired shows `prepaid` with 0.00 € available. F4 started as CLA-741.
 - **L5** (user): "no no lo arme cominza con  el ticket en Linear y odd/tasks/ai-observability.md, y arranco por la F0 y la F1." → Created CLA-701/702/703 and this document.
