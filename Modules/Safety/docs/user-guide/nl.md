@@ -11,7 +11,7 @@ De module Veiligheid bewaart de veiligheidscontroles op de werven. Projectmanage
 
 Je vindt de module bij [[nav:navigation.groups.safety_vca > safety::inspections.navigation]] en [[nav:navigation.groups.safety_vca > safety::checklists.navigation]].
 
-Kort samengevat: [bereid een checklist voor](#action-checklist-create), projectmanagers gebruiken ze in de app, en elk resultaat verschijnt bij [[label:safety::inspections.navigation]], kort daarna gevolgd door zijn [pdf-rapport](#pdf-report).
+Kort samengevat: [bereid een checklist voor](#action-checklist-create), projectmanagers gebruiken ze in de app, en elk resultaat verschijnt bij [[label:safety::inspections.navigation]], en zijn [pdf-rapport](#pdf-report) wordt op de achtergrond gemaakt.
 
 ## Wie mag wat {#access}
 
@@ -23,7 +23,7 @@ Elke gebruiker van het beheerpaneel kan deze schermen openen, behalve de rol tec
 
 ## De Safety-app {#safety-app}
 
-De Safety-app is de telefoonapp voor projectmanagers. Daarin kiezen ze een project en een checklist, noteren ze wie aanwezig is en beantwoorden ze ter plaatse de vragen. Ze zien alleen hun eigen inspecties.
+De Safety-app is de telefoonapp voor projectmanagers. Daarin kiezen ze een project en een checklist, noteren ze wie aanwezig is en beantwoorden ze de vragen. Ze zien alleen hun eigen inspecties.
 
 ## Checklists {#checklists}
 

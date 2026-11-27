@@ -11,7 +11,7 @@ The Safety module keeps the safety checks on the job sites. Project managers fil
 
 You find the module in [[nav:navigation.groups.safety_vca > safety::inspections.navigation]] and [[nav:navigation.groups.safety_vca > safety::checklists.navigation]].
 
-The short version: [prepare a checklist](#action-checklist-create), project managers use it in the app, and every result shows up under [[label:safety::inspections.navigation]], followed shortly after by its [PDF report](#pdf-report).
+The short version: [prepare a checklist](#action-checklist-create), project managers use it in the app, and every result shows up under [[label:safety::inspections.navigation]], and its [PDF report](#pdf-report) is made in the background.
 
 ## Who can do what {#access}
 
@@ -23,7 +23,7 @@ Every user of the admin panel can open these screens, except the technician role
 
 ## The Safety app {#safety-app}
 
-The Safety app is the phone app for project managers. In it they pick a project and a checklist, note who is present, and answer the questions on site. They only see their own inspections.
+The Safety app is the phone app for project managers. In it they pick a project and a checklist, note who is present, and answer the questions. They only see their own inspections.
 
 ## Checklists {#checklists}
 
