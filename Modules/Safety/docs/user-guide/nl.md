@@ -11,7 +11,7 @@ De module Veiligheid bewaart de veiligheidscontroles op de werven. Projectmanage
 
 Je vindt de module bij [[nav:navigation.groups.safety_vca > safety::inspections.navigation]] en [[nav:navigation.groups.safety_vca > safety::checklists.navigation]].
 
-Kort samengevat: [bereid een checklist voor](#action-checklist-create), projectmanagers gebruiken ze in de app, en elk resultaat verschijnt bij [[label:safety::inspections.navigation]] met zijn [pdf-rapport](#pdf-report).
+Kort samengevat: [bereid een checklist voor](#action-checklist-create), projectmanagers gebruiken ze in de app, en elk resultaat verschijnt bij [[label:safety::inspections.navigation]], kort daarna gevolgd door zijn [pdf-rapport](#pdf-report).
 
 ## Wie mag wat {#access}
 
@@ -23,7 +23,7 @@ Elke gebruiker van het beheerpaneel kan deze schermen openen, behalve de rol tec
 
 ## De Safety-app {#safety-app}
 
-De Safety-app is de telefoonapp voor projectmanagers. Daarin kiezen ze een project en een checklist, noteren ze wie aanwezig is en beantwoorden ze ter plaatse elke vraag. Ze zien alleen hun eigen inspecties.
+De Safety-app is de telefoonapp voor projectmanagers. Daarin kiezen ze een project en een checklist, noteren ze wie aanwezig is en beantwoorden ze ter plaatse de vragen. Ze zien alleen hun eigen inspecties.
 
 ## Checklists {#checklists}
 
@@ -61,10 +61,10 @@ Er is geen score. Een inspectie met minstens één NOK-antwoord heeft gebreken; 
 
 ### De 30-dagenregel {#compliance}
 
-Elk actief project hoort minstens om de 30 dagen een inspectie te krijgen:
+Elk actief project hoort minstens om de 30 dagen een inspectie te krijgen. Een incidentmelding telt ook mee.
 
-- Elke ochtend krijgen de super admins een melding met het aantal actieve projecten dat de voorbije 30 dagen geen inspectie had.
-- Elke maandag krijgen projectmanagers die de voorbije 30 dagen geen inspectie indienden een herinnering per e-mail. Accounts jonger dan zeven dagen worden overgeslagen.
+- Elke ochtend, als minstens één actief project de voorbije 30 dagen geen inspectie had, krijgen de super admins een melding met het aantal van die projecten.
+- Elke maandag, als de herinnering ingesteld is, krijgen projectmanagers die de voorbije 30 dagen geen inspectie indienden een herinnering per e-mail. Accounts jonger dan zeven dagen worden overgeslagen.
 
 ### Het pdf-rapport {#pdf-report}
 
@@ -80,7 +80,7 @@ Opent het pdf-rapport in een nieuw tabblad. Getoond zodra er een rapport gemaakt
 
 ### [[action:safety::inspections.actions.regenerate_pdf]] {#action-inspection-regenerate_pdf}
 
-Maakt het pdf-rapport opnieuw, bijvoorbeeld na een probleem bij het aanmaken. Een rapport dat al gemaild werd, wordt niet opnieuw gemaild. Niet getoond voor gearchiveerde inspecties.
+Maakt het pdf-rapport opnieuw, bijvoorbeeld na een probleem bij het aanmaken. Een rapport dat al als gemaild gemarkeerd is, wordt niet opnieuw gemaild. Niet getoond voor gearchiveerde inspecties.
 
 ### [[action:safety::inspections.actions.archive]] {#action-inspection-archive}
 

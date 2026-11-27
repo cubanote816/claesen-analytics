@@ -11,7 +11,7 @@ The Safety module keeps the safety checks on the job sites. Project managers fil
 
 You find the module in [[nav:navigation.groups.safety_vca > safety::inspections.navigation]] and [[nav:navigation.groups.safety_vca > safety::checklists.navigation]].
 
-The short version: [prepare a checklist](#action-checklist-create), project managers use it in the app, and every result shows up under [[label:safety::inspections.navigation]] with its [PDF report](#pdf-report).
+The short version: [prepare a checklist](#action-checklist-create), project managers use it in the app, and every result shows up under [[label:safety::inspections.navigation]], followed shortly after by its [PDF report](#pdf-report).
 
 ## Who can do what {#access}
 
@@ -23,7 +23,7 @@ Every user of the admin panel can open these screens, except the technician role
 
 ## The Safety app {#safety-app}
 
-The Safety app is the phone app for project managers. In it they pick a project and a checklist, note who is present, and answer every question on site. They only see their own inspections.
+The Safety app is the phone app for project managers. In it they pick a project and a checklist, note who is present, and answer the questions on site. They only see their own inspections.
 
 ## Checklists {#checklists}
 
@@ -61,10 +61,10 @@ There is no score. An inspection with at least one NOK answer has defects; filte
 
 ### The 30-day rule {#compliance}
 
-Every active project should get an inspection at least every 30 days:
+Every active project should get an inspection at least every 30 days. An incident report also counts.
 
-- Every morning the super admins get a notification with the number of active projects that had no inspection in the last 30 days.
-- Every Monday, project managers who submitted no inspection in the last 30 days get an email reminder. Accounts younger than seven days are left out.
+- Every morning, when at least one active project had no inspection in the last 30 days, the super admins get a notification with the number of those projects.
+- Every Monday, when the reminder is set up, project managers who submitted no inspection in the last 30 days get an email reminder. Accounts younger than seven days are left out.
 
 ### The PDF report {#pdf-report}
 
@@ -80,7 +80,7 @@ Opens the PDF report in a new tab. Shown once a report has been made.
 
 ### [[action:safety::inspections.actions.regenerate_pdf]] {#action-inspection-regenerate_pdf}
 
-Makes the PDF report again, for example after a problem while it was created. A report that was already emailed is not emailed again. Not shown for archived inspections.
+Makes the PDF report again, for example after a problem while it was created. A report that is already marked as emailed is not emailed again. Not shown for archived inspections.
 
 ### [[action:safety::inspections.actions.archive]] {#action-inspection-archive}
 
