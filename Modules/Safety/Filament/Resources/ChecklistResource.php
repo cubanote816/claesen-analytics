@@ -168,7 +168,7 @@ class ChecklistResource extends Resource
                     ->label(__('safety::checklists.fields.name'))
                     ->searchable(),
                 Tables\Columns\TextColumn::make('type')
-                    ->label(__('safety::checklists.fields.type'))
+                    ->label(__('safety::checklists.fields.type_column'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
                         'inspection' => __('safety::checklists.types.inspection'),

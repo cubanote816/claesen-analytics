@@ -67,6 +67,17 @@ class ChecklistFormTranslationsTest extends TestCase
             ->assertDontSee('Aantal Vragen');
     }
 
+    /** Independent verification: the Dutch list header must stay "Type / Groep". */
+    public function test_the_dutch_list_keeps_its_headers(): void
+    {
+        Checklist::query()->create(['name' => 'VCA basis', 'type' => 'inspection', 'is_active' => true]);
+        app()->setLocale('nl');
+
+        Livewire::test(ListChecklists::class)
+            ->assertSee('Type / Groep')
+            ->assertSee('Aantal Vragen');
+    }
+
     public function test_the_two_pdf_actions_have_different_english_labels(): void
     {
         $this->assertNotSame(

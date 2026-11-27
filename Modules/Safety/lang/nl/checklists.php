@@ -17,6 +17,7 @@ return [
         'question_text' => 'Vraagtekst',
         'is_required' => 'Verplicht',
         'type' => 'Type Checklist / Groep',
+        'type_column' => 'Type / Groep',
         'question_nl' => 'Vraag (Nederlands)',
         'allow_yes' => 'Ja',
         'allow_no' => 'Nee',

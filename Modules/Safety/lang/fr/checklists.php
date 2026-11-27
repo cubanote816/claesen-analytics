@@ -17,6 +17,7 @@ return [
         'question_text' => 'Texte de la question',
         'is_required' => 'Obligatoire',
         'type' => 'Type de liste de contrôle',
+        'type_column' => 'Type',
         'question_nl' => 'Question (néerlandais)',
         'allow_yes' => 'Oui',
         'allow_no' => 'Non',

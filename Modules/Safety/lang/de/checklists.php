@@ -17,6 +17,7 @@ return [
         'question_text' => 'Fragetext',
         'is_required' => 'Erforderlich',
         'type' => 'Checklistentyp',
+        'type_column' => 'Typ',
         'question_nl' => 'Frage (Niederländisch)',
         'allow_yes' => 'Ja',
         'allow_no' => 'Nein',

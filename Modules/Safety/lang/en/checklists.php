@@ -17,6 +17,7 @@ return [
         'question_text' => 'Question Text',
         'is_required' => 'Required',
         'type' => 'Checklist type',
+        'type_column' => 'Type',
         'question_nl' => 'Question (Dutch)',
         'allow_yes' => 'Yes',
         'allow_no' => 'No',
