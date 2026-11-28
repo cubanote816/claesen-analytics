@@ -29,7 +29,7 @@
 | T4 | S1 | Close F0/F1: docs (`CLAUDE.md` rule 15, `handoff.md`, `docs/ai/known-risks.md`), Linear | done, awaiting user's technical GO | see git log `docs(ai)` CLA-701 |
 | T5 | S8 | F2 (CLA-730, Done): `ai_model_prices` + initial catalog + `AiCostCalculator` + cost on record + `intelligence:ai-usage-reprice` | done (Intelligence+Performance 326/326, ClaesenBaseline 78/78; RED 20/21 first) | see git log CLA-730 |
 | T5b | S4, S9 | F3 (CLA-738, Done): top-ups, monthly budgets, USD→EUR rates, `AiBalanceService`, `intelligence:ai-balance` | done (Intelligence+Performance 342/342, ClaesenBaseline 78/78; RED 16/16 first) | see git log CLA-738 |
-| T6 | S2, S10 | F4 (CLA-741): Filament page "AI Usage & Costs" (`super_admin` only, per organization, EUR) + management actions | in progress | |
+| T6 | S2, S10 | F4 (CLA-741): Filament page "AI Usage & Costs" (`super_admin` only, per organization, EUR) + management actions | done (AiUsageCosts 90/90, Intelligence 402/402, ClaesenBaseline 78/78; independent verifier PASS after 2 fix rounds) | see git log CLA-741 |
 | T7 | S4 | F5 alerts, F6 optional reconciliation | not started | |
 
 Out of scope here: CLA-577 (Claude direct API vs. EU residency) and the model comparison the user declined.
@@ -76,4 +76,10 @@ No call reads token usage today, and no usage table exists.
   - A budget that only starts in the future shows mode `none`.
   - The spend query uses `DATE(created_at)` (MySQL).
 - **L16** (user, 2026-11-27): "go". Technical GO for F3 (CLA-738 Done). The user accepted the recommendation that a provider whose top-ups have all expired shows `prepaid` with 0.00 € available. F4 started as CLA-741.
+- **L17** (F4 evidence, risk item 2): RED was observed before any code (67 failed). The independent verifier ran 3 rounds.
+  - Round 1 FAIL: error text rendered verbatim; DB error on concurrent duplicates; navigation not via closures; forged-action tests weak; no chart.
+  - Round 2 FAIL: the chart widget was auto-discovered onto the Dashboard; a lazy widget update could skip boot(); errorLabel echoed a class-shaped prefix; prices also showed USD.
+  - Round 3 PASS on V1–V7 and S10. The only remaining failure was Pint style on 4 new files, fixed afterwards.
+  - Not checked in a browser: visual review is pending for the user.
+  - Access results: active super_admin gets 200. admin, financial_manager, hr_manager, viewer, technician and an inactive super_admin get 403. project_manager, client, a user with no role and the knx_* roles are redirected to auth.no-access. A guest is redirected to login. /bertels/ai-usage-costs returns 404.
 - **L5** (user): "no no lo arme cominza con  el ticket en Linear y odd/tasks/ai-observability.md, y arranco por la F0 y la F1." → Created CLA-701/702/703 and this document.
