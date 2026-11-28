@@ -32,7 +32,7 @@
 | T5 | S8 | F2 (CLA-730, Done): `ai_model_prices` + initial catalog + `AiCostCalculator` + cost on record + `intelligence:ai-usage-reprice` | done (Intelligence+Performance 326/326, ClaesenBaseline 78/78; RED 20/21 first) | see git log CLA-730 |
 | T5b | S4, S9 | F3 (CLA-738, Done): top-ups, monthly budgets, USD→EUR rates, `AiBalanceService`, `intelligence:ai-balance` | done (Intelligence+Performance 342/342, ClaesenBaseline 78/78; RED 16/16 first) | see git log CLA-738 |
 | T6 | S2, S10 | F4 (CLA-741): Filament page "AI Usage & Costs" (`super_admin` only, per organization, EUR) + management actions (CLA-741 Done) | done (AiUsageCosts 90/90, Intelligence 402/402, ClaesenBaseline 78/78; independent verifier PASS after 2 fix rounds) | see git log CLA-741 |
-| T7 | S11 | F5 (CLA-746): `intelligence:ai-alerts` daily, bell + mail to active super_admin, dedupe table, `insufficient_credit` code | in progress | |
+| T7 | S11 | F5 (CLA-746): `intelligence:ai-alerts` daily, bell + mail to active super_admin, dedupe table, `insufficient_credit` code | done (Intelligence 422/422, ClaesenBaseline 78/78; RED 18/19 first) | see git log CLA-746 |
 | T8 | S4 | F6 optional reconciliation with provider Admin APIs | not started | |
 
 Out of scope here: CLA-577 (Claude direct API vs. EU residency) and the model comparison the user declined.
@@ -86,4 +86,5 @@ No call reads token usage today, and no usage table exists.
   - Not checked in a browser: visual review is pending for the user.
   - Access results: active super_admin gets 200. admin, financial_manager, hr_manager, viewer, technician and an inactive super_admin get 403. project_manager, client, a user with no role and the knx_* roles are redirected to auth.no-access. A guest is redirected to login. /bertels/ai-usage-costs returns 404.
 - **L18** (user, 2026-11-28): "go". Technical GO for F4 (CLA-741 Done) and F5 started (CLA-746). Push and PR creation still need explicit permission.
+- **L19** (F5 evidence): the dedupe rows are written before notifying, so each alert is sent at most once; if the queue loses one, it is not re-sent. Claude insufficient credit is detected as BILLING_ERROR or a message containing 'credit balance'; this was not checked against a real provider response. Recipients are chosen by global role, which is intended because the provider accounts are global. No real mail transport was tested.
 - **L5** (user): "no no lo arme cominza con  el ticket en Linear y odd/tasks/ai-observability.md, y arranco por la F0 y la F1." → Created CLA-701/702/703 and this document.
