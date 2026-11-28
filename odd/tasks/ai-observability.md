@@ -1,6 +1,6 @@
 # AI observability: inventory, usage and cost of every AI provider
 
-- **Tickets:** CLA-701 (parent), CLA-702 (F0, Done), CLA-703 (F1, Done), CLA-730 (F2, Done), CLA-736 (prod Gemini on Vertex EU, ops), CLA-738 (F3, Done), CLA-741 (F4). **Branch:** `feat/ai-observability` (worktree `.worktrees/ai-observability`).
+- **Tickets:** CLA-701 (parent), CLA-702 (F0, Done), CLA-703 (F1, Done), CLA-730 (F2, Done), CLA-736 (prod Gemini on Vertex EU, ops), CLA-738 (F3, Done), CLA-741 (F4, Done), CLA-746 (F5). **Branch:** `feat/ai-observability` (worktree `.worktrees/ai-observability`).
 - **Status:** F0 (`253f56e4`) and F1 (`fc76fd02`, `90a300b0`) done, awaiting the user's technical GO; F2–F6 not started (each gets its own sub-ticket when it starts). Slice note: F0+F1 add ~2.1k authored lines (over half are tests) in 3 commits; F2 onward stays in ~400-line commits.
 
 ## Specs
@@ -19,6 +19,8 @@
 
 - **S10** F4 (approved plan + user decisions L9, L14): "Una página \"AI Usage & Costs\" en el grupo **Intelligence Hub**", "una tarjeta por proveedor con modelo, si está configurado, gasto del mes, saldo estimado y % del presupuesto; el inventario de funciones → modelo; un gráfico diario; las funciones que más gastan; la tasa de errores; las últimas llamadas." Visible to `super_admin` only (L9: "3 si"). Usage split by company (L9). Amounts in EUR (L14). Entering top-ups, budgets, rates and prices from the UI moves here from F2/F3.
 
+- **S11** F5 (approved plan): "Un comando diario que avise al pasar el 80% y el 100% del presupuesto, cuando los créditos estén por vencer y ante errores de \"crédito insuficiente\"." Recipients are active `super_admin` users, the page's audience, by panel bell and email, with each alert sent once per threshold, provider and period. Credentials that stop working (`missing_token`/`missing_endpoint`) are also alerted, because production is in that state today (L12).
+
 ## Tasks
 
 | ID | Specs | Route | Status | Commit |
@@ -29,8 +31,9 @@
 | T4 | S1 | Close F0/F1: docs (`CLAUDE.md` rule 15, `handoff.md`, `docs/ai/known-risks.md`), Linear | done, awaiting user's technical GO | see git log `docs(ai)` CLA-701 |
 | T5 | S8 | F2 (CLA-730, Done): `ai_model_prices` + initial catalog + `AiCostCalculator` + cost on record + `intelligence:ai-usage-reprice` | done (Intelligence+Performance 326/326, ClaesenBaseline 78/78; RED 20/21 first) | see git log CLA-730 |
 | T5b | S4, S9 | F3 (CLA-738, Done): top-ups, monthly budgets, USD→EUR rates, `AiBalanceService`, `intelligence:ai-balance` | done (Intelligence+Performance 342/342, ClaesenBaseline 78/78; RED 16/16 first) | see git log CLA-738 |
-| T6 | S2, S10 | F4 (CLA-741): Filament page "AI Usage & Costs" (`super_admin` only, per organization, EUR) + management actions | done (AiUsageCosts 90/90, Intelligence 402/402, ClaesenBaseline 78/78; independent verifier PASS after 2 fix rounds) | see git log CLA-741 |
-| T7 | S4 | F5 alerts, F6 optional reconciliation | not started | |
+| T6 | S2, S10 | F4 (CLA-741): Filament page "AI Usage & Costs" (`super_admin` only, per organization, EUR) + management actions (CLA-741 Done) | done (AiUsageCosts 90/90, Intelligence 402/402, ClaesenBaseline 78/78; independent verifier PASS after 2 fix rounds) | see git log CLA-741 |
+| T7 | S11 | F5 (CLA-746): `intelligence:ai-alerts` daily, bell + mail to active super_admin, dedupe table, `insufficient_credit` code | in progress | |
+| T8 | S4 | F6 optional reconciliation with provider Admin APIs | not started | |
 
 Out of scope here: CLA-577 (Claude direct API vs. EU residency) and the model comparison the user declined.
 
@@ -82,4 +85,5 @@ No call reads token usage today, and no usage table exists.
   - Round 3 PASS on V1–V7 and S10. The only remaining failure was Pint style on 4 new files, fixed afterwards.
   - Not checked in a browser: visual review is pending for the user.
   - Access results: active super_admin gets 200. admin, financial_manager, hr_manager, viewer, technician and an inactive super_admin get 403. project_manager, client, a user with no role and the knx_* roles are redirected to auth.no-access. A guest is redirected to login. /bertels/ai-usage-costs returns 404.
+- **L18** (user, 2026-11-28): "go". Technical GO for F4 (CLA-741 Done) and F5 started (CLA-746). Push and PR creation still need explicit permission.
 - **L5** (user): "no no lo arme cominza con  el ticket en Linear y odd/tasks/ai-observability.md, y arranco por la F0 y la F1." → Created CLA-701/702/703 and this document.
