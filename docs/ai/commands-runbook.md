@@ -351,6 +351,25 @@ php artisan intelligence:ai-balance --organization=12  # gasto solo de esa organ
 
 ---
 
+### `intelligence:ai-alerts`
+
+**Función:** Aviso diario a los `super_admin` activos (campana de Filament + correo en cola, en el idioma de cada uno) cuando el dinero o las credenciales de IA necesitan atención (CLA-746). Programado a diario a las 07:30 Europe/Brussels con `withoutOverlapping()`.
+
+```bash
+php artisan intelligence:ai-alerts            # detecta, registra y envía
+php artisan intelligence:ai-alerts --dry-run  # solo lista; no envía ni registra nada
+```
+
+**Notas:**
+- Alertas (una línea `proveedor tipo periodo` por cada una): `budget_80` / `budget_100` (gasto >= 80% / 100% del presupuesto mensual postpago, o del crédito vigente prepago; si se cumplen ambas solo sale `budget_100`), `credit_expiring` (recarga vigente que vence en <= 30 días), `insufficient_credit` y `credentials_failing` (`missing_token`/`missing_endpoint`) con filas de error en las últimas 24 h.
+- Dedupe con `ai_alert_deliveries` (unique proveedor + tipo + periodo): mes `Y-m` (presupuesto postpago), `id de la recarga más antigua:crédito total` (prepago: una recarga nueva rearma la alerta), id de la recarga (vencimiento), día `Y-m-d` (errores).
+- Un solo aviso combinado por destinatario y ejecución. Las filas se guardan antes de notificar: si el envío falla se registra solo la clase de la excepción, las filas se conservan (no hay reenvío masivo) y sale con código 1.
+- Sin `super_admin` activo avisa (`No active super_admin recipients; nothing sent.`) y no registra nada. Salida: `N alerts sent to M recipients`.
+- `insufficient_credit` es un código fijo: Claude lo registra si el SDK devuelve `billing_error` o el mensaje dice «credit balance»; OpenAI si `error.code` es `insufficient_quota`. Nunca se guarda el texto del proveedor.
+- Los destinatarios se eligen por rol global (known-risks, multiorg 4), a propósito: las cuentas de los proveedores son compartidas y la página es solo de `super_admin`.
+
+---
+
 ## Módulo Performance
 
 ### `performance:sync-all`
