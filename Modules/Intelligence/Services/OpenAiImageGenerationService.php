@@ -120,7 +120,7 @@ class OpenAiImageGenerationService
 
             if ($response->failed()) {
                 Log::error('OpenAiImageGenerationService: image request failed.', ['body' => $response->body()]);
-                $this->recordUsage(AiFeature::FrameTypeImageGeneration, $startedAt, $model, $response, $inputImages, 0, 'http_'.$response->status());
+                $this->recordUsage(AiFeature::FrameTypeImageGeneration, $startedAt, $model, $response, $inputImages, 0, $this->failureReason($response));
 
                 return null;
             }
@@ -183,7 +183,7 @@ class OpenAiImageGenerationService
 
             if ($response->failed()) {
                 Log::warning('OpenAiImageGenerationService: naming request failed.', ['body' => $response->body()]);
-                $this->recordUsage(AiFeature::FrameTypeNaming, $startedAt, $model, $response, 1, 0, 'http_'.$response->status());
+                $this->recordUsage(AiFeature::FrameTypeNaming, $startedAt, $model, $response, 1, 0, $this->failureReason($response));
 
                 return null;
             }
@@ -209,6 +209,12 @@ class OpenAiImageGenerationService
      * output_tokens; chat completions report prompt_tokens / completion_tokens.
      * An error row still carries tokens when the response had them.
      */
+    /** CLA-746: `insufficient_quota` is recorded as the fixed code `insufficient_credit`, never the provider text. */
+    private function failureReason(\Illuminate\Http\Client\Response $response): string
+    {
+        return $response->json('error.code') === 'insufficient_quota' ? 'insufficient_credit' : 'http_'.$response->status();
+    }
+
     private function recordUsage(AiFeature $feature, int $startedAt, string $model, ?\Illuminate\Http\Client\Response $response, int $inputImages, int $outputImages, ?string $error = null): void
     {
         $usage = $response?->json('usage');

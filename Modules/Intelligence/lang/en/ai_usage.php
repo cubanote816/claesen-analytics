@@ -169,5 +169,6 @@ return [
         'no_image_data' => 'No image data',
         'missing_endpoint' => 'Endpoint not configured',
         'missing_token' => 'Token unavailable',
+        'insufficient_credit' => 'Insufficient credit',
     ],
 ];

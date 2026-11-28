@@ -185,7 +185,7 @@ class AiUsageReportService
             return null;
         }
 
-        $reason = '(http_\d{3}|transport|no_answer_text|no_image_data|missing_endpoint|missing_token)';
+        $reason = '(http_\d{3}|transport|no_answer_text|no_image_data|missing_endpoint|missing_token|insufficient_credit)';
 
         if (preg_match('/^(?:[A-Z][A-Za-z0-9]*(?:Exception|Error): )?'.$reason.'$/', $error, $m) === 1) {
             return self::reasonLabel($m[1]);

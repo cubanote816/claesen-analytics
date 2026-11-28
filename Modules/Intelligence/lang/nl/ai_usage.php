@@ -169,5 +169,6 @@ return [
         'no_image_data' => 'Geen afbeeldingsgegevens',
         'missing_endpoint' => 'Eindpunt niet ingesteld',
         'missing_token' => 'Token niet beschikbaar',
+        'insufficient_credit' => 'Onvoldoende tegoed',
     ],
 ];
