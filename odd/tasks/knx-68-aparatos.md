@@ -93,3 +93,8 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   reject any `devices` that is not a JSON array in the raw body, add the verifier's three probes (JSON objects,
   Kantoor-shaped round trip with scope collisions, rollback after a mid-write failure), then an executed
   verification, one suite at a time with longer timeouts.
+- **L11** Second B3 round: for JSON requests the controller decodes the raw body without assoc and answers 422 on
+  `devices` (nothing written) when `devices` is not a JSON array (`PlanDeviceController.php:55-67`). RED: the
+  JSON-object test (200 instead of 422); the round-trip/scope and mid-write rollback tests passed before the fix
+  (they pin existing behaviour; the rollback test flushes and re-boots model listeners in `finally`). GREEN
+  KnxPlanDevicesTest 20, KnxPlanDeviceMigrationTest 5, OpenApiContractTest 6; Pint clean.

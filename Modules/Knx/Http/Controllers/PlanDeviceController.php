@@ -48,6 +48,19 @@ class PlanDeviceController extends Controller
         //  - `source: field` for any other device is a 422 (a PUT can never create or turn one into
         //    `field`); `ai`/`template`/`manual` rows are replaced wholesale as before.
         //  - A device reusing the `provisionalId` of a field row IS that resend (never a second row).
+        //  - `devices` must be a JSON ARRAY in the raw body. Laravel decodes JSON associatively, so
+        //    `{}` would arrive as `[]` (and clear the page) and `{"0": {...}}` as a list; the raw
+        //    body is checked first, so any JSON object there is a 422 on `devices` and writes nothing.
+        //    (Non-JSON bodies are not a supported way to call this endpoint; they keep the rules below.)
+        if ($request->isJson()) {
+            $raw = json_decode($request->getContent());
+            if (is_object($raw) && property_exists($raw, 'devices') && ! is_array($raw->devices)) {
+                throw ValidationException::withMessages([
+                    'devices' => __('validation.array', ['attribute' => 'devices']),
+                ]);
+            }
+        }
+
         $page = (int) $request->input('page');
         $fieldIds = $page >= 1
             ? KnxPlanDevice::query()

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Knx\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Modules\Core\Models\Organization;
 use Modules\Core\Models\User;
 use Modules\Knx\Database\Seeders\KnxDemoSeeder;
@@ -256,6 +257,100 @@ final class KnxPlanDevicesTest extends TestCase
         $this->putJson($this->url($document), ['page' => 1, 'devices' => [$this->device('D1'), $this->device('D2', ['source' => null])]])
             ->assertUnprocessable()->assertJsonValidationErrors('devices.1.source');
         $this->assertSame(0, KnxPlanDevice::query()->count());
+    }
+
+    private function rawDeviceSnapshot(): string
+    {
+        return serialize(DB::table('knx_plan_devices')->orderBy('id')->get()->all());
+    }
+
+    public function test_json_objects_are_not_device_lists_and_leave_rows_unchanged(): void
+    {
+        $url = $this->url($this->document());
+        $this->putJson($url, ['page' => 1, 'devices' => [$this->device()]])->assertOk();
+        $before = $this->rawDeviceSnapshot();
+
+        foreach ([new \stdClass, (object) [$this->device('D2')]] as $object) {
+            $this->putJson($url, ['page' => 1, 'devices' => $object])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('devices');
+            $this->assertSame($before, $this->rawDeviceSnapshot());
+        }
+    }
+
+    public function test_office_round_trip_preserves_field_identity_and_scope(): void
+    {
+        $document = $this->document();
+        $field = $this->fieldRow($document);
+        $omitted = $this->fieldRow($document, 'D8', ['client_id' => 'omitted'])->refresh();
+        $sibling = KnxDocument::factory()->create(['project_id' => $document->project_id]);
+        $foreignOrg = Organization::factory()->create(['slug' => 'foreign-device-probe']);
+        $foreignProject = KnxProject::factory()->create(['organization_id' => $foreignOrg->id]);
+        $foreign = KnxDocument::factory()->create(['project_id' => $foreignProject->id]);
+
+        $untouched = [
+            $omitted,
+            $this->fieldRow($document, 'D7', ['page' => 2, 'client_id' => 'other-page'])->refresh(),
+            $this->fieldRow($sibling, 'D7', ['client_id' => 'other-document'])->refresh(),
+            $this->fieldRow($foreign, 'D7', ['client_id' => 'other-org', 'organization_id' => $foreignOrg->id])->refresh(),
+        ];
+        $before = array_map(fn (KnxPlanDevice $row) => $row->getRawOriginal(), $untouched);
+
+        $drafts = [
+            $this->device('D1', ['source' => 'ai']),
+            $this->device('D2', ['source' => 'template']),
+            $this->device('D3', ['source' => 'manual', 'symbolId' => null, 'bbox' => null]),
+            $this->device('D7', ['source' => 'field', 'symbolId' => null, 'bbox' => null]),
+        ];
+        unset($drafts[2]['doubts']);
+        $url = $this->url($document);
+        $this->putJson($url, ['page' => 1, 'devices' => $drafts])->assertOk();
+
+        $drafts[3]['source'] = 'template';
+        $drafts[3]['label'] = 'Edited';
+        $put = $this->putJson($url, ['page' => 1, 'devices' => $drafts])->assertOk();
+        $get = $this->getJson($this->url($document, '?page=1'))->assertOk();
+        $this->assertSame($put->getContent(), $get->getContent());
+
+        $rows = array_column($get->json('devices'), null, 'provisionalId');
+        $this->assertSame('ai', $rows['D1']['source']);
+        $this->assertSame('template', $rows['D2']['source']);
+        $this->assertSame(['manual', null, null, []], [
+            $rows['D3']['source'], $rows['D3']['symbolId'], $rows['D3']['bbox'], $rows['D3']['doubts'],
+        ]);
+        $this->assertSame([(string) $field->id, 'field', 'Edited'], [
+            $rows['D7']['id'], $rows['D7']['source'], $rows['D7']['label'],
+        ]);
+        $this->assertSame('client-field-1', $field->refresh()->client_id);
+        $this->assertSame($before, array_map(
+            fn (KnxPlanDevice $row) => $row->refresh()->getRawOriginal(), $untouched,
+        ));
+    }
+
+    public function test_failed_second_insert_rolls_back_delete_and_first_insert(): void
+    {
+        $document = $this->document();
+        $this->fieldRow($document);
+        $url = $this->url($document);
+        $this->putJson($url, ['page' => 1, 'devices' => [$this->device()]])->assertOk();
+        $before = $this->rawDeviceSnapshot();
+
+        KnxPlanDevice::creating(static function (KnxPlanDevice $row): void {
+            if ($row->provisional_id === 'D3') {
+                $row->client_id = 'client-field-1';
+            }
+        });
+
+        try {
+            $this->putJson($url, [
+                'page' => 1, 'devices' => [$this->device('D2'), $this->device('D3')],
+            ])->assertStatus(500);
+            $this->assertSame($before, $this->rawDeviceSnapshot());
+        } finally {
+            // Also drops the tenant hook booted on the model: re-boot it for the next test.
+            KnxPlanDevice::flushEventListeners();
+            KnxPlanDevice::clearBootedModels();
+        }
     }
 
     public function test_the_devices_endpoints_require_authentication(): void
