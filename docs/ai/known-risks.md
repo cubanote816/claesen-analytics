@@ -177,6 +177,7 @@ php artisan website:regenerate-media
 
 `config/permission.php` tiene `teams => false` y los permisos cuelgan de los roles. `User::hasPanelAccess()` decide el acceso al backoffice solo por rol (`super_admin`, `admin`, `financial_manager`, `hr_manager`, `viewer`), y `admin` arrastra `fieldops.view-all-clients`. Un usuario de Bertels con rol `admin` vería el panel de Claesen, `/api/v1/fieldops/*` completo, `/api/v1/safety/*` y `/api/v1/employees/*`.
 **Control:** organización explícita en el usuario + `canAccessPanel`/`EnsurePanelAccess` por panel + middleware de organización en las rutas de los módulos de Claesen (fases P2/P5a/P5b).
+**Mitigado por CLA-704 (2026-11-19) para usuarios con organización definida:** con `ORGANIZATIONS_ENFORCE` apagado (producción), `RequireOrganization` y `ClaesenAppAccess` ya rechazan (403 / sin token) a todo usuario cuya organización esté definida y no sea Claesen, tanto en los inicios de sesión de las apps de Claesen como en las rutas `organization:claesen`. Sigue abierto lo de abajo en «Residuales de CLA-704».
 
 ### 2. CRÍTICO — La API pública de Website no conoce el sitio
 
@@ -350,6 +351,50 @@ se congela, es esto antes que el código.
 Lo que lo resuelve de raíz es servir con **nginx + php-fpm**, que es el stack real de Sail. No se hizo:
 las imágenes disponibles en esta máquina son sólo `sail-8.x/app` (la de PHP), y la de nginx requiere un
 `pull` que no se intentó.
+
+### La landing de Bertels necesita su ruta de intake en nginx antes de publicarse (CLA-705) — DESPLEGADO (2026-11-19)
+
+**Desplegado el 2026-11-19.** Laravel: PR #86 (`c3cdb469`). nginx en `sbapu03` (192.168.60.10, el host
+del túnel; el upstream quedó como viene, `127.0.0.1:9443`): `conf.d/electrobertels-intake-upstream.conf`,
+`snippets/electrobertels-intake-location.conf` y el `include` en el server 443 de
+`sites-available/electrobertels.be.conf`. Landing: commit `510b44a` (PR electrobertels#1, `7f8fa44f`).
+Backups en `/root/backups/cla-705/2026-11-19/` (vhost y `landing/`). Envío real de prueba: 201, CR-000002,
+visible en el panel de Bertels y acuse recibido. Lo que sigue abajo describe el diseño y queda como
+referencia para un rollback o un host nuevo.
+
+**Corrección (2026-11-19):** la versión anterior de esta entrada pedía CORS en
+`backend.claesen-verlichting.be`. Ese host **ya no se usa** y `backoffice.claesen.local` no es
+accesible desde internet: los frontends públicos llegan a Laravel por el **túnel** existente.
+
+La landing (`cubanote816/electrobertels`, servida en producción desde `192.168.60.10`) envía el
+formulario al **mismo origen**: `POST /intake/consultations`. nginx de ese sitio reenvía solo ese
+POST al backoffice, fija `site=electro-bertels` y descarta los parámetros, cookies y credenciales del
+visitante. No hay CORS. Fragmentos versionados en `infrastructure/nginx/electrobertels/`
+(`intake-upstream.conf` en `http {}`, `intake-location.conf` en el `server` HTTPS), probados en un
+nginx temporal (solo POST, 413 sobre 64k, 404 para todo lo demás, `X-Forwarded-For` reemplazado,
+límite por IP en el borde).
+
+Riesgos que quedan para el deploy:
+
+1. **El upstream depende del host.** El fragmento apunta al túnel en `127.0.0.1:9443`, que es como
+   llega `sbapu03`. Si la landing la sirve `192.168.60.10`, hay que confirmar antes cómo llega ese
+   host al backoffice. Si Laravel no ve la conexión desde `127.0.0.1` (`trustProxies` en
+   `bootstrap/app.php`), ignora `X-Forwarded-For` y **todos los visitantes comparten un único cupo**
+   de 10/min. El `limit_req` del fragmento mantiene un límite por IP en el borde igual.
+2. **Orden de deploy:** primero Laravel (guard `EnsureRequestedSiteResolved` + acuse), después
+   nginx, después la landing. La landing publicada sin la ruta de nginx muestra el error con teléfono
+   y correo, pero no registra la consulta.
+3. **Consentimiento:** `contact_consent_version` no está configurado en producción, así que no se
+   exige. Cuando el cliente entregue el texto legal, registrar la versión **solo** con la landing ya
+   preparada para mostrarlo y enviarlo; si no, todo envío da 422.
+
+4. **RESUELTO en CLA-706:** `site[]=x` → 400, `/contact-email` con el guard, idempotencia por sitio.
+   Texto original: **Selector malformado (CLA-706, aparte):** `?site[]=x` hace que `ResolveRequestSite` responda 500
+   en toda la API pública. No guarda nada ni cae a Claesen, y desde la landing no se puede provocar
+   porque nginx reemplaza la query. Decisión del usuario: ticket aparte. CLA-706 también recoge
+   `/contact-email`, que no tiene el guard, y la caché de idempotencia, que no separa por sitio.
+
+Runbook: `docs/ai/production-readiness.md` → *Electro Bertels: intake de la landing (CLA-705)*.
 
 ### El sitio necesita su origen en CORS ~~y el de producción falta confirmar~~ (2026-10-04) — RESUELTO
 
@@ -557,6 +602,14 @@ por defecto. Debe ejecutarse antes de que exista el primer usuario real de Berte
 
 **Qué NO se hizo:** cerrar el caso nulo en el código. Habría dejado fuera al equipo actual
 en cualquier entorno recién sembrado, que es un fallo peor que el que se estaba arreglando.
+
+### Residuales de CLA-704 — usuarios de Electro Bertels antes de P5 (2026-11-19)
+
+**Mitigado:** el riesgo de que un usuario de Bertels alcance las APIs de Claesen con el flag apagado (inicio de sesión y rutas `organization:claesen`; ver riesgo 1 y `docs/ai/module-contracts.md` → Core). Quedan:
+
+1. **Un usuario con `organization_id` nulo sigue pasando** `RequireOrganization` y `ClaesenAppAccess` mientras `ORGANIZATIONS_ENFORCE` esté apagado (es el estado de los usuarios sembrados y anteriores a P2). Un usuario de Bertels creado desde `/bertels` > Users siempre lleva la organización de Bertels, pero uno creado por otra vía sin organización entraría a Claesen. **Control:** `core:backfill-user-organizations --apply` y, en P5, activar el flag.
+2. **La cookie de sesión del backoffice es compartida entre los paneles** (misma app y mismo dominio): una sesión iniciada en `/bertels` viaja también a las rutas de Claesen. La frontera depende de `canAccessPanel`/`EnsurePanelAccess` y de `organization:claesen`, no de la cookie; un grupo de rutas de Claesen sin ese middleware sería alcanzable con sesión de Bertels.
+3. **Pendientes de producto, fuera de CLA-704:** viewer de solo lectura (`viewer` y `admin` de Bertels hoy ven lo mismo), acceso de usuarios de Bertels a KNX, activar `ORGANIZATIONS_ENFORCE`, y confirmar el grupo de Azure de Bertels (hasta entonces las cuentas `@electrobertels.be` se crean a mano desde Users).
 
 ## Decisiones pendientes
 

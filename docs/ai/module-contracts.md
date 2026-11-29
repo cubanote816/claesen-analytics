@@ -25,6 +25,13 @@
 - **Tipos de cuenta en Users > Create (CLA-683):** *Internal employee* = empleado activo de Cafca con correo `@claesen-verlichting.be` (entra por Azure); *External worker* = trabajador interno **que no está en Cafca**: nombre y correo libres, `employee_id = null`, organización Claesen, sin contraseña hasta usar el código de activación; **nunca** un correo `@claesen-verlichting.be` ni los roles `super_admin` / `client` (el formulario no los ofrece y `CreateUser::externalWorkerData()` los rechaza con 422); *Client contact* = rol `client` y clientes de FieldOps.
 - **Correo de activación de External worker (CLA-685):** al crear una cuenta *External worker* (y solo esa; Internal employee y Client contact no reciben nada) `CreateUser::afterCreate()` llama, tras el commit, a `PasswordResetService::sendActivationEmail()`: emite un código de **72 h** (`WELCOME_CODE_TTL_MINUTES`; `issueActivationCode(User, int $ttlMinutes = CODE_TTL_MINUTES)` sigue siendo el único generador) y envía `AccountActivationNotification` (en cola, `afterCommit`, idioma del destinatario) con el enlace de reset del panel `admin`, la validez de 72 h, el aviso de que el backoffice solo es accesible por VPN u oficina y qué hacer si caducó. `EditUser` tiene la acción **Resend activation email** (`resendActivationEmail`), visible solo para cuentas activas, sin `microsoft_id` y sin setup completo; pide confirmación y emite un código nuevo (el anterior deja de valer). «Olvidé mi contraseña» y `core:issue-activation-code` siguen en 60 min.
 - **Plantilla de correo con marca (CLA-686):** todo correo que pasa por la plantilla markdown (`resources/views/vendor/mail/html/{layout,header,footer,button}.blade.php` + `themes/default.css`) usa el diseño «banda de color»: banda oscura con el logo, franja del color de la empresa (Claesen `#00aeef`, Electro Bertels `#EE7203`), tarjeta blanca, botón con etiqueta oscura (AA) y pie oscuro con el nombre. Los colores y el logo salen de `MailBrand::current()`, que sigue a `forUser()`/`forSite()` (quien no es Claesen es Bertels; un correo que nunca llama a `MailBrand` sale con la marca Claesen). El logo va **incrustado** (CID): el header imprime `cid:<brand>-logo@mail.brand` y el listener `MailBrand::embedLogo` (`MessageSending`, registrado en `CoreServiceProvider`) adjunta el archivo inline, porque los componentes anónimos no reciben `$message`. Logos: Claesen `public/img/brand-logo-dark.png`; Bertels `public/img/mail/bertels-logo-dark-360.png` (derivado de `bertels-brand-logo-dark.png`: recorte del margen transparente y escala a 360 px de ancho con GD). `MailMessage::render()` (sin Mailable) no adjunta el logo: solo el envío real lo hace. Textos, asuntos y versión de texto plano no cambian; «All rights reserved.» sale de `lang/nl.json` según el idioma del destinatario.
+- **Quién envía qué (CLA-699):** correo automático de Claesen (código de acceso, reseteo, activación, `InspectionReminderMail`, `ImmediateRiskAlertMail`, `WatchdogRiskReportMail`, `VanguardImmediateAlertMail` y todo lo que cae al remitente global) = remitente de la plataforma `config('mail.from.*')` (producción: `backoffice@claesen-verlichting.be`) **más** el aviso «automatic message, do not reply» (`core::mail.automated_notice`, EN/NL en el idioma del destinatario; lo imprime `MailBrand::showsAutomatedNotice()` en el pie de la plantilla y a mano en las vistas propias de los cuatro). Presupuestos de la web (`ConsultationConfirmationMail`, `NewConsultationRequestMail`) = remitente del sitio Claesen `offerte@claesen-verlichting.be` (migración `set_claesen_quote_mail_sender`), sin aviso. Campañas (Mailing) = `mailing.from_address` / `mailing.reply_to`, sin aviso. Electro Bertels no cambia: su remitente de sitio y sin aviso. `MailBrand::forUser()` ignora `mail_from_address` del sitio Claesen; `forSite()` lo usa. Con alias, Graph envía por el buzón de `MICROSOFT_GRAPH_MAILBOX_ALIASES`.
+- **Usuarios de Electro Bertels y frontera de organización (CLA-704):**
+  - `RequireOrganization` (`organization:claesen`) responde **403** a un usuario con `organization_id` definido y distinto de la organización exigida **aunque `ORGANIZATIONS_ENFORCE` esté apagado**; un usuario con organización nula sigue pasando mientras el flag esté apagado. Con el flag encendido y en KNX no cambia nada.
+  - `Modules\Core\Support\ClaesenAppAccess::denies(User)` es la regla única de los inicios de sesión de las apps de Claesen: organización definida y no Claesen (o Claesen no resoluble) → rechazo con la misma respuesta que una cuenta no autorizada, sin token ni sesión. La usan `api/v1/auth/login`, `login/sport`, `login/client-portal`, Safety `v1/login`, el canje del código de activación y el callback Microsoft de API. No añadir un inicio de sesión de Claesen sin llamarla.
+  - `PasswordResetService::sendActivationEmail(User, string $panel = 'admin')`: el segundo parámetro (id de panel, `admin` por defecto) elige solo el panel cuya página de reset abre el enlace; la marca y el remitente siguen saliendo de `MailBrand::forUser()` (la organización del destinatario). Las cuentas locales de Bertels reciben el enlace a `/bertels`.
+  - `MicrosoftAuthController`: el botón de `/bertels/login` envía `panel=bertels` (lista permitida; cualquier otro valor se descarta, nunca se usa como URL). Tras el callback, un usuario de la organización de Bertels aterriza siempre en `/bertels` (se limpia la URL recordada); un `super_admin` que eligió el botón de Bertels aterriza en `/bertels`; el resto como antes, descartando una URL `/bertels` recordada si el usuario no puede abrir ese panel. Emparejamiento por email y roles existentes intactos.
+  - `BertelsUserResource` (`app/Filament/Bertels`): solo `super_admin`; todas las consultas y búsquedas por registro se acotan a `Site::forPanel('bertels')->organization_id` con independencia del flag, y sin sitio la sección no está disponible. Roles asignables: solo `viewer` y `admin`, validados en servidor al crear y al cambiar roles. Las acciones de cuenta (cambiar roles con step-up, reenviar activación, revocar sesiones) viven en `ManagesUserAccountActions`, compartido con `EditUser` de Claesen.
 
 ---
 
@@ -221,6 +228,41 @@ Modules/Safety/config/config.php
 - `docs/api/website-v1-openapi.yaml` se valida bidireccionalmente contra
   las rutas reales (`OpenApiContractTest`): toda ruta nueva de
   `/v1/website/*` DEBE documentarse aquí.
+- **Selector `site` (CLA-706):** un `site` que no es texto (`site[]=x`) es
+  **400** `{"message":"Invalid site parameter."}` en toda ruta `/v1/website/*`
+  (`ResolveRequestSite`), nunca 500 ni fallback a Claesen. La caché de
+  idempotencia del intake va **por sitio** (`website.consultation-intake.<siteId>.<sha1>`):
+  guarda la consulta completa, así que una clave repetida desde otro sitio
+  nunca devuelve la de otro. `/contact-email` lleva el mismo guard que
+  `/consultations`.
+- **Intake con sitio nombrado cierra en falso (CLA-705):** `POST
+  /v1/website/consultations?site=<key>` responde **503** si `<key>` no es un
+  sitio activo (`EnsureRequestedSiteResolved`), antes de guardar, encolar o
+  devolver una respuesta idempotente. Nunca cae a Claesen. El parámetro cuenta
+  aunque venga vacío (`site=` → 503) y el sitio resuelto tiene que estar
+  activo, también Claesen. Sin el parámetro `site` el flujo de Claesen no
+  cambia. No quitar este guard: el proxy de la landing de
+  Bertels fija `site=electro-bertels` y sin él, un sitio suspendido mandaría
+  los datos del visitante a Claesen.
+- **Acuse al visitante (`ConsultationConfirmationMail`, CLA-705):** se
+  escribe en el `locale` del pedido si es nl/fr/en/de; si no, en el
+  `default_locale` del sitio; si tampoco, en inglés
+  (`ConsultationConfirmationMail::resolveLocale()`). Asunto y cuerpo llevan
+  la referencia `ConsultationRequest::publicReference()` (`CR-%06d`, el id),
+  que es la que el cliente cita al llamar. Tiene parte HTML **y** de texto;
+  el mensaje citado va escapado en el HTML. La línea «¿urgente? llámenos»
+  sale de los ajustes `phone_display`/`phone_tel` del sitio y se omite si no
+  hay teléfono. **CLA-707:** para Electro Bertels el HTML usa el layout de marca
+  (CLA-686, `Content(markdown:)`, vista `consultation-confirmation-branded`);
+  Claesen conserva su plantilla (decisión del usuario). En esa vista Markdown,
+  lo que escribió el visitante (nombre, mensaje) va SOLO en bloques HTML de
+  una línea, escapados y con saltos como `<br>`, para que nunca se interprete
+  como Markdown. El logo enlaza al dominio público del sitio o a nada, nunca a
+  `config('app.url')` (el backoffice privado): `header-url` del componente
+  `mail::message` (null = `app.url`, sin cambios para los correos al personal).
+  Textos en `Modules/Website/lang/{nl,fr,en,de}/consultation.php`
+  (registro `website::`); un idioma nuevo necesita sus cuatro piezas: el
+  archivo, `LOCALES` y el test con data provider.
 
 ### Reglas de documentos legales y media slots (CLA-479/481)
 
@@ -410,6 +452,7 @@ Modules/Performance/Models/Mirror/MirrorProject.php
 - No duplicar datos de contacto en Mailing. Si se necesita un campo, agregarlo a `Prospect`.
 - Los syncs de federaciones son idempotentes: ejecutar varias veces no debe crear duplicados.
 - `SyncHistory` registra el historial de syncs para auditoría.
+- El historial manual de contacto vive en `prospects_contact_logs` (`ContactLog`); solo `super_admin`/`admin` pueden agregar o quitar entradas (CLA-711). El último contacto se calcula con `withMax`, nunca se copia a `Prospect`.
 
 ### Archivos clave
 ```

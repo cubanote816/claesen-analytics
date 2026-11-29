@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Bertels\Resources\Users\BertelsUserResource;
 use App\Filament\Clusters\Website\WebsiteNavigationGroups;
 use App\Filament\Guides\Ets6ProjectArchiveGuide;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -13,6 +14,7 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\View\PanelsRenderHook;
+use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -104,6 +106,12 @@ class BertelsPanelProvider extends PanelProvider
             // Filament's default 20rem width), so switching panels causes no visual jump.
             ->navigationGroups([
                 ...WebsiteNavigationGroups::navigationGroups(),
+                // CLA-704 S10: same group and label as the Claesen panel. No group icon on
+                // purpose: Claesen's panel has a collapsible sidebar (group icon, item icon
+                // hidden) but this one does not, and Filament throws when a group AND its
+                // items both carry an icon outside that mode. The Users item keeps its icon.
+                NavigationGroup::make('User Management')
+                    ->label(fn () => __('navigation.groups.user_management')),
                 Ets6ProjectArchiveGuide::panelNavigationGroup(),
             ])
             ->renderHook(
@@ -127,6 +135,10 @@ class BertelsPanelProvider extends PanelProvider
             // is the only cluster under app/Filament/Clusters; every resource in it is
             // scoped to the panel's own site (App\Filament\Concerns\ScopedToPanelSite).
             ->discoverClusters(in: app_path('Filament/Clusters'), for: 'App\\Filament\\Clusters')
+            // CLA-704: the only resource registered by hand — the panel still discovers nothing else.
+            ->resources([
+                BertelsUserResource::class,
+            ])
             ->pages([
                 Dashboard::class,
                 // Guides & Procedures: same page as the admin panel, in the Bertels skin.

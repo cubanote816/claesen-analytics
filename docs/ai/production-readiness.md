@@ -109,6 +109,20 @@ Los correos ya enviados conservan la URL interna; la corrección aplica a los en
 
 IP del cliente (CLA-661): todo lo que entra por el túnel desde `192.168.60.10` llega con `REMOTE_ADDR` 127.0.0.1. `bootstrap/app.php` confía solo en ese salto y solo en `X-Forwarded-For` (`trustProxies(at: '127.0.0.1', headers: HEADER_X_FORWARDED_FOR)`), así que `$request->ip()` es la IP que agrega el borde y el tracking, Turnstile, el anti-spam y los límites `throttle` (incluido el del login) trabajan por IP real. Requisito para que no se pueda falsear: **todo `location` de `192.168.60.10` que haga `proxy_pass` a `127.0.0.1:9443` tiene que definir `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`** (auditado el 2026-11-07: safety, fieldops, service y el snippet de tracking). Un vhost nuevo que lo omita deja pasar el `X-Forwarded-For` del cliente. La decisión de URLs de storage (`AppServiceProvider::servesLocalStorageUrls`) lee `REMOTE_ADDR`, no `ip()`.
 
+### Remitentes de Claesen: backoffice@ (CLA-699)
+
+El código solo no cambia el correo en producción: con `MAIL_FROM_ADDRESS=offerte@` y alias vacíos todo sigue saliendo de un buzón existente. El cambio a `backoffice@` es un paso de configuración aparte (lo ejecuta el usuario):
+
+1. **Prerrequisito:** en Exchange, «Turn on sending from aliases» guardado (puede tardar hasta 60 min) y `backoffice@claesen-verlichting.be` como alias de `sport@claesen-verlichting.be`.
+2. **Backup acotado** (solo estas dos líneas, sin imprimir otros valores de `.env`): `grep -E '^(MAIL_FROM_ADDRESS|MICROSOFT_GRAPH_MAILBOX_ALIASES)=' shared/.env > shared/.env.cla699.bak` (si una no existe, anotarlo).
+3. **Editar** en `shared/.env`: `MAIL_FROM_ADDRESS=backoffice@claesen-verlichting.be` y `MICROSOFT_GRAPH_MAILBOX_ALIASES=backoffice@claesen-verlichting.be=sport@claesen-verlichting.be`.
+4. **Mantener explícitos** `MAILING_FROM_ADDRESS=sport@…` y `MAILING_REPLY_TO=offerte@…`: `ProspectCampaignMail` cae a `mail.from.address` si faltan, y las campañas saldrían de backoffice@.
+5. **Recargar:** `infrastructure/scripts/reload-config.sh` y `php artisan queue:restart` (los workers conservan la config vieja si no).
+6. **Verificar:** pedir un código de acceso nuevo hacia un buzón externo; la cabecera `From` debe mostrar `backoffice@claesen-verlichting.be` y el cuerpo el aviso de mensaje automático.
+7. **Rollback:** restaurar solo esos dos valores desde el backup; si alguna de las dos claves (`MICROSOFT_GRAPH_MAILBOX_ALIASES` o `MAIL_FROM_ADDRESS`) no existía antes, el rollback elimina esa línea en vez de restaurarla (no tocar ninguna otra clave), repetir `reload-config.sh` + `php artisan queue:restart`.
+
+La migración `set_claesen_quote_mail_sender` (offerte@ para los presupuestos de la web) corre con el deploy y es compatible con ambos estados.
+
 ### Scheduler (debe estar en crontab)
 
 ```bash
@@ -210,6 +224,43 @@ php artisan website:regenerate-media --project=<id>
 - [ ] Verificar URLs de imagen tienen conversión `.webp`
 
 ---
+
+### Electro Bertels: intake de la landing (CLA-705)
+
+La landing de Bertels (`cubanote816/electrobertels`, en `192.168.60.10`) envía el formulario a
+`POST /intake/consultations` en su propio dominio. nginx reenvía ese POST al backoffice por la ruta que
+ya usan los demás frontends públicos (túnel). `backoffice.claesen.local` sigue privado y no se usa CORS.
+Orden obligatorio, cada paso verificado antes del siguiente:
+
+1. **Laravel** (deploy normal, `infrastructure/scripts/deploy.sh`): trae el guard
+   `EnsureRequestedSiteResolved` y el acuse localizado. Comprobar desde la red interna, **sin crear
+   datos**:
+   - `POST https://backoffice.claesen.local/v1/website/consultations?site=electro-bertels` con `{}` → **422**.
+   - El mismo POST con `?site=no-existe` → **503** `{"message":"Intake temporarily unavailable."}`.
+   - El worker de colas activo (los correos salen por `SendConsultationEmailJob`).
+2. **nginx del host que sirve `electrobertels.be`** (operador con sudo):
+   - Confirmar qué host atiende hoy el dominio y **cómo llega ese host al backoffice**. Ajustar
+     `server` en `intake-upstream.conf` a esa ruta. El valor versionado, `127.0.0.1:9443`, es el túnel
+     de `sbapu03`.
+   - Backup del vhost fuera de los directorios que carga nginx, por ejemplo `/root/backups/cla-705/`.
+   - `intake-upstream.conf` en `http {}` (por ejemplo `/etc/nginx/conf.d/`). `include` de
+     `intake-location.conf` en el `server` HTTPS de `electrobertels.be`/`www`, antes de `location /`.
+   - `nginx -t`. Recargar solo si pasa. Si algo falla: restaurar solo esos archivos, `nginx -t` y recargar.
+3. **Verificación externa (desde internet, sin POST válido):**
+   - `GET` y `OPTIONS` a `https://electrobertels.be/intake/consultations` → **403**, sin cabeceras CORS.
+   - `POST` con `{}` → **422** de Laravel. Llega al backoffice sin crear consulta ni correo.
+   - `/v1/website/projects`, `/api/user`, `/bertels/website/consultation-requests` y `/admin` en
+     `electrobertels.be` → **404**.
+   - `backoffice.claesen.local` sigue sin resolver desde internet.
+   - `service.claesen-verlichting.be` y `safety.claesen-verlichting.be` siguen respondiendo igual.
+4. **Landing:** publicar `index.html` y `js/contact-form.js` de la rama `feat/cla-705-contact-form`.
+   `data-intake-url` es `/intake/consultations`.
+5. **Envío real controlado (autorización aparte):** un envío desde el sitio publicado con un buzón de
+   prueba. Debe dar 201, aparecer en `/bertels/website/consultation-requests` (red interna) y llegar
+   el acuse desde `info@electrobertels.be` con referencia `CR-…` en el idioma de la página.
+
+**Rollback:** quitar el `include` de `intake-location.conf` y recargar nginx. La landing vuelve a
+mostrar el error con teléfono y correo. Laravel no necesita rollback: sin `?site=` no cambia nada.
 
 ## Checklist específico — Módulo Performance
 
