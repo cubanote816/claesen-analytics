@@ -87,3 +87,9 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   corrected. RED 3 (500 vs 422; 200 vs 422; test raw-key order, fixed in the test). GREEN KnxPlanDevicesTest 17,
   KnxPlanDeviceMigrationTest 5, OpenApiContractTest 6; KnxPlanAnalysis 80/1 — the failure is the 3000-symbol
   timing test (6.67 s > 5 s) on an untouched endpoint under load ~16, passed in the B3 run.
+- **L10** B3 re-verification incomplete (suite timed out at 450 s, load ~28 from other sessions). Static finding:
+  `{"devices":{}}` or a `{"0":…}` object decodes to a PHP list and passes `list`, so an empty object clears the
+  page's non-field devices (pre-existing before KNX-68). Owner (2026-11-29, verbatim): "a" — one more B3 round:
+  reject any `devices` that is not a JSON array in the raw body, add the verifier's three probes (JSON objects,
+  Kantoor-shaped round trip with scope collisions, rollback after a mid-write failure), then an executed
+  verification, one suite at a time with longer timeouts.
