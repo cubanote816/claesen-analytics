@@ -98,3 +98,9 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   JSON-object test (200 instead of 422); the round-trip/scope and mid-write rollback tests passed before the fix
   (they pin existing behaviour; the rollback test flushes and re-boots model listeners in `finally`). GREEN
   KnxPlanDevicesTest 20, KnxPlanDeviceMigrationTest 5, OpenApiContractTest 6; Pint clean.
+- **L12** B3 independent verification at `2a9eed17` (executed, serial, 900 s timeouts, load ~17-28 from other
+  sessions): KnxPlanDevicesTest 20 passed / 185 assertions (701.81 s), including the JSON-object, round-trip/scope
+  and mid-write rollback tests; OpenApiContractTest printed 6 passed / 208 but the command hit the 900 s timeout
+  before exit. Not run: KnxPlanDeviceMigrationTest, the verifier's own probes (raw `{}`/`{"0":…}`/`null`, legacy
+  parity, Kantoor payload, scope, forced rollback), KnxFieldProjectTest, KnxPlanAnalysis, Pint, schema parity.
+  No defect reproduced. Item 3 not cleared for lack of executed proof (machine load).
