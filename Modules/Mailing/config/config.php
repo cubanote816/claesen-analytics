@@ -154,4 +154,44 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Engagement score (CLA-712)
+    |--------------------------------------------------------------------------
+    | Deterministic score per prospect for the hot leads list. Initial values
+    | come from the first campaign (CLA-710): most opens were machines (mail
+    | proxies and a scanner with an old Chrome/42 user agent, one open per
+    | message), and most clicks came less than a minute after sending.
+    | Change rules_version whenever the rules or weights change.
+    */
+    'engagement' => [
+        'rules_version' => '2026-11-29',
+        'timezone' => 'Europe/Brussels',
+
+        'bot' => [
+            // Opens and clicks this soon after sending are scanners or prefetches.
+            'min_seconds_after_send' => 60,
+            // Regexes on the user agent of the event.
+            'scanner_user_agents' => [
+                '/Chrome\/42\.0\.2311\.135/',
+                '/^Mozilla\/5\.0$/',
+            ],
+            // Clicks on this many distinct links of one message within this many seconds.
+            'burst_seconds' => 10,
+            'burst_min_links' => 2,
+        ],
+
+        'weights' => [
+            'click' => 10,
+            'click_cap_per_message' => 30,
+            'active_day' => 3,
+            'open_per_day' => 1,
+            'open_cap' => 5,
+            'multi_contact' => 3,
+        ],
+
+        // Every point halves after this many days.
+        'half_life_days' => 30,
+    ],
+
 ];

@@ -3,7 +3,10 @@
 namespace Modules\Intelligence\Services;
 
 use Anthropic\Client;
+use Anthropic\Core\Exceptions\APIStatusException;
+use Anthropic\ErrorType;
 use Illuminate\Support\Facades\Log;
+use Modules\Intelligence\Enums\AiFeature;
 
 class ClaudeVisionService
 {
@@ -53,9 +56,8 @@ class ClaudeVisionService
         }
 
         try {
-            $client = new Client(apiKey: $this->apiKey);
-
-            $message = $client->messages->create(
+            $message = $this->sendMessage(
+                AiFeature::LuminaireIdentification,
                 maxTokens: 2048,
                 model: $this->model,
                 system: $this->systemPrompt(),
@@ -104,6 +106,77 @@ class ClaudeVisionService
 
             return $abstain;
         }
+    }
+
+    /**
+     * CLA-703: the only place that calls Anthropic. Records one usage event
+     * (tokens from `$message->usage`, one input image) for the call outcome,
+     * then returns the message or rethrows. Recording never throws.
+     *
+     * @param  mixed  ...$params  named arguments of `$client->messages->create()`
+     */
+    private function sendMessage(AiFeature $feature, mixed ...$params): object
+    {
+        $recorder = app(AiUsageRecorder::class);
+        $startedAt = hrtime(true);
+
+        try {
+            $message = $this->createMessage($params);
+        } catch (\Throwable $e) {
+            $recorder->record(
+                provider: AiUsageRecorder::PROVIDER_ANTHROPIC,
+                feature: $feature,
+                model: $this->model,
+                status: AiUsageRecorder::STATUS_ERROR,
+                inputImages: 1,
+                latencyMs: (int) round((hrtime(true) - $startedAt) / 1_000_000),
+                error: AiUsageRecorder::describe($e, self::failureReason($e)),
+            );
+
+            throw $e;
+        }
+
+        $usage = $message->usage ?? null;
+
+        $recorder->record(
+            provider: AiUsageRecorder::PROVIDER_ANTHROPIC,
+            feature: $feature,
+            model: $this->model,
+            inputTokens: isset($usage->inputTokens) ? (int) $usage->inputTokens : null,
+            outputTokens: isset($usage->outputTokens) ? (int) $usage->outputTokens : null,
+            cachedInputTokens: isset($usage->cacheReadInputTokens) ? (int) $usage->cacheReadInputTokens : null,
+            cacheWriteTokens: isset($usage->cacheCreationInputTokens) ? (int) $usage->cacheCreationInputTokens : null,
+            inputImages: 1,
+            latencyMs: (int) round((hrtime(true) - $startedAt) / 1_000_000),
+        );
+
+        return $message;
+    }
+
+    /**
+     * Fixed reason code for the `error` column, never the provider message.
+     * CLA-746: an out-of-credit answer is `insufficient_credit`. The SDK has a
+     * `BILLING_ERROR` type, but Anthropic reports a low balance as a 400
+     * `invalid_request_error` whose message says "credit balance", so both are checked.
+     */
+    private static function failureReason(\Throwable $e): ?string
+    {
+        if (($e instanceof APIStatusException && $e->type === ErrorType::BILLING_ERROR)
+            || stripos($e->getMessage(), 'credit balance') !== false) {
+            return 'insufficient_credit';
+        }
+
+        return is_int($e->status ?? null) ? 'http_'.$e->status : null;
+    }
+
+    /**
+     * Test seam: the real SDK call. Overridable so tests never touch the network.
+     *
+     * @param  array<string, mixed>  $params
+     */
+    protected function createMessage(array $params): object
+    {
+        return (new Client(apiKey: $this->apiKey))->messages->create(...$params);
     }
 
     /**
@@ -160,9 +233,8 @@ class ClaudeVisionService
         }
 
         try {
-            $client = new Client(apiKey: $this->apiKey);
-
-            $message = $client->messages->create(
+            $message = $this->sendMessage(
+                AiFeature::FrameTypeIdentification,
                 maxTokens: 1024,
                 model: $this->model,
                 system: $this->frameTypeSystemPrompt(),
@@ -248,9 +320,8 @@ class ClaudeVisionService
         }
 
         try {
-            $client = new Client(apiKey: $this->apiKey);
-
-            $message = $client->messages->create(
+            $message = $this->sendMessage(
+                AiFeature::LuminaireDetection,
                 maxTokens: 4096,
                 model: $this->model,
                 system: $this->detectionSystemPrompt(),
