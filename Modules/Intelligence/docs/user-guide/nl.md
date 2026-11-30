@@ -29,7 +29,7 @@ Deze handleiding is voor iedereen die [[label:intelligence::billing.navigation_l
 
 ## De facturatiecontrole {#billing-guardian}
 
-De facturatiecontrole (de "Guardian") vergelijkt de kosten, facturen en betalingen in de Cafca-kopie en maakt een melding voor alles wat aandacht vraagt. Ze draait automatisch op de 2e van elke maand om 07:00, voor de vorige maand. Je kunt ze ook [zelf uitvoeren](#action-monthly-billing-control-page-run_guardian) voor elke maand.
+De facturatiecontrole (de "Guardian") vergelijkt de kosten, facturen en betalingen in de Cafca-kopie en maakt een melding voor alles wat aandacht vraagt. Ze draait automatisch op de 2e van elke maand om 07:00, voor de vorige maand. Je kunt ze ook [zelf uitvoeren](#action-monthly-billing-control-page-run_guardian) voor een andere maand.
 
 Ze verstuurt geen e-mails en geen meldingen: haar meldingen verschijnen op het scherm [[label:intelligence::billing.navigation_label]].
 
@@ -38,14 +38,14 @@ Ze verstuurt geen e-mails en geen meldingen: haar meldingen verschijnen op het s
 | Melding | Wanneer | Ernst |
 | --- | --- | --- |
 | Ontbrekende factuur | Een project had kosten in de maand boven het minimum, maar geen factuur gedateerd in die maand (creditnota's tellen niet). Projecten zonder contractprijs én zonder gekoppelde offerte worden overgeslagen, tenzij de BI-instellingen ze meetellen. | Hoog |
-| Vervallen vordering | Een onbetaalde factuur is over haar vervaldatum. | Kritiek na meer dan 60 dagen achterstand, anders hoog |
-| Niet-gefactureerde kost | Een project heeft kosten in de maand die niet als gefactureerd gemarkeerd zijn. | Hoog boven € 10.000, anders gemiddeld |
-| Factuurkloof | Een actief project met kosten in de periode had een aantal dagen geen factuur. | Gemiddeld |
-| Gesloten met saldo | Een project dat in Cafca gesloten is, heeft nog onbetaalde facturen. | Hoog |
+| Vervallen vordering | Een onbetaalde factuur (geen creditnota) is over haar vervaldatum, met een openstaand saldo boven het minimum. | Kritiek na meer dan 60 dagen achterstand, anders hoog |
+| Niet-gefactureerde kost | Een project heeft kosten in de maand die niet als gefactureerd gemarkeerd zijn, boven het minimum. | Hoog boven € 10.000, anders gemiddeld |
+| Factuurkloof | Een actief project met kosten in de periode had een aantal dagen geen factuur, geteld vanaf de dag van de uitvoering (ook als het nooit gefactureerd werd). | Gemiddeld |
+| Gesloten met saldo | Een project dat in Cafca gesloten is, heeft nog onbetaalde facturen (geen creditnota's) met een openstaand saldo boven het minimum. | Hoog |
 | Creditnota | Er werd een creditnota gemaakt in de maand. Alleen ter informatie. | Laag |
-| Maandafsluiting | Er staan nog kritieke of hoge meldingen open of in behandeling. De volgende uitvoering sluit ze af als er geen meer zijn. | Kritiek |
+| Blokkade maandafsluiting | Er staan nog kritieke of hoge meldingen open of in behandeling. De volgende uitvoering voor die maand sluit ze af als er geen meer zijn. | Kritiek |
 
-De minimumbedragen, het aantal dagen voor een factuurkloof, en of projecten zonder contractprijs meetellen, stel je in bij [[label:intelligence::bi_config.navigation_label]]; een wijziging geldt vanaf de volgende uitvoering. De grenzen van 60 dagen en € 10.000 liggen vast.
+De minimumbedragen, het aantal dagen voor een factuurkloof, en of projecten zonder contractprijs meetellen voor ontbrekende facturen, stel je in bij [[label:intelligence::bi_config.navigation_label]]; een wijziging geldt vanaf de volgende uitvoering. De grenzen van 60 dagen en € 10.000 liggen vast.
 
 ## Facturatiecontrole {#billing-control}
 
@@ -56,11 +56,11 @@ Kies bovenaan de maand. Het scherm toont of de maand kan worden afgesloten, vier
 - [[label:intelligence::billing.sections.closed.title]] — meldingen uit elke maand, niet alleen de gekozen.
 - **Creditnota's** — die van de gekozen maand, ter informatie.
 
-Een afgewezen melding verdwijnt uit deze laatste twee secties. Klik op een rij om haar [details](#alert-details) te openen.
+Een afgewezen melding verdwijnt, met haar knoppen, uit de secties over vervallen facturen en afgesloten projecten. Klik op een rij om haar [details](#alert-details) te openen.
 
 ### De maand afsluiten {#month-close}
 
-Bovenaan het scherm staat een advies of de maand in Cafca kan worden afgesloten: alleen als de maand voorbij is, er geen maandafsluitingsmelding is, geen kritieke of hoge melding nog open of in behandeling staat, en geen bevestigde melding nog op haar actie in Cafca wacht. De maand zelf sluit je af in Cafca.
+Bovenaan het scherm staat een advies of de maand in Cafca kan worden afgesloten: alleen als de maand voorbij is, er geen actieve blokkade van de maandafsluiting is, geen kritieke of hoge melding nog open of in behandeling staat, en geen bevestigde melding nog op haar actie in Cafca wacht. De maand zelf sluit je af in Cafca.
 
 ### Een melding behandelen {#alert-workflow}
 
@@ -76,7 +76,7 @@ Als de controle opnieuw draait voor een maand, worden de meldingen die ze opnieu
 
 ### Details van een melding {#alert-details}
 
-De details tonen het project en de klant, de factuur en haar betaalstatus, het bedrag, een aanbeveling, de cijfers uit Cafca waarop de melding gebaseerd is, wanneer ze aangemaakt, beoordeeld en opgelost werd, en haar notities. Van daaruit open je de [projectdetails](#project-detail) en, als ze bestaan, de projectinzichten.
+De details tonen het project en de klant, de factuur en haar betaalstatus (als de melding een factuur heeft), het bedrag, een aanbeveling, de cijfers uit Cafca waarop de melding gebaseerd is, wanneer ze aangemaakt, beoordeeld en opgelost werd, en haar notities. Van daaruit open je, als ze beschikbaar zijn, de [projectdetails](#project-detail) en de projectinzichten.
 
 Het bedrag van een melding over een ontbrekende factuur is de gevonden kost, geen factuurbedrag: je beslist zelf in Cafca wat je factureert.
 
@@ -90,13 +90,13 @@ Geopend vanuit de details van een melding en vanuit sommige werknemersstatistiek
 
 ## De Cafca-kopie {#mirror-sync}
 
-[[label:intelligence::mirror_sync.navigation_label]] toont wanneer de kopie van de Cafca-gegevens laatst bijgewerkt werd, de laatste uitvoeringen met hun duur, en de fout van een mislukte uitvoering. De pagina werkt zichzelf bij zolang een uitvoering bezig is.
+[[label:intelligence::mirror_sync.navigation_label]] toont wanneer de laatste bijwerking van de kopie van de Cafca-gegevens startte, de laatste uitvoeringen met hun duur, en de fout van de laatste mislukte uitvoering. De pagina werkt zichzelf bij.
 
-De kopie wordt elke nacht om 04:00 bijgewerkt: projecten, klanten, leveringen, werknemers, uren, materialen, facturen, kosten en offertes. Na een geslaagde uitvoering worden de klanten en complexen van de module FieldOps ermee bijgewerkt. Elke uitvoering vernieuwt de uren en kosten van de laatste zes maanden, de facturen van de laatste zes maanden plus elke onbetaalde, en de actieve projecten.
+De kopie wordt elke nacht om 04:00 bijgewerkt: projecten, klanten, leveringen, werknemers, uren, materialen, facturen, kosten en offertes. Na een geslaagde nachtelijke uitvoering worden de klanten en complexen van de module FieldOps ermee bijgewerkt. Elke uitvoering vernieuwt de uren en kosten van de laatste zes maanden, de facturen van de laatste zes maanden plus elke onbetaalde, en de actieve projecten.
 
 ### [[action:intelligence::mirror_sync.actions.refresh_now]] {#action-mirror-sync-status-page-refresh_now}
 
-Start nu een volledige bijwerking van de kopie, op de achtergrond. Niet beschikbaar zolang er al een volledige bijwerking loopt.
+Start nu een bijwerking van de kopie, op de achtergrond, zoals de nachtelijke. Niet beschikbaar zolang zo'n bijwerking al loopt.
 
 ### [[action:intelligence::mirror_sync.actions.sync_employees]] {#action-mirror-sync-status-page-sync_employees}
 
@@ -129,8 +129,8 @@ Bewaart de instellingen. De facturatiecontrole gebruikt haar drempelwaarden vana
 
 ## Offerte-simulator {#offer-simulator}
 
-Een prototype dat met AI een offerte raamt op basis van een projectbeschrijving en vergelijkbare Cafca-projecten. Alleen beschikbaar voor super admins buiten de productieomgeving, en zonder menu-item.
+Een prototype dat met AI een offerte raamt op basis van een projectbeschrijving, en vergelijkbare Cafca-projecten als referentie toont. Alleen beschikbaar voor super admins buiten de productieomgeving, en zonder menu-item.
 
 ### [[action:intelligence::offer_simulator.actions.simulate]] {#action-offer-simulator-simulate}
 
-Raamt de offerte voor de beschrijving, categorie, postcode en moeilijkheidsgraad die je invulde. Heel korte of onzinnige beschrijvingen, en korte beschrijvingen zonder enige term over verlichting of elektriciteit, worden geweigerd.
+Raamt de offerte voor de beschrijving, categorie, postcode en moeilijkheidsgraad die je invulde. Heel korte en sommige niet-relevante beschrijvingen worden geweigerd.

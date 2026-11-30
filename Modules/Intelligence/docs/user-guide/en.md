@@ -29,7 +29,7 @@ This guide is for everyone who can open [[label:intelligence::billing.navigation
 
 ## The billing check {#billing-guardian}
 
-The billing check (the "Guardian") compares the costs, invoices and payments in the Cafca copy and creates an alert for each thing that needs attention. It runs automatically on the 2nd of every month at 07:00, for the previous month. You can also [run it yourself](#action-monthly-billing-control-page-run_guardian) for any month.
+The billing check (the "Guardian") compares the costs, invoices and payments in the Cafca copy and creates an alert for each thing that needs attention. It runs automatically on the 2nd of every month at 07:00, for the previous month. You can also [run it yourself](#action-monthly-billing-control-page-run_guardian) for another month.
 
 It sends no emails and no notifications: its alerts appear on the [[label:intelligence::billing.navigation_label]] screen.
 
@@ -38,14 +38,14 @@ It sends no emails and no notifications: its alerts appear on the [[label:intell
 | Alert | When | Severity |
 | --- | --- | --- |
 | Missing invoice | A project had costs in the month above the minimum, but no invoice dated in that month (credit notes do not count). Projects with neither a contract price nor a linked estimate are skipped unless the BI settings include them. | High |
-| Overdue receivable | An unpaid invoice is past its due date. | Critical after 60 days overdue, otherwise high |
-| Unbilled cost | A project has costs in the month that are not marked as invoiced. | High above €10,000, otherwise medium |
-| Billing gap | An active project with costs in the period had no invoice for a number of days. | Medium |
-| Closed with balance | A project closed in Cafca still has unpaid invoices. | High |
+| Overdue receivable | An unpaid invoice (not a credit note) is past its due date, with an open balance above the minimum. | Critical after 60 days overdue, otherwise high |
+| Unbilled cost | A project has costs in the month that are not marked as invoiced, above the minimum. | High above €10,000, otherwise medium |
+| Billing gap | An active project with costs in the period had no invoice for a number of days, counted back from the day of the run (also when it was never invoiced). | Medium |
+| Closed with balance | A project closed in Cafca still has unpaid invoices (not credit notes) with an open balance above the minimum. | High |
 | Credit note | A credit note was made in the month. For information only. | Low |
-| Month-close blocker | Critical or high alerts are still open or in review. The next run closes it once none are left. | Critical |
+| Month-close blocker | Critical or high alerts are still open or in review. The next run for that month closes it once none are left. | Critical |
 
-The minimum amounts, the number of days for a billing gap, and whether projects without a contract price count are set in [[label:intelligence::bi_config.navigation_label]]; a change applies from the next run. The 60-day and €10,000 limits are fixed.
+The minimum amounts, the number of days for a billing gap, and whether projects without a contract price count for missing invoices are set in [[label:intelligence::bi_config.navigation_label]]; a change applies from the next run. The 60-day and €10,000 limits are fixed.
 
 ## Billing control {#billing-control}
 
@@ -56,11 +56,11 @@ Pick the month at the top. The screen shows whether the month can be closed, fou
 - [[label:intelligence::billing.sections.closed.title]] — alerts from every month, not only the chosen one.
 - **Credit notes** — those of the chosen month, for information.
 
-A dismissed alert disappears from these last two sections. Click a row to open its [details](#alert-details).
+A dismissed alert disappears from the overdue and closed sections, with its buttons. Click a row to open its [details](#alert-details).
 
 ### Closing the month {#month-close}
 
-The top of the screen advises whether the month can be closed in Cafca: only when the month is over, there is no month-close blocker, no critical or high alert is still open or in review, and no confirmed alert is waiting for its action in Cafca. Closing the month itself happens in Cafca.
+The top of the screen advises whether the month can be closed in Cafca: only when the month is over, there is no active month-close blocker, no critical or high alert is still open or in review, and no confirmed alert is waiting for its action in Cafca. Closing the month itself happens in Cafca.
 
 ### Handling an alert {#alert-workflow}
 
@@ -76,7 +76,7 @@ When the check runs again for a month, the alerts it finds again are updated: op
 
 ### Alert details {#alert-details}
 
-The details show the project and client, the invoice and its payment status, the amount, a recommendation, the figures from Cafca the alert is based on, when it was created, reviewed and resolved, and its notes. From there you can open the [project details](#project-detail) and, when available, the project insights.
+The details show the project and client, the invoice and its payment status (when the alert has an invoice), the amount, a recommendation, the figures from Cafca the alert is based on, when it was created, reviewed and resolved, and its notes. From there you can open, when available, the [project details](#project-detail) and the project insights.
 
 The amount of a missing-invoice alert is the cost found, not an invoice amount: you decide in Cafca what to invoice.
 
@@ -90,13 +90,13 @@ Opened from the alert details and from some employee statistics. It shows one pr
 
 ## The Cafca copy {#mirror-sync}
 
-[[label:intelligence::mirror_sync.navigation_label]] shows when the copy of the Cafca data was last updated, the last runs with their duration, and the error of a failed run. The page updates itself while a run is busy.
+[[label:intelligence::mirror_sync.navigation_label]] shows when the last update of the copy of the Cafca data started, the last runs with their duration, and the error of the last failed run. The page updates itself.
 
-The copy is updated every night at 04:00: projects, clients, deliveries, employees, hours, materials, invoices, costs and estimates. After a successful run, the clients and complexes of the FieldOps module are updated from it. Each run refreshes the hours and costs of the last six months, the invoices of the last six months plus every unpaid one, and the active projects.
+The copy is updated every night at 04:00: projects, clients, deliveries, employees, hours, materials, invoices, costs and estimates. After a successful nightly run, the clients and complexes of the FieldOps module are updated from it. Each run refreshes the hours and costs of the last six months, the invoices of the last six months plus every unpaid one, and the active projects.
 
 ### [[action:intelligence::mirror_sync.actions.refresh_now]] {#action-mirror-sync-status-page-refresh_now}
 
-Starts a full update of the copy now, in the background. Not available while a full update is already running.
+Starts an update of the copy now, in the background, like the nightly one. Not available while such an update is already running.
 
 ### [[action:intelligence::mirror_sync.actions.sync_employees]] {#action-mirror-sync-status-page-sync_employees}
 
@@ -129,8 +129,8 @@ Stores the settings. The billing check uses its thresholds from its next run.
 
 ## Offer simulator {#offer-simulator}
 
-A prototype that estimates an offer from a project description with AI, based on similar Cafca projects. It is only available to super admins outside the production environment, and has no menu item.
+A prototype that estimates an offer from a project description with AI, and shows similar Cafca projects as reference. It is only available to super admins outside the production environment, and has no menu item.
 
 ### [[action:intelligence::offer_simulator.actions.simulate]] {#action-offer-simulator-simulate}
 
-Estimates the offer for the description, category, postcode and complexity you entered. Very short or nonsense descriptions, and short descriptions without any lighting or electricity term, are refused.
+Estimates the offer for the description, category, postcode and complexity you entered. Very short descriptions and some off-topic ones are refused.
