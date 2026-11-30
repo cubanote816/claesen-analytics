@@ -2,15 +2,15 @@
 
 namespace Modules\Performance\Services;
 
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Cafca\Models\Labor;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
-use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
+use Modules\Intelligence\Services\GeminiService;
 
 class TechnicianAnalysisService
 {
-    public function __construct(protected GoogleServiceAccountAuthService $auth)
+    public function __construct(protected GeminiService $gemini)
     {
     }
 
@@ -39,30 +39,11 @@ class TechnicianAnalysisService
 
             $prompt = $this->buildPrompt($locale, $employeeName, json_encode($historyData));
 
-            $apiUrl = config('services.gemini.url') ?? env('GEMINI_API_URL') ?? 'https://us-central1-aiplatform.googleapis.com/v1/projects/gen-lang-client-0849598291/locations/us-central1/publishers/google/models/gemini-2.5-flash:generateContent';
-
             try {
-                $token = $this->auth->getAccessToken();
-
-                if (empty($token)) {
-                    throw new \Exception('Could not obtain a service account access token.');
-                }
-
-                $response = Http::withToken($token)->post($apiUrl, [
-                    'contents'         => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
-                    'generationConfig' => [
-                        'temperature'      => 0.1,
-                        'responseMimeType' => 'application/json',
-                    ],
-                ]);
-
-                if ($response->failed()) {
-                    Log::error('Technician Gemini Error: ' . $response->body());
-                    throw new \Exception('Analysis failed.');
-                }
-
-                $data = $response->json();
-                $text = $data['candidates'][0]['content']['parts'][0]['text'] ?? '{}';
+                $text = $this->gemini->generateText($prompt, [
+                    'temperature'      => 0.1,
+                    'responseMimeType' => 'application/json',
+                ], feature: AiFeature::TechnicianArchetype) ?? '{}';
                 $text = str_replace(['```json', '```'], '', $text);
 
                 return json_decode(trim($text), true) ?? static::fallbackProfile();

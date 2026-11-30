@@ -250,6 +250,18 @@ Je kan een campagne ook rechtstreeks starten vanuit de prospectlijst: open [[nav
 
 Afgemelde prospects in je selectie worden overgeslagen en je krijgt daarover een melding. Zijn alle prospects afgemeld of heeft niemand een e-mailadres, dan wordt er geen campagne aangemaakt.
 
+## Hot leads {#hot-leads}
+
+[[nav:navigation.groups.growth_acquisition > mailing::hot_leads.navigation_label]] toont de prospecten die op onze campagnes reageerden en sindsdien niet gecontacteerd zijn, met de hoogste score eerst. Alleen admins zien deze pagina.
+
+De score wordt elke dag om 06:00 berekend op basis van de openingen en klikken van alle contactpersonen van de prospect. Automatische gebeurtenissen tellen niet: openingen of klikken in de eerste minuut na het versturen, beveiligingsscanners van mailservers en klikken op meerdere links binnen enkele seconden. Een echte klik weegt veel zwaarder dan een opening, activiteit op meerdere dagen levert extra punten op, en punten vervagen met de tijd. De kolom met de redenen zegt waarom een prospect op de lijst staat, bijvoorbeeld "1 human click · 2 active days".
+
+Prospecten die zich afgemeld hebben, geklaagd hebben, gebounced zijn of op de blokkeerlijst staan, verschijnen nooit. Een prospect verdwijnt van de lijst zodra er na zijn laatste activiteit een contact geregistreerd is, en komt terug als hij later opnieuw reageert.
+
+### [[action:prospects::resource.actions.mark_contacted.label]] {#action-hot-leads-page-mark_contacted}
+
+Registreer een telefoon, mail of bezoek rechtstreeks vanuit de lijst: datum en uur (niet in de toekomst), wie wie contacteerde, de manier en een optionele notitie. Het contact staat ook in de contactgeschiedenis van de prospect, en de prospect verdwijnt van de lijst.
+
 ## Achtergrondtaken {#background-jobs}
 
 Een aantal dingen gebeurt automatisch, zonder dat je iets doet:
@@ -258,6 +270,7 @@ Een aantal dingen gebeurt automatisch, zonder dat je iets doet:
 - Elke 5 minuten: de [A/B-winnaar](#ab-test) wordt gekozen en [opvolgcampagnes](#follow-up) worden gestart wanneer ze aan de beurt zijn.
 - Elke 30 minuten: bounces worden verwerkt. Een hard bounce zet het adres op de blokkeerlijst, zodat het nooit meer mail krijgt. Een soft bounce doet dat na 3 keer.
 - Elke 30 minuten: het systeem controleert de bounce- en klachtenpercentages. Zijn ze te hoog, dan krijgen admins, campaign managers en super admins een melding in het belletje.
+- Elke dag om 06:00: de scores van de [hot leads](#hot-leads) worden opnieuw berekend.
 
 Daardoor kan het enkele minuten duren voor resultaten op de [campagnepagina](#action-campaign-view) verschijnen.
 
