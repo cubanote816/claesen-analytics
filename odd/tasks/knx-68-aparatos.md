@@ -112,3 +112,6 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   `source: template` and null geometry succeeds and stays `field` — the docs should describe both. Verifier left
   four regression tests (raw non-array bodies incl. `null`, legacy mapping vs 08503f92, Kantoor echo with source
   override, mid-write failure after a field update). Item 3 still not cleared.
+- **L14** (user, 2026-11-30, verbatim): "A" — add the verifier's four regression tests to the repo suite, fix the
+  OpenAPI geometry wording, run them once; if green, B3 is covered by repo tests and B4 starts; one independent
+  verification of the whole backend after B6.
