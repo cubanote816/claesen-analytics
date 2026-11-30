@@ -63,7 +63,8 @@ class ElectricalBoardsRelationManager extends RelationManager
                     ->button()
                     ->icon('heroicon-m-plus')
                     ->color('primary')
-                    ->url(ElectricalBoardResource::getUrl('create', [
+                    // CLA-751: resolved at render, once Filament has set the owner record.
+                    ->url(fn (): string => ElectricalBoardResource::getUrl('create', [
                         'complex_id' => $this->getOwnerRecord()->getKey(),
                     ])),
                 Action::make('attach')
