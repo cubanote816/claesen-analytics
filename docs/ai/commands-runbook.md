@@ -198,6 +198,21 @@ php artisan mailing:check-deliverability-alerts --dry-run   # previsualiza sin c
 
 ---
 
+### `mailing:score-engagement`
+
+**Función (CLA-712):** recalcula el puntaje de engagement de cada prospecto que recibió una campaña y lo guarda en `mailing_engagement_scores`. Programado a diario a las 06:00 (Europe/Brussels), sin solapamiento.
+
+```bash
+php artisan mailing:score-engagement   # "Scored N prospects, excluded N, removed N."
+```
+
+**Notas:**
+- Solo lee eventos; se puede correr las veces que haga falta sin duplicar filas.
+- Reglas y pesos en `config('mailing.engagement')` (ver `docs/ai/module-contracts.md`, Mailing → tracking y eventos).
+- Prospectos excluidos (baja, queja, rebote duro, supresión, `unsubscribed_at`) o con puntaje 0 no tienen fila; si tenían una, se borra.
+
+---
+
 ## Módulo Core
 
 ### `core:issue-activation-code`
