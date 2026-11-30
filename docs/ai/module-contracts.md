@@ -111,6 +111,7 @@ Modules/Cafca/Services/CafcaSyncService.php
 - Aperturas son señal débil (Apple MPP, proxies corporativos). **No usar open rate como KPI principal.**
 - KPIs válidos: **CTR** (click-through rate), **CTOR** (click-to-open rate), clics únicos, bajas, quejas.
 - **Puntaje de engagement (CLA-712):** `EngagementScoringService` + `EngagementRules` calculan un puntaje determinístico por prospecto en `mailing_engagement_scores` (puntaje, razones en texto, señales, `rules_version`). La IA nunca asigna el puntaje. Reglas y pesos en `config('mailing.engagement')`, nunca en código; al cambiarlos se cambia `rules_version`. No cuentan los eventos a menos de `bot.min_seconds_after_send` del envío, los de user agents de escáner (`bot.scanner_user_agents`) ni las ráfagas de clics en varios links. Prospectos con baja, queja, rebote duro, supresión o `unsubscribed_at` no tienen fila. Solo lee `mailing_message_events` (append-only). Se recalcula a diario (`mailing:score-engagement`, 06:00).
+- **Hot leads (CLA-713):** la página `HotLeadsPage` (solo `super_admin`/`admin`) lista `mailing_engagement_scores` por puntaje. Un prospecto se oculta cuando hay un `ContactLog` con `contacted_at` igual o posterior a su `last_human_activity_at`, y reaparece si vuelve a tener actividad humana (regla "A" del usuario). "Marcar como contactado" usa la misma validación y permisos que en Prospects (CLA-711).
 
 ### Reglas de compliance
 
