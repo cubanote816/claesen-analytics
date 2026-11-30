@@ -19,7 +19,9 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Intelligence\Exceptions\TextGenerationException;
 use Modules\Mailing\Models\EngagementScore;
+use Modules\Mailing\Services\LeadSummaryService;
 use Modules\Prospects\Enums\ContactDirection;
 use Modules\Prospects\Enums\ContactMethod;
 use Modules\Prospects\Filament\Resources\Prospects\ProspectResource;
@@ -43,6 +45,14 @@ class HotLeadsPage extends Page implements HasTable
     protected static ?int $navigationSort = 2;
 
     protected string $view = 'mailing::filament.pages.hot-leads';
+
+    /**
+     * CLA-715: last AI summary asked for on this page; shown above the table,
+     * never stored.
+     *
+     * @var array{prospect: string, summary: string, next_step: string, email_subject: string, email_body: string}|null
+     */
+    public ?array $aiSummary = null;
 
     public static function canAccess(): bool
     {
@@ -133,7 +143,7 @@ class HotLeadsPage extends Page implements HasTable
                         fn (Builder $query): Builder => $query->whereHas('prospect', fn (Builder $q) => $q->where('region_id', $data['value'])),
                     )),
             ])
-            ->recordActions([static::markContactedAction()])
+            ->recordActions([$this->aiSummaryAction(), static::markContactedAction()])
             ->emptyStateHeading(__('mailing::hot_leads.empty.heading'))
             ->emptyStateDescription(__('mailing::hot_leads.empty.description'));
     }
@@ -155,6 +165,37 @@ class HotLeadsPage extends Page implements HasTable
                 ->from($contacts)
                 ->whereColumn("{$contacts}.prospect_id", "{$scores}.prospect_id")
                 ->whereColumn("{$contacts}.contacted_at", '>=', "{$scores}.last_human_activity_at"));
+    }
+
+    public function closeAiSummary(): void
+    {
+        $this->aiSummary = null;
+    }
+
+    /** CLA-715: on-demand AI summary and draft follow-up (S9a-S9d). */
+    private function aiSummaryAction(): Action
+    {
+        return Action::make('ai_summary')
+            ->label(__('mailing::hot_leads.actions.ai_summary'))
+            ->icon('heroicon-o-sparkles')
+            ->color('gray')
+            ->visible(fn (): bool => static::canAccess())
+            ->action(function (EngagementScore $record): void {
+                abort_unless(static::canAccess(), 403);
+
+                try {
+                    $this->aiSummary = ['prospect' => (string) $record->prospect?->name]
+                        + app(LeadSummaryService::class)->summarize($record);
+                } catch (TextGenerationException) {
+                    $this->aiSummary = null;
+
+                    Notification::make()
+                        ->title(__('mailing::hot_leads.notifications.ai_failed'))
+                        ->body(__('mailing::hot_leads.notifications.ai_failed_body'))
+                        ->danger()
+                        ->send();
+                }
+            });
     }
 
     /** Same form and rules as the Prospects action (CLA-711); only super_admin/admin (ContactLogPolicy). */

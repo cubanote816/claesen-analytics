@@ -262,6 +262,10 @@ Prospects who unsubscribed, complained, bounced or are on the suppression list n
 
 Log a call, mail or visit straight from the list: date and time (not in the future), who contacted whom, the method and an optional note. The contact is also visible in the prospect's contact history, and the prospect leaves the list.
 
+### [[action:mailing::hot_leads.actions.ai_summary]] {#action-hot-leads-page-ai_summary}
+
+Asks the AI why this prospect is a hot lead, what to do next and for a draft follow-up mail. The summary is written in your language, the draft mail in the club's language. It appears above the list with a button to copy the mail. Check it before you use it: nothing is sent and nothing is stored. The AI only gets the club name, sport, region, score and its reasons, the campaign subject and the date of the last contact, never e-mail addresses, phone numbers, names or notes. Which AI is used is set on the AI providers screen.
+
 ## Background jobs {#background-jobs}
 
 Several things happen automatically, without you doing anything:

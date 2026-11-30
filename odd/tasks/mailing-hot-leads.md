@@ -26,7 +26,11 @@ Rank the prospects who reacted best to mailing campaigns and have not contacted 
   - **S8c** (T4b) — Filament page "AI providers" (super_admin and admin only): per task shows the effective provider, model and where they come from; lets the user change them, limited to the allowlist; "Test" sends a minimal prompt to the chosen provider before saving. API keys stay in `.env`: the page never shows or stores them, only whether each provider has one.
   - **S8d** (T4b) — Resolution order: screen setting for the task → config for the task → config default. Settings in a new table `intelligence_ai_task_settings` (task unique, provider, model, updated_by), read on every resolution without a cache (verifier finding: a cache leaves a stale-routing window), so the next AI call uses a saved change without restarts; every real change is recorded with `spatie/laravel-activitylog` (saving the same choice again writes and audits nothing).
   - **S8e** (T4) — `docs/ai/module-contracts.md` (Intelligence): new AI tasks go through `TextGenerationProvider` and send minimal data (no e-mail addresses or phone numbers). The direct Gemini calls and `env()` outside config found during exploration are recorded in `docs/ai/known-risks.md`, not fixed here.
-- **S9** (T5, CLA-715) — On-demand AI summary, next step and draft follow-up mail; nothing is sent automatically.
+- **S9** (T5, CLA-715) — On-demand AI summary, next step and draft follow-up mail; nothing is sent automatically. Approved by the user ("1", then "GO con todo, sin guardar"):
+  - **S9a** Row action "AI summary" on the Hot leads page (super_admin/admin): runs only when clicked, through `TextGenerationManager` task `lead_summary` (provider and model from the AI providers screen).
+  - **S9b** Minimal data to the AI: club name, sport, region, prospect language, score, reasons and signals, campaign subject, last contact method and date. Never e-mail addresses, phone numbers, person names (contact_person, location contact names) or contact notes.
+  - **S9c** Output (validated JSON): why the prospect is hot (2–3 sentences) and the suggested next step, in the language of the user who asks; a draft follow-up mail (subject and body) in the prospect's language (nl, fr or en). Shown on the page with copy buttons; never sent, never stored.
+  - **S9d** If the AI fails, a clear error notification and nothing is shown or stored.
 
 ## Tasks
 
@@ -38,7 +42,7 @@ Rank the prospects who reacted best to mailing campaigns and have not contacted 
 | T3 | S7, S7a–S7d | inline on `feat/cla-713-hot-leads-page` from `origin/main` | this commit |
 | T4a | S8a, S8b, S8e | inline (worker failed to start: capacity quarantined): contract, drivers, config, tests | a5918e2a |
 | T4b | S8c, S8d, S8e | inline (worker unavailable): settings table, resolver, Filament page, tests; independent verify (Risk: item 2) | 7113f3f5; review fixes 5c2fb8d5, 27c43964, 79b2d22d, b56ff34c |
-| T5 | S9 | after T3, T4 | pending |
+| T5 | S9, S9a–S9d | inline on `feat/cla-715-ai-lead-summary` from `origin/main` | this commit |
 
 ## Log
 
@@ -61,4 +65,6 @@ Rank the prospects who reacted best to mailing campaigns and have not contacted 
 - **L18** T2 evidence: RED 16/16 (missing classes) → GREEN 16/16 (46 assertions). `bin/wt-test Modules/Mailing/tests tests/Feature/ClaesenBaseline tests/Feature/LangFileParityTest.php`: 566 passed, 2 skipped (1733 assertions). Schedule snapshot +1 line (`mailing:score-engagement`, `0 6 * * *`, withoutOverlapping). Pint clean. Risk: none (new table, new command and schedule, reads events only).
 - **L19** T2 merged (PR #103, 46908e88) and deployed (release 20261130080458, migration done). (user): "A y go" — T3 with rule A (hide when contacted after the last human activity; reappears on new activity).
 - **L20** T3 evidence: RED 9 failing (missing page class, missing `last_human_activity_at`) → GREEN focused 24 passed (85 assertions). Mailing + ProspectContactLog + ClaesenBaseline + LangFileParity + Documentation: 616 passed, 2 skipped, 1 failed (the guide-coverage inventory pins the Mailing actions; the new `action-hot-leads-page-mark_contacted` was added to it) → Documentation + ClaesenBaseline rerun 100 passed. Snapshots: +1 page, +1 route (495→496). Mailing user guide en/nl: new *Hot leads* section and the 06:00 background job. Pint clean. Risk: none (new page and nullable column; existing behaviour unchanged).
+- **L21** T3 merged (PR #107, 53cac8fb) and deployed (release 20261130093825). (user): "1" (draft in the prospect's language), then "GO con todo, sin guardar" — T5 with nothing stored.
+- **L22** T5 evidence: RED 5 failing (missing action and service; the access test passed, pinning existing behaviour) → GREEN LeadSummary + HotLeads 13 passed (70 assertions). Mailing + Intelligence TextGeneration + ClaesenBaseline + LangFileParity + Documentation: 666 passed, 2 skipped (2059 assertions). Guide-coverage inventory +1 action (`action-hot-leads-page-ai_summary`). Pint clean. No migration. Risk: none high (new on-demand action; data sent to the external AI is limited and tested; nothing stored).
 - **L7** Correction to the T0 note: `trustProxies` was fixed by CLA-661 (merged 47f01dc, deployed 2026-11-07), so tracking events after that deploy store the real client IP. Q3 still confirms it for the first campaign.
