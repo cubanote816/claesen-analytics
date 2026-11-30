@@ -34,6 +34,7 @@ use Modules\FieldOps\Notifications\ClientContactInvitationNotification;
 use Modules\FieldOps\Notifications\ClientRequestNotification;
 use Modules\FieldOps\Services\MaintenanceRequestService;
 use Modules\FieldOps\Services\MaintenanceWorkOrderService;
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Services\GeminiService;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -216,6 +217,23 @@ class MaintenanceRequestTest extends TestCase
         ])->assertCreated()
             ->assertJsonPath('data.installation_snapshot.kind', 'electrical_board')
             ->assertJsonPath('data.maintainable_id', $topology['board']->id);
+    }
+
+    public function test_ai_intake_attributes_the_call_to_the_maintenance_intake_feature(): void
+    {
+        $topology = $this->topology('Feature Client');
+        [, $token] = $this->clientUser($topology['client']);
+        $gemini = Mockery::mock(GeminiService::class);
+        $gemini->shouldReceive('generateStructuredResponse')->once()->withArgs(
+            fn (string $prompt, ?AiFeature $feature = null): bool => $feature === AiFeature::MaintenanceIntake,
+        )->andReturn([]);
+        $this->app->instance(GeminiService::class, $gemini);
+
+        $this->withToken($token)->postJson('/api/v1/fieldops/maintenance-requests/intake/suggest', [
+            'maintainable_type' => ElectricalBoard::class,
+            'maintainable_id' => $topology['board']->id,
+            'description' => 'Cabinet makes a buzzing sound',
+        ])->assertOk();
     }
 
     public function test_public_conversation_and_internal_notes_are_strictly_separated(): void

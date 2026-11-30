@@ -36,6 +36,9 @@ final class TranslationEngineReliabilityTest extends TestCase
     {
         parent::setUp();
 
+        // CLA-703: Gemini fails closed without an endpoint; never rely on the developer's .env.
+        config(['services.gemini.url' => 'https://europe-west1-aiplatform.googleapis.com/v1/projects/test-project/locations/europe-west1/publishers/google/models/gemini-test:generateContent']);
+
         $this->states = app(TranslationStateService::class);
         Queue::fake();
         app()->setLocale('nl');

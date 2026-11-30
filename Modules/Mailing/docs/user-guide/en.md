@@ -250,6 +250,18 @@ You can also start a campaign straight from the prospect list: open [[nav:prospe
 
 Unsubscribed prospects in your selection are skipped, and you get a message about it. If everyone is unsubscribed or nobody has an email address, no campaign is created.
 
+## Hot leads {#hot-leads}
+
+[[nav:navigation.groups.growth_acquisition > mailing::hot_leads.navigation_label]] lists the prospects who reacted to our campaigns and have not been contacted since, highest score first. Only admins see it.
+
+The score is calculated every day at 06:00 from opens and clicks of all the prospect's contacts. Automated events do not count: opens or clicks in the first minute after sending, mail security scanners and clicks on several links within seconds. A real click weighs much more than an open, activity on several days adds points, and points fade over time. The column with the reasons says why a prospect is on the list, for example "1 human click · 2 active days".
+
+Prospects who unsubscribed, complained, bounced or are on the suppression list never appear. A prospect leaves the list as soon as a contact is logged after its last activity, and comes back if it reacts again later.
+
+### [[action:prospects::resource.actions.mark_contacted.label]] {#action-hot-leads-page-mark_contacted}
+
+Log a call, mail or visit straight from the list: date and time (not in the future), who contacted whom, the method and an optional note. The contact is also visible in the prospect's contact history, and the prospect leaves the list.
+
 ## Background jobs {#background-jobs}
 
 Several things happen automatically, without you doing anything:
@@ -258,6 +270,7 @@ Several things happen automatically, without you doing anything:
 - Every 5 minutes: the [A/B winner](#ab-test) is picked and [follow-up campaigns](#follow-up) are started when they are due.
 - Every 30 minutes: bounces are processed. A hard bounce puts the address on the suppression list so it never receives mail again. A soft bounce does so after 3 times.
 - Every 30 minutes: the system checks bounce and complaint percentages. If they are too high, admins, campaign managers and super admins get a notification in the bell.
+- Every day at 06:00: the scores of the [hot leads](#hot-leads) are recalculated.
 
 Because of this, results on the [campaign page](#action-campaign-view) can take a few minutes to show up.
 

@@ -69,6 +69,7 @@ class EngagementScoringService
                     'reasons' => json_encode($result['reasons']),
                     'signals' => json_encode($result['signals']),
                     'rules_version' => (string) $config['rules_version'],
+                    'last_human_activity_at' => $result['last_human_activity_at'],
                     'computed_at' => $now,
                     'created_at' => $now,
                     'updated_at' => $now,
@@ -77,7 +78,7 @@ class EngagementScoringService
 
             DB::transaction(function () use ($rows, $remove, &$totals): void {
                 if ($rows !== []) {
-                    EngagementScore::query()->upsert($rows, ['prospect_id'], ['score', 'reasons', 'signals', 'rules_version', 'computed_at', 'updated_at']);
+                    EngagementScore::query()->upsert($rows, ['prospect_id'], ['score', 'reasons', 'signals', 'rules_version', 'last_human_activity_at', 'computed_at', 'updated_at']);
                 }
 
                 if ($remove !== []) {

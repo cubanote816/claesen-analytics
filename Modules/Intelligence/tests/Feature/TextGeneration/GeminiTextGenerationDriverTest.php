@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Intelligence\Tests\Feature\TextGeneration;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Modules\Intelligence\Exceptions\TextGenerationException;
@@ -16,6 +17,8 @@ use Tests\TestCase;
 /** CLA-714 (S8a): Gemini driver over a faked HTTP layer. */
 final class GeminiTextGenerationDriverTest extends TestCase
 {
+    use RefreshDatabase;
+
     private const URL = 'https://vertex.test/v1/projects/p/locations/l/publishers/google/models/gemini-2.5-flash:generateContent';
 
     protected function setUp(): void

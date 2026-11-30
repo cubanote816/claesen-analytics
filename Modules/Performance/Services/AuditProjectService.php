@@ -2,13 +2,14 @@
 
 namespace Modules\Performance\Services;
 
-use Illuminate\Support\Facades\Http;
+use Modules\Intelligence\Enums\AiFeature;
 use Illuminate\Support\Facades\Log;
-use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
+use Modules\Intelligence\Exceptions\GeminiProviderException;
+use Modules\Intelligence\Services\GeminiService;
 
 class AuditProjectService
 {
-    public function __construct(protected GoogleServiceAccountAuthService $auth)
+    public function __construct(protected GeminiService $gemini)
     {
     }
 
@@ -50,33 +51,19 @@ INSTRUCTIONS:
 4. Output strict JSON only.
 PROMPT;
 
-        $apiUrl = config('services.gemini.url') ?? env('GEMINI_API_URL') ?? 'https://us-central1-aiplatform.googleapis.com/v1/projects/gen-lang-client-0849598291/locations/us-central1/publishers/google/models/gemini-2.5-flash:generateContent';
-        $token = $this->auth->getAccessToken();
-
-        if (empty($token)) {
-            Log::error('AuditProjectService: could not obtain a service account access token.');
-            return $this->fallbackJson('API Fout.');
-        }
-
         try {
-            $response = Http::withToken($token)->post($apiUrl, [
-                'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
-                'generationConfig' => [
-                    'temperature' => 0.1,
-                    'responseMimeType' => 'application/json'
-                ]
-            ]);
-
-            if ($response->failed()) {
-                Log::error("AuditProjectService Gemini Error: " . $response->body());
-                return $this->fallbackJson("API Fout.");
-            }
-
-            $result = $response->json()['candidates'][0]['content']['parts'][0]['text'] ?? '{}';
+            $result = $this->gemini->generateText($prompt, [
+                'temperature' => 0.1,
+                'responseMimeType' => 'application/json'
+            ], feature: AiFeature::ProjectAuditLegacy) ?? '{}';
             $result = str_replace(['```json', '```'], '', $result);
 
             return json_decode(trim($result), true) ?? $this->fallbackJson("Ongeldig JSON formaat ontvangen.");
 
+        } catch (GeminiProviderException $e) {
+            // Transport errors keep the old "system" message; token and HTTP
+            // failures keep "API Fout." (GeminiService already logged them).
+            return $this->fallbackJson($e->getPrevious() === null ? "API Fout." : "Systeemfout tijdens de audit.");
         } catch (\Exception $e) {
             Log::error("AuditProjectService Exception: " . $e->getMessage());
             return $this->fallbackJson("Systeemfout tijdens de audit.");

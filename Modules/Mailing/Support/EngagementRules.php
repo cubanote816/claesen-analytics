@@ -35,7 +35,7 @@ final class EngagementRules
 
     /**
      * @param  list<Message>  $messages
-     * @return array{score: float, reasons: list<string>, signals: array<string, int>}
+     * @return array{score: float, reasons: list<string>, signals: array<string, int>, last_human_activity_at: ?CarbonInterface}
      */
     public function score(array $messages, CarbonInterface $now): array
     {
@@ -49,6 +49,7 @@ final class EngagementRules
         $activeDays = [];
         $engagedContacts = 0;
         $latestFactor = 0.0;
+        $lastHuman = null;
 
         foreach ($messages as $message) {
             $engagement = array_values(array_filter(
@@ -67,6 +68,7 @@ final class EngagementRules
                 }
 
                 $engaged = true;
+                $lastHuman = $lastHuman === null || $event['at'] > $lastHuman ? $event['at'] : $lastHuman;
                 $factor = $this->decay($event['at'], $now);
                 $latestFactor = max($latestFactor, $factor);
                 $day = $event['at']->copy()->setTimezone($timezone)->toDateString();
@@ -101,7 +103,12 @@ final class EngagementRules
             'ignored_automated' => $ignored,
         ];
 
-        return ['score' => round($score, 2), 'reasons' => $this->reasons($signals, count($countedOpenDays)), 'signals' => $signals];
+        return [
+            'score' => round($score, 2),
+            'reasons' => $this->reasons($signals, count($countedOpenDays)),
+            'signals' => $signals,
+            'last_human_activity_at' => $lastHuman,
+        ];
     }
 
     /** @param  Event  $event */
