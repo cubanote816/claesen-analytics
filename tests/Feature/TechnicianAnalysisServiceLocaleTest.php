@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Modules\Cafca\Models\Employee;
-use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
+use Modules\Intelligence\Services\GeminiService;
 use Modules\Performance\Services\TechnicianAnalysisService;
 use Tests\TestCase;
 
@@ -16,10 +16,10 @@ class TechnicianAnalysisServiceLocaleTest extends TestCase
 
     // Test subclass exposes protected methods without making them part of the public API.
     // Only resolveLocale()/buildPrompt() are exercised here (neither touches $auth), so a
-    // real container-resolved GoogleServiceAccountAuthService is enough — no mock needed.
+    // real container-resolved GeminiService is enough — no mock needed.
     private function makeTestService(): object
     {
-        return new class(app(GoogleServiceAccountAuthService::class)) extends TechnicianAnalysisService {
+        return new class(app(GeminiService::class)) extends TechnicianAnalysisService {
             public function exposeLocale(): string
             {
                 return $this->resolveLocale();
