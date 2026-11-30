@@ -149,7 +149,7 @@ final class AiCostCalculatorTest extends TestCase
 
         $this->assertSame(2, AiModelPrice::query()->where('model', 'gemini-3.8-flash')->count());
         $this->assertSame(1, AiModelPrice::query()->where('model', 'gpt-image-2')->count());
-        $this->assertSame(14, AiModelPrice::query()->count());
+        $this->assertSame(16, AiModelPrice::query()->count());
     }
 
     public function test_rerunning_the_seed_does_not_duplicate_rows(): void

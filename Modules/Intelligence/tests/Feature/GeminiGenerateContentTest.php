@@ -14,7 +14,7 @@ use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
 use Tests\TestCase;
 
 /**
- * CLA-702: GeminiService::generateContent() is the single Gemini call point.
+ * CLA-702: GeminiService::generateText() is the single Gemini call point.
  */
 final class GeminiGenerateContentTest extends TestCase
 {
@@ -46,7 +46,7 @@ final class GeminiGenerateContentTest extends TestCase
             ->pushFailedConnection('cURL error 28')
             ->push($this->answer('hello'))]);
 
-        $text = app(GeminiService::class)->generateContent('prompt');
+        $text = app(GeminiService::class)->generateText('prompt');
 
         $this->assertSame('hello', $text);
         Http::assertSentCount(2);
@@ -61,7 +61,7 @@ final class GeminiGenerateContentTest extends TestCase
             ->push($this->answer('never reached'))]);
 
         try {
-            app(GeminiService::class)->generateContent('prompt');
+            app(GeminiService::class)->generateText('prompt');
             $this->fail('Expected GeminiProviderException.');
         } catch (GeminiProviderException $e) {
             $this->assertStringContainsString('Gemini request failed', $e->getMessage());
@@ -75,7 +75,7 @@ final class GeminiGenerateContentTest extends TestCase
         Http::fake([self::URL => Http::response('boom', 500)]);
 
         try {
-            app(GeminiService::class)->generateContent('prompt');
+            app(GeminiService::class)->generateText('prompt');
             $this->fail('Expected GeminiProviderException.');
         } catch (GeminiProviderException $e) {
             $this->assertSame('Gemini request failed with HTTP 500.', $e->getMessage());
@@ -88,7 +88,7 @@ final class GeminiGenerateContentTest extends TestCase
     {
         Http::fake([self::URL => Http::response($this->answer('{}'))]);
 
-        app(GeminiService::class)->generateContent('the prompt');
+        app(GeminiService::class)->generateText('the prompt');
 
         Http::assertSent(function (Request $request): bool {
             $body = $request->data();
@@ -105,7 +105,7 @@ final class GeminiGenerateContentTest extends TestCase
     {
         Http::fake([self::URL => Http::response($this->answer('plain'))]);
 
-        $text = app(GeminiService::class)->generateContent('p', ['temperature' => 0.1, 'topK' => 10], 'be strict');
+        $text = app(GeminiService::class)->generateText('p', ['temperature' => 0.1, 'topK' => 10], 'be strict');
 
         $this->assertSame('plain', $text);
         Http::assertSent(function (Request $request): bool {
@@ -120,7 +120,7 @@ final class GeminiGenerateContentTest extends TestCase
     {
         Http::fake([self::URL => Http::response(['candidates' => []])]);
 
-        $this->assertNull(app(GeminiService::class)->generateContent('p'));
+        $this->assertNull(app(GeminiService::class)->generateText('p'));
     }
 
     public function test_missing_token_throws_without_sending_a_request(): void
@@ -130,7 +130,7 @@ final class GeminiGenerateContentTest extends TestCase
         });
 
         try {
-            app(GeminiService::class)->generateContent('p');
+            app(GeminiService::class)->generateText('p');
             $this->fail('Expected GeminiProviderException.');
         } catch (GeminiProviderException $e) {
             $this->assertSame('Gemini access token could not be obtained.', $e->getMessage());

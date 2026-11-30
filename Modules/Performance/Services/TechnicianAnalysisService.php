@@ -40,7 +40,7 @@ class TechnicianAnalysisService
             $prompt = $this->buildPrompt($locale, $employeeName, json_encode($historyData));
 
             try {
-                $text = $this->gemini->generateContent($prompt, [
+                $text = $this->gemini->generateText($prompt, [
                     'temperature'      => 0.1,
                     'responseMimeType' => 'application/json',
                 ], feature: AiFeature::TechnicianArchetype) ?? '{}';

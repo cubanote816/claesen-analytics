@@ -106,6 +106,18 @@
 
 ---
 
+## Riesgos abiertos — Módulo Intelligence
+
+### Llamadas directas a Gemini fuera de `GeminiService` y `env()` fuera de config (detectado en CLA-714)
+
+**Estado:** RESUELTO por CLA-702 (2026-11-29, merge de `origin/main` en `feat/ai-observability`). Las cinco llamadas pasan ahora por `GeminiService::generateText()` (una sola ruta HTTP privada, timeout, un reintento, falla cerrada sin URL y sin `env()` fuera de config) y registran su consumo en `ai_usage_events`. Lo que queda de abajo es el historial del hallazgo. Migrarlos a `TextGenerationManager` (proveedor por tarea) sigue siendo opcional y por módulo.
+
+- Cinco servicios arman su propia llamada HTTP a Gemini en vez de usar `GeminiService` (regla del módulo): `Modules/Intelligence/Services/MaterialIntelligenceService.php:26`, `Modules/Intelligence/Services/BudgetAssistantService.php:106`, `Modules/Intelligence/Jobs/GenerateBudgetSimulationJob.php:110`, `Modules/Performance/Services/TechnicianAnalysisService.php:42`, `Modules/Performance/Services/AuditProjectService.php:53`.
+- Tres de ellos (`GenerateBudgetSimulationJob`, `TechnicianAnalysisService`, `AuditProjectService`) caen a `env('GEMINI_API_URL')` fuera de `config/`: con `config:cache` en producción ese `env()` devuelve `null` (CLA-532) y solo funciona por el `config('services.gemini.url')` previo o la URL fija.
+- Ninguno pasa por los logs sin prompt ni por la configuración por tarea de `intelligence.ai`. Migrarlos a `TextGenerationManager` es un ticket aparte, por módulo, con sus tests.
+
+---
+
 ## Riesgos abiertos — Módulo Cafca / ERP
 
 ### Dependencia de SQL Server legacy

@@ -52,7 +52,7 @@ INSTRUCTIONS:
 PROMPT;
 
         try {
-            $result = $this->gemini->generateContent($prompt, [
+            $result = $this->gemini->generateText($prompt, [
                 'temperature' => 0.1,
                 'responseMimeType' => 'application/json'
             ], feature: AiFeature::ProjectAuditLegacy) ?? '{}';

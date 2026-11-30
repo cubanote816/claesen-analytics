@@ -159,6 +159,8 @@ return [
         'frame_type_identification' => 'Frametype-identificatie',
         'frame_type_image_generation' => 'Frametype-afbeelding genereren',
         'frame_type_naming' => 'Frametype benoemen',
+        'lead_summary' => 'Leadsamenvatting',
+        'connection_test' => 'Verbindingstest',
         'unattributed' => 'Niet toegewezen',
     ],
     'error_codes' => [

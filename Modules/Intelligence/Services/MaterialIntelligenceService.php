@@ -50,7 +50,7 @@ JSON FORMAAT:
 EOT;
 
         try {
-            $text = $this->gemini->generateContent($prompt, ['response_mime_type' => 'application/json'], feature: AiFeature::MaterialBrain);
+            $text = $this->gemini->generateText($prompt, ['response_mime_type' => 'application/json'], feature: AiFeature::MaterialBrain);
             $result = json_decode((string) $text, true);
 
             $material->category_ai = $result['category_ai'] ?? 'Onbekend';

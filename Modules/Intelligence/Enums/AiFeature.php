@@ -28,6 +28,8 @@ enum AiFeature: string
     case FrameTypeIdentification = 'frame_type_identification';
     case FrameTypeImageGeneration = 'frame_type_image_generation';
     case FrameTypeNaming = 'frame_type_naming';
+    case LeadSummary = 'lead_summary';
+    case ConnectionTest = 'connection_test';
     case Unattributed = 'unattributed';
 
     /** Module that owns the feature (lowercase module name). */
@@ -39,7 +41,9 @@ enum AiFeature: string
             self::ProjectAudit,
             self::BudgetAssistant,
             self::BudgetSimulation,
-            self::MaterialBrain => 'intelligence',
+            self::MaterialBrain,
+            self::ConnectionTest => 'intelligence',
+            self::LeadSummary => 'mailing',
             self::GalleryMetadata => 'website',
             self::ProjectAuditLegacy,
             self::ProjectStrategy,
@@ -53,6 +57,20 @@ enum AiFeature: string
             self::FrameTypeImageGeneration,
             self::FrameTypeNaming => 'fieldops',
             self::Unattributed => 'unknown',
+        };
+    }
+
+    /**
+     * CLA-714: the feature behind a TextGenerationRequest task name (the keys of
+     * `intelligence.ai.tasks`, plus the settings screen's "connection_test").
+     * An unknown task is Unattributed, never an error.
+     */
+    public static function fromTask(string $task): self
+    {
+        return match ($task) {
+            'lead_summary' => self::LeadSummary,
+            'connection_test' => self::ConnectionTest,
+            default => self::Unattributed,
         };
     }
 }

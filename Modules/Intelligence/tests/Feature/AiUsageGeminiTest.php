@@ -80,7 +80,7 @@ final class AiUsageGeminiTest extends TestCase
     {
         Http::fake([self::URL => Http::response($this->answer('ok', ['promptTokenCount' => 1, 'candidatesTokenCount' => 2]))]);
 
-        app(GeminiService::class)->generateContent('prompt');
+        app(GeminiService::class)->generateText('prompt');
 
         $event = AiUsageEvent::query()->sole();
         $this->assertSame('gemini-fake-1', $event->model);
@@ -94,7 +94,7 @@ final class AiUsageGeminiTest extends TestCase
         Http::fake([self::URL => Http::response('boom', 500)]);
 
         try {
-            app(GeminiService::class)->generateContent('prompt', feature: AiFeature::MaterialBrain);
+            app(GeminiService::class)->generateText('prompt', feature: AiFeature::MaterialBrain);
             $this->fail('Expected GeminiProviderException.');
         } catch (GeminiProviderException) {
         }
@@ -122,7 +122,7 @@ final class AiUsageGeminiTest extends TestCase
             ->pushFailedConnection('blip')
             ->push($this->answer('ok', ['promptTokenCount' => 5, 'candidatesTokenCount' => 6]))]);
 
-        app(GeminiService::class)->generateContent('prompt');
+        app(GeminiService::class)->generateText('prompt');
 
         $event = AiUsageEvent::query()->sole();
         $this->assertSame('success', $event->status);
@@ -134,7 +134,7 @@ final class AiUsageGeminiTest extends TestCase
         Http::fake([self::URL => Http::sequence()->pushFailedConnection('down')->pushFailedConnection('down')]);
 
         try {
-            app(GeminiService::class)->generateContent('prompt');
+            app(GeminiService::class)->generateText('prompt');
             $this->fail('Expected GeminiProviderException.');
         } catch (GeminiProviderException) {
         }
@@ -152,7 +152,7 @@ final class AiUsageGeminiTest extends TestCase
         Http::fake();
 
         try {
-            app(GeminiService::class)->generateContent('prompt');
+            app(GeminiService::class)->generateText('prompt');
             $this->fail('Expected GeminiProviderException.');
         } catch (GeminiProviderException) {
         }
@@ -167,7 +167,7 @@ final class AiUsageGeminiTest extends TestCase
         Http::fake();
 
         try {
-            app(GeminiService::class)->generateContent('prompt', feature: AiFeature::MaterialBrain);
+            app(GeminiService::class)->generateText('prompt', feature: AiFeature::MaterialBrain);
             $this->fail('Expected GeminiProviderException.');
         } catch (GeminiProviderException) {
         }
@@ -226,7 +226,7 @@ final class AiUsageGeminiTest extends TestCase
         });
 
         try {
-            $result = app(GeminiService::class)->generateContent('prompt');
+            $result = app(GeminiService::class)->generateText('prompt');
         } finally {
             AiUsageEvent::flushEventListeners();
         }
@@ -238,7 +238,7 @@ final class AiUsageGeminiTest extends TestCase
     {
         Http::fake([self::URL => Http::response($this->answer('', ['promptTokenCount' => 5, 'candidatesTokenCount' => 0]))]);
 
-        $this->assertSame('', app(GeminiService::class)->generateContent('prompt'));
+        $this->assertSame('', app(GeminiService::class)->generateText('prompt'));
 
         $event = AiUsageEvent::query()->sole();
         $this->assertSame('error', $event->status);
@@ -304,7 +304,7 @@ final class AiUsageGeminiTest extends TestCase
     {
         Http::fake([self::URL => Http::response($this->answer('SECRET-ANSWER', ['promptTokenCount' => 1]))]);
 
-        app(GeminiService::class)->generateContent('SECRET-PROMPT');
+        app(GeminiService::class)->generateText('SECRET-PROMPT');
 
         $this->assertStringNotContainsString('SECRET', json_encode(AiUsageEvent::query()->sole()->getAttributes()));
     }

@@ -159,6 +159,8 @@ return [
         'frame_type_identification' => 'Frame type identification',
         'frame_type_image_generation' => 'Frame type image generation',
         'frame_type_naming' => 'Frame type naming',
+        'lead_summary' => 'Lead summary',
+        'connection_test' => 'Connection test',
         'unattributed' => 'Unattributed',
     ],
     'error_codes' => [

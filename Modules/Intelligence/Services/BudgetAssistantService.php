@@ -152,7 +152,7 @@ OUTPUT SCHEMA (JSON):
 EOT;
 
             try {
-                $rawText = $this->gemini->generateContent(
+                $rawText = $this->gemini->generateText(
                     $userInputText,
                     ['response_mime_type' => 'application/json', 'temperature' => 0.1],
                     $systemText,

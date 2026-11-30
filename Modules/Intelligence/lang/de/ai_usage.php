@@ -159,6 +159,8 @@ return [
         'frame_type_identification' => 'Rahmentyp-Identifikation',
         'frame_type_image_generation' => 'Rahmentyp-Bilderzeugung',
         'frame_type_naming' => 'Rahmentyp-Benennung',
+        'lead_summary' => 'Lead-Zusammenfassung',
+        'connection_test' => 'Verbindungstest',
         'unattributed' => 'Nicht zugeordnet',
     ],
     'error_codes' => [

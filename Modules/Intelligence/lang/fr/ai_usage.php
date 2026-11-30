@@ -159,6 +159,8 @@ return [
         'frame_type_identification' => 'Identification du type de cadre',
         'frame_type_image_generation' => 'Génération d\'image du type de cadre',
         'frame_type_naming' => 'Dénomination du type de cadre',
+        'lead_summary' => 'Résumé de prospect',
+        'connection_test' => 'Test de connexion',
         'unattributed' => 'Non attribué',
     ],
     'error_codes' => [

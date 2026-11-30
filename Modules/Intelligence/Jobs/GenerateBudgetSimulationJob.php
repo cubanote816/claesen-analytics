@@ -107,7 +107,7 @@ PROMPT;
 
     private function callAiNative(string $prompt, GeminiService $gemini): string
     {
-        return $gemini->generateContent($prompt, [
+        return $gemini->generateText($prompt, [
             'temperature' => 0.1,
             'topK' => 10,
         ], feature: AiFeature::BudgetSimulation) ?? 'No analysis returned.';
