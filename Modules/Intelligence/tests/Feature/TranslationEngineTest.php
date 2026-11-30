@@ -39,6 +39,9 @@ final class TranslationEngineTest extends TestCase
     {
         parent::setUp();
 
+        // CLA-703: Gemini fails closed without an endpoint; never rely on the developer's .env.
+        config(['services.gemini.url' => 'https://europe-west1-aiplatform.googleapis.com/v1/projects/test-project/locations/europe-west1/publishers/google/models/gemini-test:generateContent']);
+
         // DB::afterCommit dispatches are inert inside RefreshDatabase's
         // wrapping transaction — the hook's synchronous state invalidation
         // is what these tests observe, and the job is run explicitly.
