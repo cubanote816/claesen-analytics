@@ -104,3 +104,11 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   before exit. Not run: KnxPlanDeviceMigrationTest, the verifier's own probes (raw `{}`/`{"0":…}`/`null`, legacy
   parity, Kantoor payload, scope, forced rollback), KnxFieldProjectTest, KnxPlanAnalysis, Pint, schema parity.
   No defect reproduced. Item 3 not cleared for lack of executed proof (machine load).
+- **L13** B3 verification retry (load ~14, owner closed two sessions): KnxPlanDeviceMigrationTest 5 passed;
+  KnxFieldProjectTest 15 passed; Pint clean on the six B3 PHP files; L12 KnxPlanDevicesTest 20/20 stands. The
+  verifier's own probes (5) stopped at 401: its fixture lacked the `knx_office` role (verifier error, not product).
+  No product defect reproduced. OpenAPI wording mismatch: openapi.yaml/openapi-next say `symbolId`/`bbox` are
+  null/absent for `manual`, but the controller accepts valid geometry and stores null; a field resend with
+  `source: template` and null geometry succeeds and stays `field` — the docs should describe both. Verifier left
+  four regression tests (raw non-array bodies incl. `null`, legacy mapping vs 08503f92, Kantoor echo with source
+  override, mid-write failure after a field update). Item 3 still not cleared.
