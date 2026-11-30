@@ -264,7 +264,7 @@ Log a call, mail or visit straight from the list: date and time (not in the futu
 
 ### [[action:mailing::hot_leads.actions.ai_summary]] {#action-hot-leads-page-ai_summary}
 
-Asks the AI why this prospect is a hot lead, what to do next and for a draft follow-up mail. The summary is written in your language, the draft mail in the club's language. It appears above the list with a button to copy the mail. Check it before you use it: nothing is sent and nothing is stored. The AI only gets the club name, sport, region, score and its reasons, the campaign subject and the date of the last contact, never e-mail addresses, phone numbers, names or notes. Which AI is used is set on the AI providers screen.
+Asks the AI why this prospect is a hot lead, what to do next and for a draft follow-up mail. The summary is written in your language, the draft mail in the club's language. It appears above the list with a button to copy the mail. Check it before you use it: nothing is sent and nothing is stored. The AI only gets the club name, sport, region, score and its reasons, how many campaign mails the club received and the date of the last contact, never e-mail addresses, phone numbers, names, notes or the text of the campaign. The action is not offered for personal contacts from the website form. Which AI is used is set on the AI providers screen.
 
 ## Background jobs {#background-jobs}
 

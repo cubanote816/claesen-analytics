@@ -19,6 +19,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Locked;
 use Modules\Intelligence\Exceptions\TextGenerationException;
 use Modules\Mailing\Models\EngagementScore;
 use Modules\Mailing\Services\LeadSummaryService;
@@ -52,6 +53,7 @@ class HotLeadsPage extends Page implements HasTable
      *
      * @var array{prospect: string, summary: string, next_step: string, email_subject: string, email_body: string}|null
      */
+    #[Locked]
     public ?array $aiSummary = null;
 
     public static function canAccess(): bool
@@ -179,7 +181,8 @@ class HotLeadsPage extends Page implements HasTable
             ->label(__('mailing::hot_leads.actions.ai_summary'))
             ->icon('heroicon-o-sparkles')
             ->color('gray')
-            ->visible(fn (): bool => static::canAccess())
+            ->visible(fn (EngagementScore $record): bool => static::canAccess()
+                && $record->prospect !== null && LeadSummaryService::isAllowedFor($record->prospect))
             ->action(function (EngagementScore $record): void {
                 abort_unless(static::canAccess(), 403);
 

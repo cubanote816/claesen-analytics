@@ -11,23 +11,35 @@ use Modules\Mailing\Models\CampaignMessage;
 use Modules\Mailing\Models\EngagementScore;
 use Modules\Prospects\Filament\Resources\Prospects\ProspectResource;
 use Modules\Prospects\Models\ContactLog;
+use Modules\Prospects\Models\Prospect;
 
 /**
  * CLA-715 (S9b-S9d): on-demand AI summary, next step and draft follow-up for
  * a hot lead, through TextGenerationManager task "lead_summary".
  *
  * Minimal data only: club name, sport, region, language, score, reasons,
- * signals, campaign subject and the method and date of the last contact.
- * Never e-mail addresses, phone numbers, person names or contact notes.
- * Nothing is stored or sent.
+ * signals, last human activity date, number of campaign mails received and
+ * the method, direction and date of the last contact. Never e-mail
+ * addresses, phone numbers, person names, contact notes or campaign text
+ * (subjects and template names are free text and can carry personal data).
+ * Website contacts (type "lead") are refused before any AI call: their
+ * name is a person's name. Nothing is stored or sent.
  */
 class LeadSummaryService
 {
     public const TASK = 'lead_summary';
 
+    /** Prospect type created by website intake (LeadService): its name is a person, not a club. */
+    public const PERSONAL_CONTACT_TYPE = 'lead';
+
     private const LANGUAGES = ['nl' => 'Dutch', 'fr' => 'French', 'en' => 'English', 'de' => 'German'];
 
     public function __construct(private readonly TextGenerationManager $ai) {}
+
+    public static function isAllowedFor(Prospect $prospect): bool
+    {
+        return $prospect->type !== self::PERSONAL_CONTACT_TYPE;
+    }
 
     /**
      * @return array{summary: string, next_step: string, email_subject: string, email_body: string}
@@ -37,10 +49,15 @@ class LeadSummaryService
     public function summarize(EngagementScore $score): array
     {
         $prospect = $score->prospect()->with('region')->firstOrFail();
+
+        if (! static::isAllowedFor($prospect)) {
+            throw new TextGenerationException('The AI summary is only available for clubs, not for personal website contacts.');
+        }
+
         $draftLanguage = self::LANGUAGES[$prospect->language] ?? self::LANGUAGES['nl'];
         $userLanguage = self::LANGUAGES[app()->getLocale()] ?? self::LANGUAGES['en'];
 
-        $lastMessage = CampaignMessage::query()->where('prospect_id', $prospect->id)->whereNotNull('sent_at')->latest('sent_at')->first();
+        $mailsReceived = CampaignMessage::query()->where('prospect_id', $prospect->id)->where('status', 'sent')->count();
         $lastContact = ContactLog::query()->where('prospect_id', $prospect->id)->latest('contacted_at')->first();
 
         $context = [
@@ -52,7 +69,7 @@ class LeadSummaryService
             'reasons' => $score->reasons,
             'signals' => $score->signals,
             'last_human_activity' => $score->last_human_activity_at?->toDateString(),
-            'campaign_subject' => $lastMessage?->subject_snapshot ?? $lastMessage?->template_name,
+            'campaign_mails_received' => $mailsReceived,
             'last_contact' => $lastContact === null ? null : [
                 'method' => $lastContact->method->value,
                 'direction' => $lastContact->direction->value,

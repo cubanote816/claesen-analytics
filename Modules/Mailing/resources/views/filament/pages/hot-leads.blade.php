@@ -27,7 +27,7 @@
                     <div class="flex items-center justify-between gap-2">
                         <p class="font-semibold">{{ __('mailing::hot_leads.panel.email') }}</p>
                         <x-filament::button color="gray" size="xs" icon="heroicon-o-clipboard"
-                            x-on:click="navigator.clipboard.writeText($refs.subject.innerText + '\n\n' + $refs.body.innerText); copied = true; setTimeout(() => copied = false, 2000)">
+                            x-on:click="navigator.clipboard.writeText($refs.subject.innerText + '\n\n' + $refs.body.innerText).then(() => { copied = true; setTimeout(() => copied = false, 2000) })">
                             <span x-show="! copied">{{ __('mailing::hot_leads.panel.copy') }}</span>
                             <span x-show="copied" x-cloak>{{ __('mailing::hot_leads.panel.copied') }}</span>
                         </x-filament::button>
