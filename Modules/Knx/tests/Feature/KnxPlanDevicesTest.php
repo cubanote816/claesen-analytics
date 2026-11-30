@@ -397,7 +397,7 @@ final class KnxPlanDevicesTest extends TestCase
                 $row->symbol_id, $row->label, $row->status, $row->doubts, $row->analysis_id,
                 $row->updated_by_employee_id, $row->getRawOriginal('created_at'), $row->getRawOriginal('updated_at'),
             ]);
-            $put->assertExactJson(['devices' => [[
+            $put->assertExactJson(['devicesRevision' => $put->json('devicesRevision'), 'devices' => [[
                 'id' => (string) $row->id,
                 'source' => 'ai',
                 'updatedAt' => now()->toIso8601String(),
@@ -486,8 +486,8 @@ final class KnxPlanDevicesTest extends TestCase
     {
         $document = $this->document();
 
-        $this->getJson($this->url($document, '?page=1'))->assertOk()->assertExactJson(['devices' => []]);
-        $this->getJson($this->url($document))->assertOk()->assertExactJson(['devices' => []]);
+        $this->getJson($this->url($document, '?page=1'))->assertOk()->assertExactJson(['devicesRevision' => '0', 'devices' => []]);
+        $this->getJson($this->url($document))->assertOk()->assertExactJson(['devicesRevision' => '0', 'devices' => []]);
     }
 
     public function test_put_then_get_returns_the_devices_with_the_contract_shape(): void
@@ -507,7 +507,7 @@ final class KnxPlanDevicesTest extends TestCase
 
         foreach ([$put, $get] as $response) {
             $list = $response->json('devices');
-            $this->assertSame(['devices'], array_keys($response->json()));
+            $this->assertSame(['devicesRevision', 'devices'], array_keys($response->json()));
             $this->assertSame(
                 ['id', 'provisionalId', 'type', 'nx', 'ny', 'bbox', 'rotationDeg', 'symbolId', 'label', 'status', 'source', 'doubts', 'analysisId', 'updatedAt'],
                 array_keys($list[0]),
@@ -543,7 +543,7 @@ final class KnxPlanDevicesTest extends TestCase
         $this->assertSame(['s5'], array_column($this->getJson($this->url($document, '?page=2'))->json('devices'), 'symbolId'));
 
         // An empty list clears the page (there is no DELETE).
-        $this->putJson($this->url($document), ['page' => 1, 'devices' => []])->assertOk()->assertExactJson(['devices' => []]);
+        $this->putJson($this->url($document), ['page' => 1, 'devices' => []])->assertOk()->assertJsonPath('devices', []);
         $this->assertSame(1, KnxPlanDevice::query()->count());
     }
 

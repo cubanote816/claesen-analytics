@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Knx\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,7 @@ use Modules\Knx\Http\Resources\PlanDeviceResource;
 use Modules\Knx\Models\KnxDocument;
 use Modules\Knx\Models\KnxEmployee;
 use Modules\Knx\Models\KnxPlanDevice;
+use Modules\Knx\Models\KnxPlanDeviceSet;
 
 /**
  * The KNX devices of one page of a plan revision (KNX-48, plano IA v2).
@@ -31,10 +33,16 @@ class PlanDeviceController extends Controller
         $validated = $request->validate(['page' => ['sometimes', 'nullable', 'integer', 'min:1']]);
         $document = $this->planDocument($code, $documentId);
 
-        return ['devices' => $this->devices($document, (int) ($validated['page'] ?? 1))];
+        $page = (int) ($validated['page'] ?? 1);
+
+        // The revision is read BEFORE the devices: a write in between makes the revision stale
+        // (a later PUT gets a 409), never newer than the list it travels with.
+        $revision = KnxPlanDeviceSet::revisionOf($document, $page);
+
+        return ['devicesRevision' => $revision, 'devices' => $this->devices($document, $page)];
     }
 
-    public function update(Request $request, string $code, string $documentId): array
+    public function update(Request $request, string $code, string $documentId): JsonResponse|array
     {
         $document = $this->planDocument($code, $documentId);
 
@@ -48,6 +56,10 @@ class PlanDeviceController extends Controller
         //  - `source: field` for any other device is a 422 (a PUT can never create or turn one into
         //    `field`); `ai`/`template`/`manual` rows are replaced wholesale as before.
         //  - A device reusing the `provisionalId` of a field row IS that resend (never a second row).
+        //  - KNX-68 S5: `baseRevision` (optional) is the `devicesRevision` the client read. Inside the
+        //    transaction the page's set row is locked; a different current revision is a 409 with the
+        //    current set and NOTHING written. Every accepted PUT bumps the revision (also without
+        //    `baseRevision`); a 422 happens before the transaction and never bumps it.
         //  - `devices` must be a JSON ARRAY in the raw body. Laravel decodes JSON associatively, so
         //    `{}` would arrive as `[]` (and clear the page) and `{"0": {...}}` as a list; the raw
         //    body is checked first, so any JSON object there is a 422 on `devices` and writes nothing.
@@ -75,6 +87,7 @@ class PlanDeviceController extends Controller
 
         $rules = [
             'page' => ['required', 'integer', 'min:1'],
+            'baseRevision' => ['sometimes', 'nullable', 'string', 'max:64'],
             'devices' => ['present', 'array', 'list', 'max:1000'],
             'devices.*.provisionalId' => ['required', 'string', 'regex:/^D\d{1,6}$/', 'distinct'],
             'devices.*.type' => ['required', 'string', Rule::in(KnxPlanDevice::TYPES)],
@@ -128,7 +141,14 @@ class PlanDeviceController extends Controller
         /** @var KnxEmployee $employee */
         $employee = $request->attributes->get('knx_employee');
 
-        DB::transaction(function () use ($document, $employee, $page, $validated, $fieldIds): void {
+        $baseRevision = $validated['baseRevision'] ?? null;
+
+        $conflict = DB::transaction(function () use ($document, $employee, $page, $validated, $fieldIds, $baseRevision): ?array {
+            $set = KnxPlanDeviceSet::lockFor($document, $page);
+            if ($baseRevision !== null && $baseRevision !== $set->token()) {
+                return ['devicesRevision' => $set->token(), 'devices' => $this->devices($document, $page)];
+            }
+
             // Field rows survive the replace; everything else is the office's set.
             KnxPlanDevice::query()
                 ->where('document_id', $document->getKey())
@@ -179,9 +199,17 @@ class PlanDeviceController extends Controller
                     'source' => $source,
                 ]);
             }
+
+            $set->bump();
+
+            return null;
         });
 
-        return ['devices' => $this->devices($document, $page)];
+        if ($conflict !== null) {
+            return response()->json(['message' => __('knx::planning.plan_device_revision_conflict')] + $conflict, 409);
+        }
+
+        return ['devicesRevision' => KnxPlanDeviceSet::revisionOf($document, $page), 'devices' => $this->devices($document, $page)];
     }
 
     /**

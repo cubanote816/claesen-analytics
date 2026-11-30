@@ -34,7 +34,7 @@ Contract proposal: Kantoor `docs/knx-68-pedido-backend.md` (branch `feat/kantoor
 | B1 This document + contract in `docs/Knx/openapi-next.yaml` | all | (this commit) |
 | B2 Migration: `source`, `client_id`, nullable `symbol_id`/`bbox`/`doubts`, page revision; old rows read as `ai` | S1, S2, S5 | `518f515a` ✓ (L7) |
 | B3 Office PUT/GET: `source`, manual devices, keep field rows' source | S1, S2 | `e940fff1` `5e8a501e` `2a9eed17` + tests (L15) |
-| B4 Office PUT `baseRevision` → 409; GET exposes `devicesRevision` | S5 | |
+| B4 Office PUT `baseRevision` → 409; GET exposes `devicesRevision` | S5 | (this commit, L16) |
 | B5 Field POST (add, idempotent by `clientId`) and PATCH (reject/restore → `proposed`) | S3, S4, S5 | |
 | B6 `devices[]` in the field model | S6 | |
 | B7 Handover doc + front copies, module doc, `handoff.md` row, Engram, Linear comment | — | |
@@ -122,3 +122,12 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   (test wrong, not product). OpenAPI wording fixed (manual/field geometry ignored and returned null; resent field
   keeps `source`/`clientId`; `devices` must be a JSON array). KnxPlanDevicesTest 24 passed / 228; OpenApiContractTest
   6 passed / 208; Pint clean. B3 done; the independent verification of the whole backend runs after B6.
+- **L16** B4: `KnxPlanDeviceSet` holds the page revision (`INITIAL_REVISION '0'`; `revisionOf` read-only, no row
+  created on GET; `lockFor` = `lockForUpdate` + race-safe `insertOrIgnore` on unique (document_id, page);
+  `bump()`/`bumpFor()` for B5). Office PUT validates `baseRevision` (`sometimes|nullable|string|max:64`; empty string
+  = absent); inside one transaction a stale `baseRevision` → 409 `{message, devicesRevision, devices}` with nothing
+  written; otherwise replace + bump; no `baseRevision` still accepted and bumps; 422 never bumps. GET/PUT expose
+  `devicesRevision`. OpenAPI: office delta moved to openapi.yaml (409 declared); orphan next schemas removed; field
+  routes stay in next. RED 10/11; GREEN KnxPlanDeviceRevisionTest|KnxPlanDevicesTest 35 / 299, OpenApiContractTest
+  6; Pint clean. Open: the same-`baseRevision` race is tested sequentially (RefreshDatabase); a real two-connection
+  race (KnxFieldIdempotencyRaceTest pattern, `RUN_CONCURRENCY_TESTS=1`) belongs to the joint verification.
