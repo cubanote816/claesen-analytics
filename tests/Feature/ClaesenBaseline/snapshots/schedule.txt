@@ -9,6 +9,7 @@ php artisan mailing:check-deliverability-alerts | expression=*/30 * * * * | time
 php artisan mailing:dispatch-followups | expression=*/5 * * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan mailing:dispatch-scheduled | expression=* * * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan mailing:parse-bounces | expression=*/30 * * * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
+php artisan mailing:score-engagement | expression=0 6 * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan performance:populate-insights | expression=0 9 * * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan performance:send-watchdog-report | expression=0 8 * * 1 | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan performance:sync-all | expression=0 2 * * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
