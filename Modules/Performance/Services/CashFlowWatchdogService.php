@@ -2,6 +2,7 @@
 
 namespace Modules\Performance\Services;
 
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Performance\Models\ProjectInsight;
 use Modules\Performance\Models\Mirror\MirrorProject;
 use Modules\Performance\Models\Mirror\MirrorInvoice;
@@ -170,7 +171,7 @@ INSTRUCTIONS:
 }
 PROMPT;
 
-        $result = $this->gemini->generateStructuredResponse($prompt);
+        $result = $this->gemini->generateStructuredResponse($prompt, AiFeature::CashFlowWatchdog);
 
         if (empty($result) || !isset($result['risky_projects'])) {
             return app()->getLocale() === 'nl'
