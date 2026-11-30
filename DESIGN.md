@@ -127,6 +127,17 @@ Las pantallas de autenticación del backoffice (Sign in hoy; Forgot / Reset pass
 - **Color:** azul primario `#1B66C0` (hover `#155AAD`), texto `#0B1727` / `#4A586B`, borde de inputs `#C5CEDB`, error `#8F1236` sobre `#FDEDF1`, foco `3px solid #7DB3F2` con offset 2px. No usan el Claesen Cyan ni el naranja de Bertels: el azul es el mismo en ambos paneles. Siempre en modo claro (sin variante dark).
 - **Controles:** inputs 52px y botones 54px, radius 12px, fuente 16px; todo control interactivo mide al menos 44px. Todos los pares texto/fondo cumplen 4.5:1.
 
+## Error pages: 404 and maintenance 503 (CLA-748)
+
+`resources/views/errors/404.blade.php` y `503.blade.php` siguen el diseño aprobado `design/backoffice-error-pages/03-industrial-light-404.html` / `04-industrial-light-maintenance.html` (dirección "Industrial light"). Son páginas standalone fuera de Filament, así que usan un único `<style>` inline (sin Vite, sin Tailwind por CDN, sin fuentes remotas: tienen que renderizar aunque fallen los assets o un tercero).
+
+- **Superficie:** siempre oscura. Fondo `industrial` `#0b0b0f` con una rejilla de 48px en `surface` `#14141b`; paneles en `#14141b` con borde `#252533`, radio 12–16px y `--shadow-signature-dark`. `surface`, `surface-lighter` `#1c1c28` y el borde oscuro vienen de `resources/css/filament/admin/theme.css`, no de los 8 tokens de arriba.
+- **Texto:** títulos `#f8f9fa`, cuerpo `#adb5bd`, código `#dee2e6` (rampa gris de `theme.css`; 9:1 o más sobre `#0b0b0f`).
+- **Color:** `primary` `#00aeef` para el único botón de acción y el eyebrow del 404; `warning` `#fcd34d` para la píldora y el eyebrow de mantenimiento. El botón cyan lleva **texto `#0b0b0f`, no `neutral-50`** (blanco sobre `#00aeef` da 2.42:1, ver el hallazgo de contraste arriba; el texto oscuro cumple AA). Anillo de foco `3px solid #7DB3F2`, el mismo de las pantallas de auth.
+- **Tipografía:** `'Outfit', ui-sans-serif, system-ui, sans-serif`; Outfit solo se ve si el dispositivo la tiene, porque estas páginas no cargan webfonts.
+- **Ilustración:** una luminaria exterior en line-art (SVG inline, `aria-hidden`) cuyo cono de luz usa `primary` a baja opacidad. En mantenimiento el haz baja y sube despacio; con `prefers-reduced-motion` queda quieto.
+- **Textos:** `lang/{en,nl,fr,de}/errors.php`, idioma elegido por el `Accept-Language` del navegador.
+
 ## Sidebar density (shared by both panels)
 
 El sidebar de los dos paneles (Claesen `admin` y Electro Bertels) usa una densidad compacta inspirada en la navegación de Google AI Studio (CLA-643): secciones con encabezado chico en mayúsculas y filas bajas, en lugar del espaciado por defecto de Filament, que dejaba demasiado aire entre elementos.
