@@ -13,13 +13,14 @@ class EngagementScore extends Model
 {
     protected $table = 'mailing_engagement_scores';
 
-    protected $fillable = ['prospect_id', 'score', 'reasons', 'signals', 'rules_version', 'computed_at'];
+    protected $fillable = ['prospect_id', 'score', 'reasons', 'signals', 'rules_version', 'last_human_activity_at', 'computed_at'];
 
     protected $casts = [
         'score' => 'float',
         'reasons' => 'array',
         'signals' => 'array',
         'computed_at' => 'datetime',
+        'last_human_activity_at' => 'datetime',
     ];
 
     public function prospect(): BelongsTo
