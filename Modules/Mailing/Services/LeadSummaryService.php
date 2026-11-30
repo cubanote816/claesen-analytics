@@ -39,7 +39,11 @@ class LeadSummaryService
     /** Prospect type created by website intake (LeadService): its name is a person, not a club. */
     public const PERSONAL_CONTACT_TYPE = 'lead';
 
+    /** Panel languages: the summary follows the user who asks. */
     private const LANGUAGES = ['nl' => 'Dutch', 'fr' => 'French', 'en' => 'English', 'de' => 'German'];
+
+    /** Draft mails go to Belgian clubs: Dutch, French or English only (S9c); anything else drafts in Dutch. */
+    private const DRAFT_LANGUAGES = ['nl' => 'Dutch', 'fr' => 'French', 'en' => 'English'];
 
     public function __construct(private readonly TextGenerationManager $ai) {}
 
@@ -61,7 +65,7 @@ class LeadSummaryService
             throw new TextGenerationException('The AI summary is only available for clubs, not for personal website contacts.');
         }
 
-        $draftLanguage = self::LANGUAGES[$prospect->language] ?? self::LANGUAGES['nl'];
+        $draftLanguage = self::DRAFT_LANGUAGES[$prospect->language] ?? self::DRAFT_LANGUAGES['nl'];
         $userLanguage = self::LANGUAGES[app()->getLocale()] ?? self::LANGUAGES['en'];
 
         $mailsReceived = CampaignMessage::query()->where('prospect_id', $prospect->id)->where('status', 'sent')->count();

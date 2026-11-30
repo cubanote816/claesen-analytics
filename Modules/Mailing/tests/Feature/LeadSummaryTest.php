@@ -169,7 +169,7 @@ final class LeadSummaryTest extends TestCase
     {
         $lead = $this->lead();
 
-        foreach ([null, 'es'] as $index => $language) {
+        foreach ([null, 'es', 'de'] as $index => $language) {
             Prospect::query()->whereKey($lead->prospect_id)->update(['language' => $language]);
             $this->fake->queueJson(self::ANSWER);
 
@@ -195,6 +195,8 @@ final class LeadSummaryTest extends TestCase
 
         $this->assertStringNotContainsString('Mara Fixtureperson', $this->sentText());
         // The name is put back locally, after the AI call.
+        $this->assertSame('Mara Fixtureperson clicked the homepage.', $result['summary']);
+        $this->assertSame('Call Mara Fixtureperson.', $result['next_step']);
         $this->assertSame('LED voor Mara Fixtureperson', $result['email_subject']);
         $this->assertSame('Beste Mara Fixtureperson,', $result['email_body']);
     }
