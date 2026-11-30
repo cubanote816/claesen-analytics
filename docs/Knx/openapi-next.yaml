@@ -1109,9 +1109,9 @@ components:
         type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
         nx: { type: number, minimum: 0, maximum: 1 }
         ny: { type: number, minimum: 0, maximum: 1 }
-        bbox: { allOf: [{ $ref: "#/components/schemas/PlanDeviceBbox" }], nullable: true, description: "null con `manual` y `field`." }
+        bbox: { allOf: [{ $ref: "#/components/schemas/PlanDeviceBbox" }], nullable: true, description: "Siempre null con `manual` y `field`." }
         rotationDeg: { type: number, nullable: true }
-        symbolId: { type: string, nullable: true, pattern: "^s\\d{1,9}$", description: "null con `manual` y `field`." }
+        symbolId: { type: string, nullable: true, pattern: "^s\\d{1,9}$", description: "Siempre null con `manual` y `field`." }
         label: { type: string, nullable: true, maxLength: 255 }
         status: { type: string, enum: [proposed, confirmed, rejected] }
         source: { type: string, enum: [ai, template, manual, field], default: ai }
@@ -1136,18 +1136,21 @@ components:
     PlanDeviceInput:
       type: object
       required: [provisionalId, type, nx, ny, status]
-      description: "`symbolId` y `bbox` son obligatorios si `source` es `ai` o `template` (o falta)."
+      description: >-
+        `symbolId` y `bbox` son obligatorios si `source` es `ai` o `template` (o falta); con `manual` (y
+        `field`) cualquier valor enviado se ignora y se guarda/devuelve `null`. Un aparato `field`
+        reenviado (mismo `provisionalId` y página) conserva `source: field` sea cual sea el `source` del cuerpo.
       properties:
         provisionalId: { type: string, pattern: "^D\\d{1,6}$" }
         type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
         nx: { type: number, minimum: 0, maximum: 1 }
         ny: { type: number, minimum: 0, maximum: 1 }
-        bbox: { allOf: [{ $ref: "#/components/schemas/PlanDeviceBbox" }], nullable: true }
+        bbox: { allOf: [{ $ref: "#/components/schemas/PlanDeviceBbox" }], nullable: true, description: "Obligatorio con `ai`/`template`; con `manual`/`field` se ignora y se guarda `null`." }
         rotationDeg: { type: number, nullable: true, minimum: -360, maximum: 360 }
-        symbolId: { type: string, nullable: true, pattern: "^s\\d{1,9}$" }
+        symbolId: { type: string, nullable: true, pattern: "^s\\d{1,9}$", description: "Obligatorio con `ai`/`template`; con `manual`/`field` se ignora y se guarda `null`." }
         label: { type: string, nullable: true, maxLength: 255 }
         status: { type: string, enum: [proposed, confirmed, rejected] }
-        source: { type: string, enum: [ai, template, manual, field], default: ai }
+        source: { type: string, enum: [ai, template, manual, field], default: ai, description: "`field` sólo al reenviar un aparato de obra existente, que conserva `source: field`." }
         doubts: { type: array, maxItems: 20, items: { type: string, maxLength: 200 }, description: "Opcional; por defecto `[]`." }
         analysisId: { type: integer, nullable: true }
 
@@ -1160,6 +1163,7 @@ components:
         devices:
           type: array
           maxItems: 1000
+          description: Debe ser un array JSON; un objeto o `null` es `422` en `devices`.
           items: { $ref: "#/components/schemas/PlanDeviceInput" }
 
     PlanDeviceConflict:

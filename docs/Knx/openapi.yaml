@@ -1501,8 +1501,8 @@ paths:
         Capa de aparatos (BORD, pulsadores, detectores BD 180/360) de una página, separada del dibujo.
         Posición y `bbox` en fracciones 0..1 con origen arriba a la izquierda; `symbolId` apunta al
         símbolo original del PDF. Sin aparatos es un `200` con `devices: []`. KNX-68: cada aparato lleva
-        `source` (`ai|template|manual|field`; las filas antiguas se leen `ai`) y `symbolId` y `bbox` son
-        `null` en un aparato `manual` o `field`.
+        `source` (`ai|template|manual|field`; las filas antiguas se leen `ai`) y `symbolId` y `bbox` se
+        devuelven `null` en un aparato `manual` o `field`.
       parameters:
         - $ref: "#/components/parameters/Code"
         - $ref: "#/components/parameters/DocumentId"
@@ -1544,9 +1544,12 @@ paths:
         documento que los demás endpoints de plano; un documento ajeno es `404`.
         KNX-68: `source` es opcional (sin él, `ai`) y la oficina sólo envía `ai|template|manual`; `field`
         sólo es válido al reenviar un aparato de obra ya existente (mismo `provisionalId` en la página).
-        `symbolId` y `bbox` son obligatorios con `ai` y `template`, y `null` o ausentes con `manual`;
-        `doubts` es opcional (por defecto `[]`). Un aparato `field` reenviado conserva su `source`
-        (nunca cambia) y su `clientId`; la oficina puede cambiar su estado, tipo, posición y etiqueta.
+        `symbolId` y `bbox` son obligatorios con `ai` y `template`; con `manual` (y con `field`) cualquier
+        valor enviado se ignora y se guarda y devuelve `null`; `doubts` es opcional (por defecto `[]`).
+        Un aparato `field` reenviado (mismo `provisionalId` y página) conserva `source: field` y su
+        `clientId` sea cual sea el `source` del cuerpo (y no necesita `symbolId`/`bbox`); la oficina puede
+        cambiar su estado, tipo, posición y etiqueta. `devices` debe ser un array JSON: cualquier otra cosa
+        (objeto, `null`) es `422` en `devices` y no cambia nada.
         Un aparato `field` que el PUT no menciona se conserva (no se borra). Un `422` usa claves
         punteadas: `devices.N.source`, `devices.N.symbolId`, `devices.N.bbox`.
       parameters:
@@ -1564,6 +1567,7 @@ paths:
                 devices:
                   type: array
                   maxItems: 1000
+                  description: Debe ser un array JSON; un objeto o `null` es `422` en `devices`.
                   items:
                     type: object
                     required: [provisionalId, type, nx, ny, status]
@@ -1575,7 +1579,7 @@ paths:
                       bbox:
                         type: object
                         nullable: true
-                        description: Obligatorio con `ai`/`template`; `null` o ausente con `manual`.
+                        description: Obligatorio con `ai`/`template`; con `manual`/`field` se ignora y se guarda `null`.
                         required: [x, y, w, h]
                         properties:
                           x: { type: number, minimum: 0, maximum: 1 }
@@ -1583,10 +1587,10 @@ paths:
                           w: { type: number, minimum: 0, maximum: 1 }
                           h: { type: number, minimum: 0, maximum: 1 }
                       rotationDeg: { type: number, nullable: true, minimum: -360, maximum: 360 }
-                      symbolId: { type: string, nullable: true, pattern: "^s\\d{1,9}$", description: "Obligatorio con `ai`/`template`; `null` o ausente con `manual`." }
+                      symbolId: { type: string, nullable: true, pattern: "^s\\d{1,9}$", description: "Obligatorio con `ai`/`template`; con `manual`/`field` se ignora y se guarda `null`." }
                       label: { type: string, nullable: true, maxLength: 255 }
                       status: { type: string, enum: [proposed, confirmed, rejected] }
-                      source: { type: string, enum: [ai, template, manual, field], default: ai, description: "`field` sólo al reenviar un aparato de obra existente." }
+                      source: { type: string, enum: [ai, template, manual, field], default: ai, description: "`field` sólo al reenviar un aparato de obra existente, que conserva `source: field` sea cual sea el valor enviado." }
                       doubts: { type: array, maxItems: 20, items: { type: string, maxLength: 200 }, description: "Opcional; por defecto `[]`." }
                       analysisId: { type: integer, nullable: true }
       responses:

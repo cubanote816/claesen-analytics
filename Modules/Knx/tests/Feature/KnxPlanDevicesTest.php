@@ -353,6 +353,126 @@ final class KnxPlanDevicesTest extends TestCase
         }
     }
 
+    public function test_raw_non_array_devices_leave_rows_byte_identical(): void
+    {
+        $document = $this->document();
+        $url = $this->url($document);
+        $this->fieldRow($document);
+        $this->putJson($url, ['page' => 1, 'devices' => [$this->device()]])->assertOk();
+        $before = $this->rawDeviceSnapshot();
+        $item = json_encode($this->device('D2'), JSON_THROW_ON_ERROR);
+
+        foreach (['{}', '{"0":'.$item.'}', 'null'] as $raw) {
+            $response = $this->call('PUT', $url, [], [], [], [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_ACCEPT' => 'application/json',
+            ], '{"page":1,"devices":'.$raw.'}');
+
+            $response->assertUnprocessable()->assertJsonValidationErrors('devices');
+            $this->assertSame(['devices'], array_keys($response->json('errors')));
+            $this->assertSame($before, $this->rawDeviceSnapshot());
+        }
+    }
+
+    public function test_legacy_device_mapping_is_unchanged_apart_from_source(): void
+    {
+        $document = $this->document();
+        $url = $this->url($document);
+        $employeeId = User::query()->where('email', 'lien.smet@electrobertels.be')->sole()->id;
+        $officeId = DB::table('knx_employees')->where('user_id', $employeeId)->value('id');
+
+        $this->travelTo(now()->setDate(2026, 3, 4)->setTime(12, 34, 56), function () use ($document, $url, $officeId): void {
+            $draft = $this->device('D81');
+            $put = $this->putJson($url, ['page' => 1, 'devices' => [$draft]])->assertOk();
+            $row = KnxPlanDevice::query()->sole();
+            $this->assertSame('ai', $row->source);
+            $this->assertNull($row->client_id);
+            $this->assertEquals([
+                $document->organization_id, $document->project_id, $document->id, 1, 'Rev. C',
+                'D81', 'pushbutton', 0.41, 0.22, $draft['bbox'], 90.0, 's123', 'S1', 'proposed',
+                ['no_legend_entry'], null, $officeId, '2026-03-04 12:34:56', '2026-03-04 12:34:56',
+            ], [
+                $row->organization_id, $row->project_id, $row->document_id, $row->page, $row->document_revision,
+                $row->provisional_id, $row->type, $row->nx, $row->ny, $row->bbox, $row->rotation_deg,
+                $row->symbol_id, $row->label, $row->status, $row->doubts, $row->analysis_id,
+                $row->updated_by_employee_id, $row->getRawOriginal('created_at'), $row->getRawOriginal('updated_at'),
+            ]);
+            $put->assertExactJson(['devices' => [[
+                'id' => (string) $row->id,
+                'source' => 'ai',
+                'updatedAt' => now()->toIso8601String(),
+            ] + $draft]]);
+            $this->assertSame($put->getContent(), $this->getJson($url)->assertOk()->getContent());
+        });
+    }
+
+    public function test_kantoor_echo_and_source_override_keep_field_identity(): void
+    {
+        $document = $this->document();
+        $field = $this->fieldRow($document);
+        $url = $this->url($document);
+        $echo = $this->getJson($url)->assertOk()->json('devices.0');
+        $this->assertSame('field', $echo['source']);
+
+        $manual = $this->device('D3', ['source' => 'manual', 'symbolId' => null, 'bbox' => null]);
+        unset($manual['doubts']);
+        foreach (['field', 'template'] as $source) {
+            $drafts = array_map(
+                static fn (array $d): array => array_replace($d, ['source' => $d['source'] ?? 'ai']),
+                [$this->device(), $this->device('D2', ['source' => 'template']), $manual,
+                    array_replace($echo, ['source' => $source, 'label' => $source])],
+            );
+            $put = $this->putJson($url, ['page' => 1, 'devices' => $drafts])->assertOk();
+            $get = $this->getJson($url)->assertOk();
+            $this->assertSame($put->getContent(), $get->getContent());
+            $rows = array_column($get->json('devices'), null, 'provisionalId');
+            $this->assertSame(['ai', 'template'], [$rows['D1']['source'], $rows['D2']['source']]);
+            $this->assertSame(['manual', null, null, []], [
+                $rows['D3']['source'], $rows['D3']['symbolId'], $rows['D3']['bbox'], $rows['D3']['doubts'],
+            ]);
+            $this->assertSame([(string) $field->id, 'field', $source], [
+                $rows['D7']['id'], $rows['D7']['source'], $rows['D7']['label'],
+            ]);
+            $this->assertSame('client-field-1', $field->refresh()->client_id);
+        }
+    }
+
+    public function test_mid_write_failure_rolls_back_the_field_update_too(): void
+    {
+        $document = $this->document();
+        $field = $this->fieldRow($document);
+        $url = $this->url($document);
+        $this->putJson($url, ['page' => 1, 'devices' => [$this->device()]])->assertOk();
+        $before = $this->rawDeviceSnapshot();
+        // The controller processes the devices in the validator's order (not the body's), so fail right
+        // after the field row's UPDATE statement, whatever was written before it.
+        KnxPlanDevice::updated(function (KnxPlanDevice $row) use ($field): void {
+            if ($row->provisional_id === 'D7') {
+                $this->assertSame('Changed inside transaction', DB::table('knx_plan_devices')->where('id', $field->id)->value('label'));
+                throw new \RuntimeException('Forced mid-write failure');
+            }
+        });
+
+        $this->withoutExceptionHandling();
+        try {
+            try {
+                $this->putJson($url, ['page' => 1, 'devices' => [
+                    $this->device('D7', ['source' => 'field', 'label' => 'Changed inside transaction', 'symbolId' => null, 'bbox' => null]),
+                    $this->device('D2'),
+                    $this->device('D3'),
+                ]]);
+                $this->fail('Expected the injected failure.');
+            } catch (\RuntimeException $e) {
+                $this->assertSame('Forced mid-write failure', $e->getMessage());
+            }
+            $this->assertSame($before, $this->rawDeviceSnapshot());
+        } finally {
+            // Drops the hook and the tenant hook booted on the model: re-boot it for the next test.
+            KnxPlanDevice::flushEventListeners();
+            KnxPlanDevice::clearBootedModels();
+        }
+    }
+
     public function test_the_devices_endpoints_require_authentication(): void
     {
         $document = $this->document();

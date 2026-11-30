@@ -33,7 +33,7 @@ Contract proposal: Kantoor `docs/knx-68-pedido-backend.md` (branch `feat/kantoor
 | B0 Isolated worktree, test DB `testing_knx68_testing`, Knx baseline | — | — |
 | B1 This document + contract in `docs/Knx/openapi-next.yaml` | all | (this commit) |
 | B2 Migration: `source`, `client_id`, nullable `symbol_id`/`bbox`/`doubts`, page revision; old rows read as `ai` | S1, S2, S5 | `518f515a` ✓ (L7) |
-| B3 Office PUT/GET: `source`, manual devices, keep field rows' source | S1, S2 | |
+| B3 Office PUT/GET: `source`, manual devices, keep field rows' source | S1, S2 | `e940fff1` `5e8a501e` `2a9eed17` + tests (L15) |
 | B4 Office PUT `baseRevision` → 409; GET exposes `devicesRevision` | S5 | |
 | B5 Field POST (add, idempotent by `clientId`) and PATCH (reject/restore → `proposed`) | S3, S4, S5 | |
 | B6 `devices[]` in the field model | S6 | |
@@ -115,3 +115,10 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
 - **L14** (user, 2026-11-30, verbatim): "A" — add the verifier's four regression tests to the repo suite, fix the
   OpenAPI geometry wording, run them once; if green, B3 is covered by repo tests and B4 starts; one independent
   verification of the whole backend after B6.
+- **L15** B3 closed by repo tests (L14): the verifier's four regression tests added to KnxPlanDevicesTest (raw
+  non-array bodies incl. `null`; legacy mapping vs 08503f92; Kantoor echo with source override; mid-write failure
+  after a field update — the last one rewritten to fail right after the field UPDATE, since devices are processed
+  in validator order, not body order). Three passed first time, the fourth failed on its own ordering assumption
+  (test wrong, not product). OpenAPI wording fixed (manual/field geometry ignored and returned null; resent field
+  keeps `source`/`clientId`; `devices` must be a JSON array). KnxPlanDevicesTest 24 passed / 228; OpenApiContractTest
+  6 passed / 208; Pint clean. B3 done; the independent verification of the whole backend runs after B6.
