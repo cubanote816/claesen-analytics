@@ -14,6 +14,7 @@ You find the screens in [[label:navigation.groups.intelligence_hub]]:
 - [[nav:navigation.groups.intelligence_hub > intelligence::billing.navigation_label]]: the monthly billing control.
 - [[nav:navigation.groups.intelligence_hub > intelligence::mirror_sync.navigation_label]]: the copy of the Cafca data.
 - [[nav:navigation.groups.intelligence_hub > intelligence::bi_config.navigation_label]]: names and thresholds.
+- [[nav:navigation.groups.intelligence_hub > intelligence::ai_providers.navigation_label]] and [[nav:navigation.groups.intelligence_hub > intelligence::ai_usage.navigation_label]]: the AI providers the platform uses, and what they cost.
 
 The short version: once a month the [billing check](#billing-guardian) looks for projects that still need an invoice or a payment, you [handle each alert](#alert-workflow), and the month [can be closed](#month-close) when nothing important is left.
 
@@ -24,6 +25,8 @@ The short version: once a month the [billing check](#billing-guardian) looks for
 | [[label:intelligence::billing.navigation_label]] and the [project details](#project-detail) | Super admin, admin |
 | [[label:intelligence::mirror_sync.navigation_label]] | Super admin, admin, financial manager |
 | [[label:intelligence::bi_config.navigation_label]] | Super admin |
+| [[label:intelligence::ai_providers.navigation_label]] | Super admin, admin |
+| [[label:intelligence::ai_usage.navigation_label]] | Super admin |
 
 This guide is for everyone who can open [[label:intelligence::billing.navigation_label]]. Sections about a screen you cannot open are there for context.
 
@@ -126,6 +129,42 @@ Updates employees, clients and complexes, one after the other. Only one of these
 ### [[action:intelligence::bi_config.actions.save]] {#action-bi-config-page-save}
 
 Stores the settings. The billing check uses its thresholds from its next run.
+
+## AI providers {#ai-providers}
+
+[[label:intelligence::ai_providers.navigation_label]] chooses, per AI task, which provider and model the platform uses. Today there is one task: the summary of hot leads. The API keys stay in the server configuration: this page only shows whether a key is configured, never the key itself. Each task shows which provider and model are in use and where that choice comes from, or an error when the current setting is not valid.
+
+Leave the provider empty to use the server configuration.
+
+### [[action:intelligence::ai_providers.actions.save]] {#action-ai-providers-page-save}
+
+Stores the choice of every task: a provider with a model from the allowed list, or an empty provider, which removes the choice made on this screen.
+
+Each task also has [[action:intelligence::ai_providers.actions.test]]: it asks the provider and model on the screen, saved or not (or, with an empty provider, those of the server configuration), for a one-word reply, and shows the answer time or the error. A test that reached the provider is listed as a call under [[label:intelligence::ai_usage.navigation_label]].
+
+## AI usage and costs {#ai-usage}
+
+[[label:intelligence::ai_usage.navigation_label]] (super admins only) shows, per AI provider, the estimated spend this month and in total, the credit or monthly budget, what is still available and when credit expires. Below that: spend per feature, a daily chart and the latest calls. The totals are in euro; top-ups and budgets also show the currency they were entered in.
+
+No provider reports its remaining balance, so the screen calculates it from the credit and budgets you enter here and the calls it measured. A provider with credit top-ups is prepaid; one with only a budget that is already in force is postpaid.
+
+Every morning at 07:30 (Brussels time) the platform checks whether a provider reached 80% or 100% of its budget or credit, whether credit expires within 30 days, and whether calls failed in the last day for lack of credit or because the credentials were missing. If so, the active super admins get a notification and an email. The same alert is not repeated for the same provider and period.
+
+### [[action:intelligence::ai_usage.actions.add_topup]] {#action-ai-usage-costs-page-add_topup}
+
+Records a purchased credit: provider, amount, currency, purchase date, optional expiry date and note. A top-up can be removed again from the list.
+
+### [[action:intelligence::ai_usage.actions.set_budget]] {#action-ai-usage-costs-page-set_budget}
+
+Sets the monthly budget of a provider from a date. A budget for the same provider and date replaces the previous one.
+
+### [[action:intelligence::ai_usage.actions.add_rate]] {#action-ai-usage-costs-page-add_rate}
+
+Adds the euro to dollar rate from a date, with its source. Rates are kept as history and cannot be removed.
+
+### [[action:intelligence::ai_usage.actions.add_price]] {#action-ai-usage-costs-page-add_price}
+
+Adds the price of a model from a date, in dollar per million tokens, with its source. Tick the option to recalculate the calls that still have no cost. Prices are kept as history and cannot be removed.
 
 ## Offer simulator {#offer-simulator}
 

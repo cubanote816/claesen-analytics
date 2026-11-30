@@ -14,6 +14,7 @@ Je vindt de schermen bij [[label:navigation.groups.intelligence_hub]]:
 - [[nav:navigation.groups.intelligence_hub > intelligence::billing.navigation_label]]: de maandelijkse facturatiecontrole.
 - [[nav:navigation.groups.intelligence_hub > intelligence::mirror_sync.navigation_label]]: de kopie van de Cafca-gegevens.
 - [[nav:navigation.groups.intelligence_hub > intelligence::bi_config.navigation_label]]: namen en drempelwaarden.
+- [[nav:navigation.groups.intelligence_hub > intelligence::ai_providers.navigation_label]] en [[nav:navigation.groups.intelligence_hub > intelligence::ai_usage.navigation_label]]: de AI-providers die het platform gebruikt, en wat ze kosten.
 
 Kort samengevat: elke maand zoekt de [facturatiecontrole](#billing-guardian) projecten die nog een factuur of een betaling nodig hebben, je [behandelt elke melding](#alert-workflow), en de maand [kan worden afgesloten](#month-close) als er niets belangrijks meer openstaat.
 
@@ -24,6 +25,8 @@ Kort samengevat: elke maand zoekt de [facturatiecontrole](#billing-guardian) pro
 | [[label:intelligence::billing.navigation_label]] en de [projectdetails](#project-detail) | Super admin, admin |
 | [[label:intelligence::mirror_sync.navigation_label]] | Super admin, admin, financieel manager |
 | [[label:intelligence::bi_config.navigation_label]] | Super admin |
+| [[label:intelligence::ai_providers.navigation_label]] | Super admin, admin |
+| [[label:intelligence::ai_usage.navigation_label]] | Super admin |
 
 Deze handleiding is voor iedereen die [[label:intelligence::billing.navigation_label]] kan openen. Secties over een scherm dat je niet kunt openen, staan er ter informatie.
 
@@ -126,6 +129,42 @@ Werkt werknemers, klanten en complexen bij, na elkaar. Er kan maar één van dez
 ### [[action:intelligence::bi_config.actions.save]] {#action-bi-config-page-save}
 
 Bewaart de instellingen. De facturatiecontrole gebruikt haar drempelwaarden vanaf haar volgende uitvoering.
+
+## AI-providers {#ai-providers}
+
+[[label:intelligence::ai_providers.navigation_label]] kiest per AI-taak welke provider en welk model het platform gebruikt. Vandaag is er één taak: de samenvatting van hot leads. De API-sleutels blijven in de serverconfiguratie: deze pagina toont alleen of een sleutel ingesteld is, nooit de sleutel zelf. Elke taak toont welke provider en welk model in gebruik zijn en waar die keuze vandaan komt, of een fout als de huidige instelling niet geldig is.
+
+Laat de provider leeg om de serverconfiguratie te gebruiken.
+
+### [[action:intelligence::ai_providers.actions.save]] {#action-ai-providers-page-save}
+
+Bewaart de keuze van elke taak: een provider met een model uit de toegestane lijst, of een lege provider, wat de keuze op dit scherm verwijdert.
+
+Elke taak heeft ook [[action:intelligence::ai_providers.actions.test]]: dat vraagt de provider en het model op het scherm, bewaard of niet (of, met een lege provider, die van de serverconfiguratie), om een antwoord van één woord, en toont de antwoordtijd of de fout. Een test die de provider bereikte, staat als oproep bij [[label:intelligence::ai_usage.navigation_label]].
+
+## AI-gebruik en kosten {#ai-usage}
+
+[[label:intelligence::ai_usage.navigation_label]] (alleen super admins) toont per AI-provider de geschatte uitgaven deze maand en in totaal, het tegoed of maandbudget, wat nog beschikbaar is en wanneer tegoed vervalt. Daaronder: uitgaven per functie, een dagelijkse grafiek en de laatste oproepen. De totalen staan in euro; tegoed en budgetten tonen ook de munt waarin ze ingevoerd werden.
+
+Geen enkele provider meldt zijn resterend saldo, dus het scherm berekent het uit het tegoed en de budgetten die je hier invoert en de oproepen die het mat. Een provider met tegoed is prepaid; een provider met alleen een budget dat al geldt, is postpaid.
+
+Elke ochtend om 07:30 (Brusselse tijd) controleert het platform of een provider 80% of 100% van zijn budget of tegoed bereikte, of tegoed binnen 30 dagen vervalt, en of oproepen de voorbije dag mislukten door te weinig tegoed of omdat de toegangsgegevens ontbraken. Zo ja, krijgen de actieve super admins een melding en een e-mail. Dezelfde melding wordt niet herhaald voor dezelfde provider en periode.
+
+### [[action:intelligence::ai_usage.actions.add_topup]] {#action-ai-usage-costs-page-add_topup}
+
+Registreert gekocht tegoed: provider, bedrag, munt, aankoopdatum, optionele vervaldatum en notitie. Tegoed kan weer uit de lijst verwijderd worden.
+
+### [[action:intelligence::ai_usage.actions.set_budget]] {#action-ai-usage-costs-page-set_budget}
+
+Stelt het maandbudget van een provider in vanaf een datum. Een budget voor dezelfde provider en datum vervangt het vorige.
+
+### [[action:intelligence::ai_usage.actions.add_rate]] {#action-ai-usage-costs-page-add_rate}
+
+Voegt de koers euro-dollar toe vanaf een datum, met haar bron. Koersen blijven bewaard als geschiedenis en kunnen niet verwijderd worden.
+
+### [[action:intelligence::ai_usage.actions.add_price]] {#action-ai-usage-costs-page-add_price}
+
+Voegt de prijs van een model toe vanaf een datum, in dollar per miljoen tokens, met haar bron. Vink de optie aan om de oproepen zonder kost opnieuw te berekenen. Prijzen blijven bewaard als geschiedenis en kunnen niet verwijderd worden.
 
 ## Offerte-simulator {#offer-simulator}
 
