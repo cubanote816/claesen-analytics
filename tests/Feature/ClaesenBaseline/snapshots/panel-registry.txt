@@ -53,6 +53,7 @@ page App\Filament\Clusters\Website\WebsiteCluster
 page App\Filament\Guides\Ets6ProjectArchiveGuide
 page Filament\Pages\Dashboard
 page Modules\Core\Filament\Pages\AccessAnalyticsPage
+page Modules\Core\Filament\Pages\CoreDocumentation
 page Modules\Employee\Filament\Pages\EmployeeDayStats
 page Modules\Employee\Filament\Pages\EmployeeHoursDashboard
 page Modules\Employee\Filament\Pages\EmployeeMonthStats
