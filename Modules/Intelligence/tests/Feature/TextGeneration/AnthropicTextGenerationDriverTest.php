@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Intelligence\Tests\Feature\TextGeneration;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Intelligence\Exceptions\TextGenerationException;
 use Modules\Intelligence\TextGeneration\AnthropicMessageClient;
 use Modules\Intelligence\TextGeneration\Drivers\AnthropicTextGenerationDriver;
@@ -13,6 +14,8 @@ use Tests\TestCase;
 /** CLA-714 (S8a): Anthropic driver through the message-client seam. */
 final class AnthropicTextGenerationDriverTest extends TestCase
 {
+    use RefreshDatabase;
+
     private function client(object $reply): AnthropicMessageClient
     {
         return new class($reply) extends AnthropicMessageClient

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Intelligence\Tests\Feature\TextGeneration;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Modules\Intelligence\Exceptions\TextGenerationException;
 use Modules\Intelligence\TextGeneration\Drivers\FakeTextGenerationDriver;
@@ -17,6 +18,8 @@ use Tests\TestCase;
  */
 final class TextGenerationManagerTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
