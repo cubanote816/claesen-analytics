@@ -2,6 +2,7 @@
 
 namespace Modules\Performance\Services;
 
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Cafca\Models\Project;
 use Modules\Performance\Models\Mirror\MirrorProject;
 use Modules\Performance\Models\Mirror\MirrorRelation;
@@ -82,7 +83,7 @@ INSTRUCTIES:
 PROMPT;
 
         try {
-            $result = $this->gemini->generateStructuredResponse($prompt);
+            $result = $this->gemini->generateStructuredResponse($prompt, AiFeature::ProjectStrategy);
             
             return [
                 'success' => true,

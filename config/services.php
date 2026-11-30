@@ -63,6 +63,9 @@ return [
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         'url' => env('GEMINI_API_URL'),
+        // CLA-702 — explicit HTTP timeouts (seconds) for every Gemini call.
+        'timeout' => (int) env('GEMINI_TIMEOUT', 30),
+        'connect_timeout' => (int) env('GEMINI_CONNECT_TIMEOUT', 10),
         // CLA-407 — org policy blocks simple API keys for Gemini; auth is via
         // a dedicated service account's JSON credentials instead (OAuth2
         // JWT-bearer flow), see GoogleServiceAccountAuthService.

@@ -41,6 +41,16 @@ class IntelligenceServiceProvider extends ServiceProvider
             \Modules\Intelligence\Services\BiConfigService::class,
             \Modules\Intelligence\Services\BiConfigService::class
         );
+
+        // CLA-714: AI provider and model per task: the screen setting, then config.
+        $this->app->singleton(\Modules\Intelligence\TextGeneration\Drivers\FakeTextGenerationDriver::class);
+        $this->app->singleton(
+            \Modules\Intelligence\TextGeneration\TextGenerationManager::class,
+            fn ($app) => new \Modules\Intelligence\TextGeneration\TextGenerationManager($app, [
+                new \Modules\Intelligence\TextGeneration\ScreenTaskSettingsSource,
+                new \Modules\Intelligence\TextGeneration\ConfigTaskSettingsSource,
+            ])
+        );
     }
 
     /**
@@ -55,6 +65,9 @@ class IntelligenceServiceProvider extends ServiceProvider
             \Modules\Intelligence\Console\Commands\BillingGuardianCommand::class,
             \Modules\Intelligence\Console\Commands\DismissPartialPaymentAlerts::class,
             \Modules\Intelligence\Console\Commands\TranslatePendingTranslationsCommand::class,
+            \Modules\Intelligence\Console\Commands\RepriceAiUsageCommand::class,
+            \Modules\Intelligence\Console\Commands\AiBalanceCommand::class,
+            \Modules\Intelligence\Console\Commands\SendAiAlertsCommand::class,
         ]);
     }
 
@@ -82,6 +95,12 @@ class IntelligenceServiceProvider extends ServiceProvider
             // Analyses the previous month so all data has settled.
             $schedule->command('intelligence:billing-guardian --previous-month')
                 ->monthlyOn(2, '07:00')
+                ->timezone('Europe/Brussels')
+                ->withoutOverlapping();
+            // CLA-746: daily AI alert (budget 80/100%, expiring credit, failing credentials)
+            // to the active super_admin users, once per threshold, provider and period.
+            $schedule->command('intelligence:ai-alerts')
+                ->dailyAt('07:30')
                 ->timezone('Europe/Brussels')
                 ->withoutOverlapping();
         });
