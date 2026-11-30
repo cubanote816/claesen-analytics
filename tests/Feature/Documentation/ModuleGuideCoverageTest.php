@@ -210,6 +210,8 @@ class ModuleGuideCoverageTest extends TestCase
             'action-email-template-delete',
             'action-email-template-delete_bulk',
             'action-email-template-edit',
+            // CLA-713: Hot leads page.
+            'action-hot-leads-page-mark_contacted',
         ], array_keys(ModuleActionInventory::anchors(base_path('Modules/Mailing'))));
     }
 

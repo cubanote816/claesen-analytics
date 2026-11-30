@@ -110,6 +110,8 @@ Modules/Cafca/Services/CafcaSyncService.php
 - **`mailing_message_events` es append-only.** Nunca editar ni eliminar registros de eventos existentes.
 - Aperturas son señal débil (Apple MPP, proxies corporativos). **No usar open rate como KPI principal.**
 - KPIs válidos: **CTR** (click-through rate), **CTOR** (click-to-open rate), clics únicos, bajas, quejas.
+- **Puntaje de engagement (CLA-712):** `EngagementScoringService` + `EngagementRules` calculan un puntaje determinístico por prospecto en `mailing_engagement_scores` (puntaje, razones en texto, señales, `rules_version`). La IA nunca asigna el puntaje. Reglas y pesos en `config('mailing.engagement')`, nunca en código; al cambiarlos se cambia `rules_version`. No cuentan los eventos a menos de `bot.min_seconds_after_send` del envío, los de user agents de escáner (`bot.scanner_user_agents`) ni las ráfagas de clics en varios links. Prospectos con baja, queja, rebote duro, supresión o `unsubscribed_at` no tienen fila. Solo lee `mailing_message_events` (append-only). Se recalcula a diario (`mailing:score-engagement`, 06:00).
+- **Hot leads (CLA-713):** la página `HotLeadsPage` (solo `super_admin`/`admin`) lista `mailing_engagement_scores` por puntaje. Un prospecto se oculta cuando hay un `ContactLog` con `contacted_at` igual o posterior a su `last_human_activity_at`, y reaparece si vuelve a tener actividad humana (regla "A" del usuario). "Marcar como contactado" usa la misma validación y permisos que en Prospects (CLA-711).
 
 ### Reglas de compliance
 
@@ -235,6 +237,17 @@ Modules/Safety/config/config.php
   guarda la consulta completa, así que una clave repetida desde otro sitio
   nunca devuelve la de otro. `/contact-email` lleva el mismo guard que
   `/consultations`.
+- **Turnstile por sitio (CLA-731):** el intake (`/consultations` y
+  `/contact-email`) exige `turnstile_token` solo si está encendido el
+  interruptor global (`TURNSTILE_SECRET_KEY` + `TURNSTILE_ENFORCE`) **y** el
+  sitio resuelto está en `website.intake_hardening.turnstile_required_site_keys`
+  (`electro-bertels`). Claesen no está en la lista: su formulario no manda
+  token. Rechazo → 422 en `turnstile_token`, nada guardado y el intento
+  registrado con su sitio. Solo si no hay conexión con Cloudflare se deja pasar
+  (fail-open); una respuesta 5xx, un 4xx o un `success` que no sea el booleano
+  `true` rechazan.
+  No encender `TURNSTILE_ENFORCE` antes de que la landing publique su clave
+  de sitio: cada envío de Bertels daría 422.
 - **Intake con sitio nombrado cierra en falso (CLA-705):** `POST
   /v1/website/consultations?site=<key>` responde **503** si `<key>` no es un
   sitio activo (`EnsureRequestedSiteResolved`), antes de guardar, encolar o
@@ -366,9 +379,13 @@ Modules/FieldOps/Models/FoMaintenanceWorkOrderEvent.php
 ### Reglas
 
 - Siempre usar `GeminiService` para llamadas a Gemini. No instanciar el cliente HTTP directamente.
-- El Semantic Cache usa hash MD5 del payload. Verificar que el payload es determinista antes de llamar.
+- El cache de traducciones usa un hash sha256 del payload (`ai-trans:` + `sha256(serialize(...))`). Verificar que el payload es determinista antes de llamar.
 - Las operaciones de sync solo deben ejecutarse via commands o jobs, no inline en controllers.
 - `SyncMirrorDataService` escribe en MySQL (tablas mirror). Verificar que no se confunde con las tablas del ERP.
+- **Tareas de IA nuevas (CLA-714):** pasan por `TextGenerationManager` (`Modules/Intelligence/TextGeneration`), nunca por un SDK o un `Http::post` propio. Cada tarea tiene un nombre (`TextGenerationRequest::$task`, p. ej. `lead_summary`) y su proveedor/modelo se resuelve en este orden: lo elegido en la pantalla **AI providers** (`intelligence_ai_task_settings`, solo `super_admin`/`admin`, sin caché: el siguiente llamado ya usa el cambio) → `config('intelligence.ai.tasks.<tarea>')` → `config('intelligence.ai.default')`. Dejar el proveedor en "Usar la configuración" borra la fila y vuelve a la config. Cada cambio real queda en el activity log; guardar lo mismo no escribe nada. Las claves de API siguen en `.env` y la pantalla nunca las muestra. Si la tabla no existe se usa la config; cualquier otro error de lectura falla cerrado. Proveedor desconocido o modelo fuera de `intelligence.ai.providers.*.models` → `TextGenerationException` (falla cerrado); `fake` está prohibido en producción. Para cambiar de proveedor o modelo no se toca código.
+- **Respuestas JSON (CLA-714):** si `TextGenerationRequest::$jsonSchema` está presente, la respuesta tiene que ser un objeto o una lista JSON que cumpla el esquema; si no, `TextGenerationException`. Subconjunto soportado: `type` (`object`, `array`, `string`, `integer` —acepta `7.0`—, `number`, `boolean`, `null`, o una lista de ellos), `properties`, `required`, `items`, `enum` (sin importar el orden de los campos de un objeto), esquemas `true`/`false` y las anotaciones `description`/`title`. Cualquier otra palabra clave o tipo se rechaza, nunca se ignora en silencio: si una tarea necesita más, se amplía el validador con sus tests.
+- **Datos mínimos a la IA (CLA-714):** el prompt lleva solo lo necesario para la tarea — nunca emails ni teléfonos. Los logs `[ai.text_generation]` registran tarea, proveedor, modelo, duración y tokens; nunca el prompt, la instrucción de sistema ni la respuesta, y los mensajes de `TextGenerationException` tampoco.
+- **Consumo de IA (CLA-702/703 × CLA-714):** el código de funciones llama `GeminiService::generateText()`; `GeminiService::generateContent()` es solo del driver Gemini de `TextGeneration`. Ambos comparten una única ruta HTTP privada que registra un evento de uso por llamada, reintenta una vez solo ante `ConnectionException` y falla cerrada sin `services.gemini.url`. Los drivers Gemini y Anthropic registran con `AiUsageRecorder` (feature = `AiFeature::fromTask($request->task)`; tarea desconocida → `Unattributed`); `TextGenerationManager` no registra nada. Un error se guarda con `AiUsageRecorder::describe()` y un código fijo (`http_<status>`, `insufficient_credit`), nunca el mensaje.
 
 ### Reglas del motor de traducción IA (CLA-611, no negociables)
 
@@ -452,6 +469,7 @@ Modules/Performance/Models/Mirror/MirrorProject.php
 - No duplicar datos de contacto en Mailing. Si se necesita un campo, agregarlo a `Prospect`.
 - Los syncs de federaciones son idempotentes: ejecutar varias veces no debe crear duplicados.
 - `SyncHistory` registra el historial de syncs para auditoría.
+- El historial manual de contacto vive en `prospects_contact_logs` (`ContactLog`); solo `super_admin`/`admin` pueden agregar o quitar entradas (CLA-711). El último contacto se calcula con `withMax`, nunca se copia a `Prospect`.
 
 ### Archivos clave
 ```

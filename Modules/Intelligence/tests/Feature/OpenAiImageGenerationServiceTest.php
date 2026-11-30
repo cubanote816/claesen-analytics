@@ -2,6 +2,7 @@
 
 namespace Modules\Intelligence\Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Modules\Intelligence\Services\OpenAiImageGenerationService;
 use Tests\TestCase;
@@ -15,6 +16,8 @@ use Tests\TestCase;
  */
 class OpenAiImageGenerationServiceTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
