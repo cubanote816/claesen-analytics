@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Intelligence\TextGeneration\Drivers;
 
 use Modules\Intelligence\Contracts\TextGenerationProvider;
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Exceptions\GeminiProviderException;
 use Modules\Intelligence\Exceptions\TextGenerationException;
 use Modules\Intelligence\Services\GeminiService;
@@ -41,6 +42,7 @@ final class GeminiTextGenerationDriver implements TextGenerationProvider
                 maxTokens: $request->maxTokens,
                 temperature: $request->temperature,
                 timeoutSeconds: $this->timeoutSeconds,
+                feature: AiFeature::fromTask($request->task),
             );
         } catch (GeminiProviderException $e) {
             throw new TextGenerationException($e->getMessage());

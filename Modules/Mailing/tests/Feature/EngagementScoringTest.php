@@ -73,6 +73,7 @@ final class EngagementScoringTest extends TestCase
         $this->assertContains('1 human click', $row->reasons);
         $this->assertSame(config('mailing.engagement.rules_version'), $row->rules_version);
         $this->assertNotNull($row->computed_at);
+        $this->assertSame($this->sent->addSeconds(7 * 3600)->toDateTimeString(), $row->last_human_activity_at?->toDateTimeString());
         $this->assertNull(EngagementScore::query()->where('prospect_id', $scanned->prospect_id)->first());
     }
 

@@ -106,6 +106,8 @@ El detalle completo de cada cierre técnico (CLA-515 a CLA-532) se archivó en `
 
 14. **Desde un worktree, los tests se corren con `bin/wt-test`, no con `php artisan test` a secas** (CLA-690, 2026-11-15). Todos los worktrees comparten el MySQL de Sail; con una sola base de test, dos sesiones con `RefreshDatabase` se borran las tablas entre sí (`Table migrations doesn't exist`). `bin/wt-test [opciones]` usa una base propia `testing_<carpeta>_<hash8>` (hash8 = primeros 8 hex del sha256 de la ruta absoluta del checkout, así dos carpetas homónimas o un worktree `main` nunca comparten base; checkout principal → `testing_main_<hash8>`; carpeta cortada a 47), la crea si falta y corre en el contenedor como `sail` con `APP_LOCALE=en`. Antes de `git worktree remove`, correr `bin/wt-test --drop-db` (solo ese argumento; con otros sale 2 sin tocar nada). Detalle: `docs/ai/commands-runbook.md` → Tests.
 
+15. **Toda llamada a Gemini pasa por `GeminiService::generateText()` (código de funciones) o `GeminiService::generateContent()` (solo el driver Gemini de `TextGeneration`, CLA-714), y toda llamada a un proveedor de IA, incluidos los drivers de `TextGeneration` (Gemini y Anthropic), registra su consumo con `AiUsageRecorder`** (CLA-702/703, 2026-11-20; fusionado con CLA-714 el 2026-11-29). `TextGenerationManager` no registra nada: lo hace cada driver, para no contar dos veces. No agregar `Http::post` directos a Vertex/Anthropic/OpenAI ni leer `GEMINI_API_URL` con `env()`: el consumo quedaría fuera de `ai_usage_events`. Cada llamada nueva pasa su `AiFeature` (agregar el caso al enum si es una función nueva). Nunca guardar prompts ni respuestas en esa tabla. Un test que ejerce un servicio de IA escribe filas de uso: necesita `RefreshDatabase`.
+
 ---
 
 ## Módulos
@@ -114,7 +116,7 @@ El detalle completo de cada cierre técnico (CLA-515 a CLA-532) se archivó en `
 |--------|-------------|--------|
 | **Cafca** | Modelos ReadOnly del SQL Server ERP (Project, Labor, Invoice, Employee…) | ✅ ~90% |
 | **Core** | Auth (Azure OAuth + Laravel), RBAC Spatie, Filament V5 admin panel, user provisioning (USR-001) | ✅ ~98% |
-| **Intelligence** | Gemini (`gemini-flash-latest`), Claude Sonnet 5 (visión FieldOps), Mirror SQL→MySQL, Similarity (Nearest Neighbors), Budget Assistant | ✅ ~90% |
+| **Intelligence** | Gemini (`gemini-flash-latest`), Claude Sonnet 5 (visión FieldOps), Mirror SQL→MySQL, Similarity (Nearest Neighbors), Budget Assistant, registro de consumo de IA (`ai_usage_events`, CLA-703) | ✅ ~90% |
 | **Performance** | Project insights, arquetipos de técnicos, Watchdog (€20k), SWOT | ✅ ~85% |
 | **Prospects** | Sync federaciones deportivas (RBFA, LBFA, AFT), CRM, campañas email | 🚧 ~75% |
 | **Safety** | Checklists seguridad en obra, inspecciones, incidents — **sprint completado** | ✅ ~100% |
@@ -547,7 +549,7 @@ MAILING_UNSUBSCRIBE_DOMAIN=claesen-verlichting.be
 "Continuamos con MAI-031. Lee CLAUDE.md y docs/Mailing/mailing-platform-master.md."
 ```
 
-**Hot leads (epic CLA-709, en curso):** ranking de prospectos con mejor engagement que todavía no nos contactaron, para seguimiento de gerencia (= rol `admin`). Plan y specs en `odd/tasks/mailing-hot-leads.md` (T0 auditoría SQL CLA-710 → T1 historial de contacto manual CLA-711 → T2 scoring determinístico → T3 página Hot leads → T4 capa IA con proveedor/modelo por config → T5 resumen y borrador IA). El contacto manual vive en `prospects_contact_logs` (`ContactLog`); solo `super_admin`/`admin` agregan o quitan entradas; el último contacto se calcula con `withMax`, nunca se copia a `Prospect`. La IA no asigna el puntaje: lo calcula `EngagementScoringService` (CLA-712) con reglas y pesos en `config('mailing.engagement')` — descarta eventos de menos de 60 s del envío y user agents de escáner (en la campaña 37 un `Chrome/42.0.2311.135` abría cada mensaje una vez) — y lo guarda en `mailing_engagement_scores`, recalculado a diario por `mailing:score-engagement`.
+**Hot leads (epic CLA-709, en curso):** ranking de prospectos con mejor engagement que todavía no nos contactaron, para seguimiento de gerencia (= rol `admin`). Plan y specs en `odd/tasks/mailing-hot-leads.md` (T0 auditoría SQL CLA-710 → T1 historial de contacto manual CLA-711 → T2 scoring determinístico → T3 página Hot leads → T4 capa IA con proveedor/modelo por config → T5 resumen y borrador IA). El contacto manual vive en `prospects_contact_logs` (`ContactLog`); solo `super_admin`/`admin` agregan o quitan entradas; el último contacto se calcula con `withMax`, nunca se copia a `Prospect`. La IA no asigna el puntaje: lo calcula `EngagementScoringService` (CLA-712) con reglas y pesos en `config('mailing.engagement')` — descarta eventos de menos de 60 s del envío y user agents de escáner (en la campaña 37 un `Chrome/42.0.2311.135` abría cada mensaje una vez) — y lo guarda en `mailing_engagement_scores`, recalculado a diario por `mailing:score-engagement`. La página **Hot leads** (CLA-713, `super_admin`/`admin`) muestra esos puntajes y oculta a quien tenga un contacto registrado después de su última actividad humana.
 
 ### Reglas Mailing (no negociables)
 

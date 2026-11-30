@@ -330,6 +330,61 @@ php artisan intelligence:map-warehouse-categories
 
 ---
 
+### `intelligence:ai-usage-reprice`
+
+**Función:** Rellena `ai_usage_events.estimated_cost` (USD) con el catálogo `ai_model_prices`, usando el precio vigente en el `created_at` de cada fila (CLA-730).
+
+```bash
+php artisan intelligence:ai-usage-reprice               # solo filas sin costo
+php artisan intelligence:ai-usage-reprice --all         # recalcula todas
+php artisan intelligence:ai-usage-reprice --from=2026-11-01   # solo created_at >= esa fecha
+```
+
+**Notas:**
+- Imprime `N rows priced, M rows without a price`; sale con 0.
+- El costo se calcula al registrar la llamada y queda fijo; este command sirve para filas sin costo (modelo sin precio en su momento) o para recalcular tras corregir precios (`--all`).
+- Cálculo con enteros (sin floats), redondeo a 6 decimales.
+
+---
+
+### `intelligence:ai-balance`
+
+**Función:** Muestra el dinero estimado disponible por proveedor de IA (gemini, anthropic, openai), todo en EUR: crédito o presupuesto cargado a mano menos el gasto medido en `ai_usage_events` (CLA-738).
+
+```bash
+php artisan intelligence:ai-balance                    # todos los proveedores
+php artisan intelligence:ai-balance --organization=12  # gasto solo de esa organización
+```
+
+**Notas:**
+- Columnas: Provider, Mode, Spend this month (EUR), Total spend (EUR), Credit/Budget (EUR), Available (EUR), Unpriced calls, Next expiry. Sale con 0.
+- `prepaid` (hay recargas en `ai_credit_topups`): recargas vigentes (convertidas a EUR a su fecha de compra) menos el gasto desde la compra más antigua vigente. `postpaid` (presupuesto en `ai_provider_budgets`, sin recargas): presupuesto del mes menos gasto del mes. `none`: Available `-`.
+- Available puede ser negativo (no se recorta). `*` marca filas con llamadas sin costo (`Unpriced calls` > 0): el gasto está subestimado; `intelligence:ai-usage-reprice` puede rellenarlas.
+- USD→EUR con `ai_exchange_rates` (1 EUR = rate USD), día por día, redondeo half-up a centavos; sin tasa vigente usa la más antigua. Es una estimación: el gasto prepago no se reparte entre recargas y Google factura en su moneda.
+- `--organization` filtra solo el gasto; crédito y presupuesto son globales (cuentas compartidas).
+- Recargas, presupuestos y tasas se cargan a mano hasta que F4 agregue los formularios.
+
+---
+
+### `intelligence:ai-alerts`
+
+**Función:** Aviso diario a los `super_admin` activos (campana de Filament + correo en cola, en el idioma de cada uno) cuando el dinero o las credenciales de IA necesitan atención (CLA-746). Programado a diario a las 07:30 Europe/Brussels con `withoutOverlapping()`.
+
+```bash
+php artisan intelligence:ai-alerts            # detecta, registra y envía
+php artisan intelligence:ai-alerts --dry-run  # solo lista; no envía ni registra nada
+```
+
+**Notas:**
+- Alertas (una línea `proveedor tipo periodo` por cada una): `budget_80` / `budget_100` (gasto >= 80% / 100% del presupuesto mensual postpago, o del crédito vigente prepago; si se cumplen ambas solo sale `budget_100`), `credit_expiring` (recarga vigente que vence en <= 30 días), `insufficient_credit` y `credentials_failing` (`missing_token`/`missing_endpoint`) con filas de error en las últimas 24 h.
+- Dedupe con `ai_alert_deliveries` (unique proveedor + tipo + periodo): mes `Y-m` (presupuesto postpago), `id de la recarga más antigua:crédito total` (prepago: una recarga nueva rearma la alerta), id de la recarga (vencimiento), día `Y-m-d` (errores).
+- Un solo aviso combinado por destinatario y ejecución. Las filas se guardan antes de notificar: si el envío falla se registra solo la clase de la excepción, las filas se conservan (no hay reenvío masivo) y sale con código 1.
+- Sin `super_admin` activo avisa (`No active super_admin recipients; nothing sent.`) y no registra nada. Salida: `N alerts sent to M recipients`.
+- `insufficient_credit` es un código fijo: Claude lo registra si el SDK devuelve `billing_error` o el mensaje dice «credit balance»; OpenAI si `error.code` es `insufficient_quota`. Nunca se guarda el texto del proveedor.
+- Los destinatarios se eligen por rol global (known-risks, multiorg 4), a propósito: las cuentas de los proveedores son compartidas y la página es solo de `super_admin`.
+
+---
+
 ## Módulo Performance
 
 ### `performance:sync-all`

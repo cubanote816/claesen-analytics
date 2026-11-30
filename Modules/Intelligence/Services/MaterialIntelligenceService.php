@@ -2,16 +2,16 @@
 
 namespace Modules\Intelligence\Services;
 
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Performance\Models\Mirror\MirrorMaterial;
 use Modules\Performance\Models\Mirror\MirrorCost;
 use Modules\Performance\Models\Mirror\MirrorProject;
 use Modules\Performance\Models\Mirror\MirrorRelation;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class MaterialIntelligenceService
 {
-    public function __construct(protected GoogleServiceAccountAuthService $auth)
+    public function __construct(protected GeminiService $gemini)
     {
     }
 
@@ -22,14 +22,6 @@ class MaterialIntelligenceService
     {
         $usageSummary = $this->buildUsageSummary($material);
         $material->usage_summary = $usageSummary;
-
-        $baseUrl = config('services.gemini.url', 'https://us-central1-aiplatform.googleapis.com/v1/projects/gen-lang-client-0849598291/locations/us-central1/publishers/google/models/gemini-2.5-flash:generateContent');
-        $token = $this->auth->getAccessToken();
-
-        if (!$token) {
-            Log::warning("Gemini: could not obtain a service account access token. Skipping AI learning for material {$material->id}");
-            return false;
-        }
 
         $prompt = <<<EOT
 U bent een "Senior Warehouse Architect" bij Claesen Verlichting. Uw taak is om een catalogusartikel te classificeren op basis van zijn HISTORISCHE GEBRUIK.
@@ -58,22 +50,16 @@ JSON FORMAAT:
 EOT;
 
         try {
-            $response = Http::withToken($token)->post($baseUrl, [
-                'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
-                'generationConfig' => ['response_mime_type' => 'application/json']
-            ]);
+            $text = $this->gemini->generateText($prompt, ['response_mime_type' => 'application/json'], feature: AiFeature::MaterialBrain);
+            $result = json_decode((string) $text, true);
 
-            if ($response->successful()) {
-                $result = json_decode($response->json()['candidates'][0]['content']['parts'][0]['text'], true);
-                
-                $material->category_ai = $result['category_ai'] ?? 'Onbekend';
-                $material->tags = $result['tags'] ?? [];
-                // We could use is_modern to update a flag if we add it, for now we just use the tags
-                $material->last_learned_at = now();
-                $material->save();
-                
-                return true;
-            }
+            $material->category_ai = $result['category_ai'] ?? 'Onbekend';
+            $material->tags = $result['tags'] ?? [];
+            // We could use is_modern to update a flag if we add it, for now we just use the tags
+            $material->last_learned_at = now();
+            $material->save();
+
+            return true;
         } catch (\Exception $e) {
             Log::error("Material Learning Error: " . $e->getMessage());
         }
