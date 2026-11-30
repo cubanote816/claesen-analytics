@@ -131,3 +131,15 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   routes stay in next. RED 10/11; GREEN KnxPlanDeviceRevisionTest|KnxPlanDevicesTest 35 / 299, OpenApiContractTest
   6; Pint clean. Open: the same-`baseRevision` race is tested sequentially (RefreshDatabase); a real two-connection
   race (KnxFieldIdempotencyRaceTest pattern, `RUN_CONCURRENCY_TESTS=1`) belongs to the joint verification.
+- **L17** B5 field writes: `POST …/plans/{documentId}/devices` and `PATCH …/devices/{provisionalId}` in the field
+  group (`routes/api.php:113-118`); `FieldPlanDeviceService` locks the page set, allocates the lowest unused
+  `D<n>` over all rows of the page, inserts `source=field`/`proposed`, bumps; idempotent by `clientId` (checked
+  before, under the lock and in IdempotentWrite recovery; 200 replay, no bump; reused elsewhere → 422
+  `client_id_reused`). Visibility scope `KnxPlanDevice::scopeVisibleToField`. Same-status PATCH = 200 no bump
+  (retry-safe, per openapi-next; deviates from L5's literal "else 422" only for `proposed` on a field `proposed`).
+  OpenAPI: both routes moved to openapi.yaml; field model stays in next. RED 18/20 (route missing); GREEN
+  KnxFieldPlanDeviceTest|KnxPlanDeviceRevisionTest 44 / 276, OpenApiContractTest 6, KnxFieldProjectTest 15;
+  race test (staged with a second connection, RUN_CONCURRENCY_TESTS=1) 3 passed; Pint clean.
+  OPEN owner decision: a device rejected in the field is stored like one rejected by the office, so (a) S6 cannot
+  show office-origin devices rejected in the field, and (b) restore currently reaches ANY rejected device
+  (→ proposed). A marker ("rejected in the field") would fix both.

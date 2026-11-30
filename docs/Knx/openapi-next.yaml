@@ -308,8 +308,9 @@ paths:
   #
   # La ruta de oficina `/projects/{code}/plans/{documentId}/devices` (B3 + B4: `source`, aparatos
   # manuales, `devicesRevision`, `baseRevision`, `409`) ya está implementada y vive en
-  # docs/Knx/openapi.yaml. Quedan aquí el modelo de campo (B6, redeclarado con el cambio) y las dos
-  # rutas de campo nuevas (B5). Cada ruta pasa a openapi.yaml en el commit que la implementa.
+  # docs/Knx/openapi.yaml, igual que las dos rutas de campo de B5 (`POST` y `PATCH` de
+  # `/field/projects/{code}/plans/{documentId}/devices`). Queda aquí sólo el modelo de campo (B6,
+  # redeclarado con el cambio); pasa a openapi.yaml en el commit que lo implementa.
 
   /field/projects/{code}/plans/{documentId}/model:
     get:
@@ -335,81 +336,6 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/ProjectNotAssignedToday" }
         "404": { $ref: "#/components/responses/NotFound" }
-
-  /field/projects/{code}/plans/{documentId}/devices:
-    post:
-      tags: [field]
-      summary: Añade un aparato al plano desde obra (idempotente por `clientId`)
-      x-ticket: KNX-68
-      x-status: planned
-      description: >-
-        El campo añade de uno en uno; nunca usa el PUT de conjunto de la oficina. El aparato nace
-        `proposed` con `source: field`, sin `symbolId` ni `bbox`. El servidor asigna `provisionalId`
-        (`D<n>` libre de la página) y lo devuelve. Repetir el mismo `clientId` devuelve el mismo aparato
-        con `200`. Sube `devicesRevision` de la página.
-      parameters:
-        - $ref: "#/components/parameters/Code"
-        - $ref: "#/components/parameters/DocumentId"
-        - $ref: "#/components/parameters/Page"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/FieldPlanDeviceInput" }
-      responses:
-        "201":
-          description: Aparato creado
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/FieldPlanDevice" }
-        "200":
-          description: Reintento del mismo `clientId` — mismo aparato
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/FieldPlanDevice" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/ProjectNotAssignedToday" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "422": { $ref: "#/components/responses/ValidationError" }
-
-  /field/projects/{code}/plans/{documentId}/devices/{provisionalId}:
-    patch:
-      tags: [field]
-      summary: Rechaza o restaura un aparato del plano desde obra
-      x-ticket: KNX-68
-      x-status: planned
-      description: >-
-        Se direcciona por `provisionalId` y `page`, no por `id` (el PUT de oficina regenera los `id` de los aparatos que no son de obra).
-        `rejected` oculta el aparato (recuperable, no hay borrado); `proposed` lo restaura y SIEMPRE
-        queda `proposed`, nunca `confirmed`: confirmar es decisión de la oficina. Repetir el mismo
-        `status` devuelve `200` sin cambios. Sube `devicesRevision` de la página.
-      parameters:
-        - $ref: "#/components/parameters/Code"
-        - $ref: "#/components/parameters/DocumentId"
-        - name: provisionalId
-          in: path
-          required: true
-          schema: { type: string, pattern: "^D\\d{1,6}$" }
-        - $ref: "#/components/parameters/Page"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [status]
-              properties:
-                status: { type: string, enum: [rejected, proposed] }
-      responses:
-        "200":
-          description: Aparato ya actualizado
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/FieldPlanDevice" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/ProjectNotAssignedToday" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "422": { $ref: "#/components/responses/ValidationError" }
 
 components:
   securitySchemes:
@@ -1037,16 +963,6 @@ components:
 
     # (PlanDevice, PlanDeviceInput, PlanDeviceSet*, PlanDeviceConflict: implementados en B3/B4, ahora
     # en línea en docs/Knx/openapi.yaml.)
-
-    FieldPlanDeviceInput:
-      type: object
-      required: [clientId, type, nx, ny]
-      properties:
-        clientId: { type: string, maxLength: 64 }
-        type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
-        nx: { type: number, minimum: 0, maximum: 1 }
-        ny: { type: number, minimum: 0, maximum: 1 }
-        label: { type: string, nullable: true, maxLength: 255 }
 
     FieldPlanDevice:
       type: object

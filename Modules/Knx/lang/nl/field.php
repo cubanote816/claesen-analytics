@@ -3,6 +3,7 @@
 return [
     'client_id_reused' => 'Deze clientId is al gebruikt voor een toestel in een ander project.',
     'client_id_reused_any' => 'Deze clientId is al gebruikt in een ander project.',
+    'plan_device_restore_only_rejected' => 'Een toestel kan alleen hersteld worden als het afgewezen is.',
     'unknown_board' => 'Onbekend verdeelbord voor dit project.',
     'unknown_device' => 'Dat toestel hoort niet bij dit project.',
     'room_unknown' => 'Deze ruimte hoort niet bij dit project.',

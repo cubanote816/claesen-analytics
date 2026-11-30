@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Knx\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Knx\Models\Concerns\BelongsToKnxTenant;
@@ -58,6 +59,22 @@ class KnxPlanDevice extends Model
             'rotation_deg' => 'float',
             'doubts' => 'array',
         ];
+    }
+
+    /**
+     * What the field may see and act on (KNX-68 L5): every `confirmed` device whatever its source, plus
+     * the `field`-origin ones the technician owns (`proposed`, `rejected`). Office proposals and
+     * office-rejected devices stay out.
+     *
+     * @param  Builder<KnxPlanDevice>  $query
+     */
+    public function scopeVisibleToField(Builder $query): void
+    {
+        $query->where(fn (Builder $visible) => $visible
+            ->where('status', 'confirmed')
+            ->orWhere(fn (Builder $own) => $own
+                ->where('source', 'field')
+                ->whereIn('status', ['proposed', 'rejected'])));
     }
 
     public function document(): BelongsTo

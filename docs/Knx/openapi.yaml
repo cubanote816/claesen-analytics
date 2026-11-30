@@ -2040,6 +2040,126 @@ paths:
         "200": { description: OK }
         "403": { description: Proyecto no asignado hoy }
         "404": { $ref: "#/components/responses/NotFound" }
+  /field/projects/{code}/plans/{documentId}/devices:
+    post:
+      tags: [field]
+      summary: Añade un aparato al plano desde obra (idempotente por `clientId`)
+      description: >-
+        El campo añade de uno en uno; nunca usa el PUT de conjunto de la oficina. El aparato nace
+        `proposed` con `source: field`, sin `symbolId` ni `bbox`. El servidor asigna `provisionalId`
+        (`D<n>` libre de la página) y lo devuelve. Repetir el mismo `clientId` devuelve el mismo aparato
+        con `200` (sin subir la revisión). Un `clientId` ya usado para otro documento, página u organización
+        es `422` (`clientId`). Sube `devicesRevision` de la página.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientId, type, nx, ny]
+              properties:
+                clientId: { type: string, maxLength: 64 }
+                type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
+                nx: { type: number, minimum: 0, maximum: 1 }
+                ny: { type: number, minimum: 0, maximum: 1 }
+                label: { type: string, nullable: true, maxLength: 255 }
+      responses:
+        "201":
+          description: Aparato creado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [provisionalId, type, nx, ny, rotationDeg, label, source, status]
+                properties:
+                  provisionalId: { type: string, pattern: "^D\\d{1,6}$" }
+                  type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
+                  nx: { type: number, minimum: 0, maximum: 1 }
+                  ny: { type: number, minimum: 0, maximum: 1 }
+                  rotationDeg: { type: number, nullable: true }
+                  label: { type: string, nullable: true }
+                  source: { type: string, enum: [ai, template, manual, field] }
+                  status: { type: string, enum: [proposed, confirmed, rejected] }
+        "200":
+          description: Reintento del mismo `clientId` — mismo aparato
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [provisionalId, type, nx, ny, rotationDeg, label, source, status]
+                properties:
+                  provisionalId: { type: string, pattern: "^D\\d{1,6}$" }
+                  type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
+                  nx: { type: number, minimum: 0, maximum: 1 }
+                  ny: { type: number, minimum: 0, maximum: 1 }
+                  rotationDeg: { type: number, nullable: true }
+                  label: { type: string, nullable: true }
+                  source: { type: string, enum: [ai, template, manual, field] }
+                  status: { type: string, enum: [proposed, confirmed, rejected] }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { description: Proyecto no asignado hoy }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /field/projects/{code}/plans/{documentId}/devices/{provisionalId}:
+    patch:
+      tags: [field]
+      summary: Rechaza o restaura un aparato del plano desde obra
+      description: >-
+        Se direcciona por `provisionalId` y `page`, no por `id` (el PUT de oficina regenera los `id` de los aparatos que no son de obra).
+        `rejected` oculta el aparato (recuperable, no hay borrado); `proposed` lo restaura y SIEMPRE
+        queda `proposed`, nunca `confirmed`: confirmar es decisión de la oficina. Repetir el mismo
+        `status` devuelve `200` sin cambios (y sin subir la revisión). Sube `devicesRevision` de la página.
+        Sólo se ven y se pueden tocar los aparatos `confirmed` (de cualquier origen) y los de origen campo
+        en `proposed`/`rejected`; cualquier otro (propuesta de oficina o inexistente) es `404`. Restaurar
+        (`proposed`) alcanza también cualquier aparato `rejected` (uno `confirmed` rechazado desde obra
+        queda guardado igual que uno rechazado por la oficina) y siempre queda `proposed`. `proposed`
+        sobre un aparato `confirmed` es `422` (`status`).
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - name: provisionalId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^D\\d{1,6}$" }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [rejected, proposed] }
+      responses:
+        "200":
+          description: Aparato ya actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [provisionalId, type, nx, ny, rotationDeg, label, source, status]
+                properties:
+                  provisionalId: { type: string, pattern: "^D\\d{1,6}$" }
+                  type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
+                  nx: { type: number, minimum: 0, maximum: 1 }
+                  ny: { type: number, minimum: 0, maximum: 1 }
+                  rotationDeg: { type: number, nullable: true }
+                  label: { type: string, nullable: true }
+                  source: { type: string, enum: [ai, template, manual, field] }
+                  status: { type: string, enum: [proposed, confirmed, rejected] }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { description: Proyecto no asignado hoy }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
   /field/projects/{code}/devices:
     get:
       tags: [field]
