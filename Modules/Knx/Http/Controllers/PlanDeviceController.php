@@ -60,6 +60,9 @@ class PlanDeviceController extends Controller
         //    transaction the page's set row is locked; a different current revision is a 409 with the
         //    current set and NOTHING written. Every accepted PUT bumps the revision (also without
         //    `baseRevision`); a 422 happens before the transaction and never bumps it.
+        //  - KNX-68 L18: `rejected_in_field` (read-only, never taken from the body) marks a device the
+        //    field rejected. A resent device (same `provisionalId`) keeps it only while its status is
+        //    still `rejected`; any other status clears it. A device the office creates never has it.
         //  - `devices` must be a JSON ARRAY in the raw body. Laravel decodes JSON associatively, so
         //    `{}` would arrive as `[]` (and clear the page) and `{"0": {...}}` as a list; the raw
         //    body is checked first, so any JSON object there is a 422 on `devices` and writes nothing.
@@ -149,6 +152,14 @@ class PlanDeviceController extends Controller
                 return ['devicesRevision' => $set->token(), 'devices' => $this->devices($document, $page)];
             }
 
+            // Markers of the rows about to be replaced/updated, read under the lock (L18).
+            $markers = KnxPlanDevice::query()
+                ->where('document_id', $document->getKey())
+                ->where('page', $page)
+                ->where('rejected_in_field', true)
+                ->pluck('provisional_id')
+                ->flip();
+
             // Field rows survive the replace; everything else is the office's set.
             KnxPlanDevice::query()
                 ->where('document_id', $document->getKey())
@@ -173,6 +184,7 @@ class PlanDeviceController extends Controller
                     'symbol_id' => $hasSymbol ? $device['symbolId'] : null,
                     'label' => $device['label'] ?? null,
                     'status' => $device['status'],
+                    'rejected_in_field' => $device['status'] === 'rejected' && $markers->has($device['provisionalId']),
                     'doubts' => array_values($device['doubts'] ?? []),
                     'analysis_id' => isset($device['analysisId']) ? (int) $device['analysisId'] : null,
                     'updated_by_employee_id' => $employee->getKey(),

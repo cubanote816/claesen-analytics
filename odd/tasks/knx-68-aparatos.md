@@ -148,3 +148,11 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   `proposed` and clears it; the field model (B6) returns marked devices so the installer can restore them; the
   field cannot see or restore office-rejected devices; the office PUT keeps the marker on a resent device that
   stays `rejected` and clears it when the office changes its status. Additive migration.
+- **L19** L18 implemented (worker finished the code but its process failed before reporting; its last test run was
+  stopped by the parent and rerun): additive migration `2026_11_30_100000_add_rejected_in_field_to_knx_plan_devices_table.php`
+  (`rejected_in_field` boolean NOT NULL default false); field reject sets it, field restore only on marked rejected
+  devices (→ `proposed`, cleared), office-rejected devices invisible to the field (404); `scopeVisibleToField` =
+  confirmed, field proposals, or marked; office PUT keeps the marker on a resent device still `rejected` and clears
+  it otherwise. Parent run: KnxFieldPlanDeviceTest|KnxPlanDevicesTest|KnxPlanDeviceMigrationTest 70 passed / 499;
+  KnxPlanDeviceRevisionTest|OpenApiContractTest 17 passed / 283; Pint 8 files clean. RED not observed (the worker's
+  report was lost).

@@ -343,9 +343,13 @@ final class KnxFieldPlanDeviceTest extends TestCase
             array_keys($response->json()),
         );
         $response->assertJson(['provisionalId' => 'D1', 'source' => 'ai', 'status' => 'rejected']);
-        $this->assertSame('rejected', KnxPlanDevice::query()->where('provisional_id', 'D1')->sole()->status);
+        $row = KnxPlanDevice::query()->where('provisional_id', 'D1')->sole();
+        $this->assertSame('rejected', $row->status);
+        $this->assertTrue($row->rejected_in_field);
         $this->assertNotSame($before, $this->revision($document));
         $this->assertSame('1', $this->revision($document));
+        // L18: still visible to the field (it can restore it).
+        $this->assertSame(['D1'], KnxPlanDevice::query()->visibleToField()->pluck('provisional_id')->all());
     }
 
     public function test_the_field_can_reject_its_own_proposed_device(): void
@@ -354,6 +358,7 @@ final class KnxFieldPlanDeviceTest extends TestCase
 
         $this->patchJson($this->url(null, '/D1'), ['status' => 'rejected'])->assertOk()->assertJsonPath('status', 'rejected');
         $this->assertSame('2', $this->revision());
+        $this->assertTrue(KnxPlanDevice::query()->sole()->rejected_in_field);
     }
 
     public function test_a_device_the_field_does_not_see_is_a_404_and_stays_untouched(): void
@@ -388,19 +393,57 @@ final class KnxFieldPlanDeviceTest extends TestCase
         $this->assertNotSame($before, $this->revision($document));
     }
 
-    public function test_an_office_rejected_device_is_not_rejectable_by_the_field_but_is_restorable(): void
+    public function test_an_office_rejected_device_is_invisible_to_the_field_for_reject_and_restore(): void
     {
         $document = $this->document();
         $this->seedDevice('D2', 'template', 'rejected');
+        $this->seedDevice('D3', 'field', 'rejected', ['client_id' => 'old-1']); // no marker: the office rejected it
+        $before = KnxPlanDevice::query()->orderBy('id')->get()->toArray();
+        $revision = $this->revision($document);
+
+        foreach (['D2', 'D3'] as $id) {
+            foreach (['rejected', 'proposed'] as $status) {
+                $this->patchJson($this->url($document, "/{$id}"), ['status' => $status])->assertNotFound();
+            }
+        }
+
+        $this->assertSame($before, KnxPlanDevice::query()->orderBy('id')->get()->toArray());
+        $this->assertSame($revision, $this->revision($document));
+        $this->assertSame([], KnxPlanDevice::query()->visibleToField()->pluck('provisional_id')->all());
+    }
+
+    public function test_a_device_rejected_in_the_field_is_restorable_and_the_marker_is_cleared(): void
+    {
+        $document = $this->document();
+        $this->seedDevice('D2', 'template', 'confirmed');
+        $this->patchJson($this->url($document, '/D2'), ['status' => 'rejected'])->assertOk();
         $before = $this->revision($document);
 
-        // Rejecting needs a device the field sees: an already office-rejected one is not.
-        $this->patchJson($this->url($document, '/D2'), ['status' => 'rejected'])->assertNotFound();
-        $this->assertSame($before, $this->revision($document));
-
-        // Restore reaches any rejected device (a field-rejected office device is stored the same way).
         $this->patchJson($this->url($document, '/D2'), ['status' => 'proposed'])->assertOk()->assertJsonPath('status', 'proposed');
+
+        $row = KnxPlanDevice::query()->sole();
+        $this->assertSame('proposed', $row->status);
+        $this->assertFalse($row->rejected_in_field);
         $this->assertNotSame($before, $this->revision($document));
+        // An office proposal is no longer visible to the field.
+        $this->assertSame([], KnxPlanDevice::query()->visibleToField()->pluck('provisional_id')->all());
+    }
+
+    public function test_visibility_is_confirmed_field_proposals_and_devices_rejected_in_the_field(): void
+    {
+        $this->seedDevice('D1', 'ai', 'confirmed');
+        $this->seedDevice('D2', 'field', 'proposed', ['client_id' => 'a']);
+        $this->seedDevice('D3', 'ai', 'rejected', ['rejected_in_field' => true]);
+        $this->seedDevice('D4', 'field', 'rejected', ['client_id' => 'b', 'rejected_in_field' => true]);
+        $this->seedDevice('D5', 'ai', 'proposed');
+        $this->seedDevice('D6', 'manual', 'proposed');
+        $this->seedDevice('D7', 'ai', 'rejected');
+        $this->seedDevice('D8', 'field', 'rejected', ['client_id' => 'c']);
+
+        $this->assertSame(
+            ['D1', 'D2', 'D3', 'D4'],
+            KnxPlanDevice::query()->visibleToField()->orderBy('id')->pluck('provisional_id')->all(),
+        );
     }
 
     public function test_restoring_a_rejected_office_confirmed_device_lands_on_proposed_never_confirmed(): void
@@ -412,7 +455,9 @@ final class KnxFieldPlanDeviceTest extends TestCase
             ->assertJsonPath('status', 'proposed')
             ->assertJsonPath('source', 'ai');
 
-        $this->assertSame('proposed', KnxPlanDevice::query()->where('provisional_id', 'D1')->sole()->status);
+        $row = KnxPlanDevice::query()->where('provisional_id', 'D1')->sole();
+        $this->assertSame('proposed', $row->status);
+        $this->assertFalse($row->rejected_in_field);
     }
 
     public function test_restoring_a_confirmed_device_is_a_422_and_changes_nothing(): void

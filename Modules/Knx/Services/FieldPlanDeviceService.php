@@ -85,30 +85,24 @@ class FieldPlanDeviceService
     }
 
     /**
-     * Reject (hide, recoverable) or restore a device the field can see.
+     * Reject (hide, recoverable) or restore a device the field can see (KNX-68 L18).
      *
-     * `rejected` works on any visible device. `proposed` restores a `rejected` one and always lands
-     * on `proposed` (never `confirmed`, owner L2); asking for the status the device already has is a
-     * no-op that does not bump; `proposed` on a `confirmed` device is a 422. A device the field does
-     * not see (office proposal, unknown) is a 404; an office-rejected one is a 404 to `rejected`
-     * but restorable (see the note on the query).
+     * `rejected` works on any visible device and sets the `rejected_in_field` marker. `proposed`
+     * restores a device carrying the marker, always lands on `proposed` (never `confirmed`, owner L2)
+     * and clears it. Asking for the status the device already has is a no-op that does not bump;
+     * `proposed` on a `confirmed` device is a 422. A device the field does not see (office proposal,
+     * office-rejected, unknown) is a 404 for both statuses.
      */
     public function setStatus(KnxEmployee $technician, KnxDocument $document, int $page, string $provisionalId, string $status): KnxPlanDevice
     {
         return DB::transaction(function () use ($technician, $document, $page, $provisionalId, $status): KnxPlanDevice {
             $set = KnxPlanDeviceSet::lockFor($document, $page);
 
-            // Rejecting needs a device the field sees. Restoring also reaches any `rejected` device,
-            // whatever its source: a `confirmed` office device the field rejected is stored as plain
-            // `rejected` (no column tells it apart from an office rejection), and it must stay
-            // recoverable from the field (S3). It lands on `proposed`, which the office reviews.
             $device = KnxPlanDevice::query()
                 ->where('document_id', $document->getKey())
                 ->where('page', $page)
                 ->where('provisional_id', $provisionalId)
-                ->where(fn ($reachable) => $reachable
-                    ->visibleToField()
-                    ->when($status === 'proposed', fn ($query) => $query->orWhere('status', 'rejected')))
+                ->visibleToField()
                 ->lockForUpdate()
                 ->first();
 
@@ -125,6 +119,7 @@ class FieldPlanDeviceService
             }
 
             $device->status = $status;
+            $device->rejected_in_field = $status === 'rejected';
             $device->updated_by_employee_id = $technician->getKey();
             $device->save();
 

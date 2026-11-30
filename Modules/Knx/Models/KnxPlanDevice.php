@@ -44,6 +44,7 @@ class KnxPlanDevice extends Model
         'status',
         'source',
         'client_id',
+        'rejected_in_field',
         'doubts',
         'analysis_id',
         'updated_by_employee_id',
@@ -58,13 +59,15 @@ class KnxPlanDevice extends Model
             'bbox' => 'array',
             'rotation_deg' => 'float',
             'doubts' => 'array',
+            'rejected_in_field' => 'boolean',
         ];
     }
 
     /**
-     * What the field may see and act on (KNX-68 L5): every `confirmed` device whatever its source, plus
-     * the `field`-origin ones the technician owns (`proposed`, `rejected`). Office proposals and
-     * office-rejected devices stay out.
+     * What the field may see and act on (KNX-68 L18): every `confirmed` device whatever its source,
+     * the `field`-origin `proposed` ones, and every device REJECTED IN THE FIELD (`rejected_in_field`,
+     * any source) so the technician can restore it. Office proposals and office-rejected devices
+     * stay out.
      *
      * @param  Builder<KnxPlanDevice>  $query
      */
@@ -74,7 +77,10 @@ class KnxPlanDevice extends Model
             ->where('status', 'confirmed')
             ->orWhere(fn (Builder $own) => $own
                 ->where('source', 'field')
-                ->whereIn('status', ['proposed', 'rejected'])));
+                ->where('status', 'proposed'))
+            ->orWhere(fn (Builder $rejected) => $rejected
+                ->where('status', 'rejected')
+                ->where('rejected_in_field', true)));
     }
 
     public function document(): BelongsTo

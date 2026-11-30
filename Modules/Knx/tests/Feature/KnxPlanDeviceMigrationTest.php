@@ -31,6 +31,8 @@ final class KnxPlanDeviceMigrationTest extends TestCase
 
     private const MIGRATION = 'Modules/Knx/database/migrations/2026_11_27_100000_add_manual_and_field_to_knx_plan_devices_table.php';
 
+    private const MARKER_MIGRATION = 'Modules/Knx/database/migrations/2026_11_30_100000_add_rejected_in_field_to_knx_plan_devices_table.php';
+
     private KnxDocument $document;
 
     protected function setUp(): void
@@ -74,6 +76,49 @@ final class KnxPlanDeviceMigrationTest extends TestCase
 
         $this->assertSame('ai', KnxPlanDevice::query()->findOrFail($id)->source);
         $this->assertSame(['ai', 'template', 'manual', 'field'], KnxPlanDevice::SOURCES);
+    }
+
+    public function test_an_existing_row_reads_rejected_in_field_false(): void
+    {
+        $id = DB::table('knx_plan_devices')->insertGetId(array_replace($this->oldShapeRow(), ['status' => 'rejected']));
+
+        $device = KnxPlanDevice::query()->findOrFail($id);
+        $this->assertFalse($device->rejected_in_field);
+        $this->assertSame(0, (int) DB::table('knx_plan_devices')->where('id', $id)->value('rejected_in_field'));
+        $this->assertSame([], KnxPlanDevice::query()->visibleToField()->pluck('id')->all());
+    }
+
+    public function test_the_marker_migration_down_drops_the_column_and_up_restores_false(): void
+    {
+        $organizationId = $this->document->project->organization_id;
+        $projectId = $this->document->project_id;
+        $documentId = $this->document->getKey();
+        $clientId = $this->document->project->client_id;
+        $migration = require base_path(self::MARKER_MIGRATION);
+
+        try {
+            $id = DB::table('knx_plan_devices')->insertGetId(array_replace($this->oldShapeRow(), ['status' => 'rejected', 'rejected_in_field' => true]));
+
+            $migration->down();
+            $this->assertFalse(Schema::hasColumn('knx_plan_devices', 'rejected_in_field'));
+            $this->assertSame('rejected', DB::table('knx_plan_devices')->where('id', $id)->value('status'));
+
+            $migration->up();
+            $this->assertTrue(Schema::hasColumn('knx_plan_devices', 'rejected_in_field'));
+            $this->assertSame(0, (int) DB::table('knx_plan_devices')->where('id', $id)->value('rejected_in_field'));
+        } finally {
+            if (! Schema::hasColumn('knx_plan_devices', 'rejected_in_field')) {
+                $migration->up();
+            }
+            DB::table('knx_plan_device_sets')->where('document_id', $documentId)->delete();
+            DB::table('knx_plan_devices')->where('document_id', $documentId)->delete();
+            DB::table('knx_documents')->where('id', $documentId)->delete();
+            DB::table('knx_projects')->where('id', $projectId)->delete();
+            DB::table('knx_clients')->where('id', $clientId)->delete();
+            DB::table('sites')->where('organization_id', $organizationId)->delete();
+            DB::table('organizations')->where('id', $organizationId)->delete();
+            DB::getPdo()->beginTransaction();
+        }
     }
 
     public function test_a_device_without_symbol_bbox_or_doubts_can_be_stored(): void

@@ -178,6 +178,72 @@ final class KnxPlanDevicesTest extends TestCase
         $this->assertSame(1, KnxPlanDevice::query()->where('provisional_id', 'D7')->count());
     }
 
+    private function resendRejectedInField(string $source, string $newStatus): KnxPlanDevice
+    {
+        $document = $this->document();
+        $overrides = ['status' => 'rejected', 'rejected_in_field' => true];
+        if ($source === 'field') {
+            $this->fieldRow($document, 'D7', $overrides);
+            $body = $this->device('D7', ['source' => 'field', 'symbolId' => null, 'bbox' => null, 'status' => $newStatus]);
+        } else {
+            KnxPlanDevice::query()->create([
+                'project_id' => $document->project_id, 'document_id' => $document->getKey(), 'page' => 1,
+                'provisional_id' => 'D7', 'type' => 'pushbutton', 'nx' => 0.5, 'ny' => 0.5,
+                'bbox' => ['x' => 0.1, 'y' => 0.1, 'w' => 0.1, 'h' => 0.1], 'symbol_id' => 's1',
+                'status' => 'rejected', 'source' => $source, 'doubts' => [], 'rejected_in_field' => true,
+            ]);
+            $body = $this->device('D7', ['source' => $source, 'status' => $newStatus]);
+        }
+
+        $this->putJson($this->url($document), ['page' => 1, 'devices' => [$body]])->assertOk();
+
+        return KnxPlanDevice::query()->where('provisional_id', 'D7')->sole();
+    }
+
+    public function test_a_put_resending_a_device_still_rejected_keeps_the_rejected_in_field_marker(): void
+    {
+        foreach (['ai', 'field'] as $source) {
+            $row = $this->resendRejectedInField($source, 'rejected');
+            $this->assertTrue($row->rejected_in_field, $source);
+            $this->assertSame('rejected', $row->status);
+            KnxPlanDevice::query()->delete();
+        }
+    }
+
+    public function test_a_put_changing_the_status_of_a_field_rejected_device_clears_the_marker(): void
+    {
+        foreach (['ai', 'field'] as $source) {
+            foreach (['proposed', 'confirmed'] as $status) {
+                $row = $this->resendRejectedInField($source, $status);
+                $this->assertFalse($row->rejected_in_field, "{$source} {$status}");
+                $this->assertSame($status, $row->status);
+                KnxPlanDevice::query()->delete();
+            }
+        }
+    }
+
+    public function test_a_device_the_office_creates_never_has_the_marker_and_the_body_cannot_set_it(): void
+    {
+        $document = $this->document();
+
+        $response = $this->putJson($this->url($document), ['page' => 1, 'devices' => [
+            $this->device('D1', ['status' => 'rejected', 'rejectedInField' => true, 'rejected_in_field' => true]),
+        ]])->assertOk();
+
+        $this->assertFalse(KnxPlanDevice::query()->sole()->rejected_in_field);
+        $response->assertJsonPath('devices.0.rejectedInField', false);
+    }
+
+    public function test_the_office_reads_the_marker_of_a_device_rejected_in_the_field(): void
+    {
+        $document = $this->document();
+        $this->fieldRow($document, 'D7', ['status' => 'rejected', 'rejected_in_field' => true]);
+
+        $this->getJson($this->url($document, '?page=1'))->assertOk()
+            ->assertJsonPath('devices.0.rejectedInField', true)
+            ->assertJsonPath('devices.0.status', 'rejected');
+    }
+
     public function test_a_put_can_never_turn_a_non_field_device_into_field(): void
     {
         $document = $this->document();
@@ -400,6 +466,7 @@ final class KnxPlanDevicesTest extends TestCase
             $put->assertExactJson(['devicesRevision' => $put->json('devicesRevision'), 'devices' => [[
                 'id' => (string) $row->id,
                 'source' => 'ai',
+                'rejectedInField' => false,
                 'updatedAt' => now()->toIso8601String(),
             ] + $draft]]);
             $this->assertSame($put->getContent(), $this->getJson($url)->assertOk()->getContent());
@@ -509,7 +576,7 @@ final class KnxPlanDevicesTest extends TestCase
             $list = $response->json('devices');
             $this->assertSame(['devicesRevision', 'devices'], array_keys($response->json()));
             $this->assertSame(
-                ['id', 'provisionalId', 'type', 'nx', 'ny', 'bbox', 'rotationDeg', 'symbolId', 'label', 'status', 'source', 'doubts', 'analysisId', 'updatedAt'],
+                ['id', 'provisionalId', 'type', 'nx', 'ny', 'bbox', 'rotationDeg', 'symbolId', 'label', 'status', 'source', 'rejectedInField', 'doubts', 'analysisId', 'updatedAt'],
                 array_keys($list[0]),
             );
             $this->assertSame(['D1', 'D2'], array_column($list, 'provisionalId'));

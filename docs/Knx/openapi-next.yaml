@@ -320,9 +320,9 @@ paths:
       x-status: planned
       description: >-
         Cambio respecto del contrato actual: añade `devices[]` y `devicesRevision`. Aparatos devueltos:
-        los `confirmed` y, además, los de origen campo (`source: field`) en `proposed` o `rejected`, para
-        que el técnico los vea y pueda restaurarlos. Las propuestas de oficina y los aparatos rechazados
-        por la oficina no viajan a obra. Veld dibuja el ícono estándar del tipo (sin `symbolId` ni `bbox`).
+        los `confirmed`, los de origen campo (`source: field`) en `proposed` y los rechazados desde obra
+        (`rejected` con la marca "rechazado en obra", de cualquier origen), para que el técnico los vea y
+        pueda restaurarlos. Las propuestas de oficina y los aparatos rechazados por la oficina no viajan a obra. Veld dibuja el ícono estándar del tipo (sin `symbolId` ni `bbox`).
       parameters:
         - $ref: "#/components/parameters/Code"
         - $ref: "#/components/parameters/DocumentId"
@@ -756,7 +756,7 @@ components:
         devicesRevision: { type: string, description: "KNX-68. Revisión opaca de los aparatos de la página." }
         devices:
           type: array
-          description: "KNX-68. `confirmed` + los de origen campo `proposed`/`rejected`."
+          description: "KNX-68. `confirmed` + propuestas de origen campo + aparatos rechazados desde obra."
           items: { $ref: "#/components/schemas/FieldPlanDevice" }
         markers:
           type: array
