@@ -153,6 +153,17 @@ final class EngagementRulesTest extends TestCase
         $this->assertContains('2 contacts engaged', $result['reasons']);
     }
 
+    public function test_last_human_activity_ignores_automated_events(): void
+    {
+        $result = $this->rules()->score([$this->message(1, [
+            $this->event('opened', '2026-11-14 18:00:00'),
+            $this->event('opened', '2026-11-15 09:00:00', 'Mozilla/5.0'),
+        ])], $this->now);
+
+        $this->assertSame('2026-11-14 18:00:00', $result['last_human_activity_at']?->format('Y-m-d H:i:s'));
+        $this->assertNull($this->rules()->score([$this->message(1, [])], $this->now)['last_human_activity_at']);
+    }
+
     public function test_points_halve_every_half_life(): void
     {
         $message = $this->message(1, [$this->event('clicked', '2026-11-14 22:00:00', link: 'https://x.be')]);

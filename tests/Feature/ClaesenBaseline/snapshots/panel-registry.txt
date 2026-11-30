@@ -66,6 +66,7 @@ page Modules\Intelligence\Filament\Pages\MirrorSyncStatusPage
 page Modules\Intelligence\Filament\Pages\MonthlyBillingControlPage
 page Modules\Intelligence\Filament\Pages\OfferSimulator
 page Modules\Intelligence\Filament\Pages\ProjectIntelligenceDetail
+page Modules\Mailing\Filament\Pages\HotLeadsPage
 page Modules\Mailing\Filament\Pages\MailingDocumentation
 page Modules\Performance\Filament\Pages\EmployeeInsight
 page Modules\Prospects\Filament\Pages\SyncDashboardPage
