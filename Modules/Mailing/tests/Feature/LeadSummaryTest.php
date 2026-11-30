@@ -33,6 +33,14 @@ final class LeadSummaryTest extends TestCase
         'email_body' => "Beste,\n\nWe zagen uw interesse in LED-verlichting.",
     ];
 
+    /** Prompt as sent, with JSON-escaped slashes undone so URL markers are found. */
+    private function sentText(int $index = 0): string
+    {
+        $request = $this->fake->requests[$index];
+
+        return str_replace('\\/', '/', $request->prompt.$request->system);
+    }
+
     private FakeTextGenerationDriver $fake;
 
     protected function setUp(): void
@@ -59,6 +67,8 @@ final class LeadSummaryTest extends TestCase
             'email' => 'secret.person@club.example',
             'subject_snapshot' => 'Overschakeling LED 2027',
         ]);
+        // Not delivered: must not be counted as received.
+        CampaignMessage::factory()->create(['prospect_id' => $prospect->id, 'email' => 'queued@club.example', 'status' => 'queued']);
         ContactLog::query()->create([
             'prospect_id' => $prospect->id,
             'contacted_at' => now()->subDays(20),
@@ -97,13 +107,13 @@ final class LeadSummaryTest extends TestCase
         $this->assertSame(self::ANSWER, $result);
         $request = $this->fake->requests[0];
         $this->assertSame('lead_summary', $request->task);
-        $sent = $request->prompt.$request->system;
+        $sent = $this->sentText();
 
-        foreach (['KFC Testclub', '1 human click', '"campaign_mails_received": 1', 'phone', 'nl'] as $expected) {
+        foreach (['1 human click', '"campaign_mails_received": 1', 'phone', 'nl', '{{club}}'] as $expected) {
             $this->assertStringContainsString($expected, $sent);
         }
 
-        foreach (['secret.person@club.example', '+32 470 99 88 77', 'Jan Secretpersoon', 'Marie Secretcontact', 'SECRET NOTE'] as $forbidden) {
+        foreach (['KFC Testclub', 'secret.person@club.example', 'queued@club.example', '+32 470 99 88 77', 'Jan Secretpersoon', 'Marie Secretcontact', 'SECRET NOTE'] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, $sent);
         }
 
@@ -113,7 +123,7 @@ final class LeadSummaryTest extends TestCase
     public function test_campaign_text_never_reaches_the_ai(): void
     {
         $lead = $this->lead();
-        $message = CampaignMessage::query()->where('prospect_id', $lead->prospect_id)->sole();
+        $message = CampaignMessage::query()->where('prospect_id', $lead->prospect_id)->where('status', 'sent')->sole();
         $markers = ['Mara Fixtureperson', 'mara@fixture.example', '+32 470 12 34 56', 'PRIVATE CONTACT NOTE', 'https://fixture.example/fixture-only-link'];
         $text = implode(' ', $markers);
 
@@ -122,10 +132,9 @@ final class LeadSummaryTest extends TestCase
             $this->fake->queueJson(self::ANSWER);
 
             $this->assertSame(self::ANSWER, app(LeadSummaryService::class)->summarize($lead));
-            $request = $this->fake->requests[$index];
 
             foreach ($markers as $marker) {
-                $this->assertStringNotContainsString($marker, $request->prompt.$request->system);
+                $this->assertStringNotContainsString($marker, $this->sentText($index));
             }
         }
     }
@@ -156,15 +165,38 @@ final class LeadSummaryTest extends TestCase
             ->assertTableActionHidden('ai_summary', $lead->fresh());
     }
 
-    public function test_an_unknown_prospect_language_drafts_in_dutch(): void
+    public function test_a_missing_or_unsupported_prospect_language_drafts_in_dutch(): void
     {
         $lead = $this->lead();
-        Prospect::query()->whereKey($lead->prospect_id)->update(['language' => null]);
-        $this->fake->queueJson(self::ANSWER);
 
-        app(LeadSummaryService::class)->summarize($lead->fresh());
+        foreach ([null, 'es'] as $index => $language) {
+            Prospect::query()->whereKey($lead->prospect_id)->update(['language' => $language]);
+            $this->fake->queueJson(self::ANSWER);
 
-        $this->assertStringContainsString('email_subject and email_body in Dutch', $this->fake->requests[0]->system);
+            app(LeadSummaryService::class)->summarize($lead->fresh());
+
+            $this->assertStringContainsString('email_subject and email_body in Dutch', $this->fake->requests[$index]->system);
+        }
+    }
+
+    public function test_a_personal_name_typed_as_the_club_name_never_reaches_the_ai(): void
+    {
+        $lead = $this->lead();
+        // The Prospects form accepts any name and keeps the club type.
+        Prospect::query()->whereKey($lead->prospect_id)->update(['name' => 'Mara Fixtureperson', 'type' => 'football_club']);
+        $this->fake->queueJson([
+            'summary' => '{{club}} clicked the homepage.',
+            'next_step' => 'Call {{club}}.',
+            'email_subject' => 'LED voor {{club}}',
+            'email_body' => 'Beste {{club}},',
+        ]);
+
+        $result = app(LeadSummaryService::class)->summarize($lead->fresh());
+
+        $this->assertStringNotContainsString('Mara Fixtureperson', $this->sentText());
+        // The name is put back locally, after the AI call.
+        $this->assertSame('LED voor Mara Fixtureperson', $result['email_subject']);
+        $this->assertSame('Beste Mara Fixtureperson,', $result['email_body']);
     }
 
     public function test_a_failure_clears_a_previous_summary(): void

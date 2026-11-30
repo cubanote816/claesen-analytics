@@ -264,7 +264,7 @@ Registreer een telefoon, mail of bezoek rechtstreeks vanuit de lijst: datum en u
 
 ### [[action:mailing::hot_leads.actions.ai_summary]] {#action-hot-leads-page-ai_summary}
 
-Vraagt de AI waarom deze prospect een hot lead is, wat de volgende stap is en een ontwerp van opvolgmail. De samenvatting is in jouw taal, het ontwerp van de mail in de taal van de club. Het verschijnt boven de lijst, met een knop om de mail te kopiëren. Controleer het voor je het gebruikt: er wordt niets verstuurd en niets bewaard. De AI krijgt alleen de clubnaam, sport, regio, score en de redenen ervoor, hoeveel campagnemails de club kreeg en de datum van het laatste contact, nooit e-mailadressen, telefoonnummers, namen, notities of de tekst van de campagne. De actie is niet beschikbaar voor persoonlijke contacten uit het websiteformulier. Welke AI gebruikt wordt, stel je in op het scherm AI-providers.
+Vraagt de AI waarom deze prospect een hot lead is, wat de volgende stap is en een ontwerp van opvolgmail. De samenvatting is in jouw taal, het ontwerp van de mail in de taal van de club. Het verschijnt boven de lijst, met een knop om de mail te kopiëren. Controleer het voor je het gebruikt: er wordt niets verstuurd en niets bewaard. De AI krijgt de clubnaam niet (die wordt achteraf ingevuld) en krijgt alleen de sport, regio, score en de redenen ervoor, hoeveel campagnemails de club kreeg en de datum van het laatste contact, nooit e-mailadressen, telefoonnummers, namen, notities of de tekst van de campagne. De actie is niet beschikbaar voor persoonlijke contacten uit het websiteformulier. Welke AI gebruikt wordt, stel je in op het scherm AI-providers.
 
 ## Achtergrondtaken {#background-jobs}
 

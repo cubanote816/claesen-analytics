@@ -17,7 +17,11 @@ use Modules\Prospects\Models\Prospect;
  * CLA-715 (S9b-S9d): on-demand AI summary, next step and draft follow-up for
  * a hot lead, through TextGenerationManager task "lead_summary".
  *
- * Minimal data only: club name, sport, region, language, score, reasons,
+ * The club name is never sent: Prospect.name is free text (the Prospects
+ * form accepts any name), so it may be a person's name. The AI writes the
+ * CLUB_PLACEHOLDER token instead and it is replaced here, after the call.
+ *
+ * Minimal data only: sport, region, language, score, reasons,
  * signals, last human activity date, number of campaign mails received and
  * the method, direction and date of the last contact. Never e-mail
  * addresses, phone numbers, person names, contact notes or campaign text
@@ -28,6 +32,9 @@ use Modules\Prospects\Models\Prospect;
 class LeadSummaryService
 {
     public const TASK = 'lead_summary';
+
+    /** Written by the AI where the club name goes; replaced locally after the call. */
+    public const CLUB_PLACEHOLDER = '{{club}}';
 
     /** Prospect type created by website intake (LeadService): its name is a person, not a club. */
     public const PERSONAL_CONTACT_TYPE = 'lead';
@@ -61,7 +68,6 @@ class LeadSummaryService
         $lastContact = ContactLog::query()->where('prospect_id', $prospect->id)->latest('contacted_at')->first();
 
         $context = [
-            'club' => $prospect->name,
             'sport' => filled($prospect->type) ? ProspectResource::sportLabel($prospect->type) : null,
             'region' => $prospect->region?->name,
             'language' => $prospect->language,
@@ -79,6 +85,7 @@ class LeadSummaryService
 
         $system = 'You help the sales team of Claesen Verlichting, a Belgian contractor for outdoor and sports lighting (LED pitches, halls, parking lots). '
             .'You get facts about a sports club that reacted to a mailing campaign. Use only these facts and do not invent any. '
+            .'The club name is not given: write '.self::CLUB_PLACEHOLDER.' wherever you would name the club. '
             ."Write summary and next_step in {$userLanguage}: summary explains in 2 or 3 sentences why the club is a hot lead; next_step is one concrete action for management. "
             ."Write email_subject and email_body in {$draftLanguage}: a short, polite, personal follow-up mail from Claesen Verlichting to the club, with a generic greeting because no person names are given, no placeholders for prices, and a clear invitation to talk.";
 
@@ -100,11 +107,13 @@ class LeadSummaryService
             temperature: 0.4,
         ));
 
+        $withName = fn (string $field): string => str_replace(self::CLUB_PLACEHOLDER, (string) $prospect->name, (string) $result->json[$field]);
+
         return [
-            'summary' => (string) $result->json['summary'],
-            'next_step' => (string) $result->json['next_step'],
-            'email_subject' => (string) $result->json['email_subject'],
-            'email_body' => (string) $result->json['email_body'],
+            'summary' => $withName('summary'),
+            'next_step' => $withName('next_step'),
+            'email_subject' => $withName('email_subject'),
+            'email_body' => $withName('email_body'),
         ];
     }
 }
