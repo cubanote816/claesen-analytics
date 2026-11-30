@@ -110,6 +110,7 @@ Modules/Cafca/Services/CafcaSyncService.php
 - **`mailing_message_events` es append-only.** Nunca editar ni eliminar registros de eventos existentes.
 - Aperturas son señal débil (Apple MPP, proxies corporativos). **No usar open rate como KPI principal.**
 - KPIs válidos: **CTR** (click-through rate), **CTOR** (click-to-open rate), clics únicos, bajas, quejas.
+- **Puntaje de engagement (CLA-712):** `EngagementScoringService` + `EngagementRules` calculan un puntaje determinístico por prospecto en `mailing_engagement_scores` (puntaje, razones en texto, señales, `rules_version`). La IA nunca asigna el puntaje. Reglas y pesos en `config('mailing.engagement')`, nunca en código; al cambiarlos se cambia `rules_version`. No cuentan los eventos a menos de `bot.min_seconds_after_send` del envío, los de user agents de escáner (`bot.scanner_user_agents`) ni las ráfagas de clics en varios links. Prospectos con baja, queja, rebote duro, supresión o `unsubscribed_at` no tienen fila. Solo lee `mailing_message_events` (append-only). Se recalcula a diario (`mailing:score-engagement`, 06:00).
 
 ### Reglas de compliance
 
@@ -235,6 +236,17 @@ Modules/Safety/config/config.php
   guarda la consulta completa, así que una clave repetida desde otro sitio
   nunca devuelve la de otro. `/contact-email` lleva el mismo guard que
   `/consultations`.
+- **Turnstile por sitio (CLA-731):** el intake (`/consultations` y
+  `/contact-email`) exige `turnstile_token` solo si está encendido el
+  interruptor global (`TURNSTILE_SECRET_KEY` + `TURNSTILE_ENFORCE`) **y** el
+  sitio resuelto está en `website.intake_hardening.turnstile_required_site_keys`
+  (`electro-bertels`). Claesen no está en la lista: su formulario no manda
+  token. Rechazo → 422 en `turnstile_token`, nada guardado y el intento
+  registrado con su sitio. Solo si no hay conexión con Cloudflare se deja pasar
+  (fail-open); una respuesta 5xx, un 4xx o un `success` que no sea el booleano
+  `true` rechazan.
+  No encender `TURNSTILE_ENFORCE` antes de que la landing publique su clave
+  de sitio: cada envío de Bertels daría 422.
 - **Intake con sitio nombrado cierra en falso (CLA-705):** `POST
   /v1/website/consultations?site=<key>` responde **503** si `<key>` no es un
   sitio activo (`EnsureRequestedSiteResolved`), antes de guardar, encolar o
