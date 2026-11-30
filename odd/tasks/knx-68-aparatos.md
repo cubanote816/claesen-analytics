@@ -143,3 +143,8 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   OPEN owner decision: a device rejected in the field is stored like one rejected by the office, so (a) S6 cannot
   show office-origin devices rejected in the field, and (b) restore currently reaches ANY rejected device
   (→ proposed). A marker ("rejected in the field") would fix both.
+- **L18** (user, 2026-11-30, verbatim): "AA" — option (a): mark devices rejected in the field. A field reject sets
+  the marker (any device the field sees); a field restore is allowed only on a device carrying it, lands on
+  `proposed` and clears it; the field model (B6) returns marked devices so the installer can restore them; the
+  field cannot see or restore office-rejected devices; the office PUT keeps the marker on a resent device that
+  stays `rejected` and clears it when the office changes its status. Additive migration.
