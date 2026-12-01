@@ -44,4 +44,17 @@ return [
         'invoice_paid' => 'Bezahlter Betrag',
         'financial_health' => 'Finanzielle Gesundheit',
         'unpaid_alert' => 'Achtung: Es gibt unbezahlte Rechnungen!',
-    ],];
+    ],
+
+    // CLA-772: actions named in the in-app guide.
+    'actions' => [
+        'ai_analysis' => [
+            'label' => 'KI-Analyse starten',
+            'confirm_title' => 'Strategische KI-Analyse',
+            'confirm_body' => 'Möchten Sie ein neues KI-Audit für dieses Projekt durchführen? Dadurch werden die SWOT-Matrix und der Effizienzwert aktualisiert.',
+            'confirm_submit' => 'Analyse starten',
+            'started_title' => 'Analyse gestartet',
+            'started_body' => 'Das KI-Audit für dieses Projekt wurde in die Warteschlange gestellt.',
+        ],
+    ],
+];
