@@ -36,7 +36,7 @@ Contract proposal: Kantoor `docs/knx-68-pedido-backend.md` (branch `feat/kantoor
 | B3 Office PUT/GET: `source`, manual devices, keep field rows' source | S1, S2 | `e940fff1` `5e8a501e` `2a9eed17` + tests (L15) |
 | B4 Office PUT `baseRevision` → 409; GET exposes `devicesRevision` | S5 | (this commit, L16) |
 | B5 Field POST (add, idempotent by `clientId`) and PATCH (reject/restore → `proposed`) | S3, S4, S5 | |
-| B6 `devices[]` in the field model | S6 | |
+| B6 `devices[]` in the field model | S6 | (this commit, L20) |
 | B7 Handover doc + front copies, module doc, `handoff.md` row, Engram, Linear comment | — | |
 
 High-risk commits (migration, contract, field auth) each stand alone. Tests run in Docker:
@@ -156,3 +156,11 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   it otherwise. Parent run: KnxFieldPlanDeviceTest|KnxPlanDevicesTest|KnxPlanDeviceMigrationTest 70 passed / 499;
   KnxPlanDeviceRevisionTest|OpenApiContractTest 17 passed / 283; Pint 8 files clean. RED not observed (the worker's
   report was lost).
+- **L20** B6 (implemented inline by the parent: the B6 worker failed with "capacity quarantined" and left no
+  changes): `FieldProjectController::planModel` adds `devicesRevision` (read before the devices) and `devices[]` =
+  `visibleToField()` rows of the document page ordered by the numeric provisional id, serialized with
+  `FieldPlanDeviceResource`; all existing keys unchanged. OpenAPI: field model description in openapi.yaml; no
+  KNX-68 entry left in openapi-next.yaml. Test `KnxFieldPlanModelDevicesTest` written first; RED with the
+  controller reverted: 3 failed (no `devices`/`devicesRevision`), auth passed. GREEN: KnxFieldPlanModelDevicesTest
+  4 passed / 21 (one test fixed: JSON turns 90.0 into 90, rotation now 90.5), KnxFieldProjectTest 15 passed,
+  OpenApiContractTest 6 passed / 212; Pint clean.

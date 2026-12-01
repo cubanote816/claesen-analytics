@@ -302,41 +302,6 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/ValidationError" }
 
-  # ---------------------------------------------------------------------------
-  # KNX-68 · Aparatos del plano editables en oficina y obra
-  # ---------------------------------------------------------------------------
-  #
-  # La ruta de oficina `/projects/{code}/plans/{documentId}/devices` (B3 + B4: `source`, aparatos
-  # manuales, `devicesRevision`, `baseRevision`, `409`) ya está implementada y vive en
-  # docs/Knx/openapi.yaml, igual que las dos rutas de campo de B5 (`POST` y `PATCH` de
-  # `/field/projects/{code}/plans/{documentId}/devices`). Queda aquí sólo el modelo de campo (B6,
-  # redeclarado con el cambio); pasa a openapi.yaml en el commit que lo implementa.
-
-  /field/projects/{code}/plans/{documentId}/model:
-    get:
-      tags: [field]
-      summary: Modelo de plano cacheable, ahora con aparatos
-      x-ticket: KNX-68
-      x-status: planned
-      description: >-
-        Cambio respecto del contrato actual: añade `devices[]` y `devicesRevision`. Aparatos devueltos:
-        los `confirmed`, los de origen campo (`source: field`) en `proposed` y los rechazados desde obra
-        (`rejected` con la marca "rechazado en obra", de cualquier origen), para que el técnico los vea y
-        pueda restaurarlos. Las propuestas de oficina y los aparatos rechazados por la oficina no viajan a obra. Veld dibuja el ícono estándar del tipo (sin `symbolId` ni `bbox`).
-      parameters:
-        - $ref: "#/components/parameters/Code"
-        - $ref: "#/components/parameters/DocumentId"
-        - $ref: "#/components/parameters/Page"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/FieldPlanModel" }
-        "401": { $ref: "#/components/responses/Unauthenticated" }
-        "403": { $ref: "#/components/responses/ProjectNotAssignedToday" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
 components:
   securitySchemes:
     bearerAuth:
@@ -753,11 +718,6 @@ components:
         rooms:
           type: array
           items: { $ref: "#/components/schemas/PlanRoom" }
-        devicesRevision: { type: string, description: "KNX-68. Revisión opaca de los aparatos de la página." }
-        devices:
-          type: array
-          description: "KNX-68. `confirmed` + propuestas de origen campo + aparatos rechazados desde obra."
-          items: { $ref: "#/components/schemas/FieldPlanDevice" }
         markers:
           type: array
           description: "Marcadores de cuadro de esta página (misma forma que el contrato de marcadores)."
@@ -961,18 +921,6 @@ components:
 
     # --- KNX-68 · aparatos del plano ---
 
-    # (PlanDevice, PlanDeviceInput, PlanDeviceSet*, PlanDeviceConflict: implementados en B3/B4, ahora
-    # en línea en docs/Knx/openapi.yaml.)
+    # Todo KNX-68 está implementado y documentado en docs/Knx/openapi.yaml (en línea): aparatos de
+    # oficina (B3/B4), escrituras de campo (B5) y `devices[]` del modelo de campo (B6). Nada planificado aquí.
 
-    FieldPlanDevice:
-      type: object
-      required: [provisionalId, type, nx, ny, rotationDeg, label, source, status]
-      properties:
-        provisionalId: { type: string, pattern: "^D\\d{1,6}$" }
-        type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
-        nx: { type: number, minimum: 0, maximum: 1 }
-        ny: { type: number, minimum: 0, maximum: 1 }
-        rotationDeg: { type: number, nullable: true }
-        label: { type: string, nullable: true }
-        source: { type: string, enum: [ai, template, manual, field] }
-        status: { type: string, enum: [proposed, confirmed, rejected] }
