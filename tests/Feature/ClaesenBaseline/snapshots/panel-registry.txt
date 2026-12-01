@@ -55,6 +55,7 @@ page Filament\Pages\Dashboard
 page Modules\Core\Filament\Pages\AccessAnalyticsPage
 page Modules\Core\Filament\Pages\CoreDocumentation
 page Modules\Employee\Filament\Pages\EmployeeDayStats
+page Modules\Employee\Filament\Pages\EmployeeDocumentation
 page Modules\Employee\Filament\Pages\EmployeeHoursDashboard
 page Modules\Employee\Filament\Pages\EmployeeMonthStats
 page Modules\Employee\Filament\Pages\EmployeeWeekStats
@@ -72,6 +73,7 @@ page Modules\Intelligence\Filament\Pages\ProjectIntelligenceDetail
 page Modules\Mailing\Filament\Pages\HotLeadsPage
 page Modules\Mailing\Filament\Pages\MailingDocumentation
 page Modules\Performance\Filament\Pages\EmployeeInsight
+page Modules\Performance\Filament\Pages\PerformanceDocumentation
 page Modules\Prospects\Filament\Pages\SyncDashboardPage
 page Modules\Safety\Filament\Pages\SafetyDocumentation
 page Modules\Website\Filament\Pages\WebsiteDocumentation
