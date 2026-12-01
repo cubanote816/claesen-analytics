@@ -5,34 +5,31 @@ namespace App\Providers\Filament;
 use App\Filament\Bertels\Resources\Users\BertelsUserResource;
 use App\Filament\Clusters\Website\WebsiteNavigationGroups;
 use App\Filament\Guides\Ets6ProjectArchiveGuide;
-use App\Livewire\DatabaseNotificationsPerPanel;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Modules\Core\Filament\Auth\EmailAuthenticationWithBrand;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
+use Filament\View\PanelsRenderHook;
+use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Modules\Core\Filament\Auth\EmailAuthenticationWithBrand;
 use Modules\Core\Filament\Pages\Auth\Login;
 use Modules\Core\Filament\Pages\Auth\RequestPasswordReset;
 use Modules\Core\Filament\Pages\Auth\ResetPassword;
 use Modules\Core\Http\Middleware\AssignCorrelationId;
 use Modules\Core\Http\Middleware\BrowserLocaleMiddleware;
-use Modules\Core\Http\Middleware\EnsureLocalPasswordMultiFactorAuthenticationIsEnabled;
 use Modules\Core\Http\Middleware\EnsurePasswordIsSet;
-use Modules\Core\Http\Middleware\EnsureUserBelongsToPanelSite;
 use Modules\Core\Http\Middleware\ResolveOrganizationContext;
 use Modules\Core\Http\Middleware\UpdateUserActivity;
 
@@ -75,11 +72,11 @@ class BertelsPanelProvider extends PanelProvider
                 AppAuthentication::make(),
                 EmailAuthenticationWithBrand::make(),
             ])
-            ->multiFactorAuthenticationRequiredMiddlewareName(EnsureLocalPasswordMultiFactorAuthenticationIsEnabled::class)
-            ->requiresMultiFactorAuthentication()
+            ->multiFactorAuthenticationRequiredMiddlewareName(\Modules\Core\Http\Middleware\EnsureLocalPasswordMultiFactorAuthenticationIsEnabled::class)
             // CLA-761: the Bertels bell, listing only this panel's notifications (see the component).
-            ->databaseNotifications(livewireComponent: DatabaseNotificationsPerPanel::class)
+            ->databaseNotifications(livewireComponent: \App\Livewire\DatabaseNotificationsPerPanel::class)
             ->databaseNotificationsPolling('30s')
+            ->requiresMultiFactorAuthentication()
             ->colors([
                 'primary' => Color::hex('#EE7203'), // Electro Bertels orange
                 'gray' => Color::hex('#121212'),    // Electro Bertels deep black
@@ -204,10 +201,10 @@ class BertelsPanelProvider extends PanelProvider
                 AssignCorrelationId::class,
                 UpdateUserActivity::class,
                 ResolveOrganizationContext::class,
-                EnsureUserBelongsToPanelSite::class,
+                \Modules\Core\Http\Middleware\EnsureUserBelongsToPanelSite::class,
             ])
             ->persistentMiddleware([
-                EnsureUserBelongsToPanelSite::class,
+                \Modules\Core\Http\Middleware\EnsureUserBelongsToPanelSite::class,
             ])
             ->authMiddleware([
                 Authenticate::class,
