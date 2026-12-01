@@ -173,3 +173,10 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   Pi session (this one keeps quarantining subagent capacity). Next session: run that verification first; then B7
   (handover + front copies, module doc, handoff.md row, Engram "KNX cierre: KNX-68 [backend]", Linear comment
   "Parte backend hecha", not Done); then Kantoor T5.
+- **L23** Joint verification attempt (2026-12-01, same session, owner pasted the resume prompt here) INVALID: the
+  combined suite printed 72 failures with no totals and timed out at 2400 s. Cause is the environment, not code:
+  Docker restarted ~1 h earlier; `claesen_api_web_oficial-mysql-1` exited (255) and `knx-api-tmp` came back attached
+  to `electrobertels-login_sail` instead of `claesen_api_web_oficial_sail`, so host `mysql` does not resolve
+  (`getaddrinfo for mysql failed`). Leftover test processes stopped. Static note from the verifier (to check):
+  openapi.yaml says an empty page returns `devicesRevision: "0"`, but the revision counts every write of the page,
+  so a page whose devices are all invisible to the field (e.g. one office proposal) returns `devices: []` with "1".
