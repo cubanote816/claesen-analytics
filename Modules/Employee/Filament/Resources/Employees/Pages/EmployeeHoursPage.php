@@ -92,25 +92,34 @@ class EmployeeHoursPage extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        $current = Carbon::createFromFormat('Y-m', $this->month);
-        $prev    = $current?->copy()->subMonth()->format('Y-m') ?? '';
-        $next    = $current?->copy()->addMonth()->format('Y-m') ?? '';
-
+        // CLA-767: labels and links are resolved at render, once mount() has set the month and
+        // the record; the actions themselves can be built before (the guide's action inventory).
         return [
             Action::make('prev_month')
-                ->label($current?->copy()->subMonth()->locale(app()->getLocale() === 'nl' ? 'nl' : 'en')->isoFormat('MMM Y') ?? '')
+                ->label(fn (): string => $this->monthButtonLabel(-1))
                 ->icon('heroicon-o-chevron-left')
                 ->color('gray')
                 ->outlined()
-                ->url(static::getUrl(['record' => $this->record, 'month' => $prev])),
+                ->url(fn (): string => static::getUrl(['record' => $this->record, 'month' => $this->shiftedMonth(-1)])),
 
             Action::make('next_month')
-                ->label($current?->copy()->addMonth()->locale(app()->getLocale() === 'nl' ? 'nl' : 'en')->isoFormat('MMM Y') ?? '')
+                ->label(fn (): string => $this->monthButtonLabel(1))
                 ->icon('heroicon-o-chevron-right')
                 ->iconPosition(\Filament\Support\Enums\IconPosition::After)
                 ->color('gray')
                 ->outlined()
-                ->url(static::getUrl(['record' => $this->record, 'month' => $next])),
+                ->url(fn (): string => static::getUrl(['record' => $this->record, 'month' => $this->shiftedMonth(1)])),
         ];
+    }
+
+    private function shiftedMonth(int $months): string
+    {
+        return Carbon::createFromFormat('Y-m', $this->month)?->copy()->addMonthsNoOverflow($months)->format('Y-m') ?? '';
+    }
+
+    private function monthButtonLabel(int $months): string
+    {
+        return Carbon::createFromFormat('Y-m', $this->month)?->copy()->addMonthsNoOverflow($months)
+            ->locale(app()->getLocale() === 'nl' ? 'nl' : 'en')->isoFormat('MMM Y') ?? '';
     }
 }
