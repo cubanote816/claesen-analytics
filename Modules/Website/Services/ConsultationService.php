@@ -302,7 +302,17 @@ class ConsultationService
             return false;
         }
 
-        if (Site::forPanel($panelId) === null) {
+        $site = Site::forPanel($panelId);
+
+        if ($site === null) {
+            return false;
+        }
+
+        // Same rule as EnsureUserBelongsToPanelSite: with enforcement on, a non-super-admin
+        // outside the panel site's organization (null included) gets a 403 on the link.
+        if (config('organizations.enforce')
+            && ! $user->hasRole('super_admin')
+            && $user->organization_id !== $site->organization_id) {
             return false;
         }
 

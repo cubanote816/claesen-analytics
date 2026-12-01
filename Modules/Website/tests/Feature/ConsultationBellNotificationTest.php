@@ -142,6 +142,27 @@ final class ConsultationBellNotificationTest extends TestCase
         $this->assertSame(0, $bertels->notifications()->count());
     }
 
+    /**
+     * With organization enforcement on, EnsureUserBelongsToPanelSite returns 403 to a
+     * non-super-admin whose organization is not the panel site's (a null-organization
+     * admin included). Every notified recipient must be able to open the stored link.
+     */
+    public function test_with_enforcement_on_every_recipient_can_open_the_link(): void
+    {
+        config(['organizations.enforce' => true]);
+        $claesen = $this->withRole($this->claesenUser(), 'viewer');
+        $unassigned = $this->withRole(User::factory()->create(['organization_id' => null, 'is_active' => true]), 'admin');
+        $superAdmin = $this->superAdmin();
+
+        $this->claesenLead();
+
+        $this->assertSame(0, $unassigned->notifications()->count());
+        foreach ([$claesen, $superAdmin] as $user) {
+            $this->assertSame(1, $user->notifications()->count());
+            $this->actingAs($user)->get(parse_url($this->viewUrl($user), PHP_URL_PATH))->assertOk();
+        }
+    }
+
     public function test_a_lead_whose_site_has_no_panel_notifies_nobody(): void
     {
         $claesen = $this->withRole($this->claesenUser(), 'viewer');
