@@ -17,7 +17,8 @@
 
     Contexto completo: `odd/tasks/publish-to-live-website.md`, slice S1.
 
-    Base: Filament 5.10.3. Esta copia salió de 5.7 y quedó desfasada: desde 5.10 Filament pasa el
+    Base: Filament 5.12.3 (CLA-754; 5.10.3 → 5.12.3 sólo cambió `isChildItemsActive()` →
+    `hasActiveChildItems()`, el nombre no deprecado). Esta copia salió de 5.7 y quedó desfasada: desde 5.10 Filament pasa el
     texto como prop `label` (`:label="$item->getLabel()"`), no como slot. Sin declarar `label` en
     `@props`, el valor caía en `$attributes` (`<li label="…">`) y el `<span
     class="fi-sidebar-item-label">` salía **vacío** en los dos paneles. Se re-basó sobre la vista
@@ -164,7 +165,7 @@
         <ul class="fi-sidebar-sub-group-items">
             @foreach ($childItems as $childItem)
                 @php
-                    $isChildItemChildItemsActive = $childItem->isChildItemsActive();
+                    $isChildItemChildItemsActive = $childItem->hasActiveChildItems();
                     $isChildActive = (! $isChildItemChildItemsActive) && $childItem->isActive();
                     $childItemActiveIcon = $childItem->getActiveIcon();
                     $childItemBadge = $childItem->getBadge();

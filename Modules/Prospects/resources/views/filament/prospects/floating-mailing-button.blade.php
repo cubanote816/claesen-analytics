@@ -163,7 +163,7 @@
         setTimeout(sync, 0);
     }
 
-    // Relies on Filament's `filamentTable` Alpine API (5.10.x): its mountAction()
+    // Relies on Filament's `filamentTable` Alpine API (5.10.x–5.12.x): its mountAction()
     // sends the table's exact selection (select-all minus exclusions) with the call,
     // so we must not rebuild the selection from the visible checkboxes.
     window.__prospectsStartMailing = function () {
