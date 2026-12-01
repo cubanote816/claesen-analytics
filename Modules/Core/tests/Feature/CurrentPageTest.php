@@ -16,6 +16,8 @@ use Modules\Core\Support\CurrentPage;
 use Modules\Core\Support\VerifiedLivewirePage;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
 /** Records what CurrentPage answers while a component hydrates, as a widget's canView() would see it. */
@@ -61,11 +63,34 @@ final class CurrentPageTest extends TestCase
     {
         $snapshot = Livewire::test(CurrentPageProbe::class)->snapshot;
         unset($snapshot['memo']['path'], $snapshot['memo']['method']);
+        // Livewire 4.4.9+ rejects (404) an update whose snapshot has no `origin` equal to the request's
+        // or whose `route` context differs from the route its page/method resolve to, so the fixture
+        // describes a page the way a real browser round-trip would (CLA-754).
+        $memo += [
+            'origin' => rtrim((string) config('app.url'), '/'),
+            'route' => $this->routeContextFor($memo['path'] ?? null, $memo['method'] ?? null),
+        ];
         $snapshot['memo'] = $memo + $snapshot['memo'];
         unset($snapshot['checksum']);
         $snapshot['checksum'] = Checksum::generate($snapshot);
 
         return $snapshot;
+    }
+
+    /** @return array{uri: string, domain: string|null}|null The route a page/method pair resolves to, as Livewire memoizes it. */
+    private function routeContextFor(mixed $path, mixed $method): ?array
+    {
+        if (! is_string($path) || ! is_string($method) || $method === '') {
+            return null;
+        }
+
+        try {
+            $route = app('router')->getRoutes()->match(Request::create('/'.ltrim($path, '/'), $method));
+        } catch (NotFoundHttpException|MethodNotAllowedHttpException) {
+            return null;
+        }
+
+        return ['uri' => $route->uri(), 'domain' => $route->getDomain()];
     }
 
     /** A real Livewire update request to the real update route. */
