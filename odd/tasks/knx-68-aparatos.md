@@ -192,3 +192,12 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   bind mount resolves again), healthy; `knx-api-tmp` resolves `mysql` on `electrobertels-login_sail`; `:8002` login
   without body → 422 again; `test_auth_is_unchanged` passes on `testing_knx68_testing`. The stray
   `testing_knx68_testing` on the `claesen_api_web_oficial` server (L24) remains, test-only.
+- **L26** Joint independent verification at `af9d63ff` (executed): combined suites 106 passed / 881;
+  `KnxFieldPlanDeviceRaceTest` (RUN_CONCURRENCY_TESTS=1) 3 passed; Pint 20 files clean; real forked-process HTTP
+  races: same `baseRevision` → one 200 + one 409, one write, one bump; mixed field/office writes with
+  `baseRevision` serialize in both orders. NOT cleared — defect: an office PUT WITHOUT `baseRevision` racing a
+  field POST that claims the same `provisionalId` returns 500 (field row kept): `PlanDeviceController.php:80` reads
+  the page's field ids before the page lock (`:150`) and takes the insert branch (`:206`) for an id the field
+  already committed. Doc nit confirmed (`openapi.yaml:2046-2048`: "0" only for an untouched page). Independent
+  end-to-end probe stopped early on its own `bbox` key-order assertion (verifier error); auth/tenant probe not run.
+  First correction round: read field ids under the page lock, regression test, doc fix.
