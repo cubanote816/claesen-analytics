@@ -5,6 +5,7 @@ namespace Modules\Website\Services;
 use App\Filament\Clusters\Website\Resources\ConsultationRequestResource;
 use Exception;
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -155,16 +156,7 @@ class ConsultationService
             );
 
             try {
-                Notification::make()
-                    ->title(__('website.activities.notifications.new_request_title'))
-                    ->body(__('website.activities.notifications.new_request_body', ['name' => $request->name]))
-                    ->success()
-                    ->actions([
-                        Action::make('view')
-                            ->button()
-                            ->url(ConsultationRequestResource::getUrl('view', ['record' => $request], panel: 'admin')),
-                    ])
-                    ->sendToDatabase(User::all());
+                $this->notifyPanelUsers($request);
             } catch (Exception $e) {
                 // Log notification failure but don't fail the request
                 Log::error('Failed to send consultation notification: '.$e->getMessage());
@@ -268,5 +260,56 @@ class ConsultationService
         ]);
 
         return $activity;
+    }
+
+    /**
+     * CLA-761: the bell notification for a new lead goes only to the active users who can access
+     * the lead's own panel (User::canAccessPanel — not gated by organizations.enforce), links into
+     * that panel, is marked with it (so only that panel's bell lists it) and is rendered in each
+     * recipient's language. A site without a registered panel notifies nobody (fail closed).
+     */
+    private function notifyPanelUsers(ConsultationRequest $request): void
+    {
+        $siteKey = Site::query()->whereKey($request->site_id)->value('key');
+        $panelId = $siteKey === null
+            ? null
+            : array_search($siteKey, (array) config('organizations.panel_sites', []), true);
+
+        if (! is_string($panelId) || ! array_key_exists($panelId, Filament::getPanels())) {
+            Log::warning('ConsultationService: no panel for this site — bell notification skipped.', [
+                'consultation_request_id' => $request->id,
+                'site_id' => $request->site_id,
+            ]);
+
+            return;
+        }
+
+        $panel = Filament::getPanel($panelId);
+        $url = ConsultationRequestResource::getUrl('view', ['record' => $request], panel: $panelId);
+
+        User::query()
+            ->where('is_active', true)
+            ->with('roles')
+            ->chunkById(100, function ($users) use ($panel, $panelId, $request, $url): void {
+                foreach ($users as $user) {
+                    if (! $user->canAccessPanel($panel)) {
+                        continue;
+                    }
+
+                    $locale = $user->preferredLocale() ?? config('app.locale');
+
+                    Notification::make()
+                        ->title(__('website.activities.notifications.new_request_title', [], $locale))
+                        ->body(__('website.activities.notifications.new_request_body', ['name' => $request->name], $locale))
+                        ->success()
+                        ->viewData(['panel' => $panelId])
+                        ->actions([
+                            Action::make('view')
+                                ->button()
+                                ->url($url),
+                        ])
+                        ->sendToDatabase($user);
+                }
+            });
     }
 }
