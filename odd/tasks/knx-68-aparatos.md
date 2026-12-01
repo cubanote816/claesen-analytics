@@ -188,3 +188,7 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   after the Docker Desktop restart: the bind mount of `/docker-entrypoint-initdb.d` fails ("not a directory").
   Side effect: one test run migrated a `testing_knx68_testing` database on the `claesen_api_web_oficial` server
   (test-only, ours). Needs the owner: restart Docker Desktop or recreate that mysql service (data volume kept).
+- **L25** Environment restored (owner chose option 1): `docker start electrobertels-login-mysql-1` now succeeds (the
+  bind mount resolves again), healthy; `knx-api-tmp` resolves `mysql` on `electrobertels-login_sail`; `:8002` login
+  without body → 422 again; `test_auth_is_unchanged` passes on `testing_knx68_testing`. The stray
+  `testing_knx68_testing` on the `claesen_api_web_oficial` server (L24) remains, test-only.
