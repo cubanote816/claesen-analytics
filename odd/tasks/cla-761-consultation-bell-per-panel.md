@@ -1,0 +1,31 @@
+# CLA-761 — Consultation bell notification per panel
+
+Backend only (this repo), branch `fix/cla-761-consultation-bell-per-panel`. Linear: CLA-761.
+The "New Consultation Request" database notification must reach only the users of the lead's panel, link into that panel, show only in that panel's bell, and be written in each recipient's language.
+
+## Specs
+
+**S1 — Recipients by the lead's panel.** User: "la notificacion deberia entrar solo a bertels." A lead filed under a site notifies only active users who can access that site's panel (`User::canAccessPanel`, independent of `organizations.enforce`): for `electro-bertels` the Bertels organization's users plus `super_admin`; for `claesen-verlichting` the Claesen users (organization null or Claesen) plus `super_admin`. Never `User::all()`.
+
+**S2 — Link into the right panel.** User: "al hacer clic dice que la pagina no existe." The View action points to `ConsultationRequestResource` in the lead's panel (`/bertels/website/consultation-requests/{id}` for Bertels; the admin path for Claesen) and opens without a 404 for a recipient.
+
+**S3 — One bell per panel, showing only its panel.** Decision: "Solo en la campanita de Bertels". The Bertels panel gets a database-notifications bell. Each bell lists only notifications that belong to its panel; a `super_admin` sees a Bertels lead only in the Bertels bell. Existing notifications without a panel marker keep showing in the admin bell only.
+
+**S4 — Recipient's language.** Decision: "Sí, por destinatario". Title and body are rendered in each recipient's preferred locale (fallback: app locale), with nl and en strings present.
+
+**S5 — No regression.** Other database notifications in the admin panel (e.g. AI alerts, campaign notifications) keep showing in the admin bell; existing intake, mail and access suites stay green.
+
+## Tasks
+
+| ID | Specs | Route | Commit |
+|----|-------|-------|--------|
+| T1 | S1–S5 | worker (context backstop), test-first | — |
+| T2 | S1–S5 | parent: review, focused suites, independent verify (item 2) | — |
+
+## Log
+
+**L1 — 2026-12-01, user (verbatim):** "todo funciono recivi el correo de acuse de recivo y la notificacion en backpffice el problema es que en lugar de llegar la notificacion a bertels llega a claesen en la campanita y al hacer clic dice que la pagina no existe. la notificacion deberia entrar solo a bertels."
+
+**L2 — 2026-12-01, user decisions:** GO (ticket, implementation with tests, PR and merge that deploys); super_admin sees a Bertels lead "Solo en la campanita de Bertels"; language "Sí, por destinatario".
+
+**L3 — 2026-12-01, diagnosis (explorer):** `Modules/Website/Services/ConsultationService.php:158-168` sends `Notification::make()->…->sendToDatabase(User::all())` with `ConsultationRequestResource::getUrl('view', …, panel: 'admin')`; strings frozen with `__()` in the app locale (`lang/en|nl/website.php:152-153`; nl body may be missing). Only `AdminPanelProvider.php:215-216` has `->databaseNotifications()`. Filament `DatabaseNotification` is `ShouldQueue`. `User::scopeInOrganization()` is a no-op while enforce is off; `User::canAccessPanel()` (`User.php:286-337`) is not. Panel ↔ site map: `config('organizations.panel_sites')`. No existing test covers this notification; precedent `CheckIntakeAbuseAlertsCommandTest.php:121-137`.
