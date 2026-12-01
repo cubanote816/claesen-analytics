@@ -19,7 +19,7 @@ The "New Consultation Request" database notification must reach only the users o
 
 | ID | Specs | Route | Commit |
 |----|-------|-------|--------|
-| T1 | S1–S5 | worker (context backstop), test-first | — |
+| T1 | S1–S5 | worker (context backstop), test-first | see `git log` (fix(website): … CLA-761) |
 | T2 | S1–S5 | parent: review, focused suites, independent verify (item 2) | — |
 
 ## Log
@@ -29,3 +29,5 @@ The "New Consultation Request" database notification must reach only the users o
 **L2 — 2026-12-01, user decisions:** GO (ticket, implementation with tests, PR and merge that deploys); super_admin sees a Bertels lead "Solo en la campanita de Bertels"; language "Sí, por destinatario".
 
 **L3 — 2026-12-01, diagnosis (explorer):** `Modules/Website/Services/ConsultationService.php:158-168` sends `Notification::make()->…->sendToDatabase(User::all())` with `ConsultationRequestResource::getUrl('view', …, panel: 'admin')`; strings frozen with `__()` in the app locale (`lang/en|nl/website.php:152-153`; nl body may be missing). Only `AdminPanelProvider.php:215-216` has `->databaseNotifications()`. Filament `DatabaseNotification` is `ShouldQueue`. `User::scopeInOrganization()` is a no-op while enforce is off; `User::canAccessPanel()` (`User.php:286-337`) is not. Panel ↔ site map: `config('organizations.panel_sites')`. No existing test covers this notification; precedent `CheckIntakeAbuseAlertsCommandTest.php:121-137`.
+
+**L4 — 2026-12-01, T1 worker evidence:** RED: `ConsultationBellNotificationTest` 9 tests written first, 9 failed (old code sent `User::all()` with an admin link, no per-panel component/bell, English-only strings). GREEN: 9 passed (37 assertions). Related suites (ConsultationBell, ConsultationEmail, LeadInboxWorkflow, ConsultationEmailDelivery, IntakeSiteGuard, PublicSiteHardening, TurnstilePerSite, BertelsSidebar, ClaesenBaseline/*, BertelsPanelAccess, WebsitePanelSiteScoping, CheckIntakeAbuseAlerts, MaintenanceWorkOrderAuditNotification): 186 passed (871 assertions). No snapshot regenerated. Design: `ConsultationService::notifyPanelUsers()` resolves the panel from `organizations.panel_sites`, recipients = active users with `canAccessPanel(panel)` (fail closed + warning when no panel), marker `viewData.panel`, locale per recipient; `App\Livewire\DatabaseNotificationsPerPanel` filters each bell (admin also shows rows without marker); both panels use it. NOT verified: real browser, queue worker in production (Filament DatabaseNotification is queued; tests run sync), full test suite, pint on provider files.
