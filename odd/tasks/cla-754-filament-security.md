@@ -70,3 +70,8 @@ Not used: tenancy, exporters, email verification, `FilamentColor::register`, `Cr
     - FieldOps: 605 passed with 0 failures, then timed out at 40 min (57/59 files).
     - tests/Feature: 325 passed, then timed out. Its only failure was the route snapshot, fixed since.
   - CI runs the full suite on the PR.
+- **L4** (PR #121 and independent verifier):
+  - CI run 46757399934: PHPUnit (full suite) passed, and so did the static checks, including `composer audit`. The PR is MERGEABLE/CLEAN.
+  - Verifier: V1, V2, V4, V5 and V7 PASS. On V6 the verifier could not run tests from its sandbox; the parent ran them: characterization tests, MFA challenge and CurrentPage 22/22, AiUsageCostsActions 49/49.
+  - V3 FAIL. Filament 5.12's new password-reset hardening (timebox, panel-access check) does not reach our own `RequestPasswordReset::request()` / `ResetPassword::resetPassword()`, because they already replaced the vendor bodies before this upgrade. This is a pre-existing gap, not a regression. Waiting for the user to choose a follow-up ticket or this PR.
+  - Browser check still pending.
