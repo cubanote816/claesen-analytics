@@ -180,3 +180,11 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   (`getaddrinfo for mysql failed`). Leftover test processes stopped. Static note from the verifier (to check):
   openapi.yaml says an empty page returns `devicesRevision: "0"`, but the revision counts every write of the page,
   so a page whose devices are all invisible to the field (e.g. one office proposal) returns `devices: []` with "1".
+- **L24** Environment correction: the owner OK'd starting the "test MySQL" and reconnecting `knx-api-tmp`. The
+  parent connected it to `claesen_api_web_oficial_sail`, but that MySQL is a DIFFERENT server (no
+  `electrobertels_knx`, different grants); `:8002` then failed with 1044. Reverted (network disconnected; it was
+  already running). The real server is `electrobertels-login-mysql-1` (alias `mysql` on `electrobertels-login_sail`,
+  volume `electrobertels-login_sail-mysql`, project dir `/home/totti/claesen/electrobertels-login`); it cannot start
+  after the Docker Desktop restart: the bind mount of `/docker-entrypoint-initdb.d` fails ("not a directory").
+  Side effect: one test run migrated a `testing_knx68_testing` database on the `claesen_api_web_oficial` server
+  (test-only, ours). Needs the owner: restart Docker Desktop or recreate that mysql service (data volume kept).
