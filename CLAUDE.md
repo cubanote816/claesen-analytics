@@ -65,7 +65,7 @@ Cada ticket debe terminar con tests relevantes, actualización de `CLAUDE.md` y 
 | Módulos | nwidart/laravel-modules ^12.0 |
 | Auth | Laravel Sanctum + Azure OAuth (Microsoft Graph) |
 | RBAC | spatie/laravel-permission |
-| IA | Google Gemini (alias `gemini-flash-latest`, `GEMINI_API_URL` en `.env`) + Anthropic Claude Sonnet 5 (`Modules/Intelligence/Services/ClaudeVisionService`, identificación visual FieldOps). **Tareas nuevas (CLA-714):** `TextGenerationManager` elige proveedor y modelo por tarea — pantalla *AI providers* (super_admin/admin) → `config('intelligence.ai.tasks')` → `default`, con lista de modelos permitidos; las claves siguen en `.env`; ver `docs/ai/module-contracts.md` (Intelligence) |
+| IA | Google Gemini en Vertex AI `europe-west1` (`gemini-2.5-flash`, service account; `GEMINI_API_URL` en `.env`, CLA-736) + Anthropic Claude Sonnet 5 (`Modules/Intelligence/Services/ClaudeVisionService`, identificación visual FieldOps). **Tareas nuevas (CLA-714):** `TextGenerationManager` elige proveedor y modelo por tarea — pantalla *AI providers* (super_admin/admin) → `config('intelligence.ai.tasks')` → `default`, con lista de modelos permitidos; las claves siguen en `.env`; ver `docs/ai/module-contracts.md` (Intelligence) |
 | Infra | Docker Sail, Redis, Meilisearch |
 
 ---
@@ -116,7 +116,7 @@ El detalle completo de cada cierre técnico (CLA-515 a CLA-532) se archivó en `
 |--------|-------------|--------|
 | **Cafca** | Modelos ReadOnly del SQL Server ERP (Project, Labor, Invoice, Employee…) | ✅ ~90% |
 | **Core** | Auth (Azure OAuth + Laravel), RBAC Spatie, Filament V5 admin panel, user provisioning (USR-001) | ✅ ~98% |
-| **Intelligence** | Gemini (`gemini-flash-latest`), Claude Sonnet 5 (visión FieldOps), Mirror SQL→MySQL, Similarity (Nearest Neighbors), Budget Assistant, registro de consumo de IA (`ai_usage_events`, CLA-703) | ✅ ~90% |
+| **Intelligence** | Gemini (Vertex `europe-west1`, `gemini-2.5-flash`), Claude Sonnet 5 (visión FieldOps), Mirror SQL→MySQL, Similarity (Nearest Neighbors), Budget Assistant, registro de consumo de IA (`ai_usage_events`, CLA-703) | ✅ ~90% |
 | **Performance** | Project insights, arquetipos de técnicos, Watchdog (€20k), SWOT | ✅ ~85% |
 | **Prospects** | Sync federaciones deportivas (RBFA, LBFA, AFT), CRM, campañas email | 🚧 ~75% |
 | **Safety** | Checklists seguridad en obra, inspecciones, incidents — **sprint completado** | ✅ ~100% |
