@@ -44,3 +44,12 @@ Console errors: none. Failed requests / 5xx / Livewire errors: none, except one 
 Console errors: none. Failed requests / 5xx / Livewire errors: none.
 
 Outcome: no regression observed after the Filament 5.12.3 update on either panel.
+
+### L2 — 2026-12-01, CI fixes (run 46737830293)
+
+**Root cause (CurrentPageTest, 4 tests).** Livewire 4.4.10 hardened `PersistentMiddleware` (`vendor/livewire/livewire/src/Mechanisms/PersistentMiddleware/PersistentMiddleware.php:47-115,175-196`): on the update route a snapshot must carry `memo.origin` (equal to the request's scheme+host) and `memo.route` (equal to `{uri, domain}` of the route matched from `memo.path`/`memo.method`), otherwise it aborts 404 before components hydrate. The test's re-signed snapshots only overrode `path`/`method`, so origin/route described the Livewire::test render and every update was 404'd (probe never hydrated, `$seen` was `[]`). Our implementation (`CurrentPage`, `VerifiedLivewirePage`) is unchanged and still correct; Livewire now additionally cross-checks the page we read.
+**Fix.** Test helper `snapshot()` now adds `origin` and `route` consistent with the claimed page (explicit memo keys still win). No assertion weakened.
+**Route snapshot (RouteInventorySnapshotTest).** Regenerated: only 2 lines changed, `filament.exports.download` and `filament.imports.failed-rows.download` gained `AuthenticateDownload` middleware (`vendor/filament/actions/routes/web.php:10`), from the Filament security update itself (download routes now authenticate). Livewire route lines unchanged.
+**RED/GREEN.** RED: CurrentPageTest 4 failed/2 passed (`[]` vs `[true]`...), Livewire 404 traced to PersistentMiddleware.php:115. GREEN: 6 passed. RouteInventorySnapshotTest 2 passed after regeneration.
+**Suites.** `--filter='CurrentPage|ClaesenBaseline|Guides|Documentation|PanelAccess|BertelsSidebar|AuthLayout|MultiFactor|Mfa|Livewire|Export|Import'`: 296 passed (1675 assertions).
+**Not verified.** Full suite not rerun; some fail-closed memo variants (empty path/method, missing keys) are now rejected by Livewire (404) before reaching CurrentPage, so only the unmatched-route case still exercises our own fail-closed branch end to end (the two direct unit-style tests cover the rest). Real-browser check of download routes with AuthenticateDownload not done.
