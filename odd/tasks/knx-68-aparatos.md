@@ -164,3 +164,8 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   controller reverted: 3 failed (no `devices`/`devicesRevision`), auth passed. GREEN: KnxFieldPlanModelDevicesTest
   4 passed / 21 (one test fixed: JSON turns 90.0 into 90, rotation now 90.5), KnxFieldProjectTest 15 passed,
   OpenApiContractTest 6 passed / 212; Pint clean.
+- **L21** Joint independent verification of B3-B6 (L14) UNAVAILABLE: the verifier failed with "process cleanup
+  unconfirmed; capacity quarantined" without a report (same harness failure as the last two workers); not
+  retried. Its orphaned `KnxFieldPlanDeviceRaceTest` run was stopped by the parent; no probe file left. Writer-side
+  evidence stands per step (L15, L16, L17, L19, L20). Missing proof: an executed independent end-to-end S1-S6 pass
+  and a real two-connection race for the office/field page lock (item 4).
