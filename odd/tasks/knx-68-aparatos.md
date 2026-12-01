@@ -169,3 +169,7 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   retried. Its orphaned `KnxFieldPlanDeviceRaceTest` run was stopped by the parent; no probe file left. Writer-side
   evidence stands per step (L15, L16, L17, L19, L20). Missing proof: an executed independent end-to-end S1-S6 pass
   and a real two-connection race for the office/field page lock (item 4).
+- **L22** (user, 2026-12-01, verbatim): "a" — run the joint independent verification of B3-B6 (L14, L21) in a NEW
+  Pi session (this one keeps quarantining subagent capacity). Next session: run that verification first; then B7
+  (handover + front copies, module doc, handoff.md row, Engram "KNX cierre: KNX-68 [backend]", Linear comment
+  "Parte backend hecha", not Done); then Kantoor T5.
