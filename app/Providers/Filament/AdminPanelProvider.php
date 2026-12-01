@@ -2,31 +2,44 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Documentation\ModuleDocumentationPage;
+use App\Filament\Guides\Ets6ProjectArchiveGuide;
+use App\Livewire\DatabaseNotificationsPerPanel;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
-use Modules\Core\Filament\Auth\EmailAuthenticationWithBrand;
+use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
+use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
-use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use LaraZeus\SpatieTranslatable\SpatieTranslatablePlugin;
+use Modules\Core\Filament\Auth\EmailAuthenticationWithBrand;
+use Modules\Core\Filament\Pages\Auth\Login;
+use Modules\Core\Filament\Pages\Auth\RequestPasswordReset;
+use Modules\Core\Filament\Pages\Auth\ResetPassword;
 use Modules\Core\Http\Middleware\AssignCorrelationId;
+use Modules\Core\Http\Middleware\BrowserLocaleMiddleware;
+use Modules\Core\Http\Middleware\EnsureLocalPasswordMultiFactorAuthenticationIsEnabled;
+use Modules\Core\Http\Middleware\EnsurePanelAccess;
+use Modules\Core\Http\Middleware\EnsurePasswordIsSet;
+use Modules\Core\Http\Middleware\EnsureUserBelongsToPanelSite;
 use Modules\Core\Http\Middleware\ResolveOrganizationContext;
 use Modules\Core\Http\Middleware\UpdateUserActivity;
+use Nwidart\Modules\Facades\Module;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -37,17 +50,16 @@ class AdminPanelProvider extends PanelProvider
         $this->app->booted(static function () {
             FilamentView::registerRenderHook(
                 PanelsRenderHook::BODY_END,
-                static fn(): string =>
-                view('prospects::filament.prospects.floating-mailing-button')->render() .
-                    view('core::filament.sidebar-scroll-restore')->render() .
-                    view('core::filament.session-expired-modal')->render() .
-                    \Illuminate\Support\Facades\Blade::render("@livewire('session-keeper')") .
-                    \Illuminate\Support\Facades\Blade::render("@livewire('campaign-progress-watcher')"),
+                static fn (): string => view('prospects::filament.prospects.floating-mailing-button')->render().
+                    view('core::filament.sidebar-scroll-restore')->render().
+                    view('core::filament.session-expired-modal')->render().
+                    Blade::render("@livewire('session-keeper')").
+                    Blade::render("@livewire('campaign-progress-watcher')"),
             );
 
             FilamentView::registerRenderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE,
-                static fn(): string => view('core::filament.auth.login-alerts')->render(),
+                static fn (): string => view('core::filament.auth.login-alerts')->render(),
             );
 
             // CLA-646: Microsoft is the team's usual sign-in method, so it renders BEFORE the
@@ -55,7 +67,7 @@ class AdminPanelProvider extends PanelProvider
             // banner is always on top). Global hook: one registration covers both panels.
             FilamentView::registerRenderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE,
-                static fn(): string => view('core::filament.auth.microsoft-login-button')->render(),
+                static fn (): string => view('core::filament.auth.microsoft-login-button')->render(),
             );
 
             // CLA-646: the static «wrong panel?» hint (CLA-611) was removed. RedirectToAccessiblePanel
@@ -77,7 +89,7 @@ class AdminPanelProvider extends PanelProvider
 
             FilamentView::registerRenderHook(
                 PanelsRenderHook::SIMPLE_LAYOUT_START,
-                static fn(): string => $isAuthScreen()
+                static fn (): string => $isAuthScreen()
                     ? view('core::filament.auth.brand-panel')->render()
                     : '',
             );
@@ -88,7 +100,7 @@ class AdminPanelProvider extends PanelProvider
             // exactly that (h-5 w-5 resolved to nothing).
             FilamentView::registerRenderHook(
                 PanelsRenderHook::HEAD_END,
-                static fn(): string => $isAuthScreen()
+                static fn (): string => $isAuthScreen()
                     ? view('core::filament.auth.login-theme')->render()
                     : '',
             );
@@ -121,7 +133,7 @@ class AdminPanelProvider extends PanelProvider
             // theme preference actually is.
             FilamentView::registerRenderHook(
                 PanelsRenderHook::HEAD_END,
-                static fn(): string => $isAuthScreen()
+                static fn (): string => $isAuthScreen()
                     ? <<<'HTML'
                         <script>
                             (function () {
@@ -198,21 +210,22 @@ HTML
             );
         });
     }
+
     public function panel(Panel $panel): Panel
     {
         return $panel
             ->default()
             ->id('admin')
             ->path('')
-            ->login(\Modules\Core\Filament\Pages\Auth\Login::class)
+            ->login(Login::class)
             // CLA-603: the mockup's forgot/reset screens, backed by this
             // project's own reset mechanism (PasswordResetService) instead of
             // Filament's password_reset_tokens broker — see the pages' docblocks.
             ->passwordReset(
-                \Modules\Core\Filament\Pages\Auth\RequestPasswordReset::class,
-                \Modules\Core\Filament\Pages\Auth\ResetPassword::class,
+                RequestPasswordReset::class,
+                ResetPassword::class,
             )
-            ->databaseNotifications(livewireComponent: \App\Livewire\DatabaseNotificationsPerPanel::class)
+            ->databaseNotifications(livewireComponent: DatabaseNotificationsPerPanel::class)
             ->databaseNotificationsPolling('30s')
             // CLA-464 (ADR D8), widened by CLA-684: required for every role
             // whose session was not signed in through Microsoft — see the
@@ -229,7 +242,7 @@ HTML
                 AppAuthentication::make(),
                 EmailAuthenticationWithBrand::make(),
             ])
-            ->multiFactorAuthenticationRequiredMiddlewareName(\Modules\Core\Http\Middleware\EnsureLocalPasswordMultiFactorAuthenticationIsEnabled::class)
+            ->multiFactorAuthenticationRequiredMiddlewareName(EnsureLocalPasswordMultiFactorAuthenticationIsEnabled::class)
             ->requiresMultiFactorAuthentication()
             ->navigationGroups([
                 NavigationGroup::make('Workforce & Performance')
@@ -257,9 +270,9 @@ HTML
                     ->label(fn () => __('navigation.groups.user_management'))
                     ->icon('heroicon-o-cog-6-tooth'),
                 // CLA-693: one user guide per module (Modules/<Module>/Filament/Pages).
-                \App\Filament\Documentation\ModuleDocumentationPage::panelNavigationGroup()
+                ModuleDocumentationPage::panelNavigationGroup()
                     ->icon('heroicon-o-document-text'),
-                \App\Filament\Guides\Ets6ProjectArchiveGuide::panelNavigationGroup()
+                Ets6ProjectArchiveGuide::panelNavigationGroup()
                     ->icon('heroicon-o-book-open'),
             ])
             ->colors([
@@ -287,7 +300,7 @@ HTML
             ->brandLogoHeight('3rem')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->plugin(
-                \LaraZeus\SpatieTranslatable\SpatieTranslatablePlugin::make()
+                SpatieTranslatablePlugin::make()
                     ->defaultLocales(['nl', 'en', 'fr', 'de'])
             )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
@@ -296,7 +309,7 @@ HTML
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             /** @phpstan-ignore-next-line */
             ->tap(function (Panel $panel) {
-                foreach (\Nwidart\Modules\Facades\Module::allEnabled() as $module) {
+                foreach (Module::allEnabled() as $module) {
                     $name = $module->getName();
 
                     // Resources
@@ -327,7 +340,7 @@ HTML
             ->pages([
                 Dashboard::class,
                 // Guides & Procedures: shared with the bertels panel, so registered explicitly.
-                \App\Filament\Guides\Ets6ProjectArchiveGuide::class,
+                Ets6ProjectArchiveGuide::class,
             ])
             ->widgets([
                 // Default widgets removed to clean up the dashboard
@@ -342,9 +355,9 @@ HTML
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
-                \Modules\Core\Http\Middleware\BrowserLocaleMiddleware::class,
-                \Modules\Core\Http\Middleware\EnsurePasswordIsSet::class,
-                \Modules\Core\Http\Middleware\EnsurePanelAccess::class,
+                BrowserLocaleMiddleware::class,
+                EnsurePasswordIsSet::class,
+                EnsurePanelAccess::class,
                 // F2/CLA-465 real fix, found while building it: this panel
                 // builds its OWN explicit middleware list rather than the
                 // 'web' group alias, so bootstrap/app.php's
@@ -356,10 +369,10 @@ HTML
                 AssignCorrelationId::class,
                 UpdateUserActivity::class,
                 ResolveOrganizationContext::class,
-                \Modules\Core\Http\Middleware\EnsureUserBelongsToPanelSite::class,
+                EnsureUserBelongsToPanelSite::class,
             ])
             ->persistentMiddleware([
-                \Modules\Core\Http\Middleware\EnsureUserBelongsToPanelSite::class,
+                EnsureUserBelongsToPanelSite::class,
             ])
             ->authMiddleware([
                 Authenticate::class,
@@ -368,7 +381,7 @@ HTML
             // The audited panel switch is a redirect into the other panel. As a Livewire navigate the
             // old <head> is merged, not replaced, so the other panel's theme CSS leaks across.
             ->spaUrlExceptions(['*/switch-panel/*'])
-            ->defaultThemeMode(\Filament\Enums\ThemeMode::Dark)
+            ->defaultThemeMode(ThemeMode::Dark)
             ->navigationItems([
                 NavigationItem::make(fn () => __('website.v1_demo_link'))
                     ->url('https://backend.claesen-verlichting.be/', shouldOpenInNewTab: true)
