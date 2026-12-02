@@ -74,3 +74,9 @@ Risk: item 5 (external provider configuration).
   - Done: rebased onto `a963d918` (handoff conflict, both rows kept), then `reset --soft` back to an uncommitted tree. `AI_DEFAULT_MODEL` default reverted to `gemini-2.5-flash` (3.5-flash-lite stays in the list). Docs (runbook, known-risks, module-contracts, handoff) updated to the CLA-736 state.
   - Incident: a timed-out edit script truncated `handoff.md` to 0 bytes. It was rebuilt from `HEAD` plus the CLA-729 row and checked with `git diff` (only +1 line).
 - **L10** (2026-12-01): full suite on `a963d918` + the uncommitted change (with `AI_DEFAULT_MODEL` default `gemini-2.5-flash`), guarded: `bin/wt-test` exit 0, **3469 passed, 4 skipped**. main has not moved since. Awaiting confirmation of the changed diff before commit/push.
+- **L11** (2026-12-02):
+  - Pushed `075b43cf` as PR #115 and closed PR #93. #115's Static checks failed on 18 Filament advisories, so it waited for CLA-765.
+  - CLA-765 (PR #117) was merged by the other session (`e68fa35b`), and main's Tests are green on `bb4d556c`. This session's duplicate fix was not pushed; its stricter CurrentPageTest assertions became CLA-778.
+  - Merged `origin/main` into this published branch (no force): merge commit `6d0dbf7a`; the `handoff.md` conflict was resolved keeping both sides. No upstream change touches the Gemini code.
+  - composer install (Filament 5.12.3) and the full suite are running.
+- **L12** (2026-12-02): full suite on the merged branch (main `bb4d556c` + CLA-729, Filament 5.12.3 / Livewire 4.4.10 installed), guarded: `bin/wt-test` exit 0, **3486 passed, 4 skipped**.
