@@ -227,3 +227,10 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   module section "Aparatos KNX del plano en oficina y obra (KNX-68)" (`docs/Knx/knx-kantoor-backend.md`), row at the
   end of `handoff.md`. Front copies: Kantoor and Veld `docs/handover-backend.md`. Engram "KNX cierre: KNX-68
   [backend]" and Linear comment "Parte backend hecha"; not Done (Veld and acceptance pending).
+- **L31** Live acceptance with Kantoor (2026-12-02; Kantoor log L34 has the detail): this branch at `b49eb802` served
+  from container `knx-api-knx68` on `:8003` with DB `testing_knx68_accept` (copy of the dev DB + the 2 KNX-68
+  migrations). On VENBRAND1 doc 114 page 1: office PUT of a legend detection (rev "0" → "1", 43 `template`),
+  manual device with null `symbolId`/`bbox`, office reject, confirm → field model returns only the confirmed one
+  with the office revision, field POST 201 / replay 200 without a bump, field PATCH reject sets `rejectedInField`,
+  a stale office PUT answers 409 and the rebased retry 200 with every field write kept (final rev "8"). All six
+  checks PASS; no defect. Field access for the run was created in the copy only (assignment 296 + a Sanctum token).
