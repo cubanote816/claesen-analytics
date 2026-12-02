@@ -623,6 +623,14 @@ en cualquier entorno recién sembrado, que es un fallo peor que el que se estaba
 2. **La cookie de sesión del backoffice es compartida entre los paneles** (misma app y mismo dominio): una sesión iniciada en `/bertels` viaja también a las rutas de Claesen. La frontera depende de `canAccessPanel`/`EnsurePanelAccess` y de `organization:claesen`, no de la cookie; un grupo de rutas de Claesen sin ese middleware sería alcanzable con sesión de Bertels.
 3. **Pendientes de producto, fuera de CLA-704:** viewer de solo lectura (`viewer` y `admin` de Bertels hoy ven lo mismo), acceso de usuarios de Bertels a KNX, activar `ORGANIZATIONS_ENFORCE`, y confirmar el grupo de Azure de Bertels (hasta entonces las cuentas `@electrobertels.be` se crean a mano desde Users).
 
+### Modelo Gemini retirado y payload de Gemini 3 (CLA-729, 2026-12-01)
+
+Vertex figura como retirando `gemini-2.5-flash` y `gemini-2.5-pro` el 2026-10-20, pero producción los usa en `europe-west1` y responden (CLA-736, verificado 2026-12-01). CLA-729 adapta el payload en `GeminiService` según el modelo que llama (Gemini ≥ 3: `thinkingLevel: MINIMAL`, sin `temperature`; 2.x igual que antes), así que el cambio de modelo, cuando haga falta, es solo de configuración.
+
+- **Quién decide el modelo:** `GEMINI_API_URL` fija host y región (sin endpoint por defecto, CLA-703) y el modelo de las funciones que usan `generateText()`. Las tareas de `TextGeneration` (p. ej. el resumen de hot leads de CLA-715) usan su propio modelo (`AI_DEFAULT_MODEL` o el de **AI providers**) sobre ese host.
+- **Disponibilidad:** `gemini-3.5-flash-lite` no figura en `europe-west1` (solo `global` y multirregiones `us`/`eu`). Por eso `AI_DEFAULT_MODEL` sigue en `gemini-2.5-flash`: con 3.5-flash-lite por defecto, las tareas de `TextGeneration` pedirían en producción un modelo que la región no ofrece. Elegir 3.5-flash-lite en una tarea solo tiene sentido con una URL de una región que lo tenga.
+- **Cuando 2.5 deje de responder:** cambiar el modelo en `GEMINI_API_URL` **y** `AI_DEFAULT_MODEL` (y las tareas guardadas) a un modelo de la región, agregándolo a la lista elegible si hace falta; el payload se adapta solo.
+
 ## Decisiones pendientes
 
 | Decisión | Contexto | Responsable |
