@@ -2044,8 +2044,10 @@ paths:
         viajan. Ordenados por `provisionalId` (`D1`, `D2`, … `D10`). Cada aparato:
         `{ provisionalId, type, nx, ny, rotationDeg, label, source, status }` (sin `symbolId` ni
         `bbox`: Veld dibuja el ícono estándar del tipo). `devicesRevision` es la revisión opaca de los
-        aparatos de la página, la misma que devuelve el GET de oficina; una página sin aparatos
-        devuelve `devices: []` y `devicesRevision: "0"`.
+        aparatos de la página, la misma que devuelve el GET de oficina: cuenta toda escritura de la
+        página, de oficina o de obra. Una página nunca escrita devuelve `devices: []` y
+        `devicesRevision: "0"`; una página cuyos aparatos no viajan a obra (p. ej. sólo propuestas de
+        oficina) devuelve `devices: []` con su revisión vigente.
       parameters:
         - $ref: "#/components/parameters/Code"
         - $ref: "#/components/parameters/DocumentId"

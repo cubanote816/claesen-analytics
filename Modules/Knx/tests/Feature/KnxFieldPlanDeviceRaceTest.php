@@ -182,4 +182,83 @@ final class KnxFieldPlanDeviceRaceTest extends TestCase
         $this->assertSame(['D2', 'D4'], [$a, $b]);
         $this->assertSame(4, KnxPlanDevice::query()->distinct()->count('provisional_id'));
     }
+
+    private function officeUrl(): string
+    {
+        return "/api/v1/knx/projects/C1618/plans/{$this->document()->getKey()}/devices";
+    }
+
+    /** @return array<string, mixed> */
+    private function manualDevice(string $provisionalId, string $label): array
+    {
+        return [
+            'provisionalId' => $provisionalId, 'type' => 'pushbutton', 'nx' => 0.5, 'ny' => 0.6,
+            'label' => $label, 'status' => 'proposed', 'source' => 'manual',
+        ];
+    }
+
+    /**
+     * Stages "a field POST commits D1 after the office PUT started and before it takes the page lock":
+     * right after the PUT's pre-lock read of the page's field ids (the window of the L26 defect), the
+     * competitor commits what the POST would have (the field row D1 and the first revision bump).
+     */
+    private function commitFieldPostDuringOfficePut(): void
+    {
+        $fired = false;
+        DB::listen(function ($query) use (&$fired): void {
+            if ($fired || ! str_contains($query->sql, 'select `provisional_id` from `knx_plan_devices`')) {
+                return;
+            }
+            $fired = true;
+            $document = $this->document();
+            $competitor = DB::connection('competitor');
+            $competitor->table('knx_plan_device_sets')->insertOrIgnore([
+                'organization_id' => $document->organization_id ?? Organization::query()->where('slug', 'electro-bertels')->sole()->getKey(),
+                'project_id' => $document->project_id, 'document_id' => $document->getKey(), 'page' => 1,
+                'revision' => 1, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $competitor->table('knx_plan_devices')->insert($this->competitorRow('D1', 'dddd0000-1111-4222-8333-0000000000f1'));
+        });
+    }
+
+    private function actAsOffice(): void
+    {
+        $this->actingAs(User::query()->where('email', 'lien.smet@electrobertels.be')->sole(), 'sanctum');
+    }
+
+    public function test_an_office_put_without_base_revision_that_loses_the_page_lock_to_a_field_post_updates_its_row_in_place(): void
+    {
+        $this->actAsOffice();
+        $this->commitFieldPostDuringOfficePut();
+
+        $this->putJson($this->officeUrl(), ['page' => 1, 'devices' => [
+            $this->manualDevice('D1', 'Office D1'),
+            $this->manualDevice('D2', 'Office D2'),
+        ]])->assertOk();
+
+        $d1 = KnxPlanDevice::query()->where('provisional_id', 'D1')->sole();
+        $this->assertSame('field', $d1->source);
+        $this->assertSame('dddd0000-1111-4222-8333-0000000000f1', $d1->client_id);
+        $this->assertSame('Office D1', $d1->label);
+        $this->assertSame('manual', KnxPlanDevice::query()->where('provisional_id', 'D2')->sole()->source);
+        $this->assertSame(2, KnxPlanDevice::query()->count());
+        $this->assertSame('2', KnxPlanDeviceSet::revisionOf($this->document(), 1), 'one bump per committed write');
+    }
+
+    public function test_the_same_schedule_with_the_pre_post_base_revision_is_a_409_and_writes_nothing(): void
+    {
+        $this->actAsOffice();
+        $this->commitFieldPostDuringOfficePut();
+
+        $this->putJson($this->officeUrl(), ['page' => 1, 'baseRevision' => '0', 'devices' => [
+            $this->manualDevice('D1', 'Office D1'),
+            $this->manualDevice('D2', 'Office D2'),
+        ]])->assertStatus(409);
+
+        $d1 = KnxPlanDevice::query()->sole();
+        $this->assertSame('D1', $d1->provisional_id);
+        $this->assertSame('field', $d1->source);
+        $this->assertNull($d1->label);
+        $this->assertSame('1', KnxPlanDeviceSet::revisionOf($this->document(), 1));
+    }
 }

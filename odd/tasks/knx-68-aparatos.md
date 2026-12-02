@@ -201,3 +201,12 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   already committed. Doc nit confirmed (`openapi.yaml:2046-2048`: "0" only for an untouched page). Independent
   end-to-end probe stopped early on its own `bbox` key-order assertion (verifier error); auth/tenant probe not run.
   First correction round: read field ids under the page lock, regression test, doc fix.
+- **L27** Correction for L26 (the worker wrote the race test but stalled before the fix; the parent fixed the test's
+  staging and the controller). Test: `KnxFieldPlanDeviceRaceTest` gains two staged two-connection cases — the
+  competitor commits field `D1` right after the office PUT's pre-lock read of field ids. RED: PUT without
+  `baseRevision` → 500, `1062 Duplicate entry '1-1-D1'`; with the pre-POST `baseRevision` → 409, nothing written
+  (pinned). Fix: `PlanDeviceController` re-reads the page's field ids inside the transaction, after `lockFor`, and
+  classifies against them (the pre-lock list stays for validation only: field rows are never removed by the
+  office). OpenAPI field-model wording fixed (`"0"` only for a never-written page). GREEN: the two race tests
+  (RUN_CONCURRENCY_TESTS=1) 2 passed / 12; KnxPlanDevicesTest|KnxPlanDeviceRevisionTest|KnxFieldPlanDeviceTest|
+  KnxFieldPlanModelDevicesTest|OpenApiContractTest 84 passed / 775; Pint clean.

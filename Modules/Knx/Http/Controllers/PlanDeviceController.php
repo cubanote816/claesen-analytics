@@ -152,6 +152,17 @@ class PlanDeviceController extends Controller
                 return ['devicesRevision' => $set->token(), 'devices' => $this->devices($document, $page)];
             }
 
+            // KNX-68 (L26): classify against the field rows that exist UNDER the page lock. A field
+            // POST may have committed a row between the pre-lock read (used only for validation, and
+            // field rows are never removed by the office, so that list can only grow) and this lock;
+            // a resent id that is now a field row is updated in place (L8), never inserted twice.
+            $fieldIds = KnxPlanDevice::query()
+                ->where('document_id', $document->getKey())
+                ->where('page', $page)
+                ->where('source', 'field')
+                ->pluck('provisional_id')
+                ->all();
+
             // Markers of the rows about to be replaced/updated, read under the lock (L18).
             $markers = KnxPlanDevice::query()
                 ->where('document_id', $document->getKey())
