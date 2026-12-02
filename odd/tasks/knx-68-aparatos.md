@@ -37,7 +37,7 @@ Contract proposal: Kantoor `docs/knx-68-pedido-backend.md` (branch `feat/kantoor
 | B4 Office PUT `baseRevision` → 409; GET exposes `devicesRevision` | S5 | (this commit, L16) |
 | B5 Field POST (add, idempotent by `clientId`) and PATCH (reject/restore → `proposed`) | S3, S4, S5 | |
 | B6 `devices[]` in the field model | S6 | (this commit, L20) |
-| B7 Handover doc + front copies, module doc, `handoff.md` row, Engram, Linear comment | — | |
+| B7 Handover doc + front copies, module doc, `handoff.md` row, Engram, Linear comment | — | (this commit, L30) |
 
 High-risk commits (migration, contract, field auth) each stand alone. Tests run in Docker:
 `docker exec -u sail -w /var/www/html/.worktrees/knx-68 -e DB_DATABASE=testing_knx68_testing knx-api-tmp php artisan test --filter=…`.
@@ -215,3 +215,15 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   worktree is clean. Next: when Docker is back (check `electrobertels-login-mysql-1` healthy and `:8002` → 422),
   run the independent re-verification of the race fix (all 5 `KnxFieldPlanDeviceRaceTest` + the auth/tenant probe +
   the combined suites), then B7, then Kantoor T5.
+- **L29** Re-verification of `f4cf0d61` (2026-12-02, Docker back: `electrobertels-login-mysql-1` healthy, `:8002` login
+  → 422). The independent verifier was refused by the runtime (the launch lacked a `Risk: item N` line; not
+  retried), so the parent ran it: `KnxFieldPlanDeviceRaceTest` (RUN_CONCURRENCY_TESTS=1) 5 passed / 23 (3756.60 s),
+  including both L27 staged cases; combined `KnxPlanDevicesTest|KnxPlanDeviceRevisionTest|KnxFieldPlanDeviceTest|
+  KnxFieldPlanModelDevicesTest|KnxPlanDeviceMigrationTest|KnxFieldProjectTest|OpenApiContractTest` 106 passed / 881
+  (1141.64 s); Pint `--test` on the two PHP files clean. Fix diff reviewed: field ids re-read after `lockFor`. Not
+  run: an independent race variant beyond the repo tests and a separate auth/tenant probe (auth 401/403/404 and
+  foreign documents are covered by KnxFieldPlanDeviceTest and KnxFieldPlanModelDevicesTest in the combined run).
+- **L30** B7: handover bullet + KNX-68 in "Cambios que tocan rutas que ya consumís" (`docs/Knx/handover-frontend.md`),
+  module section "Aparatos KNX del plano en oficina y obra (KNX-68)" (`docs/Knx/knx-kantoor-backend.md`), row at the
+  end of `handoff.md`. Front copies: Kantoor and Veld `docs/handover-backend.md`. Engram "KNX cierre: KNX-68
+  [backend]" and Linear comment "Parte backend hecha"; not Done (Veld and acceptance pending).

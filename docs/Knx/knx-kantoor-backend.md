@@ -227,6 +227,24 @@ la frase que el jefe de proyecto escribe sobre el elemento concreto.
   escritura desde obra sigue `pending-decision`: la ruta `/field/projects/{code}/intents/write` **no
   existe** y responde `404`.
 
+## Aparatos KNX del plano en oficina y obra (KNX-68)
+
+`GET|PUT /projects/{code}/plans/{documentId}/devices` · `POST /field/projects/{code}/plans/{documentId}/devices` · `PATCH …/devices/{provisionalId}` · `GET …/plans/{documentId}/model` (`devices[]`).
+
+Antes los aparatos del plano eran sólo lo que proponía el análisis; ahora la oficina corrige y añade, y la obra también (en obra se termina haciendo otra cosa que lo planificado).
+
+- **`source` dice quién lo puso.** `ai` | `template` | `manual` | `field`; las filas viejas se leen `ai` (columna con default). Un `manual`/`field` no sale de un símbolo del PDF: `symbolId` y `bbox` son `null` y `doubts` es opcional. `ai`/`template` siguen exigiéndolos.
+- **Borrar es rechazar.** Decisión del dueño: «Rechazar (oculto y recuperable)». No hay borrado duro, así que un error se deshace.
+- **La oficina no pisa lo de obra.** El PUT de conjunto reemplaza sólo las filas que no son de obra: un aparato `field` omitido se conserva y su `source` nunca cambia. Quitarlo es rechazarlo, no omitirlo.
+- **Una revisión por página.** `knx_plan_device_sets` guarda `devicesRevision` (cadena opaca, `"0"` sólo en una página nunca escrita; `revision` ya es la etiqueta del documento). Toda escritura de oficina o de obra la sube; un `422` o un `409` no.
+- **`baseRevision` evita perder una edición de obra.** Si no coincide, el PUT responde `409 {message, devicesRevision, devices}` y no escribe. Sin `baseRevision` se acepta (compatibilidad con Kantoor ya desplegado).
+- **Bloqueo de página.** Oficina y obra toman el mismo `lockForUpdate` sobre la fila de revisión (creada con `insertOrIgnore` por la unique), así que dos escrituras de la misma página se serializan.
+- **Los ids de obra se releen bajo el bloqueo.** El controlador leía los `provisionalId` de obra antes del bloqueo; un `POST` de obra que ganaba esa carrera provocaba un `500` por clave duplicada. Ahora se releen tras tomar el bloqueo y sólo la lectura previa queda para validar.
+- **Alta desde obra.** `POST` es idempotente por `clientId` (repetirlo devuelve el mismo aparato, `200`, sin subir la revisión; reutilizado en otra página u organización es `422`). Nace `proposed` y el servidor asigna el menor `D<n>` libre de la página.
+- **Rechazar y restaurar desde obra.** `PATCH` rechaza cualquier aparato que la obra ve y deja la marca `rejected_in_field`. Restaurar (`proposed`, nunca `confirmed`: confirmar es de la oficina; decisión del dueño «A propuesta») sólo alcanza un aparato con esa marca. Repetir el mismo `status` es `200` sin cambios.
+- **Marca «rechazado en obra».** Sin ella no se distinguía lo que rechazó la obra de lo que rechazó la oficina, y la obra habría restaurado decisiones de oficina. El PUT de oficina la conserva en un aparato reenviado que sigue `rejected` y la borra si cambia su estado.
+- **El modelo de campo trae `devices[]`.** Decisión del dueño («Sí, los de obra»): los `confirmed`, las propuestas de origen obra y los rechazados en obra, para poder restaurarlos. Las propuestas de oficina y lo rechazado por la oficina no viajan (tocarlos desde obra es `404`). Orden numérico por `provisionalId`; `devicesRevision` se lee antes que los aparatos.
+
 ## Zonas (K7)
 
 `GET /zones?project=` · `GET /zones/{id}` · `PATCH /zones/{id}/checks/{key}`.
