@@ -210,3 +210,8 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   office). OpenAPI field-model wording fixed (`"0"` only for a never-written page). GREEN: the two race tests
   (RUN_CONCURRENCY_TESTS=1) 2 passed / 12; KnxPlanDevicesTest|KnxPlanDeviceRevisionTest|KnxFieldPlanDeviceTest|
   KnxFieldPlanModelDevicesTest|OpenApiContractTest 84 passed / 775; Pint clean.
+- **L28** Re-verification of `f4cf0d61` not run: the verifier call returned no result and never appears in the task
+  list; afterwards `docker` was no longer available in WSL (Docker Desktop stopped/restarting). Nothing ran, the
+  worktree is clean. Next: when Docker is back (check `electrobertels-login-mysql-1` healthy and `:8002` → 422),
+  run the independent re-verification of the race fix (all 5 `KnxFieldPlanDeviceRaceTest` + the auth/tenant probe +
+  the combined suites), then B7, then Kantoor T5.
