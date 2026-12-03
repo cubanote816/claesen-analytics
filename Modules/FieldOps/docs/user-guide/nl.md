@@ -1,0 +1,700 @@
+---
+module: FieldOps
+title: Field Operations
+navigation_label: Field Operations
+locale: nl
+summary: Hoe de installaties van elke klant worden bijgehouden, hoe servicemeldingen en werkorders van melding tot validatie worden afgehandeld, en hoe de catalogi worden beheerd.
+---
+## Overzicht {#overview}
+
+FieldOps houdt de verlichtingsinstallaties bij die voor klanten worden onderhouden: van de complexen en terreinen tot elk armatuur en elektriciteitsbord, met hun volledige onderhoudsgeschiedenis. Klanten zullen problemen melden via het klantenportaal (nog niet in gebruik); de backoffice maakt van problemen werkorders, en techniekers voeren ze uit en rapporteren terug.
+
+Je vindt de module onder [[nav:navigation.groups.field_operations > fieldops::resource.complexes.navigation]] en de andere items van die groep.
+
+Kort samengevat: een klant [meldt een probleem](#service-requests), jij [maakt een werkorder aan](#action-fo-maintenance-request-convert) en wijst een technieker toe, de technieker [rondt ze af](#action-my-work-orders-complete), en jij [valideert ze](#action-fo-maintenance-work-order-validateAndClose); het resultaat blijft in de [onderhoudsgeschiedenis](#maintenance-records).
+
+## Wie mag wat {#access}
+
+- Beheerders en superbeheerders gebruiken elk FieldOps-scherm behalve de catalogi.
+- Alleen een superbeheerder ziet de [catalogi](#catalogs).
+- Techniekers zien alleen [[label:fieldops::resource.work_orders.my_work_orders.navigation]] en deze handleiding. Beheerders zien dat scherm niet, tenzij ze ook de rol technieker hebben.
+- Klanten gebruiken het beheerpaneel niet: zodra het klantenportaal live is, melden en volgen ze daar hun meldingen.
+
+## Hoe de installaties zijn opgebouwd {#hierarchy}
+
+FieldOps beschrijft elke installatie van boven naar beneden:
+
+- een **complex** (bijvoorbeeld een sportpark) hoort bij één klant en heeft één of meer **terreinen**;
+- een **structuur** (een mast of een dakopstelling) staat op één of meer terreinen van een complex;
+- een structuur draagt maximaal twee **armatuurframes**;
+- een armatuurframe houdt de **armaturen** vast, elk op een genummerde positie;
+- **elektriciteitsborden** kun je koppelen aan een complex, een terrein of een structuur.
+
+Alleen [[label:fieldops::resource.clients.navigation]] en [[label:fieldops::resource.complexes.navigation]] staan in het menu. Al de rest bereik je door een complex te openen en de tabbladen te volgen, of door op een marker op de kaart te klikken; het kruimelpad bovenaan toont de weg die je volgde.
+
+Verwijder je een complex, terrein, structuur, armatuurframe of elektriciteitsbord, dan gaat het naar de prullenbak: het is niet gewist en je kunt het herstellen. Een verwijderd complex blijft in de lijst met complexen staan (met de filter op verwijderde items zie je alleen die). In het beheerpaneel hebben armaturen geen verwijderknop: je [vervangt](#action-luminaire-replaceLuminaire) ze of [neemt ze uit dienst](#action-luminaire-removeLuminaire), zodat hun geschiedenis bewaard blijft. Een armatuur dat elders (bijvoorbeeld in de veldapp) is verwijderd, kun je herstellen.
+
+## Klanten {#clients}
+
+[[nav:navigation.groups.field_operations > fieldops::resource.clients.navigation]] toont de klanten met hun contactgegevens en het aantal complexen. Dit scherm is alleen-lezen: klanten worden elders bijgehouden. De pagina van een klant toont de contactgegevens en de complexen van de klant; klik op een complex om het te openen.
+
+## Complexen {#complexes}
+
+[[nav:navigation.groups.field_operations > fieldops::resource.complexes.navigation]] toont de complexen. Ze komen uit de andere systemen van het bedrijf, dus er is geen knop om er een aan te maken, en de klant en het adres kun je hier niet wijzigen. De pagina van een complex heeft een kaart en de tabbladen [[label:fieldops::resource.terrains.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]].
+
+### [[action:filament-actions::view.single.label]] {#action-complex-view}
+
+Opent het complex met de kaart en de tabbladen.
+
+### [[action:filament-actions::edit.single.label]] {#action-complex-edit}
+
+Wijzig de [[label:fieldops::resource.complexes.fields.name]], de positie en zoom op de kaart, en de foto's en documenten.
+
+### [[action:filament-actions::restore.single.label]] {#action-complex-restore}
+
+Haalt een verwijderd complex terug.
+
+### [[action:filament-actions::delete.multiple.label]] {#action-complex-delete_bulk}
+
+Selecteer complexen in de lijst en verplaats ze naar de prullenbak. Een enkel complex kun je niet vanaf de eigen pagina verwijderen.
+
+### [[action:filament-actions::restore.multiple.label]] {#action-complex-restore_bulk}
+
+Haalt de geselecteerde verwijderde complexen terug.
+
+### [[action:fieldops::resource.terrains.actions.create]] {#action-complex-terrains-createTerrain}
+
+In het tabblad terreinen: opent een nieuw terrein met dit complex al ingevuld.
+
+### [[action:filament-actions::edit.single.label]] {#action-complex-terrains-edit}
+
+In het tabblad terreinen: wijzig de naam, het type en de positie van een terrein zonder het complex te verlaten.
+
+### [[action:filament-actions::delete.single.label]] {#action-complex-terrains-delete}
+
+In het tabblad terreinen: verplaatst het terrein na je bevestiging naar de prullenbak.
+
+### [[action:fieldops::resource.electrical_boards.actions.create]] {#action-complex-electrical-boards-createElectricalBoard}
+
+In het tabblad elektriciteitsborden: maakt een nieuw elektriciteitsbord aan, gekoppeld aan dit complex.
+
+### [[action:fieldops::resource.electrical_boards.actions.attach]] {#action-complex-electrical-boards-attach}
+
+In het tabblad elektriciteitsborden: koppelt een bestaand bord aan dit complex. Zoek het op de beschrijving van de locatie.
+
+### [[action:filament-actions::detach.single.label]] {#action-complex-electrical-boards-detach}
+
+In het tabblad elektriciteitsborden: verwijdert de koppeling. Het bord zelf blijft bestaan.
+
+## Terreinen {#terrains}
+
+Een terrein hoort bij één complex. De pagina heeft een kaart en de tabbladen [[label:fieldops::resource.structures.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]].
+
+### [[action:filament-actions::create.single.label?label=fieldops::resource.terrains.model_label]] {#action-terrain-create}
+
+Vul de [[label:fieldops::resource.terrains.fields.name]] en het [[label:fieldops::resource.terrains.fields.complex]] in (al ingevuld als je vanuit een complex start), en eventueel het [[label:fieldops::resource.terrains.fields.terrain_type]], de positie op de kaart en media.
+
+### [[action:filament-actions::view.single.label]] {#action-terrain-view}
+
+Opent het terrein met de kaart en de tabbladen.
+
+### [[action:filament-actions::edit.single.label]] {#action-terrain-edit}
+
+Wijzig de gegevens van het terrein.
+
+### [[action:filament-actions::delete.single.label]] {#action-terrain-delete}
+
+Op de bewerkpagina: verplaatst het terrein na je bevestiging naar de prullenbak.
+
+### [[action:filament-actions::delete.multiple.label]] {#action-terrain-delete_bulk}
+
+Verplaatst de geselecteerde terreinen naar de prullenbak.
+
+### [[action:filament-actions::restore.single.label]] {#action-terrain-restore}
+
+Haalt een verwijderd terrein terug.
+
+### [[action:filament-actions::restore.multiple.label]] {#action-terrain-restore_bulk}
+
+Haalt de geselecteerde verwijderde terreinen terug.
+
+### [[action:fieldops::resource.structures.actions.create]] {#action-terrain-structures-createStructure}
+
+In het tabblad structuren: opent een nieuwe structuur op dit terrein.
+
+### [[action:filament-actions::detach.single.label]] {#action-terrain-structures-detach}
+
+In het tabblad structuren: verwijdert de koppeling tussen de structuur en dit terrein. De structuur zelf blijft bestaan, ook als dit haar enige terrein was.
+
+### [[action:fieldops::resource.electrical_boards.actions.create]] {#action-terrain-electrical-boards-createElectricalBoard}
+
+In het tabblad elektriciteitsborden: maakt een nieuw elektriciteitsbord aan, gekoppeld aan dit terrein.
+
+### [[action:fieldops::resource.electrical_boards.actions.attach]] {#action-terrain-electrical-boards-attach}
+
+In het tabblad elektriciteitsborden: koppelt een bestaand bord aan dit terrein.
+
+### [[action:filament-actions::detach.single.label]] {#action-terrain-electrical-boards-detach}
+
+In het tabblad elektriciteitsborden: verwijdert de koppeling. Het bord zelf blijft bestaan.
+
+## Structuren {#structures}
+
+Een structuur staat op één of meer terreinen, die allemaal bij hetzelfde complex horen; koppel je nog een terrein, dan worden alleen terreinen van dat complex aangeboden. De pagina heeft de tabbladen [[label:fieldops::resource.terrains.navigation]], [[label:fieldops::resource.luminaire_frames.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]].
+
+### [[action:filament-actions::create.single.label?label=fieldops::resource.structures.model_label]] {#action-structure-create}
+
+Kies het [[label:fieldops::resource.structures.fields.structure_type]] en de terreinen (al ingevuld als je vanuit een terrein start), daarna de hoogte, de toegangs- en veiligheidsgegevens, de positie op de kaart en media. Staat er een andere structuur van hetzelfde complex binnen 10 meter van de gekozen positie (de standaardafstand), dan krijg je eerst een waarschuwing: open de bestaande structuur, koppel je terreinen eraan, of maak de nieuwe toch aan.
+
+### [[action:filament-actions::view.single.label]] {#action-structure-view}
+
+Opent de structuur met de kaart en de tabbladen.
+
+### [[action:filament-actions::edit.single.label]] {#action-structure-edit}
+
+Wijzig de gegevens van de structuur.
+
+### [[action:filament-actions::delete.single.label]] {#action-structure-delete}
+
+Op de bewerkpagina: verplaatst de structuur na je bevestiging naar de prullenbak.
+
+### [[action:filament-actions::delete.multiple.label]] {#action-structure-delete_bulk}
+
+Verplaatst de geselecteerde structuren naar de prullenbak.
+
+### [[action:filament-actions::restore.single.label]] {#action-structure-restore}
+
+Haalt een verwijderde structuur terug.
+
+### [[action:filament-actions::restore.multiple.label]] {#action-structure-restore_bulk}
+
+Haalt de geselecteerde verwijderde structuren terug.
+
+### [[action:fieldops::resource.terrains.actions.attach]] {#action-structure-attachTerrain}
+
+Bovenaan de pagina van de structuur: koppelt nog een terrein van hetzelfde complex aan de structuur.
+
+### [[action:fieldops::resource.terrains.actions.attach]] {#action-structure-terrains-attach}
+
+Hetzelfde, vanuit het tabblad terreinen. In dat tabblad kun je een terrein ook ontkoppelen, maar niet het laatste terrein van de structuur.
+
+### [[action:fieldops::resource.luminaire_frames.actions.create]] {#action-structure-luminaire-frames-createLuminaireFrame}
+
+In het tabblad armatuurframes: opent een nieuw armatuurframe op deze structuur. Zichtbaar zolang de structuur minder dan twee frames heeft.
+
+### [[action:filament-actions::attach.single.label]] {#action-structure-luminaire-frames-attach}
+
+In het tabblad armatuurframes: koppelt een bestaand armatuurframe aan deze structuur, ook hier tot twee frames.
+
+### [[action:filament-actions::detach.single.label]] {#action-structure-luminaire-frames-detach}
+
+In het tabblad armatuurframes: verwijdert de koppeling. Het frame zelf blijft bestaan.
+
+### [[action:fieldops::resource.electrical_boards.actions.create]] {#action-structure-electrical-boards-createElectricalBoard}
+
+In het tabblad elektriciteitsborden: maakt een nieuw elektriciteitsbord aan, gekoppeld aan deze structuur.
+
+### [[action:fieldops::resource.electrical_boards.actions.attach]] {#action-structure-electrical-boards-attach}
+
+In het tabblad elektriciteitsborden: koppelt een bestaand bord aan deze structuur.
+
+### [[action:filament-actions::detach.single.label]] {#action-structure-electrical-boards-detach}
+
+In het tabblad elektriciteitsborden: verwijdert de koppeling. Het bord zelf blijft bestaan.
+
+## Armatuurframes {#luminaire-frames}
+
+Een armatuurframe is de drager die de armaturen op een structuur vasthoudt. De pagina toont het frame met de armaturen op hun posities en het tabblad [[label:fieldops::resource.luminaires.navigation]].
+
+### [[action:filament-actions::create.single.label?label=fieldops::resource.luminaire_frames.model_label]] {#action-luminaire-frame-create}
+
+Kies het [[label:fieldops::resource.luminaire_frames.fields.frame_type]] in de galerij, daarna het complex, het terrein en de structuren (al ingevuld als je vanuit een structuur start).
+
+### [[action:filament-actions::view.single.label]] {#action-luminaire-frame-view}
+
+Opent het frame met de armaturen.
+
+### [[action:filament-actions::edit.single.label]] {#action-luminaire-frame-edit}
+
+Wijzig de gegevens van het frame.
+
+### [[action:filament-actions::delete.single.label]] {#action-luminaire-frame-delete}
+
+Op de bewerkpagina: verplaatst het frame na je bevestiging naar de prullenbak.
+
+### [[action:filament-actions::delete.multiple.label]] {#action-luminaire-frame-delete_bulk}
+
+Verplaatst de geselecteerde frames naar de prullenbak.
+
+### [[action:filament-actions::restore.single.label]] {#action-luminaire-frame-restore}
+
+Haalt een verwijderd frame terug.
+
+### [[action:filament-actions::restore.multiple.label]] {#action-luminaire-frame-restore_bulk}
+
+Haalt de geselecteerde verwijderde frames terug.
+
+### [[action:filament-actions::create.single.label?label=fieldops::resource.luminaires.model_label]] {#action-luminaire-frame-luminaires-create}
+
+In het tabblad armaturen: voegt een armatuur toe aan dit frame. Kies het [[label:fieldops::resource.luminaires.fields.luminaire_type]] en een vrije [[label:fieldops::resource.luminaires.fields.frame_position]]; de subgroep volgt uit het type, en een serienummer wordt voor je aangemaakt als je het leeg laat.
+
+### [[action:filament-actions::edit.single.label]] {#action-luminaire-frame-luminaires-edit}
+
+In het tabblad armaturen: wijzig de gegevens van een armatuur. Maak het serienummer leeg om een nieuw te krijgen.
+
+### [[action:fieldops::resource.luminaires.actions.remove]] {#action-luminaire-frame-luminaires-removeLuminaire}
+
+In het tabblad armaturen: hetzelfde als [een armatuur uit dienst nemen](#action-luminaire-removeLuminaire) vanaf de eigen pagina.
+
+## Armaturen {#luminaires}
+
+Een armatuur zit altijd op een positie van een armatuurframe, en op één positie zit één actueel armatuur. De pagina toont de gegevens, de foto's en de onderhoudsgeschiedenis.
+
+### [[action:filament-actions::create.single.label?label=fieldops::resource.luminaires.model_label]] {#action-luminaire-create}
+
+Kies het [[label:fieldops::resource.luminaires.fields.luminaire_type]] in de galerij, daarna het complex, het terrein, de structuur en het frame, en de positie.
+
+### [[action:filament-actions::view.single.label]] {#action-luminaire-view}
+
+Opent het armatuur.
+
+### [[action:filament-actions::edit.single.label]] {#action-luminaire-edit}
+
+Wijzig de gegevens van het armatuur. Op deze pagina kun je het type en de subgroep niet wijzigen: voor een ander type [vervang](#action-luminaire-replaceLuminaire) je het armatuur.
+
+### [[action:filament-actions::restore.single.label]] {#action-luminaire-restore}
+
+Haalt een verwijderd armatuur terug.
+
+### [[action:filament-actions::restore.multiple.label]] {#action-luminaire-restore_bulk}
+
+Haalt de geselecteerde verwijderde armaturen terug.
+
+### [[action:fieldops::resource.luminaires.actions.open_in_frame]] {#action-luminaire-openFrame}
+
+Opent het frame van het armatuur, met dit armatuur gemarkeerd.
+
+### [[action:fieldops::resource.luminaires.actions.schedule_maintenance]] {#action-luminaire-scheduleMaintenance}
+
+Voor een actueel armatuur: opent een nieuwe [werkorder](#work-orders) ervoor.
+
+### [[action:fieldops::resource.luminaires.actions.replace]] {#action-luminaire-replaceLuminaire}
+
+Voor een actueel armatuur. Vul het nieuwe type en het (unieke) serienummer in, de onderhoudsdatum en de reden; de technieker, oorzaak, oplossing en notities zijn optioneel. In één stap wordt het oude armatuur uit dienst genomen, neemt het nieuwe dezelfde positie in, en koppelt een vervangingsregistratie beide in de onderhoudsgeschiedenis. Je komt op het nieuwe armatuur. Heeft iemand intussen die positie gewijzigd, dan wordt niets bewaard en vragen we je het opnieuw te proberen.
+
+### [[action:fieldops::resource.luminaires.actions.remove]] {#action-luminaire-removeLuminaire}
+
+Voor een actueel armatuur. Vul de onderhoudsdatum en de reden in (oorzaak en notities zijn optioneel). Het armatuur wordt uit dienst genomen, er komt een registratie in de onderhoudsgeschiedenis, en de positie op het frame blijft leeg. Je komt op het frame.
+
+## Elektriciteitsborden {#electrical-boards}
+
+Een elektriciteitsbord maak je aan en koppel je vanuit het tabblad elektriciteitsborden van een complex, een terrein of een structuur; één bord kan aan meerdere ervan gekoppeld zijn. De pagina toont waar het bord gebruikt wordt en de onderhoudsgeschiedenis.
+
+### [[action:filament-actions::view.single.label]] {#action-electrical-board-view}
+
+Opent het bord met de plaatsen waar het gebruikt wordt.
+
+### [[action:filament-actions::edit.single.label]] {#action-electrical-board-edit}
+
+Wijzig de gegevens van het bord.
+
+### [[action:filament-actions::delete.single.label]] {#action-electrical-board-delete}
+
+Op de bewerkpagina: verplaatst het bord na je bevestiging naar de prullenbak.
+
+### [[action:filament-actions::delete.multiple.label]] {#action-electrical-board-delete_bulk}
+
+Verplaatst de geselecteerde borden naar de prullenbak.
+
+### [[action:filament-actions::restore.single.label]] {#action-electrical-board-restore}
+
+Haalt een verwijderd bord terug.
+
+### [[action:filament-actions::restore.multiple.label]] {#action-electrical-board-restore_bulk}
+
+Haalt de geselecteerde verwijderde borden terug.
+
+### [[action:fieldops::resource.electrical_boards.actions.schedule_maintenance]] {#action-electrical-board-scheduleMaintenance}
+
+Opent een nieuwe [werkorder](#work-orders) voor dit bord.
+
+## Servicemeldingen {#service-requests}
+
+Klanten melden een probleem met een armatuur of een elektriciteitsbord via het klantenportaal. Het portaal is nog niet in gebruik; meldingen verschijnen hier pas zodra het live is. Elke melding wordt een servicemelding met de status [[label:fieldops::resource.maintenance_requests.status.received]], en alle actieve beheerders en superbeheerders krijgen een bericht per e-mail en in het paneel.
+
+Je vindt ze onder [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_requests.navigation_label]], de nieuwste eerst. De cijfers boven de lijst gaan over de laatste 30 dagen: ontvangen meldingen, de gemiddelde tijd tot een eerste reactie, tot een toegewezen werkorder, tot de oplossing en tot de bevestiging door de klant, en het aandeel heropende meldingen. [[label:fieldops::resource.maintenance_requests.widget.open_alerts]] telt alle openstaande waarschuwingen, hoe oud ze ook zijn.
+
+De pagina van een melding toont de [[label:fieldops::resource.maintenance_requests.sections.context]] (klant, installatie, categorie, impact en beschrijving), het [[label:fieldops::resource.maintenance_requests.sections.public_conversation]] dat de klant ziet, jullie [[label:fieldops::resource.maintenance_requests.sections.internal_notes]] en de [[label:fieldops::resource.maintenance_requests.sections.attachments]].
+
+De klant volgt de melding op in het portaal: hij kan berichten en bijlagen toevoegen, een melding met status [[label:fieldops::resource.maintenance_requests.status.resolved]] bevestigen (ze wordt dan [[label:fieldops::resource.maintenance_requests.status.closed]]) of ze heropenen (ze wordt dan [[label:fieldops::resource.maintenance_requests.status.reopened]] en verliest de koppeling met de oude werkorder).
+
+### [[action:filament-actions::view.single.label]] {#action-fo-maintenance-request-view}
+
+Opent de melding met het gesprek en de knoppen hieronder.
+
+### [[action:fieldops::resource.maintenance_requests.actions.respond]] {#action-fo-maintenance-request-respond}
+
+Antwoord de klant, laat een notitie na voor collega's of wijzig de status. De eerste keer dat je dit gebruikt (of de melding omzet), telt de melding als bevestigd door de backoffice; dat meet het cijfer van de eerste reactie.
+
+- Een [[label:fieldops::resource.maintenance_requests.form.public_response]] komt in het publieke gesprek, en de klant krijgt een bericht.
+- Een [[label:fieldops::resource.maintenance_requests.form.internal_note]] blijft in het paneel; niemand krijgt een bericht.
+- Met de hand kun je een melding alleen van [[label:fieldops::resource.maintenance_requests.status.received]] naar [[label:fieldops::resource.maintenance_requests.status.in_review]], [[label:fieldops::resource.maintenance_requests.status.rejected]] of [[label:fieldops::resource.maintenance_requests.status.duplicate]] zetten, en van [[label:fieldops::resource.maintenance_requests.status.in_review]] of [[label:fieldops::resource.maintenance_requests.status.reopened]] naar [[label:fieldops::resource.maintenance_requests.status.rejected]] of [[label:fieldops::resource.maintenance_requests.status.duplicate]]. De andere statussen volgen de werkorder; elke andere wijziging wordt geweigerd.
+
+### [[action:fieldops::resource.maintenance_requests.actions.convert]] {#action-fo-maintenance-request-convert}
+
+Maakt na je bevestiging van de melding een werkorder op dezelfde installatie. Dat kan voor meldingen met status [[label:fieldops::resource.maintenance_requests.status.received]], [[label:fieldops::resource.maintenance_requests.status.in_review]] of [[label:fieldops::resource.maintenance_requests.status.reopened]]; voor andere statussen wordt het geweigerd.
+
+De werkorder is een noodinterventie met hoge prioriteit als de klant een noodgeval meldde, anders correctief met gemiddelde prioriteit, en neemt de beschrijving van de klant over. De melding wordt [[label:fieldops::resource.maintenance_requests.status.planned]] en een systeembericht in het publieke gesprek laat de klant weten dat er een werkorder is. Je komt op de bewerkpagina van de werkorder om [een technieker en de datums toe te wijzen](#action-fo-maintenance-work-order-edit).
+
+### [[action:fieldops::resource.maintenance_requests.actions.open_work_order]] {#action-fo-maintenance-request-openWorkOrder}
+
+Zichtbaar zodra de melding een werkorder heeft: opent die werkorder.
+
+### [[action:fieldops::resource.maintenance_requests.actions.cancel]] {#action-fo-maintenance-request-cancel}
+
+Voor meldingen met status [[label:fieldops::resource.maintenance_requests.status.received]], [[label:fieldops::resource.maintenance_requests.status.in_review]] of [[label:fieldops::resource.maintenance_requests.status.reopened]]. Een [[label:fieldops::resource.maintenance_requests.form.cancellation_reason]] is verplicht: die komt in het publieke gesprek en de klant krijgt een bericht. De melding wordt [[label:fieldops::resource.maintenance_requests.status.cancelled]].
+
+## Werkorders {#work-orders}
+
+Een werkorder is een opdracht op één armatuur of elektriciteitsbord. Je vindt ze onder [[nav:navigation.groups.field_operations > fieldops::resource.work_orders.navigation]]. De lijst heeft geen knop om er een aan te maken: een werkorder start vanuit een melding ([[action:fieldops::resource.maintenance_requests.actions.convert]]) of vanuit de installatie ([onderhoud plannen op een armatuur](#action-luminaire-scheduleMaintenance) of [op een elektriciteitsbord](#action-electrical-board-scheduleMaintenance)). Bij het aanmaken kun je de werkorder laten terugkeren; dan ontstaat er een [onderhoudsplan](#maintenance-plans).
+
+Een werkorder doorloopt deze statussen: [[label:fieldops::resource.work_orders.status.planned]] → [[label:fieldops::resource.work_orders.status.assigned]] → [[label:fieldops::resource.work_orders.status.in_progress]] → [[label:fieldops::resource.work_orders.status.awaiting_validation]] → [[label:fieldops::resource.work_orders.status.completed]], of [[label:fieldops::resource.work_orders.status.cancelled]]. De technieker start en dient ze in via [Mijn werkorders](#my-work-orders); de backoffice controleert het resultaat en sluit ze af. Komt de werkorder uit een klantmelding, dan volgt de melding mee: ze wordt [[label:fieldops::resource.maintenance_requests.status.in_progress]] zodra de technieker start.
+
+### [[action:filament-actions::view.single.label]] {#action-fo-maintenance-work-order-view}
+
+Opent de werkorder: de context, de planning, het verslag van de technieker en de tijdlijn van elke stap.
+
+### [[action:filament-actions::edit.single.label]] {#action-fo-maintenance-work-order-edit}
+
+Beschikbaar zolang de werkorder [[label:fieldops::resource.work_orders.status.planned]], [[label:fieldops::resource.work_orders.status.assigned]] of [[label:fieldops::resource.work_orders.status.awaiting_validation]] is.
+
+- Zolang ze gepland of toegewezen is, bewerk je de planning: type, prioriteit, [[label:fieldops::resource.work_orders.fields.assignee]], [[label:fieldops::resource.work_orders.fields.scheduled_for]], [[label:fieldops::resource.work_orders.fields.due_at]], het probleem en de [[label:fieldops::resource.work_orders.fields.instructions]]. Met een technieker wordt ze [[label:fieldops::resource.work_orders.status.assigned]], zonder [[label:fieldops::resource.work_orders.status.planned]]. Wijs je een technieker toe of wissel je van technieker, dan krijgt de nieuwe technieker een bericht, en de vorige ook.
+- Zolang ze op validatie wacht, ligt de planning vast en kun je het verslag van de technieker corrigeren (oorzaak, toegepaste oplossing, notities en taken) voor je ze afsluit.
+
+### [[action:fieldops::resource.work_orders.actions.open_equipment]] {#action-fo-maintenance-work-order-openEquipment}
+
+Opent het armatuur of het elektriciteitsbord van de werkorder.
+
+### [[action:fieldops::resource.work_orders.actions.view_record]] {#action-fo-maintenance-work-order-viewMaintenanceRecord}
+
+Zichtbaar zodra de werkorder is afgesloten: opent de [onderhoudsregistratie](#maintenance-records) die ze opleverde.
+
+### [[action:fieldops::resource.work_orders.actions.validate]] {#action-fo-maintenance-work-order-validateAndClose}
+
+Voor een werkorder met status [[label:fieldops::resource.work_orders.status.awaiting_validation]]. Na je bevestiging wordt ze [[label:fieldops::resource.work_orders.status.completed]] en komt er een onderhoudsregistratie in de geschiedenis van de installatie. Wie de werkorder toewees, krijgt een bericht. Een gekoppelde klantmelding wordt [[label:fieldops::resource.maintenance_requests.status.resolved]]: de oplossing (of, zonder oplossing, de afrondingsnotities) wordt de klant als antwoord getoond, en de klant krijgt een bericht.
+
+### [[action:fieldops::resource.work_orders.actions.return_for_correction]] {#action-fo-maintenance-work-order-returnForCorrection}
+
+Voor een werkorder met status [[label:fieldops::resource.work_orders.status.awaiting_validation]] die nog niet in orde is. Geef een [[label:fieldops::resource.work_orders.fields.return_reason]]; de werkorder gaat terug naar [[label:fieldops::resource.work_orders.status.in_progress]] en de technieker krijgt een bericht met je reden.
+
+### [[action:fieldops::resource.work_orders.actions.override]] {#action-fo-maintenance-work-order-overrideAndClose}
+
+Alleen voor uitzonderingen: sluit een werkorder met status [[label:fieldops::resource.work_orders.status.planned]], [[label:fieldops::resource.work_orders.status.assigned]] of [[label:fieldops::resource.work_orders.status.in_progress]] af zonder op de technieker te wachten. Een [[label:fieldops::resource.work_orders.fields.override_reason]] is verplicht en blijft bewaard in de onderhoudsregistratie. Al de rest gebeurt zoals bij [[action:fieldops::resource.work_orders.actions.validate]], ook het oplossen van een gekoppelde melding.
+
+### [[action:fieldops::resource.work_orders.actions.cancel]] {#action-fo-maintenance-work-order-cancel}
+
+Voor elke werkorder die niet voltooid of al geannuleerd is. Een [[label:fieldops::resource.work_orders.fields.cancellation_reason]] is verplicht; wie de werkorder toewees, krijgt een bericht. Let op bij meldingen: een gekoppelde klantmelding wordt [[label:fieldops::resource.maintenance_requests.status.rejected]], je reden wordt de klant als antwoord getoond, en de klant krijgt een bericht.
+
+## Onderhoudsregistraties {#maintenance-records}
+
+Een onderhoudsregistratie is de blijvende geschiedenis van wat er aan een installatie gebeurde: een werkorder afsluiten, een armatuur vervangen of verwijderen voegt er telkens een toe. Registraties kun je niet met de hand aanmaken, wijzigen of verwijderen. Ze staan niet in het menu; je bereikt ze vanuit een werkorder, een armatuur of een elektriciteitsbord.
+
+### [[action:filament-actions::view.single.label]] {#action-fo-maintenance-record-view}
+
+Opent de registratie: het probleem, de oorzaak, de oplossing, de notities en, bij een vervanging, het oude en het nieuwe armatuur.
+
+### [[action:fieldops::resource.luminaires.actions.back_to_luminaire]] {#action-fo-maintenance-record-openLuminaire}
+
+Op een registratie van een armatuur: opent dat armatuur.
+
+### [[action:fieldops::resource.luminaires.actions.back_to_luminaire]] {#action-fo-maintenance-record-backToLuminaire}
+
+Heb je de lijst met registraties vanuit een armatuur geopend, dan brengt deze knop je ernaar terug.
+
+## Onderhoudsplannen {#maintenance-plans}
+
+Een onderhoudsplan herhaalt een werkorder volgens een schema. Een plan ontstaat wanneer je bij het aanmaken van een werkorder een herhaling kiest; is een plan aan de beurt, dan wordt de volgende werkorder voor je aangemaakt. Je vindt ze onder [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_plans.navigation]]; er is geen knop om er een aan te maken.
+
+### [[action:filament-actions::edit.single.label]] {#action-fo-maintenance-plan-edit}
+
+Wijzig de technieker, de [[label:fieldops::resource.maintenance_plans.fields.next_due_at]], hoe vaak het plan terugkeert en de instructies, of zet het plan uit met [[label:fieldops::resource.maintenance_plans.fields.active]].
+
+## Mijn werkorders {#my-work-orders}
+
+[[nav:navigation.groups.field_operations > fieldops::resource.work_orders.my_work_orders.navigation]] is het scherm van de technieker; alleen gebruikers met de rol technieker zien het. Het toont je eigen werkorders die gepland, toegewezen of bezig zijn, gesorteerd op vervaldatum.
+
+### [[action:fieldops::resource.work_orders.my_work_orders.start]] {#action-my-work-orders-start}
+
+Voor een geplande of toegewezen werkorder, na je bevestiging: ze wordt [[label:fieldops::resource.work_orders.status.in_progress]], en een gekoppelde klantmelding ook. Je kunt alleen je eigen werkorders starten.
+
+### [[action:fieldops::resource.work_orders.my_work_orders.complete]] {#action-my-work-orders-complete}
+
+Voor een werkorder die bezig is. Drie stappen:
+
+1. **[[label:fieldops::resource.work_orders.sections.tasks_performed]]** — vink aan wat je deed; de lijst hangt af van het type: armatuur of elektriciteitsbord.
+2. **[[label:fieldops::resource.work_orders.sections.review]]** — de oorzaak, de toegepaste oplossing (verplicht), notities en wanneer je klaar was (niet vóór je start).
+3. **[[label:fieldops::resource.work_orders.my_work_orders.photos_step]]** — ze komen bij de foto's van de installatie, niet bij de werkorder.
+
+De werkorder wordt [[label:fieldops::resource.work_orders.status.awaiting_validation]] en wie ze toewees, krijgt een bericht, zodat de backoffice ze kan [valideren](#action-fo-maintenance-work-order-validateAndClose) of [terugsturen](#action-fo-maintenance-work-order-returnForCorrection).
+
+## Catalogi {#catalogs}
+
+De catalogi zijn de lijsten waaruit de rest van FieldOps kiest: de typen terrein, structuur, frame en armatuur, de onderhoudstypen, en de toegangs-, veiligheids- en elektriciteitsbordtypen. Alleen een superbeheerder ziet ze; elk is een eigen item in [[nav:navigation.groups.field_operations > fieldops::resource.catalogs.terrain_types]] en de items eronder.
+
+Ze werken allemaal op dezelfde manier: voeg een item toe met de knop bovenaan de lijst, wijzig het met de bewerkknop op de rij, en verwijder het vanaf de bewerkpagina of door rijen te selecteren. Verwijderen verplaatst de meeste items naar de prullenbak, waar ze zichtbaar blijven in de lijst en je ze kunt herstellen. Armatuurtypen en armatuursubgroepen zijn de uitzondering: die worden definitief verwijderd, en alleen als niets ze nog gebruikt.
+
+## [[label:fieldops::resource.catalogs.terrain_types]] {#catalog-terrain-types}
+
+De soorten terrein (voetbal, tennis, …). Elk heeft een [[label:fieldops::resource.catalogs.fields.type]], een [[label:fieldops::resource.catalogs.fields.pin_color]] en de marker die ervoor op de kaarten verschijnt.
+
+### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.terrain_types]] {#action-terrain-type-create}
+
+Voegt een nieuw item toe.
+
+### [[action:filament-actions::edit.single.label]] {#action-terrain-type-edit}
+
+Wijzig het item.
+
+### [[action:filament-actions::delete.single.label]] {#action-terrain-type-delete}
+
+Op de bewerkpagina: verplaatst het item na je bevestiging naar de prullenbak.
+
+### [[action:filament-actions::delete.multiple.label]] {#action-terrain-type-delete_bulk}
+
+Verplaatst de geselecteerde items naar de prullenbak.
+
+### [[action:filament-actions::restore.single.label]] {#action-terrain-type-restore}
+
+Haalt een verwijderd item terug.
+
+### [[action:filament-actions::restore.multiple.label]] {#action-terrain-type-restore_bulk}
+
+Haalt de geselecteerde verwijderde items terug.
+
+## [[label:fieldops::resource.catalogs.structure_types]] {#catalog-structure-types}
+
+De soorten structuur. Elk heeft een [[label:fieldops::resource.catalogs.fields.name]], een [[label:fieldops::resource.catalogs.fields.pin_color]] en de marker op de kaarten (conische mast, kantelmast of dakopstelling).
+
+### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.structure_types]] {#action-structure-type-create}
+
+Voegt een nieuw item toe.
+
+### [[action:filament-actions::edit.single.label]] {#action-structure-type-edit}
+
+Wijzig het item.
+
+### [[action:filament-actions::delete.single.label]] {#action-structure-type-delete}
+
+Op de bewerkpagina: verplaatst het item na je bevestiging naar de prullenbak.
+
+### [[action:filament-actions::delete.multiple.label]] {#action-structure-type-delete_bulk}
+
+Verplaatst de geselecteerde items naar de prullenbak.
+
+### [[action:filament-actions::restore.single.label]] {#action-structure-type-restore}
+
+Haalt een verwijderd item terug.
+
+### [[action:filament-actions::restore.multiple.label]] {#action-structure-type-restore_bulk}
+
+Haalt de geselecteerde verwijderde items terug.
+
+## [[label:fieldops::resource.catalogs.maintenance_types]] {#catalog-maintenance-types}
+
+De types die een werkorder kan hebben. Naast de [[label:fieldops::resource.catalogs.fields.name]] hebben de ingebouwde types een [[label:fieldops::resource.catalogs.fields.code]] (preventief, correctief, nood, vervanging); laat die leeg voor een eigen type.
+
+### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.maintenance_types]] {#action-fo-maintenance-type-create}
+
+Voegt een nieuw item toe.
+
+### [[action:filament-actions::edit.single.label]] {#action-fo-maintenance-type-edit}
+
+Wijzig het item.
+
+### [[action:filament-actions::delete.single.label]] {#action-fo-maintenance-type-delete}
+
+Op de bewerkpagina: verplaatst het item na je bevestiging naar de prullenbak.
+
+### [[action:filament-actions::delete.multiple.label]] {#action-fo-maintenance-type-delete_bulk}
+
+Verplaatst de geselecteerde items naar de prullenbak.
+
+### [[action:filament-actions::restore.single.label]] {#action-fo-maintenance-type-restore}
+
+Haalt een verwijderd item terug.
+
+### [[action:filament-actions::restore.multiple.label]] {#action-fo-maintenance-type-restore_bulk}
+
+Haalt de geselecteerde verwijderde items terug.
+
+## [[label:fieldops::resource.catalogs.frame_types]] {#catalog-frame-types}
+
+De modellen van armatuurframes, elk met een [[label:fieldops::resource.catalogs.fields.name]] en een [[label:fieldops::resource.catalogs.fields.image]] die je oplaadt of tekent. De lijst toont hoeveel frames elk model gebruiken.
+
+### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.frame_types]] {#action-luminaire-frame-type-create}
+
+Voegt een nieuw item toe.
+
+### [[action:filament-actions::edit.single.label]] {#action-luminaire-frame-type-edit}
+
+Wijzig het item.
+
+### [[action:filament-actions::delete.single.label]] {#action-luminaire-frame-type-delete}
+
+Op de bewerkpagina: verplaatst het item na je bevestiging naar de prullenbak.
+
+### [[action:filament-actions::delete.multiple.label]] {#action-luminaire-frame-type-delete_bulk}
+
+Verplaatst de geselecteerde items naar de prullenbak.
+
+### [[action:filament-actions::restore.single.label]] {#action-luminaire-frame-type-restore}
+
+Haalt een verwijderd item terug.
+
+### [[action:filament-actions::restore.multiple.label]] {#action-luminaire-frame-type-restore_bulk}
+
+Haalt de geselecteerde verwijderde items terug.
+
+### [[action:fieldops::resource.catalogs.mark_verified]] {#action-luminaire-frame-type-markVerified}
+
+Voor een item met [[label:fieldops::resource.catalogs.unverified]]: zie [AI-suggesties verifiëren](#ai-verification).
+
+## [[label:fieldops::resource.catalogs.luminaire_subgroups]] {#catalog-luminaire-subgroups}
+
+De groepen waartoe armatuurtypen horen, per [[label:fieldops::resource.catalogs.fields.group_name]] en [[label:fieldops::resource.catalogs.fields.brand]].
+
+### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.luminaire_subgroups]] {#action-luminaire-subgroup-create}
+
+Voegt een nieuw item toe.
+
+### [[action:filament-actions::edit.single.label]] {#action-luminaire-subgroup-edit}
+
+Wijzig het item.
+
+### [[action:filament-actions::delete.single.label]] {#action-luminaire-subgroup-delete}
+
+Op de bewerkpagina: verwijdert het item na je bevestiging definitief. Zolang armaturen of typen het nog gebruiken, weigert de databank dat en krijg je een foutmelding; controleer dus eerst dat niets het gebruikt.
+
+### [[action:filament-actions::delete.multiple.label]] {#action-luminaire-subgroup-delete_bulk}
+
+Verwijdert de geselecteerde items definitief; items die nog in gebruik zijn, worden overgeslagen en je krijgt te zien hoeveel.
+
+### [[action:fieldops::resource.catalogs.mark_verified]] {#action-luminaire-subgroup-markVerified}
+
+Voor een item met [[label:fieldops::resource.catalogs.unverified]]: zie [AI-suggesties verifiëren](#ai-verification).
+
+## [[label:fieldops::resource.catalogs.luminaire_types]] {#catalog-luminaire-types}
+
+De armatuurmodellen: [[label:fieldops::resource.catalogs.fields.name]], [[label:fieldops::resource.catalogs.fields.product_family]], [[label:fieldops::resource.catalogs.fields.model_reference]], [[label:fieldops::resource.catalogs.fields.subgroup]], een foto en het typische gebruik. De lijst toont hoeveel armaturen elk model gebruiken.
+
+### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.luminaire_types]] {#action-luminaire-type-create}
+
+Voegt een nieuw item toe.
+
+### [[action:filament-actions::edit.single.label]] {#action-luminaire-type-edit}
+
+Wijzig het item.
+
+### [[action:filament-actions::delete.single.label]] {#action-luminaire-type-delete}
+
+Op de bewerkpagina: verwijdert het item na je bevestiging definitief. Zolang armaturen of typen het nog gebruiken, weigert de databank dat en krijg je een foutmelding; controleer dus eerst dat niets het gebruikt.
+
+### [[action:filament-actions::delete.multiple.label]] {#action-luminaire-type-delete_bulk}
+
+Verwijdert de geselecteerde items definitief; items die nog in gebruik zijn, worden overgeslagen en je krijgt te zien hoeveel.
+
+### [[action:fieldops::resource.catalogs.mark_verified]] {#action-luminaire-type-markVerified}
+
+Voor een item met [[label:fieldops::resource.catalogs.unverified]]: zie [AI-suggesties verifiëren](#ai-verification).
+
+## [[label:fieldops::resource.catalogs.access_types]] {#catalog-access-types}
+
+Hoe een structuur bereikbaar is. Alleen een [[label:fieldops::resource.catalogs.fields.name]]: typ die in je eigen taal, kort na het bewaren wordt ze automatisch naar de andere talen vertaald.
+
+### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.access_types]] {#action-access-type-create}
+
+Voegt een nieuw item toe.
+
+### [[action:filament-actions::edit.single.label]] {#action-access-type-edit}
+
+Wijzig het item.
+
+### [[action:filament-actions::delete.single.label]] {#action-access-type-delete}
+
+Op de bewerkpagina: verplaatst het item na je bevestiging naar de prullenbak.
+
+### [[action:filament-actions::delete.multiple.label]] {#action-access-type-delete_bulk}
+
+Verplaatst de geselecteerde items naar de prullenbak.
+
+### [[action:filament-actions::restore.single.label]] {#action-access-type-restore}
+
+Haalt een verwijderd item terug.
+
+### [[action:filament-actions::restore.multiple.label]] {#action-access-type-restore_bulk}
+
+Haalt de geselecteerde verwijderde items terug.
+
+## [[label:fieldops::resource.catalogs.safety_types]] {#catalog-safety-types}
+
+De veiligheidsvoorzieningen die een structuur kan hebben. Alleen een [[label:fieldops::resource.catalogs.fields.name]], die kort na het bewaren automatisch naar de andere talen wordt vertaald.
+
+### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.safety_types]] {#action-safety-type-create}
+
+Voegt een nieuw item toe.
+
+### [[action:filament-actions::edit.single.label]] {#action-safety-type-edit}
+
+Wijzig het item.
+
+### [[action:filament-actions::delete.single.label]] {#action-safety-type-delete}
+
+Op de bewerkpagina: verplaatst het item na je bevestiging naar de prullenbak.
+
+### [[action:filament-actions::delete.multiple.label]] {#action-safety-type-delete_bulk}
+
+Verplaatst de geselecteerde items naar de prullenbak.
+
+### [[action:filament-actions::restore.single.label]] {#action-safety-type-restore}
+
+Haalt een verwijderd item terug.
+
+### [[action:filament-actions::restore.multiple.label]] {#action-safety-type-restore_bulk}
+
+Haalt de geselecteerde verwijderde items terug.
+
+## [[label:fieldops::resource.catalogs.electrical_board_types]] {#catalog-electrical-board-types}
+
+De soorten elektriciteitsbord. Alleen een [[label:fieldops::resource.catalogs.fields.name]], die kort na het bewaren automatisch naar de andere talen wordt vertaald.
+
+### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.electrical_board_types]] {#action-electrical-board-type-create}
+
+Voegt een nieuw item toe.
+
+### [[action:filament-actions::edit.single.label]] {#action-electrical-board-type-edit}
+
+Wijzig het item.
+
+### [[action:filament-actions::delete.single.label]] {#action-electrical-board-type-delete}
+
+Op de bewerkpagina: verplaatst het item na je bevestiging naar de prullenbak.
+
+### [[action:filament-actions::delete.multiple.label]] {#action-electrical-board-type-delete_bulk}
+
+Verplaatst de geselecteerde items naar de prullenbak.
+
+### [[action:filament-actions::restore.single.label]] {#action-electrical-board-type-restore}
+
+Haalt een verwijderd item terug.
+
+### [[action:filament-actions::restore.multiple.label]] {#action-electrical-board-type-restore_bulk}
+
+Haalt de geselecteerde verwijderde items terug.
+
+## AI-suggesties verifiëren {#ai-verification}
+
+Identificeert iemand in de veldapp een armatuur met de AI-fotoherkenning en stelt die een model voor dat nog niet in de catalogus staat, dan kan die persoon het ter plaatse toevoegen. Daardoor ontstaat een armatuurtype (en, voor een nieuw merk, een armatuursubgroep met de naam LED) gemarkeerd als [[label:fieldops::resource.catalogs.source_ai_suggestion]]. Frametypen die de AI aanmaakte, staan als [[label:fieldops::resource.catalogs.source_ai_generated]]. Alleen gebruikers die de AI-hulpmiddelen mogen gebruiken, kunnen dit.
+
+Die items zijn meteen bruikbaar. Tot een superbeheerder ze controleert, toont de kolom [[label:fieldops::resource.catalogs.fields.verified_by]] in het oranje [[label:fieldops::resource.catalogs.unverified]], in [[label:fieldops::resource.catalogs.luminaire_types]], [[label:fieldops::resource.catalogs.luminaire_subgroups]] en [[label:fieldops::resource.catalogs.frame_types]].
+
+Zo controleer je er een: open het met [[action:filament-actions::edit.single.label]] en verbeter de naam of de gegevens als dat nodig is, en gebruik daarna [[action:fieldops::resource.catalogs.mark_verified]] op de rij. Ze legt vast dat je het item hebt gecontroleerd en haalt de oranje markering [[label:fieldops::resource.catalogs.unverified]] weg; verder verandert er niets. Een armatuurtype en zijn subgroep verifieer je elk apart. Een dubbel van een bestaand model kun je pas verwijderen als geen enkel armatuur het nog gebruikt.

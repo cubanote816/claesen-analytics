@@ -39,14 +39,12 @@ class EditEmployee extends EditRecord
 
     protected function getFormActions(): array
     {
-        $isNl = app()->getLocale() === 'nl';
-
         return [
             $this->getSaveFormAction()
-                ->label($isNl ? 'Wijzigingen opslaan' : 'Save changes'),
+                ->label(fn (): string => __('employees/resource.actions.save.label')),
 
             $this->getCancelFormAction()
-                ->label($isNl ? 'Annuleren' : 'Cancel')
+                ->label(fn (): string => __('employees/resource.actions.cancel.label'))
                 ->color('gray'),
         ];
     }

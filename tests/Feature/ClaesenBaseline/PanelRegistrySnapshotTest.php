@@ -91,6 +91,9 @@ final class PanelRegistrySnapshotTest extends TestCase
         //
         // CLA-720: the Website user guide (Modules\Website\Filament\Pages\WebsiteDocumentation),
         // the same page the admin panel discovers, registered by hand with its Documentation group.
+        //
+        // CLA-735: the Bertels users guide (App\Filament\Bertels\Pages\BertelsUsersDocumentation),
+        // registered by hand on this panel only.
         $panel = Filament::getPanel('bertels');
 
         $this->assertSame('bertels', $panel->getId());
@@ -121,6 +124,7 @@ final class PanelRegistrySnapshotTest extends TestCase
                 \App\Filament\Clusters\Website\Pages\TranslationReviewPage::class,
                 \App\Filament\Clusters\Website\WebsiteCluster::class, // a cluster is itself a page
                 \Modules\Website\Filament\Pages\WebsiteDocumentation::class,
+                \App\Filament\Bertels\Pages\BertelsUsersDocumentation::class,
             ]),
             $this->sorted($panel->getPages()),
         );

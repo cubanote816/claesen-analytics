@@ -148,6 +148,8 @@ class BertelsPanelProvider extends PanelProvider
                 // CLA-720: the Website guide, registered by hand because this panel discovers no
                 // module pages. The same page the admin panel discovers in Modules/Website.
                 \Modules\Website\Filament\Pages\WebsiteDocumentation::class,
+                // CLA-735: the guide to the Bertels user screens, on this panel only.
+                \App\Filament\Bertels\Pages\BertelsUsersDocumentation::class,
             ])
             ->widgets([])
             // F1/P4+P6 (CLA-460 cont.): the same audited switch back to
