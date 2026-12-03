@@ -106,7 +106,8 @@ mocks.**
   Obra: `POST` idempotente por `clientId`, nace `proposed` y el servidor asigna el menor `D<n>` libre;
   `PATCH {status}` rechaza (`rejected`) o restaura (`proposed`, sólo lo rechazado desde obra; nunca
   `confirmed`). `devices[]` del modelo de campo = `confirmed` + propuestas de obra + rechazados en
-  obra. Para el front: Kantoor manda `baseRevision` y, ante `409`, re-fusiona su edición sobre el
+  obra + restaurados en obra (`proposed`, hasta que la oficina lo confirme o lo rechace; la oficina ve
+  `restoredInField`). Para el front: Kantoor manda `baseRevision` y, ante `409`, re-fusiona su edición sobre el
   conjunto vigente y reenvía (en un aparato que cambiaron los dos, gana obra); Veld añade, rechaza y
   restaura de uno en uno y no usa el `PUT` de conjunto.
 - **Cuadros en campo (KNX-25, implementado):** `GET /field/projects/{code}/boards` devuelve la misma

@@ -33,6 +33,8 @@ final class KnxPlanDeviceMigrationTest extends TestCase
 
     private const MARKER_MIGRATION = 'Modules/Knx/database/migrations/2026_11_30_100000_add_rejected_in_field_to_knx_plan_devices_table.php';
 
+    private const RESTORED_MIGRATION = 'Modules/Knx/database/migrations/2026_12_03_100000_add_restored_in_field_to_knx_plan_devices_table.php';
+
     private KnxDocument $document;
 
     protected function setUp(): void
@@ -108,6 +110,52 @@ final class KnxPlanDeviceMigrationTest extends TestCase
             $this->assertSame(0, (int) DB::table('knx_plan_devices')->where('id', $id)->value('rejected_in_field'));
         } finally {
             if (! Schema::hasColumn('knx_plan_devices', 'rejected_in_field')) {
+                $migration->up();
+            }
+            DB::table('knx_plan_device_sets')->where('document_id', $documentId)->delete();
+            DB::table('knx_plan_devices')->where('document_id', $documentId)->delete();
+            DB::table('knx_documents')->where('id', $documentId)->delete();
+            DB::table('knx_projects')->where('id', $projectId)->delete();
+            DB::table('knx_clients')->where('id', $clientId)->delete();
+            DB::table('sites')->where('organization_id', $organizationId)->delete();
+            DB::table('organizations')->where('id', $organizationId)->delete();
+            DB::getPdo()->beginTransaction();
+        }
+    }
+
+    public function test_an_existing_row_reads_restored_in_field_false_and_stays_out_of_the_field_model(): void
+    {
+        $id = DB::table('knx_plan_devices')->insertGetId(array_replace($this->oldShapeRow(), ['status' => 'proposed']));
+
+        $this->assertFalse(KnxPlanDevice::query()->findOrFail($id)->restored_in_field);
+        $this->assertSame(0, (int) DB::table('knx_plan_devices')->where('id', $id)->value('restored_in_field'));
+        $this->assertSame([], KnxPlanDevice::query()->visibleToField()->pluck('id')->all());
+    }
+
+    public function test_the_restored_marker_migration_down_drops_the_column_and_up_restores_false(): void
+    {
+        $organizationId = $this->document->project->organization_id;
+        $projectId = $this->document->project_id;
+        $documentId = $this->document->getKey();
+        $clientId = $this->document->project->client_id;
+        $migration = require base_path(self::RESTORED_MIGRATION);
+
+        try {
+            $id = DB::table('knx_plan_devices')->insertGetId(array_replace($this->oldShapeRow(), ['status' => 'proposed', 'restored_in_field' => true]));
+            $before = (array) DB::table('knx_plan_devices')->where('id', $id)->first();
+
+            $migration->down();
+            $this->assertFalse(Schema::hasColumn('knx_plan_devices', 'restored_in_field'));
+            $this->assertSame('proposed', DB::table('knx_plan_devices')->where('id', $id)->value('status'));
+
+            $migration->up();
+            $this->assertTrue(Schema::hasColumn('knx_plan_devices', 'restored_in_field'));
+            $after = (array) DB::table('knx_plan_devices')->where('id', $id)->first();
+            $this->assertSame(0, (int) $after['restored_in_field']);
+            unset($before['restored_in_field'], $after['restored_in_field']);
+            $this->assertSame($before, $after, 'every other column of the row survives the round trip');
+        } finally {
+            if (! Schema::hasColumn('knx_plan_devices', 'restored_in_field')) {
                 $migration->up();
             }
             DB::table('knx_plan_device_sets')->where('document_id', $documentId)->delete();

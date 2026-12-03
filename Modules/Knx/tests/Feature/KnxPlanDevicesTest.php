@@ -467,6 +467,7 @@ final class KnxPlanDevicesTest extends TestCase
                 'id' => (string) $row->id,
                 'source' => 'ai',
                 'rejectedInField' => false,
+                'restoredInField' => false,
                 'updatedAt' => now()->toIso8601String(),
             ] + $draft]]);
             $this->assertSame($put->getContent(), $this->getJson($url)->assertOk()->getContent());
@@ -576,7 +577,7 @@ final class KnxPlanDevicesTest extends TestCase
             $list = $response->json('devices');
             $this->assertSame(['devicesRevision', 'devices'], array_keys($response->json()));
             $this->assertSame(
-                ['id', 'provisionalId', 'type', 'nx', 'ny', 'bbox', 'rotationDeg', 'symbolId', 'label', 'status', 'source', 'rejectedInField', 'doubts', 'analysisId', 'updatedAt'],
+                ['id', 'provisionalId', 'type', 'nx', 'ny', 'bbox', 'rotationDeg', 'symbolId', 'label', 'status', 'source', 'rejectedInField', 'restoredInField', 'doubts', 'analysisId', 'updatedAt'],
                 array_keys($list[0]),
             );
             $this->assertSame(['D1', 'D2'], array_column($list, 'provisionalId'));

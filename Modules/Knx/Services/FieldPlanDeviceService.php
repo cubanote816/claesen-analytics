@@ -88,8 +88,9 @@ class FieldPlanDeviceService
      * Reject (hide, recoverable) or restore a device the field can see (KNX-68 L18).
      *
      * `rejected` works on any visible device and sets the `rejected_in_field` marker. `proposed`
-     * restores a device carrying the marker, always lands on `proposed` (never `confirmed`, owner L2)
-     * and clears it. Asking for the status the device already has is a no-op that does not bump;
+     * restores a device carrying the marker, always lands on `proposed` (never `confirmed`, owner L2),
+     * clears it and sets `restored_in_field` so the device stays visible to the field until the office
+     * decides on it (L32). Asking for the status the device already has is a no-op that does not bump;
      * `proposed` on a `confirmed` device is a 422. A device the field does not see (office proposal,
      * office-rejected, unknown) is a 404 for both statuses.
      */
@@ -120,6 +121,7 @@ class FieldPlanDeviceService
 
             $device->status = $status;
             $device->rejected_in_field = $status === 'rejected';
+            $device->restored_in_field = $status === 'proposed';
             $device->updated_by_employee_id = $technician->getKey();
             $device->save();
 

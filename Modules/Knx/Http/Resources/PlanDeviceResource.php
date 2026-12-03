@@ -31,6 +31,7 @@ class PlanDeviceResource extends KnxResource
             'status' => $device->status,
             'source' => $device->source ?? 'ai',
             'rejectedInField' => (bool) $device->rejected_in_field,
+            'restoredInField' => (bool) $device->restored_in_field,
             'doubts' => $device->doubts ?? [],
             'analysisId' => $device->analysis_id === null ? null : (string) $device->analysis_id,
             'updatedAt' => $device->updated_at?->toIso8601String(),

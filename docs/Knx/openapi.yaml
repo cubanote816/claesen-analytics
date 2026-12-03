@@ -1509,6 +1509,9 @@ paths:
         KNX-68 L18: `rejectedInField` (booleano, sólo lectura) es `true` cuando el aparato lo rechazó el
         técnico desde obra (`status: rejected`); un aparato rechazado por la oficina lo lleva `false`.
         Las filas antiguas lo leen `false`.
+        KNX-68 L32: `restoredInField` (booleano, sólo lectura) es `true` cuando el técnico lo restauró desde
+        obra (`status: proposed`); mientras la lleve, el aparato sigue en el modelo de campo. Las filas
+        antiguas lo leen `false`.
       parameters:
         - $ref: "#/components/parameters/Code"
         - $ref: "#/components/parameters/DocumentId"
@@ -1535,6 +1538,7 @@ paths:
                     status: proposed
                     source: ai
                     rejectedInField: false
+                    restoredInField: false
                     doubts: [no_legend_entry]
                     analysisId: "12"
                     updatedAt: "2026-11-16T09:00:00+00:00"
@@ -1561,7 +1565,9 @@ paths:
         KNX-68 L18: `rejectedInField` es de sólo lectura (si viene en el cuerpo se ignora). Un aparato
         reenviado (mismo `provisionalId` y página) que estaba rechazado desde obra conserva la marca mientras
         su `status` siga `rejected`; con cualquier otro `status` se borra. Un aparato que crea la oficina
-        nunca la tiene.
+        nunca la tiene. KNX-68 L32: `restoredInField` sigue la misma regla: un aparato reenviado que estaba
+        restaurado desde obra conserva la marca mientras siga `proposed`; si la oficina lo confirma o lo
+        rechaza, se borra (y el aparato sale del modelo de campo si queda rechazado).
         Un aparato `field` que el PUT no menciona se conserva (no se borra). Un `422` usa claves
         punteadas: `devices.N.source`, `devices.N.symbolId`, `devices.N.bbox`.
         KNX-68 S5: `baseRevision` (opcional) es el `devicesRevision` que el cliente leyó. Si ya no es el
@@ -2039,9 +2045,10 @@ paths:
         cuadro de esa página. Lo `proposed` de oficina no viaja a obra: el técnico no debe leer como
         verdad una propuesta que la oficina todavía no revisó. KNX-68: `devices[]` trae los aparatos
         KNX que la obra puede ver — los `confirmed` de cualquier origen, las propuestas de origen campo
-        (`source: field`, `proposed`) y los rechazados en obra (`rejected`, de cualquier origen) para
-        que el técnico pueda restaurarlos; las propuestas de oficina y lo rechazado por la oficina no
-        viajan. Ordenados por `provisionalId` (`D1`, `D2`, … `D10`). Cada aparato:
+        (`source: field`, `proposed`), los rechazados en obra (`rejected`, de cualquier origen) para
+        que el técnico pueda restaurarlos, y los restaurados en obra (`proposed`, de cualquier origen,
+        L32) hasta que la oficina decida; las propuestas de oficina que la obra no tocó y lo rechazado
+        por la oficina no viajan. Ordenados por `provisionalId` (`D1`, `D2`, … `D10`). Cada aparato:
         `{ provisionalId, type, nx, ny, rotationDeg, label, source, status }` (sin `symbolId` ni
         `bbox`: Veld dibuja el ícono estándar del tipo). `devicesRevision` es la revisión opaca de los
         aparatos de la página, la misma que devuelve el GET de oficina: cuenta toda escritura de la
@@ -2135,10 +2142,12 @@ paths:
         `status` devuelve `200` sin cambios (y sin subir la revisión). Sube `devicesRevision` de la página.
         KNX-68 L18: rechazar desde obra deja la marca "rechazado en obra" (`rejectedInField` en la API de
         oficina). Sólo se ven y se pueden tocar los aparatos `confirmed` (de cualquier origen), los de
-        origen campo en `proposed` y los rechazados desde obra (de cualquier origen); cualquier otro
+        origen campo en `proposed`, los rechazados desde obra y los restaurados desde obra (de cualquier
+        origen); cualquier otro
         (propuesta de oficina, rechazado por la oficina o inexistente) es `404`, tanto para `rejected`
         como para `proposed`. Restaurar (`proposed`) sólo alcanza un aparato con esa marca: lo deja
-        `proposed` y la borra. `proposed` sobre un aparato `confirmed` es `422` (`status`).
+        `proposed`, la borra y pone la marca "restaurado en obra" (`restoredInField`, L32), que lo
+        mantiene visible para la obra hasta que la oficina lo confirme o lo rechace. `proposed` sobre un aparato `confirmed` es `422` (`status`).
       parameters:
         - $ref: "#/components/parameters/Code"
         - $ref: "#/components/parameters/DocumentId"

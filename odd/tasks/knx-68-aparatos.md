@@ -23,8 +23,9 @@ Contract proposal: Kantoor `docs/knx-68-pedido-backend.md` (branch `feat/kantoor
   `devicesRevision` (`revision` is already the document revision label).
 - **S6 Modelo de campo.** Owner: "que los aparatos lleguen al modelo de Veld". The field model returns
   `devices[]`: confirmed devices, plus field-origin `proposed` (owner, 2026-11-20) and field-origin `rejected`
-  devices (owner, 2026-11-26: "Sí, los de obra") so the installer can restore them. Office-rejected and office
-  proposals are not returned.
+  devices (owner, 2026-11-26: "Sí, los de obra") so the installer can restore them, and devices restored in the field
+  (owner, 2026-12-03: "1 si el modelo de la oficina deberia incluirlo tambien", L32) until the office decides on them.
+  Office-rejected devices and office proposals the field never touched are not returned.
 
 ## Tasks
 
@@ -234,3 +235,22 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   with the office revision, field POST 201 / replay 200 without a bump, field PATCH reject sets `rejectedInField`,
   a stale office PUT answers 409 and the rebased retry 200 with every field write kept (final rev "8"). All six
   checks PASS; no defect. Field access for the run was created in the copy only (assignment 296 + a Sanctum token).
+- **L32** (user, 2026-12-03, verbatim): "1 si el modelo de la oficina deberia incluirlo tambien" — to the question: an
+  office-confirmed device the field rejects and then restores lands on `proposed` (L2 "A propuesta") and, since the
+  field model does not return office proposals, disappears from Veld until the office confirms it again; should the
+  field model also include devices restored in the field? Read as: yes, the FIELD model includes them (the office GET
+  already lists every device). Plan (owner "GO"): additive `restored_in_field` marker set by a field restore and
+  cleared by a field reject; `visibleToField` includes it; the office PUT keeps it on a resent device that stays
+  `proposed` and clears it when the office confirms or rejects (same rule as `rejected_in_field`, L18). The writer
+  subagent failed ("process cleanup unconfirmed; capacity quarantined") without changes; the parent implements inline.
+- **L33** L32 implemented inline by the parent: additive migration
+  `2026_12_03_100000_add_restored_in_field_to_knx_plan_devices_table.php` (`restored_in_field` boolean NOT NULL
+  default false, after `rejected_in_field`; `down()` drops it); field restore sets it and clears `rejected_in_field`,
+  a field reject clears it; `scopeVisibleToField` adds `proposed` + `restored_in_field`; the office PUT keeps it on a
+  resent device still `proposed` and clears it otherwise; the office resource adds `restoredInField`. OpenAPI,
+  handover bullet and module doc updated. RED: 7 new tests failed (marker null; reject of a restored device 404 —
+  invisible; migration file missing). GREEN: the 7 → 7 passed / 49; combined KnxFieldPlanDeviceTest|
+  KnxFieldPlanModelDevicesTest|KnxPlanDevicesTest|KnxPlanDeviceRevisionTest|KnxPlanDeviceMigrationTest|
+  OpenApiContractTest first run 95 passed / 3 failed — three older tests pinned the pre-L32 contract (a restored
+  office device leaves the field model; exact office JSON keys without `restoredInField`), updated; rerun 98 passed /
+  853 (640 s); Pint clean (9 files).

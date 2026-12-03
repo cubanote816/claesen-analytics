@@ -63,6 +63,8 @@ class PlanDeviceController extends Controller
         //  - KNX-68 L18: `rejected_in_field` (read-only, never taken from the body) marks a device the
         //    field rejected. A resent device (same `provisionalId`) keeps it only while its status is
         //    still `rejected`; any other status clears it. A device the office creates never has it.
+        //  - KNX-68 L32: `restored_in_field` (read-only too) marks a device the field restored; it keeps
+        //    the device in the field model. A resent device keeps it only while still `proposed`.
         //  - `devices` must be a JSON ARRAY in the raw body. Laravel decodes JSON associatively, so
         //    `{}` would arrive as `[]` (and clear the page) and `{"0": {...}}` as a list; the raw
         //    body is checked first, so any JSON object there is a 422 on `devices` and writes nothing.
@@ -163,11 +165,17 @@ class PlanDeviceController extends Controller
                 ->pluck('provisional_id')
                 ->all();
 
-            // Markers of the rows about to be replaced/updated, read under the lock (L18).
+            // Markers of the rows about to be replaced/updated, read under the lock (L18, L32).
             $markers = KnxPlanDevice::query()
                 ->where('document_id', $document->getKey())
                 ->where('page', $page)
                 ->where('rejected_in_field', true)
+                ->pluck('provisional_id')
+                ->flip();
+            $restored = KnxPlanDevice::query()
+                ->where('document_id', $document->getKey())
+                ->where('page', $page)
+                ->where('restored_in_field', true)
                 ->pluck('provisional_id')
                 ->flip();
 
@@ -196,6 +204,8 @@ class PlanDeviceController extends Controller
                     'label' => $device['label'] ?? null,
                     'status' => $device['status'],
                     'rejected_in_field' => $device['status'] === 'rejected' && $markers->has($device['provisionalId']),
+                    // L32: kept while the office resends it still `proposed`; cleared once the office decides.
+                    'restored_in_field' => $device['status'] === 'proposed' && $restored->has($device['provisionalId']),
                     'doubts' => array_values($device['doubts'] ?? []),
                     'analysis_id' => isset($device['analysisId']) ? (int) $device['analysisId'] : null,
                     'updated_by_employee_id' => $employee->getKey(),
