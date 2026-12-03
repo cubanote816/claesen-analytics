@@ -1,7 +1,7 @@
 # AI observability: inventory, usage and cost of every AI provider
 
-- **Tickets:** CLA-701 (parent), CLA-702 (F0, Done), CLA-703 (F1, Done), CLA-730 (F2, Done), CLA-736 (prod Gemini on Vertex EU, ops), CLA-738 (F3, Done), CLA-741 (F4, Done), CLA-746 (F5). **Branch:** `feat/ai-observability` (worktree `.worktrees/ai-observability`).
-- **Status:** F0 (`253f56e4`) and F1 (`fc76fd02`, `90a300b0`) done, awaiting the user's technical GO; F2–F6 not started (each gets its own sub-ticket when it starts). Slice note: F0+F1 add ~2.1k authored lines (over half are tests) in 3 commits; F2 onward stays in ~400-line commits.
+- **Tickets:** CLA-701 (parent), CLA-702 (F0, Done), CLA-703 (F1, Done), CLA-730 (F2, Done), CLA-736 (prod Gemini on Vertex EU, ops, Done), CLA-738 (F3, Done), CLA-741 (F4, Done), CLA-746 (F5). **Branch:** `feat/ai-observability` (worktree `.worktrees/ai-observability`).
+- **Status:** done. F0–F5 merged in PR #105 (`24710851`) and deployed on 2026-11-30; CLA-736 (prod Gemini on Vertex EU) done on 2026-12-01; CLA-701 closed. F6 not done (user decision).
 
 ## Specs
 
@@ -92,4 +92,8 @@ No call reads token usage today, and no usage table exists.
   - Both TextGeneration drivers record usage. `AiFeature::fromTask()` maps tasks to `lead_summary` / `connection_test`. The manager records nothing.
   - Seeded Claude Sonnet 5.5 and Opus 5.5 prices from the official Anthropic page. `claude-haiku-5-5` and `gemini-2.5-pro` stay unpriced: no verified source.
   - Tests: Intelligence 492/492, ClaesenBaseline 78/78, LangFileParity 74/74, Performance 30/30, FieldOps AI filter 50/50. RED: 8 of 10 new tests failed first.
+- **L21** (2026-11-30 → 2026-12-01): PR #105 was merged (`24710851`) and deployed.
+  - Before the merge, the user was told that a merge to main triggers a deploy. Production checks: a usage row was recorded, and `ai-alerts --dry-run` listed `credentials_failing`.
+  - CLA-736 was carried out on the server by its Claude instance. `GEMINI_API_URL` now points to Vertex `europe-west1` with `gemini-2.5-flash`, using a new service-account key (`www-data`, 640). A real call returned `success`. CLA-701 is Done.
+  - User: "openai y antropic ya tiene las claves", so the Claude vision and the OpenAI image generation are now active in production.
 - **L5** (user): "no no lo arme cominza con  el ticket en Linear y odd/tasks/ai-observability.md, y arranco por la F0 y la F1." → Created CLA-701/702/703 and this document.
