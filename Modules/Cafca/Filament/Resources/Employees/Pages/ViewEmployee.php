@@ -46,7 +46,7 @@ class ViewEmployee extends ViewRecord
     {
         return [
             \Filament\Actions\Action::make('view_hours')
-                ->label(app()->getLocale() === 'nl' ? 'Uren bekijken' : 'View Hours')
+                ->label(fn (): string => __('employees/resource.actions.view_hours.label'))
                 ->icon('heroicon-o-clock')
                 ->color('info')
                 ->outlined()

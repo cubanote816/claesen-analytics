@@ -55,6 +55,27 @@ return [
     ],
 
     'actions' => [
+        // CLA-772: actions named in the in-app guide.
+        'refresh_ai' => [
+            'label' => 'Recalculate AI Analysis',
+            'limit_title' => 'Limit Reached',
+            'limit_body' => 'AI analysis can only be refreshed once every 24 hours.',
+            'done_title' => 'AI Analysis Completed',
+            'done_body' => 'Performance insights have been successfully updated.',
+            'error_title' => 'Error',
+        ],
+        'download_pdf' => [
+            'label' => 'Download Report',
+        ],
+        'view_hours' => [
+            'label' => 'View Hours',
+        ],
+        'save' => [
+            'label' => 'Save changes',
+        ],
+        'cancel' => [
+            'label' => 'Cancel',
+        ],
         'performance' => 'Performance',
         'edit' => [
             'label' => 'Edit',
