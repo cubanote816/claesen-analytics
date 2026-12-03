@@ -136,6 +136,13 @@ class IndexDocumentationChunksTest extends TestCase
         $this->assertSame(['title', 'heading_path', 'text'], $settings['searchableAttributes']);
         $this->assertSame(['locale', 'module', 'allow', 'deny'], $settings['filterableAttributes']);
         $this->assertSame(['*'], $settings['displayedAttributes']);
+        // Questions are full sentences: function words in both guide languages must not steer ranking.
+        foreach (['how', 'the', 'a', 'hoe', 'de', 'het', 'een'] as $word) {
+            $this->assertContains($word, $settings['stopWords'], $word);
+        }
+        foreach (['new', 'not', 'delete', 'nieuw', 'niet'] as $word) {
+            $this->assertNotContains($word, $settings['stopWords'], $word);
+        }
     }
 
     public function test_documents_carry_a_safe_key_and_the_flattened_access(): void

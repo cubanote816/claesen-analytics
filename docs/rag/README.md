@@ -84,6 +84,43 @@ MEILISEARCH_HOST=http://meilisearch:7700 php artisan docs:index-chunks [--commit
   - `doc_hash`: sha256 of the document without `commit`, used to detect changes.
 - **Incremental.** The command reads `key` and `doc_hash` of every stored document. New and changed documents (any field, including access and urls) are upserted, keys no longer exported are deleted, the rest is not sent. A new commit alone changes nothing. It prints `added`, `updated`, `deleted` and `unchanged`.
 
+## Retrieval
+
+`App\Support\Documentation\Rag\DocsRetriever::search($question, $user, $panel, $locale = null, $limit = 5)` returns the best chunks the user may open, keyword search only (CLA-785). Each result is the chunk's fields plus `chunk_id`, `url` (the link on that panel, from `urls[panel]`) and `score` (Meilisearch ranking score, 0 to 1). The permission filter runs in three steps, and a chunk of a guide the user cannot open never leaves the class:
+
+1. **Panel access.** `hasPanelAccess()` and `canAccessPanel($panel)` must both be true (this also covers the organization check: a Bertels admin gets nothing on `admin`, a `client` gets nothing anywhere). Otherwise it returns `[]` without calling Meilisearch.
+2. **Prefilter in Meilisearch.** The access rule above, for the user's roles on that panel: `locale = "<locale>" AND allow IN ["<panel>:<role>", …] AND deny NOT IN ["<panel>:<role>", …]`.
+3. **Page check.** Each hit is kept only when the guide's documentation page `canAccess()` is true, evaluated with the user signed in and the panel current (both are restored afterwards). The page class comes from `GuideChunks::guidePages()`. The rule is per guide and conservative, so this step is the final word.
+
+- **Over-fetch.** Meilisearch is asked for `limit × 3` hits, so step 3 can drop some and the result still fills `limit` when enough chunks qualify.
+- **Locale.** The requested locale (default: the app locale) when guides exist in it (`en`, `nl`), otherwise `en`: the same rule as `ModuleGuide::resolveLocale`.
+- **Errors.** A Meilisearch failure raises `RuntimeException`; the caller decides what to show.
+
+Tests: `tests/Feature/Documentation/DocsRetrieverTest.php`.
+
+## Evaluation
+
+```bash
+php artisan docs:eval-retrieval [--k=5] [--locale=en --locale=nl] [--min-recall=0.5] [--eval-dir=docs/rag/eval]
+```
+
+For every `docs/rag/eval/<locale>.jsonl` it searches the question and prints the number of questions, **recall@k** (share of questions with at least one expected id in the top k), **MRR** (mean of 1/rank of the first expected id, 0 when absent) and the misses (question, expected ids, top 3 got). It searches **without the permission filter** (locale filter only): it measures retrieval quality, not access. It exits 0 whatever the numbers are, since it is a measurement; it fails only when Meilisearch is not configured or fails, or when `--min-recall` is given and a locale is below it (for future CI use). Tests: `tests/Feature/Documentation/EvalRetrievalCommandTest.php`.
+
+**Baseline** (2026-12-03, dev Meilisearch, keyword search, 718 documents, k=5):
+
+| Locale | Questions | Meilisearch defaults | + stop words, `frequency`, lower-cased question |
+|---|---|---|---|
+| `en` | 39 | recall@5 0.103, MRR 0.065 | **recall@5 0.436, MRR 0.310** |
+| `nl` | 39 | recall@5 0.051, MRR 0.013 | **recall@5 0.282, MRR 0.185** |
+
+What made the difference:
+
+- **Stop words** for both guide languages (`DocsSearchIndex::SETTINGS`). Words that change the meaning stay searchable: `not`, `niet`, `geen`, `new`, `nieuw`.
+- **`matchingStrategy: frequency`** (`DocsSearchIndex::MATCHING_STRATEGY`). When not every word matches, Meilisearch drops the most common words first; its default drops the last words, which lost "campaign" in "How do I create a new email campaign?".
+- **Lower-casing the question.** Meilisearch compares stop words case-sensitively, so "How" and "I" stayed as words to match.
+
+**What is left is meaning, not configuration.** Most remaining misses use other words than the guide: "a new colleague did not receive the activation email" finds nothing, and "reference project" finds FieldOps instead of the Website projects. Embeddings (CLA-786) or synonyms are the next lever; measure them with the same command.
+
 ## Evaluation set
 
 `docs/rag/eval/<locale>.jsonl` holds one case per line:

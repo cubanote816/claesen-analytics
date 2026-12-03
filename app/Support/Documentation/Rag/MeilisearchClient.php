@@ -90,6 +90,17 @@ final class MeilisearchClient
         }
     }
 
+    /**
+     * Keyword search. `$parameters` are sent as the search body (`q`, `filter`, `limit`, ...).
+     *
+     * @param  array<string, mixed>  $parameters
+     * @return list<array<string, mixed>> hits, best first
+     */
+    public function search(array $parameters): array
+    {
+        return $this->check($this->http()->post("/indexes/{$this->index}/search", $parameters))['hits'] ?? [];
+    }
+
     private function http(): PendingRequest
     {
         $request = Http::baseUrl($this->host)->acceptJson()->asJson()->timeout(30);
