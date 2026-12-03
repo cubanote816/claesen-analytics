@@ -254,3 +254,17 @@ High-risk commits (migration, contract, field auth) each stand alone. Tests run 
   OpenApiContractTest first run 95 passed / 3 failed — three older tests pinned the pre-L32 contract (a restored
   office device leaves the field model; exact office JSON keys without `restoredInField`), updated; rerun 98 passed /
   853 (640 s); Pint clean (9 files).
+- **L34** Independent verification of `705ea414` (Risk: items 1 and 3), executed: combined suites 98 passed / 853
+  (516 s); Pint PASS 8 files; `KnxFieldPlanDeviceRaceTest` (RUN_CONCURRENCY_TESTS=1) 5 passed / 23 (1560 s). Review:
+  migration adds only the marker (default false, nothing becomes field-visible), `down()` drops only it;
+  `visibleToField` = document/page AND (confirmed OR field proposed OR rejected-in-field OR restored-in-field
+  proposed); same-status PATCH touches no marker; the office PUT reads the marker under the page lock on both paths.
+  S4 met, S6 met. The verifier's own probe could not run inside its read-only setup; the parent ran it from the
+  worktree and removed it afterwards: 5 passed / 92 (office proposal visibility follows the workflow, field-origin
+  identity through retries/restore/office, an office PUT based on the rejected state cannot discard the restore —
+  409, a current-revision replace omitting a restored office row deletes it, migration keeps rows and visibility).
+  Doc fixes: the field-model description (openapi.yaml) and the module doc stated that office proposals never reach
+  the field — both now name the L32 exception; OpenApiContractTest 6 passed / 212. Open (spec gap, pre-existing L8
+  whole-set replace, not an L32 regression): an office PUT at the current revision that OMITS a non-field device
+  hard-deletes it, which a literal S3 ("No hard delete") forbids; Kantoor resends every device, so it needs a
+  client that drops one.

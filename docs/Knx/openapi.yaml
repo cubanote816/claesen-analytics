@@ -2043,7 +2043,8 @@ paths:
       description: >-
         Deliberadamente reducido: sólo las habitaciones en `state: confirmed` y los marcadores de
         cuadro de esa página. Lo `proposed` de oficina no viaja a obra: el técnico no debe leer como
-        verdad una propuesta que la oficina todavía no revisó. KNX-68: `devices[]` trae los aparatos
+        verdad una propuesta que la oficina todavía no revisó (excepción, KNX-68 L32: un aparato que el
+        propio técnico restauró sigue viajando como `proposed` hasta que la oficina decida). KNX-68: `devices[]` trae los aparatos
         KNX que la obra puede ver — los `confirmed` de cualquier origen, las propuestas de origen campo
         (`source: field`, `proposed`), los rechazados en obra (`rejected`, de cualquier origen) para
         que el técnico pueda restaurarlos, y los restaurados en obra (`proposed`, de cualquier origen,
