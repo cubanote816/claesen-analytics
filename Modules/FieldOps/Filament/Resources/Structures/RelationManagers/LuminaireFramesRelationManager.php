@@ -66,7 +66,8 @@ class LuminaireFramesRelationManager extends RelationManager
                     ->icon('heroicon-m-plus')
                     ->color('primary')
                     ->visible(fn () => $this->getOwnerRecord()->hasLuminaireFrameCapacity())
-                    ->url(LuminaireFrameResource::getUrl('create', [
+                    // CLA-751: resolved at render, once Filament has set the owner record.
+                    ->url(fn (): string => LuminaireFrameResource::getUrl('create', [
                         'structure_ids' => [$this->getOwnerRecord()->getKey()],
                     ])),
                 AttachAction::make()

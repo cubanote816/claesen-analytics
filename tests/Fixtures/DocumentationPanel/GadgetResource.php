@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Fixtures\DocumentationPanel;
 
 use Filament\Actions\Action;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Schema;
@@ -18,6 +20,11 @@ class GadgetResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
+            // CLA-721: a relationship repeater (like Safety's checklist questions) needs the
+            // schema's model while the schema is built.
+            Repeater::make('notifications')
+                ->relationship()
+                ->schema([TextInput::make('type')]),
             Actions::make([
                 Action::make('shown'),
                 // Hidden until some state holds: still a button the guide must explain.
