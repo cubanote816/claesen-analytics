@@ -45,4 +45,16 @@ return [
         'financial_health' => 'Financial Health',
         'unpaid_alert' => 'Warning: There are unpaid invoices!',
     ],
+
+    // CLA-772: actions named in the in-app guide.
+    'actions' => [
+        'ai_analysis' => [
+            'label' => 'Start AI Analysis',
+            'confirm_title' => 'AI Strategic Analysis',
+            'confirm_body' => 'Do you want to run a new AI audit for this project? This will update the SWOT matrix and efficiency score.',
+            'confirm_submit' => 'Start Analysis',
+            'started_title' => 'Analysis Started',
+            'started_body' => 'The AI audit for this project has been queued.',
+        ],
+    ],
 ];
