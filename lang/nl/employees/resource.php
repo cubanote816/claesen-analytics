@@ -55,6 +55,27 @@ return [
     ],
 
     'actions' => [
+        // CLA-772: actions named in the in-app guide.
+        'refresh_ai' => [
+            'label' => 'IA Analyse Herberekenen',
+            'limit_title' => 'Limiet Bereikt',
+            'limit_body' => 'De AI-analyse kan slechts eenmaal per 24 uur worden vernieuwd.',
+            'done_title' => 'IA Analyse Voltooid',
+            'done_body' => 'De prestatie-insights zijn succesvol bijgewerkt.',
+            'error_title' => 'Error',
+        ],
+        'download_pdf' => [
+            'label' => 'Rapport Downloaden',
+        ],
+        'view_hours' => [
+            'label' => 'Uren bekijken',
+        ],
+        'save' => [
+            'label' => 'Wijzigingen opslaan',
+        ],
+        'cancel' => [
+            'label' => 'Annuleren',
+        ],
         'performance' => 'Prestaties',
         'edit' => [
             'label' => 'Bewerken',

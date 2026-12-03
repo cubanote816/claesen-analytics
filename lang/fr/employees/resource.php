@@ -55,6 +55,27 @@ return [
     ],
 
     'actions' => [
+        // CLA-772: actions named in the in-app guide.
+        'refresh_ai' => [
+            'label' => 'Recalculer l\'analyse IA',
+            'limit_title' => 'Limite atteinte',
+            'limit_body' => 'L\'analyse IA ne peut être actualisée qu\'une fois toutes les 24 heures.',
+            'done_title' => 'Analyse IA terminée',
+            'done_body' => 'Les indicateurs de performance ont été mis à jour.',
+            'error_title' => 'Erreur',
+        ],
+        'download_pdf' => [
+            'label' => 'Télécharger le rapport',
+        ],
+        'view_hours' => [
+            'label' => 'Voir les heures',
+        ],
+        'save' => [
+            'label' => 'Enregistrer les modifications',
+        ],
+        'cancel' => [
+            'label' => 'Annuler',
+        ],
         'performance' => 'Performance',
         'edit' => [
             'label' => 'Modifier',

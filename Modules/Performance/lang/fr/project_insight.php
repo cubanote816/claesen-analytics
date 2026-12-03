@@ -44,4 +44,17 @@ return [
         'invoice_paid' => 'Montant payé',
         'financial_health' => 'Santé financière',
         'unpaid_alert' => 'Attention : il y a des factures impayées !',
-    ],];
+    ],
+
+    // CLA-772: actions named in the in-app guide.
+    'actions' => [
+        'ai_analysis' => [
+            'label' => 'Lancer l\'analyse IA',
+            'confirm_title' => 'Analyse stratégique IA',
+            'confirm_body' => 'Voulez-vous lancer un nouvel audit IA pour ce projet ? La matrice SWOT et le score d\'efficacité seront mis à jour.',
+            'confirm_submit' => 'Lancer l\'analyse',
+            'started_title' => 'Analyse lancée',
+            'started_body' => 'L\'audit IA de ce projet a été mis en file d\'attente.',
+        ],
+    ],
+];
