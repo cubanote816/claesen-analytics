@@ -69,7 +69,7 @@ Cada ticket debe terminar con tests relevantes, actualización de `CLAUDE.md` y 
 | Módulos | nwidart/laravel-modules ^12.0 |
 | Auth | Laravel Sanctum + Azure OAuth (Microsoft Graph) |
 | RBAC | spatie/laravel-permission |
-| IA | Google Gemini (alias `gemini-flash-latest`, `GEMINI_API_URL` en `.env`) + Anthropic Claude Sonnet 5 (`Modules/Intelligence/Services/ClaudeVisionService`, identificación visual FieldOps). **Tareas nuevas (CLA-714):** `TextGenerationManager` elige proveedor y modelo por tarea — pantalla *AI providers* (super_admin/admin) → `config('intelligence.ai.tasks')` → `default`, con lista de modelos permitidos; las claves siguen en `.env`; ver `docs/ai/module-contracts.md` (Intelligence) |
+| IA | Google Gemini en Vertex AI `europe-west1` (`gemini-2.5-flash`, service account; `GEMINI_API_URL` en `.env`, CLA-736) + Anthropic Claude Sonnet 5 (`Modules/Intelligence/Services/ClaudeVisionService`, identificación visual FieldOps). **Tareas nuevas (CLA-714):** `TextGenerationManager` elige proveedor y modelo por tarea — pantalla *AI providers* (super_admin/admin) → `config('intelligence.ai.tasks')` → `default`, con lista de modelos permitidos; las claves siguen en `.env`; ver `docs/ai/module-contracts.md` (Intelligence) |
 | Infra | Docker Sail, Redis, Meilisearch |
 
 ---
@@ -120,7 +120,7 @@ El detalle completo de cada cierre técnico (CLA-515 a CLA-532) se archivó en `
 |--------|-------------|--------|
 | **Cafca** | Modelos ReadOnly del SQL Server ERP (Project, Labor, Invoice, Employee…) | ✅ ~90% |
 | **Core** | Auth (Azure OAuth + Laravel), RBAC Spatie, Filament V5 admin panel, user provisioning (USR-001) | ✅ ~98% |
-| **Intelligence** | Gemini (`gemini-flash-latest`), Claude Sonnet 5 (visión FieldOps), Mirror SQL→MySQL, Similarity (Nearest Neighbors), Budget Assistant, registro de consumo de IA (`ai_usage_events`, CLA-703) | ✅ ~90% |
+| **Intelligence** | Gemini (Vertex `europe-west1`, `gemini-2.5-flash`), Claude Sonnet 5 (visión FieldOps), Mirror SQL→MySQL, Similarity (Nearest Neighbors), Budget Assistant, registro de consumo de IA (`ai_usage_events`, CLA-703) | ✅ ~90% |
 | **Performance** | Project insights, arquetipos de técnicos, Watchdog (€20k), SWOT | ✅ ~85% |
 | **Prospects** | Sync federaciones deportivas (RBFA, LBFA, AFT), CRM, campañas email | 🚧 ~75% |
 | **Safety** | Checklists seguridad en obra, inspecciones, incidents — **sprint completado** | ✅ ~100% |
@@ -553,7 +553,7 @@ MAILING_UNSUBSCRIBE_DOMAIN=claesen-verlichting.be
 "Continuamos con MAI-031. Lee CLAUDE.md y docs/Mailing/mailing-platform-master.md."
 ```
 
-**Hot leads (epic CLA-709, en curso):** ranking de prospectos con mejor engagement que todavía no nos contactaron, para seguimiento de gerencia (= rol `admin`). Plan y specs en `odd/tasks/mailing-hot-leads.md` (T0 auditoría SQL CLA-710 → T1 historial de contacto manual CLA-711 → T2 scoring determinístico → T3 página Hot leads → T4 capa IA con proveedor/modelo por config → T5 resumen y borrador IA). El contacto manual vive en `prospects_contact_logs` (`ContactLog`); solo `super_admin`/`admin` agregan o quitan entradas; el último contacto se calcula con `withMax`, nunca se copia a `Prospect`. La IA no asigna el puntaje: lo calcula `EngagementScoringService` (CLA-712) con reglas y pesos en `config('mailing.engagement')` — descarta eventos de menos de 60 s del envío y user agents de escáner (en la campaña 37 un `Chrome/42.0.2311.135` abría cada mensaje una vez) — y lo guarda en `mailing_engagement_scores`, recalculado a diario por `mailing:score-engagement`. La página **Hot leads** (CLA-713, `super_admin`/`admin`) muestra esos puntajes y oculta a quien tenga un contacto registrado después de su última actividad humana.
+**Hot leads (epic CLA-709, en curso):** ranking de prospectos con mejor engagement que todavía no nos contactaron, para seguimiento de gerencia (= rol `admin`). Plan y specs en `odd/tasks/mailing-hot-leads.md` (T0 auditoría SQL CLA-710 → T1 historial de contacto manual CLA-711 → T2 scoring determinístico → T3 página Hot leads → T4 capa IA con proveedor/modelo por config → T5 resumen y borrador IA). El contacto manual vive en `prospects_contact_logs` (`ContactLog`); solo `super_admin`/`admin` agregan o quitan entradas; el último contacto se calcula con `withMax`, nunca se copia a `Prospect`. La IA no asigna el puntaje: lo calcula `EngagementScoringService` (CLA-712) con reglas y pesos en `config('mailing.engagement')` — descarta eventos de menos de 60 s del envío y user agents de escáner (en la campaña 37 un `Chrome/42.0.2311.135` abría cada mensaje una vez) — y lo guarda en `mailing_engagement_scores`, recalculado a diario por `mailing:score-engagement`. La página **Hot leads** (CLA-713, `super_admin`/`admin`) muestra esos puntajes y oculta a quien tenga un contacto registrado después de su última actividad humana. Su acción **Resumen IA** (CLA-715) genera, a pedido, resumen, siguiente paso y borrador de mail con datos mínimos (sin emails, teléfonos, nombres ni notas); no guarda ni envía nada.
 
 ### Reglas Mailing (no negociables)
 

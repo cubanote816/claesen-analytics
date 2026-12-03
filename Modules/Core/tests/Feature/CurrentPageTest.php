@@ -16,6 +16,7 @@ use Modules\Core\Support\CurrentPage;
 use Modules\Core\Support\VerifiedLivewirePage;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 /** Records what CurrentPage answers while a component hydrates, as a widget's canView() would see it. */
@@ -56,16 +57,42 @@ final class CurrentPageTest extends TestCase
         $this->actingAs($user);
     }
 
-    /** A snapshot rendered by Livewire itself and re-signed, claiming to have been rendered on the given page. */
+    /**
+     * A snapshot rendered by Livewire itself and re-signed, claiming to have been rendered on the given page.
+     *
+     * Livewire 4.4.10 only accepts an update whose snapshot also carries the `origin` and `route` memos
+     * consistent with its `path` / `method` (PersistentMiddleware aborts with 404 otherwise), so a snapshot
+     * claiming a page carries what Livewire itself would have recorded there. Explicit memo keys win, which
+     * is how the fail-closed cases below drop or corrupt them.
+     */
     private function snapshot(array $memo): array
     {
         $snapshot = Livewire::test(CurrentPageProbe::class)->snapshot;
         unset($snapshot['memo']['path'], $snapshot['memo']['method']);
-        $snapshot['memo'] = $memo + $snapshot['memo'];
+        $snapshot['memo'] = $memo + $this->pageContext($memo) + $snapshot['memo'];
         unset($snapshot['checksum']);
         $snapshot['checksum'] = Checksum::generate($snapshot);
 
         return $snapshot;
+    }
+
+    /** @return array{origin: string, route: array{uri: string, domain: ?string}|null} */
+    private function pageContext(array $memo): array
+    {
+        $route = null;
+
+        if (is_string($memo['path'] ?? null) && is_string($memo['method'] ?? null) && $memo['path'] !== '' && $memo['method'] !== '') {
+            try {
+                $route = app('router')->getRoutes()->match(Request::create('/'.ltrim($memo['path'], '/'), $memo['method']));
+            } catch (HttpException) {
+                $route = null;
+            }
+        }
+
+        return [
+            'origin' => rtrim(config('app.url'), '/'),
+            'route' => $route ? ['uri' => $route->uri(), 'domain' => $route->getDomain()] : null,
+        ];
     }
 
     /** A real Livewire update request to the real update route. */
