@@ -85,7 +85,8 @@ class TerrainsRelationManager extends RelationManager
                     ->icon('heroicon-m-plus')
                     ->button()
                     ->color('primary')
-                    ->url(TerrainResource::getUrl('create', [
+                    // CLA-751: resolved at render, once Filament has set the owner record.
+                    ->url(fn (): string => TerrainResource::getUrl('create', [
                         'complex_id' => $this->getOwnerRecord()->getKey(),
                     ])),
             ])
