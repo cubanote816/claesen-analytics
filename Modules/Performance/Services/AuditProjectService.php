@@ -65,7 +65,7 @@ PROMPT;
             // failures keep "API Fout." (GeminiService already logged them).
             return $this->fallbackJson($e->getPrevious() === null ? "API Fout." : "Systeemfout tijdens de audit.");
         } catch (\Exception $e) {
-            Log::error("AuditProjectService Exception: " . $e->getMessage());
+            Log::error('AuditProjectService Exception: '.class_basename($e));
             return $this->fallbackJson("Systeemfout tijdens de audit.");
         }
     }

@@ -5,7 +5,6 @@ namespace Modules\Intelligence\Services;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Modules\Intelligence\Enums\AiFeature;
@@ -16,15 +15,14 @@ class GeminiService
     /** CLA-611 (gap G7): hard cap on source strings per provider call. */
     public const MAX_BATCH_SIZE = 20;
 
-    protected string $apiUrl;
-
     public function __construct(
         protected GoogleServiceAccountAuthService $auth,
         protected AiUsageRecorder $usage = new AiUsageRecorder,
-    ) {
-        // No hard-coded fallback: a missing endpoint must fail closed, never reach another region/project.
-        $this->apiUrl = (string) config('services.gemini.url');
-    }
+        // CLA-773 (S5): the CLA-732/737 hardening lives in this gate. The endpoint is
+        // read, validated and sent through VertexGeminiHttp only; there is no
+        // hard-coded fallback, so a missing endpoint fails closed.
+        protected VertexGeminiHttp $vertex = new VertexGeminiHttp,
+    ) {}
 
     /**
      * Generic method to call Gemini API with JSON output.
@@ -73,14 +71,16 @@ class GeminiService
             $payload['system_instruction'] = ['parts' => [['text' => $systemInstruction]]];
         }
 
+        $url = $this->safeEndpoint($feature, $startedAt, $this->modelFromUrl());
+
         $response = $this->sendRequest(
-            $this->apiUrl,
+            $url,
             $payload,
             $this->modelFromUrl(),
             (int) config('services.gemini.timeout', 30),
             $feature,
             $startedAt,
-            detailedErrors: true,
+            markTransportFailures: true,
         );
 
         $text = $response->json('candidates.0.content.parts.0.text');
@@ -118,9 +118,13 @@ class GeminiService
         $feature ??= AiFeature::Unattributed;
         $startedAt = hrtime(true);
 
+        // Validated BEFORE it is rebuilt below: rebuilding drops userinfo, which
+        // would otherwise hide an unsafe configured URL.
+        $base = $this->safeEndpoint($feature, $startedAt, $model);
+
         // Only the path is called, so only the path may name the model (a fragment
         // or query mentioning /models/ must not satisfy the check).
-        $parts = parse_url($this->apiUrl) ?: [];
+        $parts = parse_url($base) ?: [];
         $path = preg_replace('#/models/[^/:]+:#', '/models/'.rawurlencode($model).':', $parts['path'] ?? '', 1, $replaced);
 
         if ($replaced !== 1 || ! isset($parts['scheme'], $parts['host'])) {
@@ -151,7 +155,7 @@ class GeminiService
             $payload['generationConfig'] = $generationConfig;
         }
 
-        $response = $this->sendRequest($url, $payload, $model, $timeoutSeconds, $feature, $startedAt, detailedErrors: false);
+        $response = $this->sendRequest($url, $payload, $model, $timeoutSeconds, $feature, $startedAt);
 
         $text = $response->json('candidates.0.content.parts.0.text');
         $answered = is_string($text) && $text !== '';
@@ -170,19 +174,18 @@ class GeminiService
     }
 
     /**
-     * The ONLY place that sends a Gemini HTTP request. Fails closed on an empty
-     * URL, retries once on a connection error only, and records the failure
-     * outcomes (success is recorded by the caller, which reads the answer).
-     *
-     * @param  array<string, mixed>  $payload
-     * @param  bool  $detailedErrors  true: log/chain the provider detail (feature code); false: class and status only (CLA-714)
+     * CLA-773 (S5): the configured endpoint, validated by VertexGeminiHttp
+     * BEFORE any token is fetched. An empty URL fails closed as a missing
+     * endpoint; one that is not https, carries userinfo or a port, or is not a
+     * Google Vertex (aiplatform) host is refused. Nothing is requested and
+     * the log carries the exception class only, never the URL.
      *
      * @throws GeminiProviderException
      */
-    private function sendRequest(string $url, array $payload, ?string $model, int $timeout, AiFeature $feature, int $startedAt, bool $detailedErrors): Response
+    private function safeEndpoint(AiFeature $feature, int $startedAt, ?string $model): string
     {
-        if ($url === '') {
-            Log::error('Gemini: services.gemini.url is not configured; request not sent.');
+        if ($this->vertex->configuredUrl() === '') {
+            Log::error('Gemini: the endpoint is not configured; request not sent.');
 
             $exception = new GeminiProviderException('Gemini endpoint is not configured.');
             $this->recordFailure($feature, $startedAt, $exception, 'missing_endpoint', $model);
@@ -190,6 +193,34 @@ class GeminiService
             throw $exception;
         }
 
+        try {
+            return $this->vertex->endpoint();
+        } catch (UnsafeVertexEndpointException $e) {
+            Log::error('Gemini: endpoint refused ('.class_basename($e).'); request not sent.');
+
+            $exception = new GeminiProviderException('Gemini endpoint was refused as unsafe.');
+            $this->recordFailure($feature, $startedAt, $exception, 'unsafe_endpoint', $model);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * The ONLY place that sends a Gemini HTTP request. $url must come from
+     * safeEndpoint(). Fails closed without a token, sends through
+     * VertexGeminiHttp (never following a redirect) with the CLA-702 timeouts,
+     * retries once on a connection error only, treats any non-2xx as a failure
+     * and records the failure outcomes (success is recorded by the caller,
+     * which reads the answer). Logs carry the status or the exception class,
+     * never a body or a message.
+     *
+     * @param  array<string, mixed>  $payload
+     * @param  bool  $markTransportFailures  true: the thrown exception has a previous one (class name only, so callers can tell a transport failure from a token or HTTP one); false: none (CLA-714)
+     *
+     * @throws GeminiProviderException
+     */
+    private function sendRequest(string $url, array $payload, ?string $model, int $timeout, AiFeature $feature, int $startedAt, bool $markTransportFailures = false): Response
+    {
         $payload = $this->shapeGenerationConfig($payload, $this->modelFromPath($url));
 
         $token = $this->auth->getAccessToken();
@@ -207,7 +238,7 @@ class GeminiService
 
         for ($attempt = 1; ; $attempt++) {
             try {
-                $response = Http::withToken($token)
+                $response = $this->vertex->request($token)
                     ->timeout($timeout)
                     ->connectTimeout((int) config('services.gemini.connect_timeout', 10))
                     ->post($url, $payload);
@@ -220,14 +251,15 @@ class GeminiService
                     continue;
                 }
 
-                throw $this->transportFailure($e, $feature, $startedAt, $model, $detailedErrors);
+                throw $this->transportFailure($e, $feature, $startedAt, $model, $markTransportFailures);
             } catch (\Exception $e) {
-                throw $this->transportFailure($e, $feature, $startedAt, $model, $detailedErrors);
+                throw $this->transportFailure($e, $feature, $startedAt, $model, $markTransportFailures);
             }
         }
 
-        if ($response->failed()) {
-            Log::error($detailedErrors ? 'Gemini API Error: '.$response->body() : 'Gemini generateContent HTTP '.$response->status());
+        // Not successful() === a 3xx (redirects are not followed) as much as a 4xx/5xx.
+        if (! $response->successful()) {
+            Log::error('Gemini request failed with HTTP '.$response->status().'.');
 
             $exception = new GeminiProviderException('Gemini request failed with HTTP '.$response->status().'.');
             $this->recordFailure($feature, $startedAt, $exception, 'http_'.$response->status(), $model);
@@ -268,16 +300,16 @@ class GeminiService
         return $payload;
     }
 
-    private function transportFailure(\Exception $e, AiFeature $feature, int $startedAt, ?string $model, bool $detailedErrors): GeminiProviderException
+    private function transportFailure(\Exception $e, AiFeature $feature, int $startedAt, ?string $model, bool $markTransportFailures): GeminiProviderException
     {
-        if ($detailedErrors) {
-            Log::error('Gemini Exception: '.$e->getMessage());
-            $exception = new GeminiProviderException('Gemini request failed: '.$e->getMessage(), 0, $e);
-        } else {
-            Log::error('Gemini generateContent transport error: '.class_basename($e));
-            // Not chained, so no request details reach the logs (CLA-714).
-            $exception = new GeminiProviderException('Gemini request failed ('.class_basename($e).').');
-        }
+        // The class only: a transport message can echo the URL or response details,
+        // so the original exception is never chained, only a marker carrying its class.
+        Log::error('Gemini transport error: '.class_basename($e));
+        $exception = new GeminiProviderException(
+            'Gemini request failed ('.class_basename($e).').',
+            0,
+            $markTransportFailures ? new \RuntimeException(class_basename($e)) : null,
+        );
 
         $this->recordFailure($feature, $startedAt, $exception, 'transport', $model);
 
@@ -347,7 +379,9 @@ class GeminiService
 
     private function modelFromUrl(): ?string
     {
-        return $this->apiUrl !== '' && preg_match('#models/([^/:?]+):#', $this->apiUrl, $matches) === 1 ? $matches[1] : null;
+        $url = $this->vertex->configuredUrl();
+
+        return $url !== '' && preg_match('#models/([^/:?]+):#', $url, $matches) === 1 ? $matches[1] : null;
     }
 
     private function tokenCount(mixed $value): ?int
