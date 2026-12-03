@@ -23,7 +23,7 @@ return [
         'until' => 'Bis',
     ],
     'actions' => [
-        'regenerate_pdf'      => 'PDF',
+        'regenerate_pdf'      => 'PDF neu erzeugen',
         'download_pdf'        => 'PDF',
         'regenerate_success'  => 'Die PDF-Neuerstellung wurde im Hintergrund gestartet.',
         'regenerate_error'    => 'Fehler beim Erstellen des PDF',

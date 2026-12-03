@@ -127,10 +127,10 @@ final class ModuleActionInventory
                 $this->add($scope, $this->tableActions($resource::table(Table::make($page))), class_basename($resource).' table');
             }
             if (is_subclass_of($pageClass, ViewRecord::class) && $this->declares($resource, 'infolist')) {
-                $this->add($scope, $this->schemaActions($resource::infolist(Schema::make($page))), class_basename($resource).' infolist');
+                $this->add($scope, $this->schemaActions($resource::infolist(Schema::make($page)->model($resource::getModel()))), class_basename($resource).' infolist');
             }
             if ((is_subclass_of($pageClass, CreateRecord::class) || is_subclass_of($pageClass, EditRecord::class)) && $this->declares($resource, 'form')) {
-                $this->add($scope, $this->schemaActions($resource::form(Schema::make($page))), class_basename($resource).' form');
+                $this->add($scope, $this->schemaActions($resource::form(Schema::make($page)->model($resource::getModel()))), class_basename($resource).' form');
             }
         }
 
@@ -168,12 +168,24 @@ final class ModuleActionInventory
 
         foreach (['form', 'infolist'] as $schema) {
             if ($this->declares($page::class, $schema) && ! (new ReflectionMethod($page, $schema))->isStatic()) {
-                $this->add($scope, $this->schemaActions($page->{$schema}(Schema::make($page))), $where.' '.$schema);
+                $this->add($scope, $this->schemaActions($page->{$schema}($this->schemaFor($page))), $where.' '.$schema);
             }
         }
         if ($this->declares($page::class, 'table') && ! (new ReflectionMethod($page, 'table'))->isStatic()) {
             $this->add($scope, $this->tableActions($page->table(Table::make($page))), $where.' table');
         }
+    }
+
+    /**
+     * A schema bound to the page's model class (CLA-721): relationship components such as a
+     * Repeater with ->relationship() read the model while the schema is built. Real pages bind the
+     * record themselves; an unmounted page has none, so the class stands in for it.
+     */
+    private function schemaFor(object $page): Schema
+    {
+        $schema = Schema::make($page);
+
+        return method_exists($page, 'getModel') && is_string($model = $page->getModel()) ? $schema->model($model) : $schema;
     }
 
     /** @return list<string> */
