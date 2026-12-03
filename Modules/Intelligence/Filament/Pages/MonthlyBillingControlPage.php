@@ -34,7 +34,7 @@ class MonthlyBillingControlPage extends Page
 
     public static function getNavigationBadge(): ?string
     {
-        return 'BETA';
+        return __('intelligence::billing.badge.beta');
     }
 
     public static function getNavigationBadgeColor(): string|array|null

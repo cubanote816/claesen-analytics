@@ -45,4 +45,16 @@ return [
         'financial_health' => 'Financiële Status',
         'unpaid_alert' => 'Let op: Er zijn noch onbetaalde facturen!',
     ],
+
+    // CLA-772: actions named in the in-app guide.
+    'actions' => [
+        'ai_analysis' => [
+            'label' => 'AI Analyse Starten',
+            'confirm_title' => 'AI Strategische Analyse',
+            'confirm_body' => 'Wilt u een nieuwe AI-audit uitvoeren voor dit project? Dit zal de SWOT-matrix en de efficiëntiescore bijwerken.',
+            'confirm_submit' => 'Start Analyse',
+            'started_title' => 'Analyse Gestart',
+            'started_body' => 'De AI audit voor dit project is in de wachtrij geplaatst.',
+        ],
+    ],
 ];
