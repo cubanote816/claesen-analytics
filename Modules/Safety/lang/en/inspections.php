@@ -23,7 +23,7 @@ return [
         'until' => 'Until',
     ],
     'actions' => [
-        'regenerate_pdf'      => 'PDF',
+        'regenerate_pdf'      => 'Regenerate PDF',
         'download_pdf'        => 'PDF',
         'regenerate_success'  => 'PDF regeneration started in background.',
         'regenerate_error'    => 'Error generating PDF',

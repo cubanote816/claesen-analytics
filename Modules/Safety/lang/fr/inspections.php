@@ -23,7 +23,7 @@ return [
         'until' => 'Au',
     ],
     'actions' => [
-        'regenerate_pdf'      => 'PDF',
+        'regenerate_pdf'      => 'Régénérer le PDF',
         'download_pdf'        => 'PDF',
         'regenerate_success'  => 'La régénération du PDF a démarré en arrière-plan.',
         'regenerate_error'    => 'Erreur lors de la génération du PDF',

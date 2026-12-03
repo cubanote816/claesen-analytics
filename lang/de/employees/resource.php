@@ -55,6 +55,27 @@ return [
     ],
 
     'actions' => [
+        // CLA-772: actions named in the in-app guide.
+        'refresh_ai' => [
+            'label' => 'KI-Analyse neu berechnen',
+            'limit_title' => 'Limit erreicht',
+            'limit_body' => 'Die KI-Analyse kann nur einmal alle 24 Stunden aktualisiert werden.',
+            'done_title' => 'KI-Analyse abgeschlossen',
+            'done_body' => 'Die Leistungsdaten wurden erfolgreich aktualisiert.',
+            'error_title' => 'Fehler',
+        ],
+        'download_pdf' => [
+            'label' => 'Bericht herunterladen',
+        ],
+        'view_hours' => [
+            'label' => 'Stunden anzeigen',
+        ],
+        'save' => [
+            'label' => 'Änderungen speichern',
+        ],
+        'cancel' => [
+            'label' => 'Abbrechen',
+        ],
         'performance' => 'Leistung',
         'edit' => [
             'label' => 'Bearbeiten',

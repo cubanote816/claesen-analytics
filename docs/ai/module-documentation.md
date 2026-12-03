@@ -18,10 +18,13 @@ Modules/<Module>/Filament/Pages/<Module>Documentation.php
   locale (fr, de) get the English text.
 - **Access.** Each page follows the module resource named in `accessFollows()`. Whoever can
   open the module can read its guide.
-- **Pilot.** Mailing (`Modules/Mailing/docs/user-guide`).
+- **Modules.** Mailing was the pilot (`Modules/Mailing/docs/user-guide`). The rollout to every
+  production module is epic CLA-717; status per module: `docs/ai/production-inventory.md`.
+- **Closing a feature.** The rule `.agents/rules/10-feature-documentation.md` and the skill
+  `.agents/skills/feature-documentation/SKILL.md` (CLA-718) say what to update before Done.
 
 Code: `app/Support/Documentation/ModuleGuide.php` (renderer), `ModuleActionInventory.php`
-(action scan), `app/Filament/Documentation/ModuleDocumentationPage.php` (base page),
+(reads the actions from the panels, CLA-728), `app/Filament/Documentation/ModuleDocumentationPage.php` (base page),
 `resources/views/filament/documentation/module-guide.blade.php` (view).
 
 ## Writing rules
@@ -41,19 +44,36 @@ Code: `app/Support/Documentation/ModuleGuide.php` (renderer), `ModuleActionInven
    Names always follow the reader's UI locale, even when the guide text falls back to English.
    When someone renames a button, the guide renames itself.
 
-2. **Every Filament action gets a section** with the anchor `action-<scope>-<name>`:
+2. **Every Filament action gets a section** with the anchor `action-<scope>-<name>`.
 
-   | Declared in | Scope |
+   The inventory reads the panels, not the source text (CLA-728). It takes every resource and
+   page registered on a panel whose class file lives in the module (or in a `filament` folder
+   of the front matter), and collects what the screen shows: header actions, the table's row,
+   toolbar and bulk actions, the form's and infolist's action rows and hint, prefix and suffix
+   actions (hidden ones too), relation manager tables (also those registered with
+   `RelationManager::make()`), a page's own form or infolist, and a custom page's footer actions. Only methods
+   the module declares are read, so Filament's defaults (the edit page's save and cancel) need
+   no section.
+
+   | Screen | Scope |
    | --- | --- |
-   | `Resources/CampaignResource.php` and everything under `Resources/CampaignResource/` | `campaign` |
-   | `Resources/EmailTemplates/**` | `email-template` |
-   | `Resources/<X>/RelationManagers/MessagesRelationManager.php` | `<x>-messages` |
-   | `Pages/<Page>.php` | `<page>` in kebab case |
+   | `CampaignResource`: its pages, table, form and infolist | `campaign` |
+   | `CampaignResource` relation `MessagesRelationManager` | `campaign-messages` |
+   | Page `BiConfigPage` | `bi-config-page` |
 
-   The name is the one passed to `Action::make('send_now')`. An unnamed Filament action uses
-   its default name: `CreateAction` becomes `create`, `EditAction` becomes `edit`, and
-   `DeleteBulkAction` becomes `delete_bulk`. The same button on a list row and on the record
-   page shares one section.
+   The scope comes from the class name: `EmailTemplateResource` becomes `email-template`, wherever
+   the file lives. The name is the action's real name: `Action::make('send_now')` is `send_now`,
+   `CreateAction` is `create`, and a factory such as Website's `PublishSiteNowAction::make()` is
+   the name of the action it builds (`publish_now`). Filament also names `DeleteBulkAction`
+   `delete`, so a bulk action gets `_bulk` (`delete_bulk`) and keeps its own section. The same
+   button on a list row and on the record page shares one section.
+
+   A screen that cannot be built without a record (for example a relation manager that reads its
+   owner record while building the table) fails the coverage test with the screen's name; make
+   that code tolerate a missing record before you add the module's guide. Screens that resolve
+   their panel's site while they are built (Website: `Site::forPanelOrFail()`) need that site in
+   the test database: the coverage test creates every panel's site first
+   (`tests/Feature/Documentation/SeedsPanelSites.php`, CLA-720).
 
    Example: `### [[action:mailing::resource.actions.send_now]] {#action-campaign-send_now}`.
 
@@ -65,6 +85,11 @@ Code: `app/Support/Documentation/ModuleGuide.php` (renderer), `ModuleActionInven
    order.
 
 5. **Front matter is required:** `module`, `title`, `navigation_label`, `locale` and `summary`.
+   Optional: `filament`, in `en.md`, lists screens that live outside the module as
+   repository-relative folders, comma separated. Website's screens live in
+   `app/Filament/Clusters/Website`, so its guide declares
+   `filament: app/Filament/Clusters/Website`. A folder that does not exist fails the coverage
+   test.
 
 6. **Write for end users.** Describe what the screen does and who may use it. Describe only
    behaviour you have checked in the code.
@@ -96,6 +121,15 @@ Run it locally with `bin/wt-test tests/Feature/Documentation`.
    It covers who can open the page, that the technician role is denied, and that both
    languages render.
 4. The coverage test picks up the new module automatically.
+5. Update the module's row in `docs/ai/production-inventory.md`.
+
+Guide pages live in `Modules/*/Filament/Pages`, which only the admin panel discovers. A guide
+that must also show on the Bertels panel is registered there by hand in
+`BertelsPanelProvider::pages()`; the panel already has the Documentation group (CLA-720, first
+one: Website). Registering a page changes two baseline snapshots on purpose: regenerate them with
+`UPDATE_BASELINE_SNAPSHOTS=1` and update the Bertels page list in
+`tests/Feature/ClaesenBaseline/PanelRegistrySnapshotTest.php`. A new admin guide page changes the
+snapshots too.
 
 ## Future: per-module RAG
 

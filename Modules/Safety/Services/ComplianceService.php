@@ -79,6 +79,8 @@ class ComplianceService
      */
     public function getMissingInspections(?int $days = null): Collection
     {
-        return $this->getNonCompliantProjects(userId: null, days: $days);
+        // CLA-742: getNonCompliantProjects() has no userId parameter; passing one threw
+        // "Unknown named parameter" and the daily alert was never sent.
+        return $this->getNonCompliantProjects(days: $days);
     }
 }

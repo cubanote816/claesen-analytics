@@ -10,7 +10,7 @@
 - **S3** — Finding 5: an empty value cannot be approved or published.
 - **S4** — Finding 6: batch translation keeps line breaks.
 - **S5** — Finding 2: a translation job never overwrites locales it did not translate, and two jobs for the same model do not run at once.
-- **S6** — Finding 3: the job's total time stays below the queue's `retry_after`.
+- **S6** — Finding 3: the job's total time stays below the queue's `retry_after`. Design (user-approved, L8): `TranslateModelAttributesJob` declares `$timeout = 85`. It stops starting new Gemini calls once 40 s have elapsed and dispatches a continuation job for the remaining attributes. Worst case is about 81 s, below 85 and below `retry_after` 90. No queue or worker config change.
 - **S7** — Finding 4: `failed` states are retried automatically, and FieldOps translation states are visible somewhere.
 - **S1 detail** — A detection is reliable only when Gemini reports confidence `high` **and** the source text has at least 4 words. Otherwise the panel locale is kept and nothing moves. Reviewed/published values are never overwritten; they become `needs_review`.
 - **S7 detail** — A nightly scheduled `intelligence:translate-pending` run handles `failed` states only, with a cap on provider calls per run. FieldOps states (`site_id` null) appear in the translation review page behind a "FieldOps (catalogs)" filter, for super_admin only.
@@ -47,3 +47,7 @@
   - `TranslationReviewPageTest` then ran twice: 15/15 both times.
 - **L5** (2026-12-03): the full suite after the L4 fix gave 1632 failed / 1864 passed, almost all `1146 Table 'testing_cla_780_69e380b2.<table>' doesn't exist` (plus a few 1213 deadlocks). Everything passed up to about test 413, then the tables vanished mid-run. No other `artisan test` process for this worktree was running at the start. Inferred: something outside this run dropped or recreated this worktree's test DB (e.g. another session's orphan-DB cleanup). Not caused by the change. Log kept at `~/.cache/cla780/suite-p1-run1-wiped.log`; the suite was rerun once.
 - **L6** (2026-12-03): full suite rerun, guarded: `bin/wt-test` exit 0, **3496 passed, 4 skipped**, no SQLSTATE errors.
+- **L7** (2026-12-03): technical GO; commit `b8bd4981`, pushed, PR #123.
+  - CI: PHPUnit passed. Static checks failed at `composer audit --locked`: a new advisory against `laravel/framework` (CVE-2026-142611, "Empty array key validation bypass", affects `>=13.0.0,<13.43.0`, reported 2026-12-03 00:16). The lock has v13.42.0. This is unrelated to CLA-780 and blocks every PR. No ticket exists yet.
+  - Phase-2 finding: the worker (`infrastructure/supervisor/cafca-sync-worker.conf`) runs `queue:work` without `--timeout`, so Laravel kills jobs at 60 s. The translation job has no `$timeout`, makes one call per attribute (30 s HTTP timeout plus one connection retry), and `retry_after` is 90 s.
+- **L8** (2026-12-03, user, verbatim): advisory — "Recomendado: ticket nuevo y lo hago yo"; phase-2 timeouts — "Sí, así" (S6 design above). The laravel/framework advisory goes to a separate ticket that blocks CLA-780.

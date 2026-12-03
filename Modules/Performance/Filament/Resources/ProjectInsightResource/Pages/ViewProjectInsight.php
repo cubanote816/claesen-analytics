@@ -15,26 +15,22 @@ class ViewProjectInsight extends ViewRecord
     {
         return [
             Action::make('ai_analysis')
-                ->label(app()->getLocale() === 'nl' ? 'AI Analyse Starten' : 'Start AI Analysis')
+                ->label(fn (): string => __('performance::project_insight.actions.ai_analysis.label'))
                 ->icon('heroicon-o-sparkles')
                 ->color('primary')
                 ->action(function () {
                     AuditProjectJob::dispatch($this->record->project_id);
                     
                     \Filament\Notifications\Notification::make()
-                        ->title(app()->getLocale() === 'nl' ? 'Analyse Gestart' : 'Analysis Started')
-                        ->body(app()->getLocale() === 'nl' 
-                            ? 'De AI audit voor dit project is in de wachtrij geplaatst.' 
-                            : 'The AI audit for this project has been queued.')
+                        ->title(__('performance::project_insight.actions.ai_analysis.started_title'))
+                        ->body(__('performance::project_insight.actions.ai_analysis.started_body'))
                         ->success()
                         ->send();
                 })
                 ->requiresConfirmation()
-                ->modalHeading(app()->getLocale() === 'nl' ? 'AI Strategische Analyse' : 'AI Strategic Analysis')
-                ->modalDescription(app()->getLocale() === 'nl' 
-                    ? 'Wilt u een nieuwe AI-audit uitvoeren voor dit project? Dit zal de SWOT-matrix en de efficiëntiescore bijwerken.' 
-                    : 'Do you want to run a new AI audit for this project? This will update the SWOT matrix and efficiency score.')
-                ->modalSubmitActionLabel(app()->getLocale() === 'nl' ? 'Start Analyse' : 'Start Analysis'),
+                ->modalHeading(fn (): string => __('performance::project_insight.actions.ai_analysis.confirm_title'))
+                ->modalDescription(fn (): string => __('performance::project_insight.actions.ai_analysis.confirm_body'))
+                ->modalSubmitActionLabel(fn (): string => __('performance::project_insight.actions.ai_analysis.confirm_submit')),
         ];
     }
 
