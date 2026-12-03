@@ -111,6 +111,25 @@ php artisan queue:flush
 
 ---
 
+## Gemini — `GEMINI_API_URL` (CLA-703, CLA-729, CLA-736)
+
+`GEMINI_API_URL` es **obligatoria**: sin ella ninguna llamada a Gemini sale (se registra `missing_endpoint`). El código no tiene URL por defecto. La URL fija host, región y proyecto. El modelo depende de la vía: las funciones (`generateText()`, traducciones) usan el modelo que nombra la URL; las tareas de `TextGeneration` (`generateContent()`, p. ej. resumen de hot leads) reemplazan el modelo de la ruta por el de la tarea (`AI_DEFAULT_MODEL` o el elegido en **AI providers**). `GeminiService` adapta el payload al modelo que realmente llama (Gemini ≥ 3: `thinkingLevel: MINIMAL`, sin `temperature`).
+
+Región decidida para producción: **Vertex AI `europe-west1`** (CLA-576, operación en CLA-736). Forma de la URL, con un modelo fijo (nunca un alias) que exista en esa región y esté en el catálogo de precios:
+
+```dotenv
+GEMINI_API_URL=https://europe-west1-aiplatform.googleapis.com/v1/projects/<PROYECTO>/locations/europe-west1/publishers/google/models/<MODELO>:generateContent
+```
+
+- **Producción (CLA-736, 2026-12-01):** `europe-west1` con `gemini-2.5-flash` en la URL; credencial en `shared/storage/app/private/credentials/gemini-service-account.json`. Los `artisan` que tocan IA en producción se corren como `www-data`.
+- `gemini-2.5-flash` y `gemini-2.5-pro` figuran como retirados en Vertex (2026-10-20) pero siguen respondiendo; si dejan de hacerlo, cambiar el modelo en la URL **y** `AI_DEFAULT_MODEL` a uno que exista en la región.
+- `gemini-3.5-flash-lite` no figura en `europe-west1` (Vertex lo ofrece en `global` y en las multirregiones `us` y `eu`, ficha consultada 2026-11-20). Por eso el modelo por defecto de las tareas de `TextGeneration` sigue siendo `gemini-2.5-flash`; 3.5-flash-lite queda en la lista elegible para una región que lo tenga.
+- La autenticación es solo por cuenta de servicio (`GEMINI_SERVICE_ACCOUNT_PATH`); `GEMINI_API_KEY` no se usa.
+- Otras variables: `GEMINI_TIMEOUT` (30 s), `GEMINI_CONNECT_TIMEOUT` (10 s); para las tareas de `TextGeneration`, `AI_DEFAULT_MODEL` (por defecto `gemini-2.5-flash`) y `AI_TIMEOUT_SECONDS`.
+- Tras cambiar `.env` en producción: `infrastructure/scripts/reload-config.sh` (CLAUDE.md regla 7).
+
+---
+
 ## Módulo Mailing
 
 ### `mailing:dispatch-scheduled`

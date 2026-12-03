@@ -73,6 +73,9 @@ class BertelsPanelProvider extends PanelProvider
                 EmailAuthenticationWithBrand::make(),
             ])
             ->multiFactorAuthenticationRequiredMiddlewareName(\Modules\Core\Http\Middleware\EnsureLocalPasswordMultiFactorAuthenticationIsEnabled::class)
+            // CLA-761: the Bertels bell, listing only this panel's notifications (see the component).
+            ->databaseNotifications(livewireComponent: \App\Livewire\DatabaseNotificationsPerPanel::class)
+            ->databaseNotificationsPolling('30s')
             ->requiresMultiFactorAuthentication()
             ->colors([
                 'primary' => Color::hex('#EE7203'), // Electro Bertels orange

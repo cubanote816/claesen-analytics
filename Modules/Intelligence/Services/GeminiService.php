@@ -190,6 +190,8 @@ class GeminiService
             throw $exception;
         }
 
+        $payload = $this->shapeGenerationConfig($payload, $this->modelFromPath($url));
+
         $token = $this->auth->getAccessToken();
 
         if (empty($token)) {
@@ -234,6 +236,36 @@ class GeminiService
         }
 
         return $response;
+    }
+
+    /**
+     * CLA-729: the ONLY place that adapts generationConfig to the model called.
+     * Gemini >= 3 ignores temperature/topK/topP and takes thinkingLevel instead;
+     * a 2.x or unparseable model keeps the payload as built. An empty
+     * generationConfig is never sent.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function shapeGenerationConfig(array $payload, ?string $model): array
+    {
+        $config = is_array($payload['generationConfig'] ?? null) ? $payload['generationConfig'] : [];
+
+        if ($model !== null && preg_match('/^gemini-(\d+)/', $model, $matches) === 1 && (int) $matches[1] >= 3) {
+            foreach (['temperature', 'topK', 'topP', 'top_k', 'top_p'] as $key) {
+                unset($config[$key]);
+            }
+
+            $config['thinkingConfig'] ??= ['thinkingLevel' => 'MINIMAL'];
+        }
+
+        if ($config === []) {
+            unset($payload['generationConfig']);
+        } else {
+            $payload['generationConfig'] = $config;
+        }
+
+        return $payload;
     }
 
     private function transportFailure(\Exception $e, AiFeature $feature, int $startedAt, ?string $model, bool $detailedErrors): GeminiProviderException
@@ -299,6 +331,18 @@ class GeminiService
             model: $this->modelFromUrl(),
             cacheHit: true,
         );
+    }
+
+    /**
+     * CLA-729: the model actually called is the one in the URL path (generateContent
+     * has already swapped its model in). A model mentioned only in the query or
+     * fragment is not the one called.
+     */
+    private function modelFromPath(string $url): ?string
+    {
+        $path = (string) parse_url($url, PHP_URL_PATH);
+
+        return preg_match('#/models/([^/:]+):#', $path, $matches) === 1 ? $matches[1] : null;
     }
 
     private function modelFromUrl(): ?string
