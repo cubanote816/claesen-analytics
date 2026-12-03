@@ -68,7 +68,8 @@ services:
             retries: 3
             timeout: 5s
     meilisearch:
-        image: "getmeili/meilisearch:latest"
+        # CLA-784: pinned (was `latest`); keep in line with the production Meilisearch (docs/ai/known-risks.md).
+        image: "getmeili/meilisearch:v1.34"
         ports:
             - "${FORWARD_MEILISEARCH_PORT:-7700}:7700"
         environment:

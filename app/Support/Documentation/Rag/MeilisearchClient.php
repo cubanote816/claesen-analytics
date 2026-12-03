@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Documentation\Rag;
+
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+/**
+ * CLA-784: the few Meilisearch REST calls the docs index needs, through Laravel's HTTP client
+ * (no PHP SDK). Every write returns a task; each method waits for it and throws on failure.
+ */
+final class MeilisearchClient
+{
+    private const BATCH = 500;
+
+    private readonly string $host;
+
+    public function __construct(
+        ?string $host = null,
+        private readonly ?string $key = null,
+        private readonly string $index = 'docs_chunks',
+        private readonly int $timeoutSeconds = 60,
+    ) {
+        if ($host === null || trim($host) === '') {
+            throw new RuntimeException('Meilisearch is not configured: set MEILISEARCH_HOST');
+        }
+        $this->host = rtrim($host, '/');
+    }
+
+    public static function fromConfig(): self
+    {
+        return new self(
+            config('services.meilisearch.host'),
+            config('services.meilisearch.key'),
+            (string) config('services.meilisearch.docs_index', 'docs_chunks'),
+        );
+    }
+
+    /** Creates the index (primary key `key`) when missing, then applies the settings. */
+    public function ensureIndex(array $settings): void
+    {
+        $response = $this->http()->get("/indexes/{$this->index}");
+        if ($response->status() === 404) {
+            $this->wait($this->check($this->http()->post('/indexes', ['uid' => $this->index, 'primaryKey' => 'key'])));
+        } else {
+            $this->check($response);
+        }
+
+        $this->wait($this->check($this->http()->patch("/indexes/{$this->index}/settings", $settings)));
+    }
+
+    /** @return array<string, string> document key => doc_hash, for every document in the index */
+    public function documentHashes(): array
+    {
+        $hashes = [];
+        $offset = 0;
+        do {
+            $body = $this->check($this->http()->get("/indexes/{$this->index}/documents", [
+                'fields' => 'key,doc_hash',
+                'limit' => 1000,
+                'offset' => $offset,
+            ]));
+            foreach ($body['results'] ?? [] as $row) {
+                $hashes[(string) $row['key']] = (string) ($row['doc_hash'] ?? '');
+            }
+            $offset += 1000;
+        } while ($offset < (int) ($body['total'] ?? 0));
+
+        return $hashes;
+    }
+
+    /** @param list<array<string, mixed>> $documents added, or replaced when the key exists */
+    public function upsert(array $documents): void
+    {
+        foreach (array_chunk($documents, self::BATCH) as $batch) {
+            $this->wait($this->check($this->http()->post("/indexes/{$this->index}/documents?primaryKey=key", $batch)));
+        }
+    }
+
+    /** @param list<string> $keys */
+    public function delete(array $keys): void
+    {
+        foreach (array_chunk($keys, self::BATCH) as $batch) {
+            $this->wait($this->check($this->http()->post("/indexes/{$this->index}/documents/delete-batch", $batch)));
+        }
+    }
+
+    private function http(): PendingRequest
+    {
+        $request = Http::baseUrl($this->host)->acceptJson()->asJson()->timeout(30);
+
+        return $this->key ? $request->withToken($this->key) : $request;
+    }
+
+    /** @return array<string, mixed> */
+    private function check(Response $response): array
+    {
+        try {
+            $response->throw();
+        } catch (RequestException $e) {
+            throw new RuntimeException('Meilisearch request failed: '.($response->json('message') ?? $e->getMessage()), 0, $e);
+        }
+
+        return $response->json() ?? [];
+    }
+
+    /** @param array<string, mixed> $task the response of a write */
+    private function wait(array $task): void
+    {
+        $uid = $task['taskUid'] ?? $task['uid'] ?? null;
+        if ($uid === null) {
+            throw new RuntimeException('Meilisearch did not return a task.');
+        }
+
+        $deadline = microtime(true) + $this->timeoutSeconds;
+        while (true) {
+            $state = $this->check($this->http()->get("/tasks/{$uid}"));
+            $status = $state['status'] ?? null;
+            if ($status === 'succeeded') {
+                return;
+            }
+            if ($status === 'failed' || $status === 'canceled') {
+                throw new RuntimeException('Meilisearch task failed: '.($state['error']['message'] ?? $status));
+            }
+            if (microtime(true) >= $deadline) {
+                throw new RuntimeException("Meilisearch task {$uid} did not finish within {$this->timeoutSeconds}s.");
+            }
+            usleep(200_000);
+        }
+    }
+}

@@ -67,6 +67,23 @@ There is one chunk per anchored section of a guide: every `##` and `###` heading
   - Technicians reach only the FieldOps guide.
   - Core and Bertels users are super admin only.
 
+## Search index
+
+`docs:index-chunks` keeps a Meilisearch index in step with the chunks (CLA-784). Keyword search only: there are no vectors yet.
+
+```bash
+MEILISEARCH_HOST=http://meilisearch:7700 php artisan docs:index-chunks [--commit=abc1234]
+```
+
+- **Config** (`config/services.php` → `meilisearch`): `MEILISEARCH_HOST` (no default; without it the command fails with "Meilisearch is not configured: set MEILISEARCH_HOST" and the app is unaffected), `MEILISEARCH_KEY` (optional) and `MEILISEARCH_DOCS_INDEX` (default `docs_chunks`). The REST API is called with Laravel's HTTP client; there is no Meilisearch PHP package.
+- **Settings.** Searchable: `title`, `heading_path`, `text`. Filterable: `locale`, `module`, `allow`, `deny`. All fields are displayed.
+- **Document.** Every chunk field, plus:
+  - `key`: the primary key, `sha1(id)` (Meilisearch keys allow only `a-z A-Z 0-9 - _`);
+  - `chunk_id`: the original chunk `id`;
+  - `allow` / `deny`: the access rule flattened to `panel:role` values, for example `admin:super_admin`. A retriever filters on "an `allow` value for one of the user's panel roles and no `deny` value";
+  - `doc_hash`: sha256 of the document without `commit`, used to detect changes.
+- **Incremental.** The command reads `key` and `doc_hash` of every stored document. New and changed documents (any field, including access and urls) are upserted, keys no longer exported are deleted, the rest is not sent. A new commit alone changes nothing. It prints `added`, `updated`, `deleted` and `unchanged`.
+
 ## Evaluation set
 
 `docs/rag/eval/<locale>.jsonl` holds one case per line:
