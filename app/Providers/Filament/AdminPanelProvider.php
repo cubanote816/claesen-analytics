@@ -212,7 +212,7 @@ HTML
                 \Modules\Core\Filament\Pages\Auth\RequestPasswordReset::class,
                 \Modules\Core\Filament\Pages\Auth\ResetPassword::class,
             )
-            ->databaseNotifications()
+            ->databaseNotifications(livewireComponent: \App\Livewire\DatabaseNotificationsPerPanel::class)
             ->databaseNotificationsPolling('30s')
             // CLA-464 (ADR D8), widened by CLA-684: required for every role
             // whose session was not signed in through Microsoft — see the

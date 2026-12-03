@@ -2,7 +2,7 @@
     Reusable alert table for Billing Control sections.
     Required: $alerts, $projects, $relations, $insightSet,
               $severityColors, $statusColors, $statusLabels, $statusTooltips,
-              $amountLabels, $typeLabels, $isNl, $showType (bool)
+              $amountLabels, $typeLabels, $showType (bool)
     Optional: $showLimit (int) — show N rows; rest revealed via Alpine toggle.
 --}}
 @php
@@ -16,26 +16,24 @@
             <thead class="bg-gray-50 dark:bg-gray-800">
                 <tr>
                     @if($showType)
-                        <th class="px-4 py-3 text-left font-medium text-gray-600 dark:text-gray-300">{{ $isNl ? 'Type' : 'Type' }}</th>
+                        <th class="px-4 py-3 text-left font-medium text-gray-600 dark:text-gray-300">{{ __('intelligence::billing.columns.type') }}</th>
                     @endif
-                    <th class="px-4 py-3 text-left font-medium text-gray-600 dark:text-gray-300">{{ $isNl ? 'Project' : 'Project' }}</th>
-                    <th class="px-4 py-3 text-left font-medium text-gray-600 dark:text-gray-300">{{ $isNl ? 'Ernst' : 'Severity' }}</th>
-                    <th class="px-4 py-3 text-left font-medium text-gray-600 dark:text-gray-300">{{ $isNl ? 'Status' : 'Status' }}</th>
+                    <th class="px-4 py-3 text-left font-medium text-gray-600 dark:text-gray-300">{{ __('intelligence::billing.columns.project') }}</th>
+                    <th class="px-4 py-3 text-left font-medium text-gray-600 dark:text-gray-300">{{ __('intelligence::billing.columns.severity') }}</th>
+                    <th class="px-4 py-3 text-left font-medium text-gray-600 dark:text-gray-300">{{ __('intelligence::billing.columns.status') }}</th>
                     <th class="px-4 py-3 text-right font-medium text-gray-600 dark:text-gray-300 cursor-help"
-                        title="{{ $isNl
-                            ? 'Bedrag varieert per meldingstype: gedetecteerde kost (facturatie), open saldo (vorderingen), creditbedrag.'
-                            : 'Amount type varies: detected cost (invoicing), open balance (receivables), credit amount.' }}">
-                        {{ $isNl ? 'Bedrag ?' : 'Amount ?' }}
+                        title="{{ __('intelligence::billing.columns.amount_hint') }}">
+                        {{ __('intelligence::billing.columns.amount') }}
                     </th>
-                    <th class="px-4 py-3 text-left font-medium text-gray-600 dark:text-gray-300">{{ $isNl ? 'Aanbeveling' : 'Recommendation' }}</th>
-                    <th class="px-4 py-3 text-right font-medium text-gray-600 dark:text-gray-300">{{ $isNl ? 'Acties' : 'Actions' }}</th>
+                    <th class="px-4 py-3 text-left font-medium text-gray-600 dark:text-gray-300">{{ __('intelligence::billing.columns.recommendation') }}</th>
+                    <th class="px-4 py-3 text-right font-medium text-gray-600 dark:text-gray-300">{{ __('intelligence::billing.columns.actions') }}</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                 @foreach($alerts as $i => $alert)
                     <tr @if($hasMore && $i >= $showLimit) x-show="showAll" x-cloak @endif
                         wire:click="openModal({{ $alert->id }})"
-                        title="{{ $isNl ? 'Volledige details bekijken' : 'View full details' }}"
+                        title="{{ __('intelligence::billing.table.view_details') }}"
                         class="bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors cursor-pointer">
 
                         @if($showType)
@@ -78,7 +76,7 @@
                                        target="_blank" rel="noopener"
                                        @click.stop
                                        class="mt-1 inline-flex items-center gap-0.5 text-xs text-primary-600 dark:text-primary-400 hover:underline">
-                                        &#8599; {{ $isNl ? 'Inzichten' : 'Insights' }}
+                                        &#8599; {{ __('intelligence::billing.table.insights') }}
                                     </a>
                                 @endif
                             @else
@@ -129,8 +127,8 @@
                                     <div :class="open ? '' : 'line-clamp-2 overflow-hidden'">{{ $alert->recommendation }}</div>
                                     <button @click.stop="open = !open"
                                             class="text-xs text-primary-600 dark:text-primary-400 hover:underline mt-0.5">
-                                        <span x-show="!open">&#8595; {{ $isNl ? 'meer' : 'more' }}</span>
-                                        <span x-show="open" style="display:none">&#8593; {{ $isNl ? 'minder' : 'less' }}</span>
+                                        <span x-show="!open">&#8595; {{ __('intelligence::billing.table.more') }}</span>
+                                        <span x-show="open" style="display:none">&#8593; {{ __('intelligence::billing.table.less') }}</span>
                                     </button>
                                 </div>
                             @else
@@ -143,26 +141,26 @@
                                 <button
                                     wire:click.stop="markInReview({{ $alert->id }})"
                                     class="text-xs px-2 py-1 rounded bg-yellow-100 hover:bg-yellow-200 text-yellow-800 dark:bg-yellow-900/30 dark:hover:bg-yellow-900/50 dark:text-yellow-400 transition-colors"
-                                >Review</button>
+                                >{{ __('intelligence::billing.row_actions.review') }}</button>
                             @elseif($alert->status === 'in_review')
                                 <button
                                     wire:click.stop="confirmAlert({{ $alert->id }})"
                                     class="text-xs px-2 py-1 rounded bg-purple-100 hover:bg-purple-200 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400 mr-1 transition-colors"
-                                >{{ $isNl ? 'Bevestigen' : 'Confirm' }}</button>
+                                >{{ __('intelligence::billing.row_actions.confirm') }}</button>
                                 <button
                                     wire:click.stop="dismissAlert({{ $alert->id }})"
                                     class="text-xs px-2 py-1 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-400 transition-colors"
-                                >{{ $isNl ? 'Afwijzen' : 'Dismiss' }}</button>
+                                >{{ __('intelligence::billing.row_actions.dismiss') }}</button>
                             @elseif(in_array($alert->status, ['confirmed', 'dismissed']))
                                 <button
                                     wire:click.stop="resolveAlert({{ $alert->id }})"
                                     class="text-xs px-2 py-1 rounded bg-green-100 hover:bg-green-200 text-green-800 dark:bg-green-900/30 dark:text-green-400 mr-1 transition-colors"
-                                >{{ $isNl ? 'Oplossen' : 'Resolve' }}</button>
+                                >{{ __('intelligence::billing.row_actions.resolve') }}</button>
                                 @if($alert->status === 'dismissed')
                                     <button
                                         wire:click.stop="reopenAlert({{ $alert->id }})"
                                         class="text-xs px-2 py-1 rounded bg-red-100 hover:bg-red-200 text-red-700 dark:bg-red-900/30 dark:text-red-400 transition-colors"
-                                    >{{ $isNl ? 'Heropenen' : 'Reopen' }}</button>
+                                    >{{ __('intelligence::billing.row_actions.reopen') }}</button>
                                 @endif
                             @else
                                 <span class="text-xs text-gray-400">—</span>
@@ -178,23 +176,21 @@
     @if($hasMore)
     <div class="mt-3 flex items-center justify-between">
         <p class="text-xs text-gray-400 dark:text-gray-500">
-            {{ $isNl
-                ? "Top {$showLimit} van {$alerts->count()} meldingen getoond"
-                : "Showing top {$showLimit} of {$alerts->count()} alerts" }}
+            {{ __('intelligence::billing.table.showing_top', ['limit' => $showLimit, 'count' => $alerts->count()]) }}
         </p>
         <button @click="showAll = !showAll"
                 class="text-sm font-medium text-primary-600 dark:text-primary-400 hover:underline">
             <span x-show="!showAll">
-                &#8595; {{ $isNl ? "Toon alle {$alerts->count()} meldingen" : "Show all {$alerts->count()} alerts" }}
+                &#8595; {{ __('intelligence::billing.table.show_all', ['count' => $alerts->count()]) }}
             </span>
             <span x-show="showAll" style="display:none">
-                &#8593; {{ $isNl ? 'Minder tonen' : 'Show less' }}
+                &#8593; {{ __('intelligence::billing.table.show_less') }}
             </span>
         </button>
     </div>
     @else
     <p class="mt-2 text-xs text-gray-400 dark:text-gray-500 text-right">
-        {{ $alerts->count() }} {{ $isNl ? 'melding(en)' : 'alert(s)' }}
+        {{ __('intelligence::billing.alerts_count', ['count' => $alerts->count()]) }}
     </p>
     @endif
 </div>

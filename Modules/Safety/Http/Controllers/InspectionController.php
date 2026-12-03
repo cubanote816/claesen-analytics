@@ -154,7 +154,9 @@ class InspectionController extends Controller
                             ->url(\Modules\Safety\Filament\Resources\InspectionResource::getUrl('view', ['record' => $inspection]))
                     ]);
 
-                $notification->send($admins);
+                // CLA-743: send() takes no recipients and only flashes into this (API) session;
+                // the super admins get it in the admin panel's notification bell.
+                $notification->sendToDatabase($admins);
             }
         } catch (\Exception $e) {
             Log::error("Post-inspection tasks failed: " . $e->getMessage());
