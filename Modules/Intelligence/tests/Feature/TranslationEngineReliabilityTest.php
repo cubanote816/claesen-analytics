@@ -55,6 +55,14 @@ final class TranslationEngineReliabilityTest extends TestCase
         return ['candidates' => [['content' => ['parts' => [['text' => json_encode($payload)]]]]]];
     }
 
+    /** @return array<string, string> the batch items (position => text) carried by a batch prompt. */
+    private static function batchItems(string $prompt): array
+    {
+        preg_match('/^Source strings \(JSON[^\n]*\n(\{.*\})$/m', $prompt, $m);
+
+        return json_decode($m[1] ?? '{}', true) ?? [];
+    }
+
     /** Echoing model: answers batch and single prompts deterministically. */
     private function echoModel(): \Closure
     {
@@ -66,10 +74,9 @@ final class TranslationEngineReliabilityTest extends TestCase
                 $locale = $m[1];
                 $translations = [];
 
-                foreach (explode("\n", $prompt) as $line) {
-                    if (preg_match('/^(\d+)\. (.*)$/', $line, $mm)) {
-                        $translations[$mm[1]] = $mm[2].' ['.$locale.']';
-                    }
+                // CLA-780 S4: items travel as a JSON object keyed by position.
+                foreach (self::batchItems($prompt) as $key => $text) {
+                    $translations[(string) $key] = $text.' ['.$locale.']';
                 }
 
                 return Http::response($this->wrap(['translations' => $translations]));
@@ -138,6 +145,24 @@ final class TranslationEngineReliabilityTest extends TestCase
         $this->assertSame('Beta [en]', $result[1]['en']);
         $this->assertSame('Gamma [en]', $result[2]['en']);
         Http::assertSentCount(2);
+    }
+
+    // CLA-780 S4: line breaks survive the batch path, in the request and in the stored answer.
+    public function test_batch_keeps_line_breaks_in_the_request_and_in_the_stored_answer(): void
+    {
+        $multiline = "Eerste alinea.\n\nTweede alinea.\r\nDerde regel.";
+        $sentPrompt = null;
+
+        Http::fake(function (Request $request) use (&$sentPrompt) {
+            $sentPrompt = $request['contents'][0]['parts'][0]['text'];
+
+            return Http::response($this->wrap(['translations' => ['1' => "First paragraph.\n\nSecond paragraph."]]));
+        });
+
+        $result = $this->service()->translateBatch([7 => $multiline], 'en');
+
+        $this->assertSame("First paragraph.\n\nSecond paragraph.", $result[7]['en']);
+        $this->assertSame(['1' => $multiline], self::batchItems((string) $sentPrompt));
     }
 
     // 2. Non-sequential keys.

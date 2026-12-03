@@ -320,6 +320,8 @@ return [
         ],
         'notifications' => [
             'updated' => 'Translation status updated',
+            'empty_value' => 'This translation is empty, so it cannot be approved or published. Edit it first.',
+            'no_source_text' => 'There is no source text to translate from. Edit the content first.',
         ],
     ],
 

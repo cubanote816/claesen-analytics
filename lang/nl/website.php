@@ -325,6 +325,8 @@ return [
         ],
         'notifications' => [
             'updated' => 'Vertaalstatus bijgewerkt',
+            'empty_value' => 'Deze vertaling is leeg en kan daarom niet worden goedgekeurd of gepubliceerd. Bewerk ze eerst.',
+            'no_source_text' => 'Er is geen brontekst om van te vertalen. Bewerk eerst de inhoud.',
         ],
     ],
 

@@ -10,6 +10,7 @@ use App\Filament\Clusters\Website\WebsiteNavigationBadges;
 use App\Filament\Clusters\Website\WebsiteNavigationGroups;
 use App\Filament\Concerns\NamesValuesForHumans;
 use Filament\Actions\Action;
+use Illuminate\Database\Eloquent\Model;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -166,14 +167,16 @@ class TranslationReviewPage extends Page implements HasTable
                     ->color('info')
                     ->requiresConfirmation()
                     ->visible(fn (TranslationState $record): bool => $record->status !== TranslationState::STATUS_REVIEWED
-                        && $record->status !== TranslationState::STATUS_PUBLISHED)
+                        && $record->status !== TranslationState::STATUS_PUBLISHED
+                        && $this->hasTranslationValue($record))
                     ->action(fn (TranslationState $record) => $this->applyTransition($record, TranslationState::STATUS_REVIEWED)),
                 Action::make('publish')
                     ->label(__('website.translation_review.actions.publish'))
                     ->icon('heroicon-m-paper-airplane')
                     ->color('success')
                     ->requiresConfirmation()
-                    ->visible(fn (TranslationState $record): bool => $record->status === TranslationState::STATUS_REVIEWED)
+                    ->visible(fn (TranslationState $record): bool => $record->status === TranslationState::STATUS_REVIEWED
+                        && $this->hasTranslationValue($record))
                     ->action(fn (TranslationState $record) => $this->applyTransition($record, TranslationState::STATUS_PUBLISHED)),
                 Action::make('retranslate')
                     ->label(__('website.translation_review.actions.retranslate'))
@@ -198,6 +201,43 @@ class TranslationReviewPage extends Page implements HasTable
         }
 
         return $model->getTranslation($record->attribute, $record->locale, false);
+    }
+
+    /**
+     * CLA-780 S3: an empty (null / '' / whitespace) value can never be approved or
+     * published — a `failed` or `missing` row has nothing to approve.
+     */
+    private function hasTranslationValue(TranslationState $record, ?Model $model = null): bool
+    {
+        $value = $model !== null && method_exists($model, 'getTranslation')
+            ? $model->getTranslation($record->attribute, $record->locale, false)
+            : $this->currentTranslation($record);
+
+        // Any visible character counts; separators (incl. U+00A0) and invisible format
+        // characters (e.g. U+200B) alone make the value empty.
+        return is_string($value) && preg_match('/[^\p{Z}\p{C}\s]/u', $value) === 1;
+    }
+
+    /**
+     * CLA-780 S2: the locale whose text the job translates from. In order: the recorded
+     * source locale, the site's default locale, the app fallback locale — the first one
+     * whose slot actually holds text. Null when none does: the job would skip silently.
+     */
+    private function resolveSourceLocale(TranslationState $record, Model $model): ?string
+    {
+        $siteDefault = filled($model->getAttribute('site_id'))
+            ? Site::query()->withoutGlobalScopes()->whereKey($model->getAttribute('site_id'))->value('default_locale')
+            : null;
+
+        foreach (array_unique(array_filter([$record->source_locale, $siteDefault, (string) config('app.fallback_locale')])) as $locale) {
+            $text = method_exists($model, 'getTranslation') ? $model->getTranslation($record->attribute, $locale, false) : null;
+
+            if (is_string($text) && preg_match('/[^\p{Z}\p{C}\s]/u', $text) === 1) {
+                return $locale;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -239,6 +279,17 @@ class TranslationReviewPage extends Page implements HasTable
             return; // the tracked entity was deleted — nothing left to review
         }
 
+        // Server-side twin of the ->visible() rule: a forged Livewire call must not
+        // approve/publish an empty value.
+        if (! $this->hasTranslationValue($record, $model)) {
+            Notification::make()
+                ->title(__('website.translation_review.notifications.empty_value'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         $from = $record->status;
 
         app(TranslationStateService::class)->recordState(
@@ -265,21 +316,39 @@ class TranslationReviewPage extends Page implements HasTable
             return;
         }
 
+        // CLA-780 S2: the content's own language, never the reviewer's panel locale,
+        // and only a slot that holds text — otherwise refuse before marking anything stale.
+        $sourceLocale = $this->resolveSourceLocale($record, $model);
+
+        if ($sourceLocale === null) {
+            Notification::make()
+                ->title(__('website.translation_review.notifications.no_source_text'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         app(TranslationStateService::class)->recordState(
             $model,
             $record->attribute,
             $record->locale,
             TranslationState::STATUS_STALE,
-            $record->source_locale,
+            $sourceLocale,
         );
+
+        // Always include the record's own attribute, even for models without
+        // getAiTranslatableAttributes().
+        $attributes = method_exists($model, 'getAiTranslatableAttributes')
+            ? $model->getAiTranslatableAttributes()
+            : [];
+        $attributes = array_values(array_unique([...$attributes, $record->attribute]));
 
         TranslateModelAttributesJob::dispatch(
             get_class($model),
             $model->getKey(),
-            method_exists($model, 'getAiTranslatableAttributes')
-                ? $model->getAiTranslatableAttributes()
-                : [],
-            app()->getLocale(),
+            $attributes,
+            $sourceLocale,
         );
 
         $this->audit($record, $record->status, TranslationState::STATUS_STALE, 'retranslate_queued');
