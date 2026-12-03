@@ -5,11 +5,14 @@ namespace Modules\Website\Services;
 use App\Filament\Clusters\Website\Resources\ConsultationRequestResource;
 use Exception;
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Modules\Core\Http\Middleware\EnsurePanelAccess;
 use Modules\Core\Models\Site;
 use Modules\Core\Models\User;
 use Modules\Core\Services\OrganizationContext;
@@ -155,19 +158,14 @@ class ConsultationService
             );
 
             try {
-                Notification::make()
-                    ->title(__('website.activities.notifications.new_request_title'))
-                    ->body(__('website.activities.notifications.new_request_body', ['name' => $request->name]))
-                    ->success()
-                    ->actions([
-                        Action::make('view')
-                            ->button()
-                            ->url(ConsultationRequestResource::getUrl('view', ['record' => $request], panel: 'admin')),
-                    ])
-                    ->sendToDatabase(User::all());
+                $this->notifyPanelUsers($request);
             } catch (Exception $e) {
                 // Log notification failure but don't fail the request
-                Log::error('Failed to send consultation notification: '.$e->getMessage());
+                // No $e->getMessage(): a QueryException carries the visitor's data.
+                Log::error('Failed to send consultation notification.', [
+                    'consultation_request_id' => $request->id,
+                    'exception' => $e::class,
+                ]);
             }
 
             // F4/CLA-473: both e-mails this request can trigger (internal
@@ -268,5 +266,106 @@ class ConsultationService
         ]);
 
         return $activity;
+    }
+
+    /**
+     * CLA-761: the id of the panel that manages a site (flips config('organizations.panel_sites')),
+     * or null when the site has no registered panel.
+     */
+    public static function panelIdForSite(?int $siteId): ?string
+    {
+        $siteKey = $siteId === null ? null : Site::query()->whereKey($siteId)->value('key');
+        $panelId = $siteKey === null
+            ? null
+            : array_search($siteKey, (array) config('organizations.panel_sites', []), true);
+
+        return is_string($panelId) && array_key_exists($panelId, Filament::getPanels()) ? $panelId : null;
+    }
+
+    /**
+     * CLA-761: whether $user can really OPEN the leads of $panelId — evaluated for that user
+     * explicitly, never through auth(). Mirrors the gates a request goes through: the panel
+     * (canAccessPanel), EnsurePanelAccess's role allowlist when the panel runs that middleware,
+     * the resource's own access rule (ScopedToPanelSite: the panel's site must exist; Filament's
+     * policy-or-allow default for viewAny) and CLAUDE.md rule 5 (technician sees only MyWorkOrders).
+     */
+    public static function userCanOpenLeadsIn(User $user, string $panelId): bool
+    {
+        $panel = Filament::getPanel($panelId);
+
+        if (! $user->is_active || ! $user->canAccessPanel($panel)) {
+            return false;
+        }
+
+        if (in_array(EnsurePanelAccess::class, $panel->getMiddleware(), true)
+            && (! $user->hasPanelAccess() || $user->hasRole('technician'))) {
+            return false;
+        }
+
+        $site = Site::forPanel($panelId);
+
+        if ($site === null) {
+            return false;
+        }
+
+        // Same rule as EnsureUserBelongsToPanelSite: with enforcement on, a non-super-admin
+        // outside the panel site's organization (null included) gets a 403 on the link.
+        if (config('organizations.enforce')
+            && ! $user->hasRole('super_admin')
+            && $user->organization_id !== $site->organization_id) {
+            return false;
+        }
+
+        $policy = Gate::getPolicyFor(ConsultationRequest::class);
+
+        return blank($policy) || ! method_exists($policy, 'viewAny')
+            || Gate::forUser($user)->allows('viewAny', ConsultationRequest::class);
+    }
+
+    /**
+     * CLA-761: the bell notification for a new lead goes only to the active users who can open
+     * the lead in its own panel, links into that panel, is marked with it (so only that panel's
+     * bell lists it) and is rendered in each recipient's language. A site without a registered
+     * panel notifies nobody (fail closed).
+     */
+    private function notifyPanelUsers(ConsultationRequest $request): void
+    {
+        $panelId = self::panelIdForSite($request->site_id);
+
+        if ($panelId === null) {
+            Log::warning('ConsultationService: no panel for this site — bell notification skipped.', [
+                'consultation_request_id' => $request->id,
+                'site_id' => $request->site_id,
+            ]);
+
+            return;
+        }
+
+        $url = ConsultationRequestResource::getUrl('view', ['record' => $request], panel: $panelId);
+
+        User::query()
+            ->where('is_active', true)
+            ->with('roles')
+            ->chunkById(100, function ($users) use ($panelId, $request, $url): void {
+                foreach ($users as $user) {
+                    if (! self::userCanOpenLeadsIn($user, $panelId)) {
+                        continue;
+                    }
+
+                    $locale = $user->preferredLocale() ?? config('app.locale');
+
+                    Notification::make()
+                        ->title(__('website.activities.notifications.new_request_title', [], $locale))
+                        ->body(__('website.activities.notifications.new_request_body', ['name' => $request->name], $locale))
+                        ->success()
+                        ->viewData(['panel' => $panelId])
+                        ->actions([
+                            Action::make('view')
+                                ->button()
+                                ->url($url),
+                        ])
+                        ->sendToDatabase($user);
+                }
+            });
     }
 }
