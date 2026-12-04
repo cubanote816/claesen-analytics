@@ -1,0 +1,28 @@
+{"question": "Waarom zie ik de knop om mijn nieuwsbrief te versturen niet?", "expected": ["Mailing:nl:faq"], "source": "draft-holdout"}
+{"question": "Hoe kan ik twee verschillende onderwerpregels uitproberen voordat ik iedereen mail?", "expected": ["Mailing:nl:ab-test"], "source": "draft-holdout"}
+{"question": "Welke prospects moet sales bellen omdat ze blijven klikken in onze mails?", "expected": ["Mailing:nl:hot-leads"], "source": "draft-holdout"}
+{"question": "Kan ik de mailing morgen om 8 uur versturen in plaats van nu meteen?", "expected": ["Mailing:nl:scheduling"], "source": "draft-holdout"}
+{"question": "Nieuwe collega heeft nooit de mail gekregen om een wachtwoord te kiezen", "expected": ["Core:nl:activation", "Core:nl:action-user-resendActivationEmail"], "source": "draft-holdout"}
+{"question": "Waar zie ik wie vorige week iets heeft gewijzigd in het platform?", "expected": ["Core:nl:audit-log"], "source": "draft-holdout"}
+{"question": "Er staat dat mijn sessie is verlopen en ik ben alles kwijt wat ik had ingetikt", "expected": ["Core:nl:session-expired"], "source": "draft-holdout"}
+{"question": "Ik heb de openingsuren aangepast maar op de website staan nog de oude", "expected": ["Website:nl:publishing"], "source": "draft-holdout"}
+{"question": "Een bezoeker vraagt ons om al zijn persoonlijke gegevens te wissen. Hoe doe ik dat?", "expected": ["Website:nl:action-consultation-request-erase"], "source": "draft-holdout"}
+{"question": "Waar kan ik de automatische vertalingen nakijken voordat ze online komen?", "expected": ["Website:nl:translation-review"], "source": "draft-holdout"}
+{"question": "Hoe vaak moet elk lopend project geïnspecteerd worden?", "expected": ["Safety:nl:compliance"], "source": "draft-holdout"}
+{"question": "De pdf van een inspectie is mislukt, kan ik die opnieuw laten maken?", "expected": ["Safety:nl:action-inspection-regenerate_pdf"], "source": "draft-holdout"}
+{"question": "Wat gebruiken projectleiders op hun gsm om de veiligheidsvragen in te vullen?", "expected": ["Safety:nl:safety-app"], "source": "draft-holdout"}
+{"question": "Hoeveel geld hebben we deze maand uitgegeven aan AI?", "expected": ["Intelligence:nl:ai-usage"], "source": "draft-holdout"}
+{"question": "Wanneer mag ik de maand afsluiten?", "expected": ["Intelligence:nl:month-close"], "source": "draft-holdout"}
+{"question": "De Cafca-cijfers lijken oud, wanneer is de data voor het laatst ververst?", "expected": ["Intelligence:nl:mirror-sync"], "source": "draft-holdout"}
+{"question": "Een facturatiealarm blijkt vals alarm, wat moet ik ermee doen?", "expected": ["Intelligence:nl:alert-workflow"], "source": "draft-holdout"}
+{"question": "De technieker heeft de opdracht afgewerkt maar zijn verslag is onvolledig, kan ik het terugsturen?", "expected": ["FieldOps:nl:action-fo-maintenance-work-order-returnForCorrection"], "source": "draft-holdout"}
+{"question": "Hoe vervang ik een kapotte lamp door een nieuwe op dezelfde paal?", "expected": ["FieldOps:nl:action-luminaire-replaceLuminaire"], "source": "draft-holdout"}
+{"question": "De fotoherkenning stelde een lamp voor die nog niet in onze lijst stond. Wat is het label AI-suggestie?", "expected": ["FieldOps:nl:ai-verification"], "source": "draft-holdout"}
+{"question": "Hoe stel ik onderhoud in dat elk jaar terugkomt?", "expected": ["FieldOps:nl:maintenance-plans"], "source": "draft-holdout"}
+{"question": "Iemand is zijn gsm kwijt, hoe meld ik die persoon overal af?", "expected": ["BertelsUsers:nl:action-bertels-user-revokeSessions"], "source": "draft-holdout"}
+{"question": "Waarom kan ik niet wijzigen hoe een Bertels-gebruiker inlogt?", "expected": ["BertelsUsers:nl:account-types"], "source": "draft-holdout"}
+{"question": "Waarom kan ik geen nieuwe werknemer met de hand toevoegen?", "expected": ["Employee:nl:erp"], "source": "draft-holdout"}
+{"question": "Hoe zie ik hoeveel uren iemand in maart gewerkt heeft?", "expected": ["Employee:nl:hours"], "source": "draft-holdout"}
+{"question": "Het AI-profiel ververst niet en er staat dat de limiet is bereikt", "expected": ["Employee:nl:action-employee-refreshAi"], "source": "draft-holdout"}
+{"question": "Wanneer worden de efficiëntiescores van de projecten bijgewerkt?", "expected": ["Performance:nl:schedule"], "source": "draft-holdout"}
+{"question": "Ik heb een AI-analyse op een project gestart maar er verschijnt niets", "expected": ["Performance:nl:project-insights"], "source": "draft-holdout"}

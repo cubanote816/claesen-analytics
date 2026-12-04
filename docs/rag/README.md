@@ -137,6 +137,7 @@ What made the difference:
 - **`expected`:** the chunk ids that answer the question. A retriever is good when it ranks one of them at the top. The test fails when an id is no longer exported, for example after an anchor was renamed.
 - **`source`:** `draft` means the question was written from the guides (2026-12-02, 39 per locale). Questions that real users asked get `real`, plus who or where they came from, for example `"real: support mail 2026-12"`. Add real questions as they come in; they are worth more than drafts.
 - **Languages:** the `en` and `nl` sets ask the same questions. Keep them aligned when you add one.
+- **Holdout:** `docs/rag/eval/holdout/{en,nl}.jsonl` (`source`: `draft-holdout`) was written independently, from the guides only, before any synonym tuning; never use it to choose synonyms or stop words. Measure it with `php artisan docs:eval-retrieval --eval-dir=docs/rag/eval/holdout`.
 
 ## Next steps (not decided yet)
 
