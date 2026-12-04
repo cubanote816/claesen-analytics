@@ -7,6 +7,7 @@ namespace Modules\Knx\Http\Controllers\Field;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Modules\Knx\Http\Resources\FieldDeviceResource;
+use Modules\Knx\Http\Resources\FieldPlanDeviceResource;
 use Modules\Knx\Http\Resources\FieldPlanResource;
 use Modules\Knx\Http\Resources\FieldProjectResource;
 use Modules\Knx\Http\Resources\IntentResource;
@@ -15,6 +16,8 @@ use Modules\Knx\Models\KnxBoard;
 use Modules\Knx\Models\KnxDocument;
 use Modules\Knx\Models\KnxEmployee;
 use Modules\Knx\Models\KnxIntent;
+use Modules\Knx\Models\KnxPlanDevice;
+use Modules\Knx\Models\KnxPlanDeviceSet;
 use Modules\Knx\Models\KnxPlanMarker;
 use Modules\Knx\Models\KnxPlanRoom;
 use Modules\Knx\Services\FieldProjectService;
@@ -148,6 +151,19 @@ class FieldProjectController extends Controller
             ->orderBy('id')
             ->get();
 
+        // KNX-68 (S6): the page's KNX devices the field may see — confirmed ones of any
+        // origin, the field's own proposals and every device rejected in the field (so the
+        // technician can restore it). The revision is read BEFORE the devices: a write in
+        // between leaves it stale (a later office save gets 409), never newer than the list.
+        $devicesRevision = KnxPlanDeviceSet::revisionOf($document, $page);
+        $devices = KnxPlanDevice::query()
+            ->where('document_id', $document->getKey())
+            ->where('page', $page)
+            ->visibleToField()
+            ->orderByRaw('CAST(SUBSTRING(provisional_id, 2) AS UNSIGNED)')
+            ->orderBy('id')
+            ->get();
+
         // All rows of a page share the client's measurement of it; either set can
         // provide it.
         $first = $rooms->first() ?? $markers->first();
@@ -177,6 +193,11 @@ class FieldProjectController extends Controller
                     'nx' => (float) $marker->nx,
                     'ny' => (float) $marker->ny,
                 ])
+                ->values()
+                ->all(),
+            'devicesRevision' => $devicesRevision,
+            'devices' => $devices
+                ->map(fn (KnxPlanDevice $device): array => (new FieldPlanDeviceResource($device))->resolve($request))
                 ->values()
                 ->all(),
         ];

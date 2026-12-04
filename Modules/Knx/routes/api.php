@@ -18,6 +18,7 @@ use Modules\Knx\Http\Controllers\EventStreamController;
 use Modules\Knx\Http\Controllers\Field\FieldBoardController;
 use Modules\Knx\Http\Controllers\Field\FieldDeviceController;
 use Modules\Knx\Http\Controllers\Field\FieldIssueController;
+use Modules\Knx\Http\Controllers\Field\FieldPlanDeviceController;
 use Modules\Knx\Http\Controllers\Field\FieldProjectController;
 use Modules\Knx\Http\Controllers\Field\FieldSessionController;
 use Modules\Knx\Http\Controllers\Field\FieldTodayController;
@@ -106,6 +107,15 @@ Route::prefix('v1/knx')->name('knx.')->middleware(SetLocaleFromHeader::class)->g
             Route::get('projects/{code}/plans/{documentId}/model', [FieldProjectController::class, 'planModel'])
                 ->where('code', '[A-Za-z0-9._-]+')
                 ->name('projects.plans.model');
+
+            // KNX-68 — aparatos del plano desde obra: alta (idempotente por `clientId`) y
+            // rechazar/restaurar, de uno en uno; nunca el PUT de conjunto de la oficina.
+            Route::post('projects/{code}/plans/{documentId}/devices', [FieldPlanDeviceController::class, 'store'])
+                ->where('code', '[A-Za-z0-9._-]+')
+                ->name('projects.plans.devices.store');
+            Route::patch('projects/{code}/plans/{documentId}/devices/{provisionalId}', [FieldPlanDeviceController::class, 'update'])
+                ->where('code', '[A-Za-z0-9._-]+')
+                ->name('projects.plans.devices.update');
 
             // V11.f — the project's devices. The card's progress and the plan's
             // per-room counts come from here, and it answers the same shape the
