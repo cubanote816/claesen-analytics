@@ -86,20 +86,18 @@ MEILISEARCH_HOST=http://meilisearch:7700 php artisan docs:index-chunks [--commit
 
 ## Retrieval
 
-`App\Support\Documentation\Rag\DocsRetriever::search($question, $user, $panel, $locale = null, $limit = 5)` returns the best chunks the user may open, keyword search only (CLA-785). Each result is the chunk's fields plus `chunk_id`, `url` (the link on that panel, from `urls[panel]`) and `score` (Meilisearch ranking score, 0 to 1). The permission filter runs in three steps, and a chunk of a guide the user cannot open never leaves the class:
-
-The gates, in order (a user failing any of the first three gets `[]` and Meilisearch is never called):
+`App\Support\Documentation\Rag\DocsRetriever::search($question, $user, $panel, $locale = null, $limit = 5)` returns the best chunks the user may open, keyword search only (CLA-785). Each result is the chunk's fields plus `chunk_id`, `url` (the link on that panel, from `urls[panel]`) and `score` (Meilisearch ranking score, 0 to 1). A chunk of a guide the user cannot open never leaves the class. The gates, in order (a user failing any of the first three gets `[]` and Meilisearch is never called):
 
 1. **Panel access.** `hasPanelAccess()` and `canAccessPanel($panel)` (the `EnsurePanelAccess` and `Authenticate` gates). A `client` gets nothing anywhere.
-2. **Site membership.** `EnsureUserBelongsToPanelSite::allows($user, Site::forPanel($panel))`, the same predicate the panel middleware uses: with `organizations.enforce` on, only users of the panel's site organization, or `super_admin`, pass. A Bertels admin gets nothing on `admin`.
-3. **Password set.** `hasCompletedPasswordSetup()` (the `EnsurePasswordIsSet` gate).
+2. **Password set.** `hasCompletedPasswordSetup()` (the `EnsurePasswordIsSet` gate).
+3. **Site membership.** `EnsureUserBelongsToPanelSite::allows($user, Site::forPanel($panelId))`, the same predicate the panel middleware uses: with `organizations.enforce` on, only users of the panel's site organization, or `super_admin`, pass. A Bertels admin gets nothing on `admin`. As in the middleware, a panel without a site passes this gate.
 4. **Prefilter in Meilisearch.** The access rule above, for the user's roles on that panel: `locale = "<locale>" AND allow IN ["<panel>:<role>", …] AND deny NOT IN ["<panel>:<role>", …]`.
-5. **Page check.** Each hit is kept only when the guide's documentation page `canAccess()` is true, evaluated with the user signed in and the panel current (both are restored afterwards, also when Meilisearch throws). The page class comes from `GuideChunks::guidePages()`; a hit of a module without a page on that panel is dropped. The rule is per guide and conservative, so this step is the final word.
+5. **Page check.** Each hit is kept only when the guide's documentation page `canAccess()` is true, evaluated with the user signed in and the panel current (both are restored afterwards, also when Meilisearch throws). The page class comes from `GuideChunks::guidePages()`; a hit of a module without a page on that panel is dropped. The rule is per guide and conservative, so this step is the final word. The search asks Meilisearch for `limit × 3` hits so this filter can still fill `limit`; that is best effort, so fewer than `limit` results can come back.
 
 **Not checked here:** the session, MFA and `AuthenticateSession` middleware of the panel. The assistant (CLA-787) must run behind that panel middleware stack (session, MFA), not call the retriever from an unauthenticated or API route.
 
 - **Locale.** The requested locale (default: the app locale) when guides exist in it (`en`, `nl`), otherwise `en`: the same rule as `ModuleGuide::resolveLocale`.
-- **Errors.** Meilisearch not configured (`MEILISEARCH_HOST`), an error response, or an unreachable host (`Meilisearch is unreachable: …`) raise `RuntimeException`; the caller decides what to show. A question that cannot be encoded raises `JsonException`.
+- **Errors.** Meilisearch not configured (`MEILISEARCH_HOST`), an error response, or an unreachable host (`Meilisearch is unreachable: …`) raise `RuntimeException`; the caller decides what to show. A filter value (locale or role) that cannot be encoded as JSON raises `JsonException`.
 
 Tests: `tests/Feature/Documentation/DocsRetrieverTest.php`.
 
