@@ -918,3 +918,9 @@ components:
         revision: { type: string, nullable: true }
         isCurrent: { type: boolean }
         approvedBy: { type: string, nullable: true }
+
+    # --- KNX-68 · aparatos del plano ---
+
+    # Todo KNX-68 está implementado y documentado en docs/Knx/openapi.yaml (en línea): aparatos de
+    # oficina (B3/B4), escrituras de campo (B5) y `devices[]` del modelo de campo (B6). Nada planificado aquí.
+

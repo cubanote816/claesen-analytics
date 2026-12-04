@@ -37,7 +37,9 @@ mocks.**
   `GET /notifications` generaliza `kind` (compatible hacia atrás);
   `POST /field/projects/{code}/devices` acepta `boardId`/`moduleSlot`/`channel` opcionales;
   `GET /projects/{code}/boards` expone `origin`/`reviewState`/`updatedBy`/`updatedAt` y `roomId` por
-  enlace; `GET /conflicts` y `GET /conflicts/{id}` exponen `lifecycle`; `PUT …/markers` no cambia.
+  enlace; `GET /conflicts` y `GET /conflicts/{id}` exponen `lifecycle`; `PUT …/markers` no cambia;
+  `GET`/`PUT /projects/{code}/plans/{documentId}/devices` (KNX-68) añaden `source`, `devicesRevision`
+  y `baseRevision`, y el `PUT` puede responder `409`.
 - **Decisiones de producto nuevas:** habitación canónica = la que crea oficina (ETS/worklist/plano
   entran como alias); zona = habitación (`unique(room_id)`); mal funcionamiento = conflicto con
   `lifecycle: malfunction` y transiciones validadas; fotos como entidad con evento `photos_uploaded`.
@@ -91,6 +93,23 @@ mocks.**
   `intent_changed`. `roomId`/`functionId` opcionales. La ficha de habitación ya muestra sus
   `intents`, y `GET /field/projects/{code}/intents` los sirve para leerlos sin red; **escribir
   desde obra sigue `pending-decision`** (la ruta no existe).
+- **Aparatos del plano en oficina y obra (KNX-68, implementado):** oficina
+  `GET`/`PUT /projects/{code}/plans/{documentId}/devices`; obra
+  `POST /field/projects/{code}/plans/{documentId}/devices` y
+  `PATCH …/devices/{provisionalId}`; el modelo de campo trae `devices[]` y `devicesRevision`. Cada
+  aparato lleva `source` (`ai`|`template`|`manual`|`field`; lo viejo se lee `ai`); `manual`/`field`
+  tienen `symbolId` y `bbox` `null`. Borrar = rechazar (`rejected`: oculto y recuperable, no hay
+  borrado). `devicesRevision` (cadena opaca; `"0"` sólo en una página nunca escrita) viaja en GET y
+  PUT; el `PUT` acepta `baseRevision` y, si la página cambió, responde
+  **`409 {message, devicesRevision, devices}` sin escribir nada** (sin `baseRevision` se acepta). El
+  `PUT` de oficina **nunca quita un aparato `field`** (omitirlo = conservarlo) ni cambia su `source`.
+  Obra: `POST` idempotente por `clientId`, nace `proposed` y el servidor asigna el menor `D<n>` libre;
+  `PATCH {status}` rechaza (`rejected`) o restaura (`proposed`, sólo lo rechazado desde obra; nunca
+  `confirmed`). `devices[]` del modelo de campo = `confirmed` + propuestas de obra + rechazados en
+  obra + restaurados en obra (`proposed`, hasta que la oficina lo confirme o lo rechace; la oficina ve
+  `restoredInField`). Para el front: Kantoor manda `baseRevision` y, ante `409`, re-fusiona su edición sobre el
+  conjunto vigente y reenvía (en un aparato que cambiaron los dos, gana obra); Veld añade, rechaza y
+  restaura de uno en uno y no usa el `PUT` de conjunto.
 - **Cuadros en campo (KNX-25, implementado):** `GET /field/projects/{code}/boards` devuelve la misma
   estructura que la oficina (con `origin`/`reviewState`), para que el registro use los cuadros reales
   del proyecto. Antes `/boards` respondía `401` con un token de campo.

@@ -3,6 +3,7 @@
 return [
     'client_id_reused' => 'This clientId was already used for a device in another project.',
     'client_id_reused_any' => 'This clientId was already used in another project.',
+    'plan_device_restore_only_rejected' => 'A device can only be restored while it is rejected.',
     'unknown_board' => 'Unknown distribution board for this project.',
     'unknown_device' => 'That device does not belong to this project.',
     'room_unknown' => 'That room does not belong to this project.',

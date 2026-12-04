@@ -18,6 +18,7 @@ use Modules\Knx\Http\Controllers\EventStreamController;
 use Modules\Knx\Http\Controllers\Field\FieldBoardController;
 use Modules\Knx\Http\Controllers\Field\FieldDeviceController;
 use Modules\Knx\Http\Controllers\Field\FieldIssueController;
+use Modules\Knx\Http\Controllers\Field\FieldPlanDeviceController;
 use Modules\Knx\Http\Controllers\Field\FieldProjectController;
 use Modules\Knx\Http\Controllers\Field\FieldSessionController;
 use Modules\Knx\Http\Controllers\Field\FieldTodayController;
@@ -30,6 +31,7 @@ use Modules\Knx\Http\Controllers\OfficeIssueController;
 use Modules\Knx\Http\Controllers\PlanAiAuthorizationController;
 use Modules\Knx\Http\Controllers\PlanAnalysisController;
 use Modules\Knx\Http\Controllers\PlanCleanProfileController;
+use Modules\Knx\Http\Controllers\PlanDeviceController;
 use Modules\Knx\Http\Controllers\PlanMarkerController;
 use Modules\Knx\Http\Controllers\PlanningController;
 use Modules\Knx\Http\Controllers\PlanRoomController;
@@ -105,6 +107,15 @@ Route::prefix('v1/knx')->name('knx.')->middleware(SetLocaleFromHeader::class)->g
             Route::get('projects/{code}/plans/{documentId}/model', [FieldProjectController::class, 'planModel'])
                 ->where('code', '[A-Za-z0-9._-]+')
                 ->name('projects.plans.model');
+
+            // KNX-68 — aparatos del plano desde obra: alta (idempotente por `clientId`) y
+            // rechazar/restaurar, de uno en uno; nunca el PUT de conjunto de la oficina.
+            Route::post('projects/{code}/plans/{documentId}/devices', [FieldPlanDeviceController::class, 'store'])
+                ->where('code', '[A-Za-z0-9._-]+')
+                ->name('projects.plans.devices.store');
+            Route::patch('projects/{code}/plans/{documentId}/devices/{provisionalId}', [FieldPlanDeviceController::class, 'update'])
+                ->where('code', '[A-Za-z0-9._-]+')
+                ->name('projects.plans.devices.update');
 
             // V11.f — the project's devices. The card's progress and the plan's
             // per-room counts come from here, and it answers the same shape the
@@ -349,6 +360,13 @@ Route::prefix('v1/knx')->name('knx.')->middleware(SetLocaleFromHeader::class)->g
             Route::post('projects/{code}/plans/{documentId}/analyses', [PlanAnalysisController::class, 'store'])
                 ->where('code', '[A-Za-z0-9._-]+')
                 ->name('projects.plans.analyses.store');
+            // KNX-48 (plano IA v2) — the KNX devices of a page: GET the set, PUT replaces it.
+            Route::get('projects/{code}/plans/{documentId}/devices', [PlanDeviceController::class, 'show'])
+                ->where('code', '[A-Za-z0-9._-]+')
+                ->name('projects.plans.devices.show');
+            Route::put('projects/{code}/plans/{documentId}/devices', [PlanDeviceController::class, 'update'])
+                ->where('code', '[A-Za-z0-9._-]+')
+                ->name('projects.plans.devices.update');
 
             Route::get('reports/exports', [ReportController::class, 'index'])->name('reports.exports');
             Route::post('reports', [ReportController::class, 'store'])->name('reports.store');
