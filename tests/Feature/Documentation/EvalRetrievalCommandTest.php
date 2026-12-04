@@ -131,6 +131,38 @@ class EvalRetrievalCommandTest extends TestCase
             ->expectsOutputToContain('Recall@5 is below 0.6 for: en');
     }
 
+    public function test_empty_eval_directory_fails(): void
+    {
+        Http::fake()->preventStrayRequests();
+
+        $this->artisan('docs:eval-retrieval', ['--eval-dir' => $this->dir, '--min-recall' => '0.5'])
+            ->expectsOutput('No evaluation sets found.')->assertFailed();
+
+        Http::assertNothingSent();
+    }
+
+    public function test_a_requested_locale_without_a_file_fails_and_sends_nothing(): void
+    {
+        $this->evalFile('en', [['question' => 'first', 'expected' => ['A:en:a']]]);
+        Http::fake()->preventStrayRequests();
+
+        $this->artisan('docs:eval-retrieval', ['--eval-dir' => $this->dir, '--locale' => ['nl']])
+            ->expectsOutput('No evaluation sets found.')->assertFailed();
+
+        Http::assertNothingSent();
+    }
+
+    public function test_an_empty_eval_file_fails_clearly(): void
+    {
+        file_put_contents("{$this->dir}/en.jsonl", "\n");
+        Http::fake()->preventStrayRequests();
+
+        $this->artisan('docs:eval-retrieval', ['--eval-dir' => $this->dir])
+            ->expectsOutputToContain('The evaluation set for locale en has no questions')->assertFailed();
+
+        Http::assertNothingSent();
+    }
+
     public function test_it_fails_clearly_without_a_configured_host(): void
     {
         config(['services.meilisearch.host' => null]);

@@ -9,6 +9,8 @@ use Filament\Facades\Filament;
 use Filament\Panel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Modules\Core\Http\Middleware\EnsureUserBelongsToPanelSite;
+use Modules\Core\Models\Site;
 use Modules\Core\Models\User;
 
 /**
@@ -36,16 +38,23 @@ final class DocsRetriever
         $panelId = $panel->getId();
         $roles = $user->getRoleNames()->values()->all();
 
-        // 1. Panel access: the same gates a request passes before any page is reached.
-        if ($limit < 1 || $roles === [] || ! $user->hasPanelAccess() || ! $user->canAccessPanel($panel)) {
+        // 1. The per-user gates a request passes before any page is reached: panel access
+        //    (EnsurePanelAccess + Authenticate), password set-up (EnsurePasswordIsSet) and
+        //    membership of the panel's site (EnsureUserBelongsToPanelSite).
+        if (
+            $limit < 1 || $roles === []
+            || ! $user->hasPanelAccess() || ! $user->canAccessPanel($panel)
+            || ! $user->hasCompletedPasswordSetup()
+            || ! EnsureUserBelongsToPanelSite::allows($user, Site::forPanel($panelId))
+        ) {
             return [];
         }
 
         // 2. The access rule as a prefilter: an allow role and no deny role.
-        $values = json_encode(array_map(fn (string $role): string => "{$panelId}:{$role}", $roles), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $values = json_encode(array_map(fn (string $role): string => "{$panelId}:{$role}", $roles), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $filter = sprintf(
             'locale = %s AND allow IN %s AND deny NOT IN %s',
-            json_encode(self::guideLocale($locale)), $values, $values,
+            json_encode(self::guideLocale($locale), JSON_THROW_ON_ERROR), $values, $values,
         );
 
         $hits = $this->client->search([

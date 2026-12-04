@@ -40,10 +40,18 @@ class EvaluateDocumentationRetrievalCommand extends Command
             return self::FAILURE;
         }
 
+        $locales = $this->locales();
+        $available = array_filter($locales, fn (string $locale): bool => is_file($this->directory()."/{$locale}.jsonl"));
+        if ($available === []) {
+            $this->error('No evaluation sets found.');
+
+            return self::FAILURE;
+        }
+
         try {
             $client = MeilisearchClient::fromConfig();
             $below = [];
-            foreach ($this->locales() as $locale) {
+            foreach ($locales as $locale) {
                 $recall = $this->evaluate($client, $locale, $k);
                 if ($minRecall !== null && $recall < (float) $minRecall) {
                     $below[] = $locale;
@@ -94,6 +102,10 @@ class EvaluateDocumentationRetrievalCommand extends Command
         $cases = [];
         foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
             $cases[] = json_decode($line, true, flags: JSON_THROW_ON_ERROR);
+        }
+
+        if ($cases === []) {
+            throw new RuntimeException("The evaluation set for locale {$locale} has no questions: {$path}");
         }
 
         $found = 0;

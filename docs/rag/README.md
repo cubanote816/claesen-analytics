@@ -88,13 +88,18 @@ MEILISEARCH_HOST=http://meilisearch:7700 php artisan docs:index-chunks [--commit
 
 `App\Support\Documentation\Rag\DocsRetriever::search($question, $user, $panel, $locale = null, $limit = 5)` returns the best chunks the user may open, keyword search only (CLA-785). Each result is the chunk's fields plus `chunk_id`, `url` (the link on that panel, from `urls[panel]`) and `score` (Meilisearch ranking score, 0 to 1). The permission filter runs in three steps, and a chunk of a guide the user cannot open never leaves the class:
 
-1. **Panel access.** `hasPanelAccess()` and `canAccessPanel($panel)` must both be true (this also covers the organization check: a Bertels admin gets nothing on `admin`, a `client` gets nothing anywhere). Otherwise it returns `[]` without calling Meilisearch.
-2. **Prefilter in Meilisearch.** The access rule above, for the user's roles on that panel: `locale = "<locale>" AND allow IN ["<panel>:<role>", …] AND deny NOT IN ["<panel>:<role>", …]`.
-3. **Page check.** Each hit is kept only when the guide's documentation page `canAccess()` is true, evaluated with the user signed in and the panel current (both are restored afterwards). The page class comes from `GuideChunks::guidePages()`. The rule is per guide and conservative, so this step is the final word.
+The gates, in order (a user failing any of the first three gets `[]` and Meilisearch is never called):
 
-- **Over-fetch.** Meilisearch is asked for `limit × 3` hits, so step 3 can drop some and the result still fills `limit` when enough chunks qualify.
+1. **Panel access.** `hasPanelAccess()` and `canAccessPanel($panel)` (the `EnsurePanelAccess` and `Authenticate` gates). A `client` gets nothing anywhere.
+2. **Site membership.** `EnsureUserBelongsToPanelSite::allows($user, Site::forPanel($panel))`, the same predicate the panel middleware uses: with `organizations.enforce` on, only users of the panel's site organization, or `super_admin`, pass. A Bertels admin gets nothing on `admin`.
+3. **Password set.** `hasCompletedPasswordSetup()` (the `EnsurePasswordIsSet` gate).
+4. **Prefilter in Meilisearch.** The access rule above, for the user's roles on that panel: `locale = "<locale>" AND allow IN ["<panel>:<role>", …] AND deny NOT IN ["<panel>:<role>", …]`.
+5. **Page check.** Each hit is kept only when the guide's documentation page `canAccess()` is true, evaluated with the user signed in and the panel current (both are restored afterwards, also when Meilisearch throws). The page class comes from `GuideChunks::guidePages()`; a hit of a module without a page on that panel is dropped. The rule is per guide and conservative, so this step is the final word.
+
+**Not checked here:** the session, MFA and `AuthenticateSession` middleware of the panel. The assistant (CLA-787) must run behind that panel middleware stack (session, MFA), not call the retriever from an unauthenticated or API route.
+
 - **Locale.** The requested locale (default: the app locale) when guides exist in it (`en`, `nl`), otherwise `en`: the same rule as `ModuleGuide::resolveLocale`.
-- **Errors.** A Meilisearch failure raises `RuntimeException`; the caller decides what to show.
+- **Errors.** Meilisearch not configured (`MEILISEARCH_HOST`), an error response, or an unreachable host (`Meilisearch is unreachable: …`) raise `RuntimeException`; the caller decides what to show. A question that cannot be encoded raises `JsonException`.
 
 Tests: `tests/Feature/Documentation/DocsRetrieverTest.php`.
 
@@ -104,7 +109,7 @@ Tests: `tests/Feature/Documentation/DocsRetrieverTest.php`.
 php artisan docs:eval-retrieval [--k=5] [--locale=en --locale=nl] [--min-recall=0.5] [--eval-dir=docs/rag/eval]
 ```
 
-For every `docs/rag/eval/<locale>.jsonl` it searches the question and prints the number of questions, **recall@k** (share of questions with at least one expected id in the top k), **MRR** (mean of 1/rank of the first expected id, 0 when absent) and the misses (question, expected ids, top 3 got). It searches **without the permission filter** (locale filter only): it measures retrieval quality, not access. It exits 0 whatever the numbers are, since it is a measurement; it fails only when Meilisearch is not configured or fails, or when `--min-recall` is given and a locale is below it (for future CI use). Tests: `tests/Feature/Documentation/EvalRetrievalCommandTest.php`.
+For every `docs/rag/eval/<locale>.jsonl` it searches the question and prints the number of questions, **recall@k** (share of questions with at least one expected id in the top k), **MRR** (mean of 1/rank of the first expected id, 0 when absent) and the misses (question, expected ids, top 3 got). It searches **without the permission filter** (locale filter only): it measures retrieval quality, not access. It exits 0 whatever the numbers are, since it is a measurement; it fails (exit 1) when no evaluation set is found (`No evaluation sets found.`, nothing is sent), when a file has no questions, when Meilisearch is not configured, unreachable or fails, or when `--min-recall` is given and a locale is below it (for future CI use). Tests: `tests/Feature/Documentation/EvalRetrievalCommandTest.php`.
 
 **Baseline** (2026-12-03, dev Meilisearch, keyword search, 718 documents, k=5):
 
@@ -112,6 +117,8 @@ For every `docs/rag/eval/<locale>.jsonl` it searches the question and prints the
 |---|---|---|---|
 | `en` | 39 | recall@5 0.103, MRR 0.065 | **recall@5 0.436, MRR 0.310** |
 | `nl` | 39 | recall@5 0.051, MRR 0.013 | **recall@5 0.282, MRR 0.185** |
+
+Re-measured after removing the permission/obligation words `can`, `could`, `should`, `would`, `kan`, `kun`, `kunnen`, `moet` from the stop words (they change what a question asks): recall@5 0.436 / MRR 0.310 (`en`) and 0.282 / 0.185 (`nl`), unchanged.
 
 What made the difference:
 

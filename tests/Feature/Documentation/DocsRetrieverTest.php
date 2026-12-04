@@ -7,6 +7,7 @@ use App\Support\Documentation\Rag\DocsSearchIndex;
 use App\Support\Documentation\Rag\GuideChunks;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
@@ -157,6 +158,72 @@ class DocsRetrieverTest extends TestCase
         $this->assertContains('technician', $chunks['FieldOps:en:overview']['access']['admin']['allow']);
     }
 
+    public function test_route_ineligible_users_never_search(): void
+    {
+        config(['organizations.enforce' => true]);
+        Http::fake()->preventStrayRequests();
+
+        foreach (['organization_id', 'password_set_at'] as $field) {
+            $user = $this->user(['technician'])->forceFill([$field => null]);
+            $this->assertSame([], $this->retriever()->search('work orders', $user, 'admin'), $field);
+        }
+
+        Http::assertNothingSent();
+    }
+
+    public function test_an_eligible_user_still_searches_with_the_organization_flag_on(): void
+    {
+        config(['organizations.enforce' => true]);
+        $this->meilisearchReturns(['FieldOps:en:overview']);
+
+        $results = $this->retriever()->search('x', $this->user(['technician']), 'admin', 'en');
+
+        $this->assertSame(['FieldOps:en:overview'], $this->ids($results));
+    }
+
+    public function test_a_viewer_who_is_also_a_technician_gets_only_field_ops(): void
+    {
+        $website = collect(GuideChunks::all('abc1234'))->firstWhere(fn (array $c): bool => $c['module'] === 'Website' && $c['locale'] === 'en')['id'];
+        $this->meilisearchReturns(['Mailing:en:overview', $website, 'FieldOps:en:overview']);
+
+        $results = $this->retriever()->search('x', $this->user(['viewer', 'technician']), 'admin', 'en');
+
+        $this->assertSame(['FieldOps:en:overview'], $this->ids($results));
+    }
+
+    public function test_a_hit_of_a_module_without_a_page_on_the_panel_is_dropped(): void
+    {
+        $pages = GuideChunks::guidePages();
+        $module = collect($pages)->filter(fn (array $byPanel): bool => ! isset($byPanel['bertels']))->keys()->first();
+        $this->assertNotNull($module, 'every module has a Bertels page: pick another panel');
+        $offPanel = collect(GuideChunks::all('abc1234'))->firstWhere(fn (array $c): bool => $c['module'] === $module && $c['locale'] === 'en')['id'];
+        $onPanel = collect(GuideChunks::all('abc1234'))->firstWhere(fn (array $c): bool => isset($pages[$c['module']]['bertels']) && $c['locale'] === 'en')['id'];
+        $this->meilisearchReturns([$offPanel, $onPanel]);
+        $bertels = Site::forPanel('bertels')->organization_id;
+
+        $results = $this->retriever()->search('x', $this->user(['super_admin'], $bertels), 'bertels', 'en');
+
+        $this->assertSame([$onPanel], $this->ids($results));
+    }
+
+    public function test_the_signed_in_user_and_panel_are_restored_when_meilisearch_throws(): void
+    {
+        Http::fake(['*' => Http::response(['message' => 'boom'], 500)]);
+        $other = $this->user(['super_admin']);
+        $this->actingAs($other);
+        Filament::setCurrentPanel(Filament::getPanel('bertels'));
+
+        try {
+            $this->retriever()->search('x', $this->user(['super_admin']), 'admin', 'en');
+            $this->fail('Expected a RuntimeException.');
+        } catch (RuntimeException) {
+            // expected
+        }
+
+        $this->assertSame($other->id, Auth::id());
+        $this->assertSame('bertels', Filament::getCurrentPanel()->getId());
+    }
+
     public function test_a_client_gets_nothing_and_meilisearch_is_not_called(): void
     {
         Http::fake()->preventStrayRequests();
@@ -208,6 +275,16 @@ class DocsRetrieverTest extends TestCase
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Meilisearch request failed: Index `docs_chunks` not found.');
+
+        $this->retriever()->search('x', $this->user(['super_admin']), 'admin', 'en');
+    }
+
+    public function test_an_unreachable_meilisearch_surfaces_as_a_runtime_exception(): void
+    {
+        Http::fake(fn () => throw new ConnectionException('cURL error 7: connection refused'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Meilisearch is unreachable: cURL error 7: connection refused');
 
         $this->retriever()->search('x', $this->user(['super_admin']), 'admin', 'en');
     }

@@ -16,16 +16,17 @@ final class DocsSearchIndex
         'displayedAttributes' => ['*'],
         // CLA-785: questions are full sentences. Without stop words the default matching drops the
         // last words first ("…email campaign?" lost "campaign"). Function words of both guide
-        // languages only; words that change the meaning (not, niet, geen, new, nieuw) stay searchable.
+        // languages only; words that change the meaning (not, niet, geen, new, nieuw) and
+        // permission/obligation words (can, should, kan, moet) stay searchable.
         'stopWords' => [
-            'a', 'aan', 'al', 'als', 'an', 'and', 'are', 'as', 'at', 'be', 'been', 'ben', 'bij', 'by', 'can',
-            'could', 'dan', 'dat', 'de', 'deze', 'die', 'dit', 'do', 'does', 'door', 'een', 'en', 'er',
-            'for', 'from', 'het', 'hoe', 'how', 'i', 'if', 'ik', 'in', 'into', 'is', 'it', 'its', 'je',
-            'kan', 'kun', 'kunnen', 'maar', 'me', 'met', 'mijn', 'moet', 'my', 'naar', 'of', 'om', 'on',
-            'ook', 'op', 'or', 'our', 'over', 'should', 'so', 'te', 'that', 'the', 'their', 'them', 'there',
-            'they', 'this', 'to', 'tot', 'uit', 'us', 'van', 'voor', 'waar', 'wanneer', 'was', 'wat', 'we',
-            'welke', 'what', 'when', 'where', 'which', 'who', 'why', 'wie', 'wij', 'will', 'with', 'worden',
-            'wordt', 'would', 'you', 'your', 'ze', 'zijn',
+            'a', 'aan', 'al', 'als', 'an', 'and', 'are', 'as', 'at', 'be', 'been', 'ben', 'bij', 'by',
+            'dan', 'dat', 'de', 'deze', 'die', 'dit', 'do', 'does', 'door', 'een', 'en', 'er', 'for',
+            'from', 'het', 'hoe', 'how', 'i', 'if', 'ik', 'in', 'into', 'is', 'it', 'its', 'je', 'maar',
+            'me', 'met', 'mijn', 'my', 'naar', 'of', 'om', 'on', 'ook', 'op', 'or', 'our', 'over', 'so',
+            'te', 'that', 'the', 'their', 'them', 'there', 'they', 'this', 'to', 'tot', 'uit', 'us',
+            'van', 'voor', 'waar', 'wanneer', 'was', 'wat', 'we', 'welke', 'what', 'when', 'where',
+            'which', 'who', 'why', 'wie', 'wij', 'will', 'with', 'worden', 'wordt', 'you', 'your', 'ze',
+            'zijn',
         ],
     ];
 

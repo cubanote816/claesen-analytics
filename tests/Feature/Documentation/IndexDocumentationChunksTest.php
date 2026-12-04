@@ -4,6 +4,7 @@ namespace Tests\Feature\Documentation;
 
 use App\Support\Documentation\Rag\GuideChunks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\PendingCommand;
@@ -140,7 +141,7 @@ class IndexDocumentationChunksTest extends TestCase
         foreach (['how', 'the', 'a', 'hoe', 'de', 'het', 'een'] as $word) {
             $this->assertContains($word, $settings['stopWords'], $word);
         }
-        foreach (['new', 'not', 'delete', 'nieuw', 'niet'] as $word) {
+        foreach (['new', 'not', 'delete', 'nieuw', 'niet', 'can', 'could', 'should', 'would', 'kan', 'kun', 'kunnen', 'moet'] as $word) {
             $this->assertNotContains($word, $settings['stopWords'], $word);
         }
     }
@@ -225,6 +226,13 @@ class IndexDocumentationChunksTest extends TestCase
         $this->sync()->assertFailed()->expectsOutputToContain('Meilisearch is not configured: set MEILISEARCH_HOST');
 
         Http::assertNothingSent();
+    }
+
+    public function test_an_unreachable_meilisearch_fails_the_command_clearly(): void
+    {
+        Http::fake(fn () => throw new ConnectionException('cURL error 7: connection refused'));
+
+        $this->sync()->assertFailed()->expectsOutputToContain('Meilisearch is unreachable: cURL error 7: connection refused');
     }
 
     public function test_a_failed_meilisearch_task_fails_the_command(): void
