@@ -213,7 +213,10 @@ class ExportDocumentationChunksTest extends TestCase
     public function test_the_eval_set_points_at_exported_chunks(): void
     {
         $chunks = $this->chunks();
-        $files = glob(base_path('docs/rag/eval/*.jsonl'));
+        $files = array_merge(
+            glob(base_path('docs/rag/eval/*.jsonl')),
+            glob(base_path('docs/rag/eval/holdout/*.jsonl')),
+        );
         $this->assertNotEmpty($files);
 
         foreach ($files as $file) {

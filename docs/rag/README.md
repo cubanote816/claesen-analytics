@@ -126,6 +126,19 @@ What made the difference:
 
 **What is left is meaning, not configuration.** Most remaining misses use other words than the guide: "a new colleague did not receive the activation email" finds nothing, and "reference project" finds FieldOps instead of the Website projects. Embeddings (CLA-786) or synonyms are the next lever; measure them with the same command.
 
+### Synonyms (CLA-786)
+
+The index carries a curated synonym list, `app/Support/Documentation/Rag/DocsSynonyms.php` (sent with the other settings by `docs:index-chunks`; Meilisearch synonyms are index-wide, mutual per group). Rules: domain vocabulary only (what the guides, the UI labels and everyday backoffice talk call the same thing, e.g. `werkorder` / `werkbon`, `work order` / `job order`); true equivalents only, never broader or narrower terms; one language per group and no term shared between the two languages; lower-case; no stop words; plurals listed on their own (no stemming). The list is **never tuned on evaluation questions**: the held-out set `docs/rag/eval/holdout/` was committed before the list and the misses were not read while choosing terms. Guarded by `tests/Feature/Documentation/IndexDocumentationChunksTest.php`.
+
+Measured with `docs:eval-retrieval --k=5` after re-indexing, list frozen before measuring (recall@5 / MRR):
+
+| Set | Locale | Before synonyms | With synonyms |
+|---|---|---|---|
+| tuning (39 per locale) | `en` | 0.436 / 0.310 | 0.436 / 0.310 |
+| tuning (39 per locale) | `nl` | 0.282 / 0.185 | 0.282 / 0.185 |
+| holdout (28 per locale) | `en` | 0.321 / 0.280 | 0.321 / 0.298 |
+| holdout (28 per locale) | `nl` | 0.214 / 0.190 | 0.214 / 0.190 |
+
 ## Evaluation set
 
 `docs/rag/eval/<locale>.jsonl` holds one case per line:
@@ -137,6 +150,7 @@ What made the difference:
 - **`expected`:** the chunk ids that answer the question. A retriever is good when it ranks one of them at the top. The test fails when an id is no longer exported, for example after an anchor was renamed.
 - **`source`:** `draft` means the question was written from the guides (2026-12-02, 39 per locale). Questions that real users asked get `real`, plus who or where they came from, for example `"real: support mail 2026-12"`. Add real questions as they come in; they are worth more than drafts.
 - **Languages:** the `en` and `nl` sets ask the same questions. Keep them aligned when you add one.
+- **Holdout:** `docs/rag/eval/holdout/{en,nl}.jsonl` (`source`: `draft-holdout`) was written independently, from the guides only, before any synonym tuning; never use it to choose synonyms or stop words. Measure it with `php artisan docs:eval-retrieval --eval-dir=docs/rag/eval/holdout`.
 
 ## Next steps (not decided yet)
 

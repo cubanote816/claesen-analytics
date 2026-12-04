@@ -30,6 +30,16 @@ final class DocsSearchIndex
         ],
     ];
 
+    /**
+     * CLA-786: settings sent to the index, with the curated domain synonyms.
+     *
+     * @return array<string, mixed>
+     */
+    public static function settings(): array
+    {
+        return self::SETTINGS + ['synonyms' => DocsSynonyms::settings()];
+    }
+
     /** When not every word matches, drop the most common words first (Meilisearch default: the last ones). */
     public const MATCHING_STRATEGY = 'frequency';
 
@@ -41,7 +51,7 @@ final class DocsSearchIndex
      */
     public function sync(array $chunks): array
     {
-        $this->client->ensureIndex(self::SETTINGS);
+        $this->client->ensureIndex(self::settings());
 
         $remote = $this->client->documentHashes();
         $upsert = [];

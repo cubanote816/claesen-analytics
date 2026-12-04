@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Documentation;
 
+use App\Support\Documentation\Rag\DocsSearchIndex;
+use App\Support\Documentation\Rag\DocsSynonyms;
 use App\Support\Documentation\Rag\GuideChunks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -143,6 +145,49 @@ class IndexDocumentationChunksTest extends TestCase
         }
         foreach (['new', 'not', 'delete', 'nieuw', 'niet', 'can', 'could', 'should', 'would', 'kan', 'kun', 'kunnen', 'moet'] as $word) {
             $this->assertNotContains($word, $settings['stopWords'], $word);
+        }
+    }
+
+    public function test_the_index_settings_carry_the_domain_synonyms(): void
+    {
+        $this->sync()->assertSuccessful();
+
+        $settings = null;
+        foreach (Http::recorded() as [$request]) {
+            if (parse_url($request->url(), PHP_URL_PATH) === '/indexes/docs_chunks/settings') {
+                $settings = $request->data();
+            }
+        }
+        $synonyms = $settings['synonyms'] ?? null;
+        $this->assertIsArray($synonyms);
+        $this->assertSame(DocsSynonyms::settings(), $synonyms);
+
+        // Mutual: every term of a group maps to all the others (one sample group per language).
+        $this->assertContains('work order', $synonyms['job order']);
+        $this->assertContains('job order', $synonyms['work order']);
+        $this->assertContains('werkbon', $synonyms['werkorder']);
+        $this->assertContains('werkorder', $synonyms['werkbon']);
+        foreach ($synonyms as $term => $others) {
+            $this->assertNotContains($term, $others, $term);
+            foreach ($others as $other) {
+                $this->assertContains($term, $synonyms[$other], "{$term} <-> {$other}");
+            }
+        }
+
+        // Guards: lower-case (questions are lower-cased), no stop words, one language per group.
+        $stopWords = DocsSearchIndex::SETTINGS['stopWords'];
+        foreach ($synonyms as $term => $others) {
+            foreach ([$term, ...$others] as $word) {
+                $this->assertSame(mb_strtolower($word), $word, $word);
+                $this->assertNotContains($word, $stopWords, $word);
+            }
+        }
+        $english = [];
+        foreach (DocsSynonyms::GROUPS['en'] as $group) {
+            $english = [...$english, ...$group];
+        }
+        foreach (DocsSynonyms::GROUPS['nl'] as $group) {
+            $this->assertSame([], array_intersect($group, $english), implode(', ', $group));
         }
     }
 
