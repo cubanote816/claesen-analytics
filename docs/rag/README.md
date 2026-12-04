@@ -67,6 +67,65 @@ There is one chunk per anchored section of a guide: every `##` and `###` heading
   - Technicians reach only the FieldOps guide.
   - Core and Bertels users are super admin only.
 
+## Search index
+
+`docs:index-chunks` keeps a Meilisearch index in step with the chunks (CLA-784). Keyword search only: there are no vectors yet.
+
+```bash
+MEILISEARCH_HOST=http://meilisearch:7700 php artisan docs:index-chunks [--commit=abc1234]
+```
+
+- **Config** (`config/services.php` → `meilisearch`): `MEILISEARCH_HOST` (no default; without it the command fails with "Meilisearch is not configured: set MEILISEARCH_HOST" and the app is unaffected), `MEILISEARCH_KEY` (optional) and `MEILISEARCH_DOCS_INDEX` (default `docs_chunks`). The REST API is called with Laravel's HTTP client; there is no Meilisearch PHP package.
+- **Settings.** Searchable: `title`, `heading_path`, `text`. Filterable: `locale`, `module`, `allow`, `deny`. All fields are displayed.
+- **Document.** Every chunk field, plus:
+  - `key`: the primary key, `sha1(id)` (Meilisearch keys allow only `a-z A-Z 0-9 - _`);
+  - `chunk_id`: the original chunk `id`;
+  - `allow` / `deny`: the access rule flattened to `panel:role` values, for example `admin:super_admin`. A retriever filters on "an `allow` value for one of the user's panel roles and no `deny` value";
+  - `doc_hash`: sha256 of the document without `commit`, used to detect changes.
+- **Incremental.** The command reads `key` and `doc_hash` of every stored document. New and changed documents (any field, including access and urls) are upserted, keys no longer exported are deleted, the rest is not sent. A new commit alone changes nothing. It prints `added`, `updated`, `deleted` and `unchanged`.
+
+## Retrieval
+
+`App\Support\Documentation\Rag\DocsRetriever::search($question, $user, $panel, $locale = null, $limit = 5)` returns the best chunks the user may open, keyword search only (CLA-785). Each result is the chunk's fields plus `chunk_id`, `url` (the link on that panel, from `urls[panel]`) and `score` (Meilisearch ranking score, 0 to 1). A chunk of a guide the user cannot open never leaves the class. The gates, in order (a user failing any of the first three gets `[]` and Meilisearch is never called):
+
+1. **Panel access.** `hasPanelAccess()` and `canAccessPanel($panel)` (the `EnsurePanelAccess` and `Authenticate` gates). A `client` gets nothing anywhere.
+2. **Password set.** `hasCompletedPasswordSetup()` (the `EnsurePasswordIsSet` gate).
+3. **Site membership.** `EnsureUserBelongsToPanelSite::allows($user, Site::forPanel($panelId))`, the same predicate the panel middleware uses: with `organizations.enforce` on, only users of the panel's site organization, or `super_admin`, pass. A Bertels admin gets nothing on `admin`. As in the middleware, a panel without a site passes this gate.
+4. **Prefilter in Meilisearch.** The access rule above, for the user's roles on that panel: `locale = "<locale>" AND allow IN ["<panel>:<role>", …] AND deny NOT IN ["<panel>:<role>", …]`.
+5. **Page check.** Each hit is kept only when the guide's documentation page `canAccess()` is true, evaluated with the user signed in and the panel current (both are restored afterwards, also when Meilisearch throws). The page class comes from `GuideChunks::guidePages()`; a hit of a module without a page on that panel is dropped. The rule is per guide and conservative, so this step is the final word. The search asks Meilisearch for `limit × 3` hits so this filter can still fill `limit`; that is best effort, so fewer than `limit` results can come back.
+
+**Not checked here:** the session, MFA and `AuthenticateSession` middleware of the panel. The assistant (CLA-787) must run behind that panel middleware stack (session, MFA), not call the retriever from an unauthenticated or API route.
+
+- **Locale.** The requested locale (default: the app locale) when guides exist in it (`en`, `nl`), otherwise `en`: the same rule as `ModuleGuide::resolveLocale`.
+- **Errors.** Meilisearch not configured (`MEILISEARCH_HOST`), an error response, or an unreachable host (`Meilisearch is unreachable: …`) raise `RuntimeException`; the caller decides what to show. A filter value (locale or role) that cannot be encoded as JSON raises `JsonException`.
+
+Tests: `tests/Feature/Documentation/DocsRetrieverTest.php`.
+
+## Evaluation
+
+```bash
+php artisan docs:eval-retrieval [--k=5] [--locale=en --locale=nl] [--min-recall=0.5] [--eval-dir=docs/rag/eval]
+```
+
+For every `docs/rag/eval/<locale>.jsonl` it searches the question and prints the number of questions, **recall@k** (share of questions with at least one expected id in the top k), **MRR** (mean of 1/rank of the first expected id, 0 when absent) and the misses (question, expected ids, top 3 got). It searches **without the permission filter** (locale filter only): it measures retrieval quality, not access. It exits 0 whatever the numbers are, since it is a measurement; it fails (exit 1) when no evaluation set is found (`No evaluation sets found.`, nothing is sent), when a file has no questions, when Meilisearch is not configured, unreachable or fails, or when `--min-recall` is given and a locale is below it (for future CI use). Tests: `tests/Feature/Documentation/EvalRetrievalCommandTest.php`.
+
+**Baseline** (2026-12-03, dev Meilisearch, keyword search, 718 documents, k=5):
+
+| Locale | Questions | Meilisearch defaults | + stop words, `frequency`, lower-cased question |
+|---|---|---|---|
+| `en` | 39 | recall@5 0.103, MRR 0.065 | **recall@5 0.436, MRR 0.310** |
+| `nl` | 39 | recall@5 0.051, MRR 0.013 | **recall@5 0.282, MRR 0.185** |
+
+Re-measured after removing the permission/obligation words `can`, `could`, `should`, `would`, `kan`, `kun`, `kunnen`, `moet` from the stop words (they change what a question asks): recall@5 0.436 / MRR 0.310 (`en`) and 0.282 / 0.185 (`nl`), unchanged.
+
+What made the difference:
+
+- **Stop words** for both guide languages (`DocsSearchIndex::SETTINGS`). Words that change the meaning stay searchable: `not`, `niet`, `geen`, `new`, `nieuw`.
+- **`matchingStrategy: frequency`** (`DocsSearchIndex::MATCHING_STRATEGY`). When not every word matches, Meilisearch drops the most common words first; its default drops the last words, which lost "campaign" in "How do I create a new email campaign?".
+- **Lower-casing the question.** Meilisearch compares stop words case-sensitively, so "How" and "I" stayed as words to match.
+
+**What is left is meaning, not configuration.** Most remaining misses use other words than the guide: "a new colleague did not receive the activation email" finds nothing, and "reference project" finds FieldOps instead of the Website projects. Embeddings (CLA-786) or synonyms are the next lever; measure them with the same command.
+
 ## Evaluation set
 
 `docs/rag/eval/<locale>.jsonl` holds one case per line:

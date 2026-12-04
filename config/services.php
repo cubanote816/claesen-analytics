@@ -113,4 +113,11 @@ return [
         'proxy' => env('PROXY'),
     ],
 
+    // CLA-784: docs search index. Null host = not configured; the docs:* index commands then fail.
+    'meilisearch' => [
+        'host' => env('MEILISEARCH_HOST'),
+        'key' => env('MEILISEARCH_KEY'),
+        'docs_index' => env('MEILISEARCH_DOCS_INDEX', 'docs_chunks'),
+    ],
+
 ];

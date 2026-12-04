@@ -631,6 +631,19 @@ Vertex figura como retirando `gemini-2.5-flash` y `gemini-2.5-pro` el 2026-10-20
 - **Disponibilidad:** `gemini-3.5-flash-lite` no figura en `europe-west1` (solo `global` y multirregiones `us`/`eu`). Por eso `AI_DEFAULT_MODEL` sigue en `gemini-2.5-flash`: con 3.5-flash-lite por defecto, las tareas de `TextGeneration` pedirían en producción un modelo que la región no ofrece. Elegir 3.5-flash-lite en una tarea solo tiene sentido con una URL de una región que lo tenga.
 - **Cuando 2.5 deje de responder:** cambiar el modelo en `GEMINI_API_URL` **y** `AI_DEFAULT_MODEL` (y las tareas guardadas) a un modelo de la región, agregándolo a la lista elegible si hace falta; el payload se adapta solo.
 
+### Meilisearch en producción sin verificar ni documentar (CLA-784, 2026-12-03)
+
+La búsqueda de la documentación (épica CLA-717: `docs:index-chunks`, CLA-784/785) usa Meilisearch, pero en producción el servicio nunca se documentó: solo existe como unidad de systemd instalada a mano, vigilada por `infrastructure/scripts/monitor.sh` y con su archivo `/etc/meilisearch.env` respaldado por `infrastructure/scripts/backup-files.sh`. No consta en `deploy.sh`, `production-inventory.md` ni en ningún runbook.
+
+Antes de indexar en producción, alguien con acceso al servidor debe confirmar y anotar aquí:
+
+- que el servicio corre, y su versión (desarrollo usa `v1.34`, fijada en `compose.yaml`);
+- que tiene una master key, y que la app usa una clave de API con permisos mínimos (`MEILISEARCH_KEY`), no la master key;
+- que escucha solo en la red interna o en `localhost`, nunca en público;
+- dónde están sus datos y si el backup los cubre.
+
+Sin `MEILISEARCH_HOST` configurado, la app no cambia: solo los comandos `docs:index-chunks` y la búsqueda de guías avisan que falta.
+
 ## Decisiones pendientes
 
 | Decisión | Contexto | Responsable |
