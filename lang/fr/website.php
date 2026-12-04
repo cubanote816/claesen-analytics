@@ -237,6 +237,8 @@ return [
         ],
         'notifications' => [
             'updated' => 'Statut de traduction mis à jour',
+            'empty_value' => 'Cette traduction est vide : elle ne peut donc être ni approuvée ni publiée. Veuillez d’abord la modifier.',
+            'no_source_text' => 'Il n’y a pas de texte source à traduire. Veuillez d’abord modifier le contenu.',
         ],
     ],
 

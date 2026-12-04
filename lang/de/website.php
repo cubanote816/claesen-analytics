@@ -237,6 +237,8 @@ return [
         ],
         'notifications' => [
             'updated' => 'Übersetzungsstatus aktualisiert',
+            'empty_value' => 'Diese Übersetzung ist leer und kann daher weder freigegeben noch veröffentlicht werden. Bitte bearbeiten Sie sie zuerst.',
+            'no_source_text' => 'Es gibt keinen Ausgangstext zum Übersetzen. Bitte bearbeiten Sie zuerst den Inhalt.',
         ],
     ],
 
