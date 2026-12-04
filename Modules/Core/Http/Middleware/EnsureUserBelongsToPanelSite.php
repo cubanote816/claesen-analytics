@@ -25,13 +25,22 @@ class EnsureUserBelongsToPanelSite
             return $next($request);
         }
 
-        $user = Filament::auth()->user();
-        $site = Site::forPanel();
-
-        if ($user !== null && $site !== null && ! $user->hasRole('super_admin')) {
-            abort_unless($user->organization_id === $site->organization_id, 403);
-        }
+        abort_unless(self::allows(Filament::auth()->user(), Site::forPanel()), 403);
 
         return $next($request);
+    }
+
+    /**
+     * The membership rule alone, for callers that are not a request (CLA-785 docs retrieval): true
+     * unless the flag is on, there is a user and a site, and the user is not super_admin and
+     * belongs to another organization. A null user or site passes, as in handle().
+     */
+    public static function allows(?object $user, ?Site $site): bool
+    {
+        if (! config('organizations.enforce') || $user === null || $site === null || $user->hasRole('super_admin')) {
+            return true;
+        }
+
+        return $user->organization_id === $site->organization_id;
     }
 }

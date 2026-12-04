@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Documentation\Rag;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
@@ -44,14 +45,14 @@ final class MeilisearchClient
     /** Creates the index (primary key `key`) when missing, then applies the settings. */
     public function ensureIndex(array $settings): void
     {
-        $response = $this->http()->get("/indexes/{$this->index}");
+        $response = $this->send('get', "/indexes/{$this->index}");
         if ($response->status() === 404) {
-            $this->wait($this->check($this->http()->post('/indexes', ['uid' => $this->index, 'primaryKey' => 'key'])));
+            $this->wait($this->check($this->send('post', '/indexes', ['uid' => $this->index, 'primaryKey' => 'key'])));
         } else {
             $this->check($response);
         }
 
-        $this->wait($this->check($this->http()->patch("/indexes/{$this->index}/settings", $settings)));
+        $this->wait($this->check($this->send('patch', "/indexes/{$this->index}/settings", $settings)));
     }
 
     /** @return array<string, string> document key => doc_hash, for every document in the index */
@@ -60,7 +61,7 @@ final class MeilisearchClient
         $hashes = [];
         $offset = 0;
         do {
-            $body = $this->check($this->http()->get("/indexes/{$this->index}/documents", [
+            $body = $this->check($this->send('get', "/indexes/{$this->index}/documents", [
                 'fields' => 'key,doc_hash',
                 'limit' => 1000,
                 'offset' => $offset,
@@ -78,7 +79,7 @@ final class MeilisearchClient
     public function upsert(array $documents): void
     {
         foreach (array_chunk($documents, self::BATCH) as $batch) {
-            $this->wait($this->check($this->http()->post("/indexes/{$this->index}/documents?primaryKey=key", $batch)));
+            $this->wait($this->check($this->send('post', "/indexes/{$this->index}/documents?primaryKey=key", $batch)));
         }
     }
 
@@ -86,8 +87,19 @@ final class MeilisearchClient
     public function delete(array $keys): void
     {
         foreach (array_chunk($keys, self::BATCH) as $batch) {
-            $this->wait($this->check($this->http()->post("/indexes/{$this->index}/documents/delete-batch", $batch)));
+            $this->wait($this->check($this->send('post', "/indexes/{$this->index}/documents/delete-batch", $batch)));
         }
+    }
+
+    /**
+     * Keyword search. `$parameters` are sent as the search body (`q`, `filter`, `limit`, ...).
+     *
+     * @param  array<string, mixed>  $parameters
+     * @return list<array<string, mixed>> hits, best first
+     */
+    public function search(array $parameters): array
+    {
+        return $this->check($this->send('post', "/indexes/{$this->index}/search", $parameters))['hits'] ?? [];
     }
 
     private function http(): PendingRequest
@@ -95,6 +107,20 @@ final class MeilisearchClient
         $request = Http::baseUrl($this->host)->acceptJson()->asJson()->timeout(30);
 
         return $this->key ? $request->withToken($this->key) : $request;
+    }
+
+    /**
+     * Sends one request; a network failure becomes a RuntimeException like every other error here.
+     *
+     * @param  array<string, mixed>|list<mixed>|null  $body
+     */
+    private function send(string $method, string $path, ?array $body = null): Response
+    {
+        try {
+            return $this->http()->{$method}($path, $body ?? []);
+        } catch (ConnectionException $e) {
+            throw new RuntimeException('Meilisearch is unreachable: '.$e->getMessage(), 0, $e);
+        }
     }
 
     /** @return array<string, mixed> */
@@ -119,7 +145,7 @@ final class MeilisearchClient
 
         $deadline = microtime(true) + $this->timeoutSeconds;
         while (true) {
-            $state = $this->check($this->http()->get("/tasks/{$uid}"));
+            $state = $this->check($this->send('get', "/tasks/{$uid}"));
             $status = $state['status'] ?? null;
             if ($status === 'succeeded') {
                 return;
