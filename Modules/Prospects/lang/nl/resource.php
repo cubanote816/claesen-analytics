@@ -103,6 +103,7 @@ return [
             'nl' => 'Nederlands',
             'fr' => 'Frans',
             'en' => 'Engels',
+            'de' => 'Duits',
         ],
         'status' => [
             'pending' => 'In wachtrij...',
@@ -220,14 +221,14 @@ return [
         ],
         'sync_blocked_master' => [
             'title' => 'Master sync is actief',
-            'body'  => 'Wacht tot de master sync klaar is voordat je een individuele sync start.',
+            'body' => 'Wacht tot de master sync klaar is voordat je een individuele sync start.',
         ],
         'sync_already_running' => [
             'title' => 'Sync loopt al',
         ],
         'sync_blocked_any' => [
             'title' => 'Er lopen al syncs',
-            'body'  => 'Wacht tot alle actieve synchronisaties klaar zijn voordat je een master sync start.',
+            'body' => 'Wacht tot alle actieve synchronisaties klaar zijn voordat je een master sync start.',
         ],
         'no_emails_found' => [
             'title' => 'Geen e-mailadressen gevonden',
@@ -254,7 +255,7 @@ return [
         'model_label' => 'Ontvanger Log',
         'plural_model_label' => 'Ontvangers',
     ],
-    
+
     'mail_campaign' => [
         'model_label' => 'Mailing Campagne',
         'plural_model_label' => 'Mail History',
@@ -270,5 +271,50 @@ return [
         'success_title' => 'Uitgeschreven',
         'success_body' => 'U bent succesvol uitgeschreven uit onze mailinglijst.',
         'confirmation_button' => 'Bevestig Uitschrijving',
+    ],
+    // CLA-613 (OPP-023): de bellijst. Bewust een eigen blok en niet onder
+    // 'Prospecten' -- deze bedrijven zijn geen abonnees en mogen nooit als
+    // campagne-publiek behandeld worden.
+    'works_lead' => [
+        'navigation' => 'Werf-leads',
+        'model_label' => 'Werf-lead',
+        'plural_model_label' => 'Werf-leads',
+        'no_identifier' => 'Geen identificatie gepubliceerd',
+        'beta_tooltip' => 'In ontwikkeling (BETA). De gegevens en de promotiestap kunnen nog veranderen. :count bedrijven in de lijst.',
+        'boundary_notice' => 'Deze bedrijven zijn geen campagne-abonnees en hebben zich niet ingeschreven. Het is een bellijst: aannemers, architecten en ingenieurs die net een opdracht hebben gewonnen. Promoot een lead naar een prospect voordat je contact opneemt.',
+        'actions' => [
+            'promote' => 'Promoveer naar prospect',
+            'promote_heading' => 'Dit bedrijf als prospect opnemen?',
+            'promote_confirmation' => 'Hiermee wordt de contactpersoon van de winnende partij — naam, e-mailadres en telefoonnummer — uit het aanbestedingsdossier in het CRM opgeslagen. Doe dit alleen als u van plan bent contact op te nemen. De herkomst (welke opdracht, wanneer gelezen, door wie) wordt vastgelegd.',
+            'promote_confirm' => 'Ja, opnemen als prospect',
+            'promoted' => 'Opgenomen als prospect',
+            'promoted_from' => 'Contactgegevens gelezen uit opdracht :award.',
+            'promote_failed' => 'Opnemen mislukt',
+            'view_contract' => 'Bekijk opdracht',
+            'close' => 'Sluiten',
+            'view_on_ted' => 'Bekijk deze opdracht op TED',
+            'view_on_ted_help' => 'De bron: de aankondiging zoals TED ze publiceert.',
+            'language_help' => 'De e-mails naar dit bedrijf vertrekken in deze taal — de taal van de prospect, niet die van het systeem.',
+        ],
+        'sections' => [
+            'company' => 'Bedrijf',
+            'projects' => 'Gewonnen opdrachten',
+            'boundary' => 'Scheiding van prospecten',
+        ],
+        'fields' => [
+            'company_name' => 'Bedrijf',
+            'company_identifier' => 'Identificatie',
+            'country' => 'Land',
+            'projects_count' => 'Opdrachten',
+            'first_seen_at' => 'Eerst gezien',
+            'last_seen_at' => 'Laatst gezien',
+            'publication_number' => 'Publicatienummer',
+            'title' => 'Opdracht',
+            'buyer' => 'Aanbesteder',
+            'value' => 'Waarde',
+            'published_at' => 'Gepubliceerd',
+            'cpv_codes' => 'CPV-codes',
+            'observed_at' => 'Gelezen op',
+        ],
     ],
 ];

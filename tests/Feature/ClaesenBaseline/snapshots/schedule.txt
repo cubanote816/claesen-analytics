@@ -14,6 +14,7 @@ php artisan opportunities:fetch-notices --source=ted-works --since-days=30 --lim
 php artisan performance:populate-insights | expression=0 9 * * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan performance:send-watchdog-report | expression=0 8 * * 1 | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan performance:sync-all | expression=0 2 * * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
+php artisan prospects:import-works-leads | expression=15 7 * * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan prospects:sync-aft-clubs | expression=0 2 1 * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan prospects:sync-brussels-clubs | expression=0 4 1 * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan prospects:sync-hockey-clubs | expression=0 3 1 * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no

@@ -38,6 +38,7 @@ resource Modules\Performance\Filament\Resources\ProjectInsightResource | model=M
 resource Modules\Performance\Filament\Resources\ProjectResource | model=Modules\Cafca\Models\Project | slug=projects | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Prospects\Filament\Resources\Prospects\ProspectResource | model=Modules\Prospects\Models\Prospect | slug=prospects | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Prospects\Filament\Resources\SyncHistoryResource | model=Modules\Prospects\Models\SyncHistory | slug=sync-histories | navigation=yes | record_title=- | globally_searchable=no
+resource Modules\Prospects\Filament\Resources\WorksLeads\WorksLeadResource | model=Modules\Prospects\Models\WorksLead | slug=works-leads | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Safety\Filament\Resources\ChecklistResource | model=Modules\Safety\Models\Checklist | slug=checklists | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Safety\Filament\Resources\InspectionResource | model=Modules\Safety\Models\Inspection | slug=inspections | navigation=yes | record_title=- | globally_searchable=no
 page App\Filament\Clusters\Website\Pages\AddressSettingsPage
