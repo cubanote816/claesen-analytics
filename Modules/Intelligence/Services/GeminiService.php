@@ -493,16 +493,18 @@ class GeminiService
         // Number pending items 1..n by POSITION; the answer for position p is
         // read from key "p" only and mapped back to the original key.
         $position = [];
-        $lines = [];
+        $items = [];
         $n = 0;
 
         foreach ($pending as $index => $item) {
             $n++;
             $position[$n] = $index;
-            $lines[] = $n.'. '.str_replace(["\r", "\n"], ' ', $item[0]);
+            // CLA-780 S4: the original text, line breaks included — JSON escapes them,
+            // so a multi-paragraph text stays ONE item on ONE prompt line.
+            $items[(string) $n] = $item[0];
         }
 
-        $numbered = implode("\n", $lines);
+        $numbered = json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
 
         $glossaryBlock = $this->glossaryBlock($glossary);
         $contextBlock = filled($context) ? "\nContext (audience/section/field kind — respect it in tone and terminology): {$context}" : '';
@@ -510,7 +512,7 @@ class GeminiService
         $prompt = <<<PROMPT
 Translate each numbered source string to {$targetLocale}. Keep the numbering in the JSON keys.{$contextBlock}
 {$glossaryBlock}
-Source strings:
+Source strings (JSON object keyed by position; line breaks inside a string belong to that string — keep them in the translation):
 {$numbered}
 
 Return JSON: {"translations": {"1": "...", "2": "..."}}
