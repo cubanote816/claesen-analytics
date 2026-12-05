@@ -68,6 +68,12 @@ final class DocsSearchIndex
         unset($settings['embedders']);
         $this->client->ensureIndex($settings);
 
+        // CLA-786: with embeddings off, an embedder left from an earlier run would reject documents without
+        // vectors, so it is removed first (PATCH `embedders: null`, accepted by Meilisearch 1.34).
+        if ($embedders === null && $this->client->embedders() !== []) {
+            $this->client->updateSettings(['embedders' => null]);
+        }
+
         $remote = $this->client->documentHashes();
         $upsert = [];
         $added = $updated = $unchanged = 0;

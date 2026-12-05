@@ -4,13 +4,16 @@ namespace Tests\Feature\Documentation;
 
 use App\Support\Documentation\Rag\VertexEmbeddingClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use LogicException;
 use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Models\AiUsageEvent;
 use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -280,6 +283,98 @@ class VertexEmbeddingClientTest extends TestCase
         Log::shouldNotHaveReceived('debug');
         Log::shouldNotHaveReceived('warning');
         Log::shouldNotHaveReceived('error');
+    }
+
+    public function test_any_location_other_than_europe_west1_is_rejected_before_auth_or_sending(): void
+    {
+        config(['services.gemini.embedding.location' => 'us-central1']);
+        $this->mock(GoogleServiceAccountAuthService::class, fn ($mock) => $mock->shouldNotReceive('getAccessToken'));
+        Http::fake();
+
+        try {
+            app(VertexEmbeddingClient::class)->embed(['very secret question'], 'RETRIEVAL_QUERY');
+            $this->fail('Expected RuntimeException.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('europe-west1', $e->getMessage());
+            $this->assertStringNotContainsString('secret', $e->getMessage());
+        }
+
+        Http::assertNothingSent();
+    }
+
+    public function test_a_redirect_is_a_failure_and_is_not_followed(): void
+    {
+        Http::fake([self::URL => Http::response('', 307, ['Location' => 'https://us-central1-aiplatform.googleapis.com/elsewhere'])]);
+
+        try {
+            app(VertexEmbeddingClient::class)->embed(['very secret question'], 'RETRIEVAL_QUERY');
+            $this->fail('Expected RuntimeException.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('HTTP 307', $e->getMessage());
+        }
+
+        $this->assertCount(1, $this->sent());
+        $this->assertSame('RuntimeException: http_307', AiUsageEvent::query()->sole()->error);
+    }
+
+    public function test_requests_are_sent_with_redirects_disabled(): void
+    {
+        $this->vertexAnswers();
+        $options = null;
+        Http::globalMiddleware(function (callable $handler) use (&$options) {
+            return function ($request, array $o) use ($handler, &$options) {
+                $options = $o;
+
+                return $handler($request, $o);
+            };
+        });
+
+        app(VertexEmbeddingClient::class)->embed(['hello'], 'RETRIEVAL_QUERY');
+
+        $this->assertFalse($options['allow_redirects'] ?? true);
+    }
+
+    public static function authFailures(): array
+    {
+        return [
+            'connection' => [fn () => new ConnectionException('cURL error 28 oauth2.googleapis.com/token very secret question')],
+            'runtime' => [fn () => new RuntimeException('OAuth body very secret question')],
+            'other' => [fn () => new LogicException('very secret question')],
+        ];
+    }
+
+    #[DataProvider('authFailures')]
+    public function test_an_auth_failure_is_metered_and_rethrown_sanitized(\Closure $failure): void
+    {
+        $this->mock(GoogleServiceAccountAuthService::class, fn ($mock) => $mock->shouldReceive('getAccessToken')->andThrow($failure()));
+        Http::fake();
+
+        try {
+            app(VertexEmbeddingClient::class)->embed(['very secret question'], 'RETRIEVAL_QUERY');
+            $this->fail('Expected RuntimeException.');
+        } catch (RuntimeException $e) {
+            $this->assertSame(RuntimeException::class, $e::class);
+            $this->assertNull($e->getPrevious());
+            $this->assertStringNotContainsString('secret', $e->getMessage());
+            $this->assertStringNotContainsString('google', $e->getMessage());
+        }
+
+        Http::assertNothingSent();
+        $event = AiUsageEvent::query()->sole();
+        $this->assertSame('error', $event->status);
+        $this->assertSame(AiFeature::DocsEmbedding, $event->feature);
+        $this->assertSame('RuntimeException: auth_failed', $event->error);
+    }
+
+    public function test_duplicate_texts_are_sent_once_and_the_vector_fans_out_to_every_position(): void
+    {
+        $this->vertexAnswers();
+
+        $vectors = app(VertexEmbeddingClient::class)->embed(['aa', 'b', 'aa', 'aa', 'b'], 'RETRIEVAL_DOCUMENT');
+
+        $this->assertCount(1, $this->sent());
+        $this->assertSame(['aa', 'b'], array_column($this->sent()[0]->data()['instances'], 'content'));
+        $this->assertSame([[2.0, 0.0, 0.0], [1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [2.0, 0.0, 0.0], [1.0, 0.0, 0.0]], $vectors);
     }
 
     public function test_no_texts_send_nothing(): void

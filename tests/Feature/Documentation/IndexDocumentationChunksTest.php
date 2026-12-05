@@ -35,6 +35,9 @@ class IndexDocumentationChunksTest extends TestCase
 
     private bool $failVertex = false;
 
+    /** @var array<string, mixed> embedders setting of the fake index */
+    private array $embedders = [];
+
     /** Requests recorded before this point are ignored by sentDocuments(). */
     private int $mark = 0;
 
@@ -81,7 +84,14 @@ class IndexDocumentationChunksTest extends TestCase
 
                 return Http::response(['taskUid' => 1], 202);
             }
+            if ($method === 'GET' && $path === '/indexes/docs_chunks/settings/embedders') {
+                return Http::response($this->embedders);
+            }
             if ($path === '/indexes/docs_chunks/settings') {
+                if ($method === 'PATCH' && array_key_exists('embedders', $body)) {
+                    $this->embedders = $body['embedders'] ?? [];
+                }
+
                 return Http::response(['taskUid' => 2], 202);
             }
             if ($method === 'GET' && $path === '/indexes/docs_chunks/documents') {
@@ -342,6 +352,35 @@ class IndexDocumentationChunksTest extends TestCase
         $this->assertSame(0, $this->vertexCalls());
         foreach ($this->sentDocuments() as $document) {
             $this->assertArrayNotHasKey('_vectors', $document);
+        }
+    }
+
+    public function test_switching_embeddings_off_resets_an_existing_embedder_before_any_document_is_sent(): void
+    {
+        $this->indexExists = true;
+        $this->embedders = ['docs' => ['source' => 'userProvided', 'dimensions' => 3]];
+        config(['services.gemini.embedding.enabled' => false]);
+
+        $this->sync()->assertSuccessful();
+
+        $calls = array_map(fn (array $p): string => $p[0]->method().' '.parse_url($p[0]->url(), PHP_URL_PATH), Http::recorded()->all());
+        $resets = array_keys(array_filter(Http::recorded()->all(), fn (array $p): bool => $p[0]->method() === 'PATCH' && $p[0]->data() === ['embedders' => null]));
+        $this->assertCount(1, $resets);
+        $this->assertSame([], $this->embedders);
+        $this->assertLessThan(array_search('POST /indexes/docs_chunks/documents', $calls, true), $resets[0], 'the reset precedes the vectorless documents');
+        $this->assertSame(0, $this->vertexCalls());
+    }
+
+    public function test_with_embeddings_off_and_no_embedder_nothing_extra_is_sent(): void
+    {
+        $this->indexExists = true;
+        config(['services.gemini.embedding.enabled' => false]);
+
+        $this->sync()->assertSuccessful();
+
+        foreach (Http::recorded() as [$request]) {
+            $this->assertNotSame(['embedders' => null], $request->data());
+            $this->assertArrayNotHasKey('embedders', $request->method() === 'PATCH' ? $request->data() : []);
         }
     }
 

@@ -372,6 +372,22 @@ class DocsRetrieverTest extends TestCase
         $this->assertSame('how do i start', $body['q']);
     }
 
+    public function test_a_user_who_passes_the_gates_but_can_open_no_guide_reaches_neither_vertex_nor_meilisearch(): void
+    {
+        $this->embeddingsOn();
+        Http::fake()->preventStrayRequests();
+        $this->mock(GoogleServiceAccountAuthService::class, fn ($mock) => $mock->shouldNotReceive('getAccessToken'));
+        $bertels = Site::forPanel('bertels')->organization_id;
+        $technician = $this->user(['technician'], $bertels);
+
+        // Passes every per-user gate on the Bertels panel, yet no guide page is open to a technician there.
+        $this->assertTrue($technician->hasPanelAccess() && $technician->canAccessPanel(Filament::getPanel('bertels')));
+        $this->assertSame([], $this->retriever()->search('how do I start', $technician, 'bertels', 'en'));
+
+        Http::assertNothingSent();
+        $this->assertNull(Auth::user(), 'the user is restored (signed out) after the check');
+    }
+
     public function test_with_embeddings_on_a_user_who_cannot_search_never_reaches_vertex(): void
     {
         $this->embeddingsOn();

@@ -80,7 +80,7 @@ return [
         'embedding' => [
             'enabled' => (bool) env('DOCS_SEARCH_EMBEDDINGS', false),
             'model' => env('DOCS_EMBEDDING_MODEL', 'text-multilingual-embedding-002'),
-            'location' => env('DOCS_EMBEDDING_LOCATION', 'europe-west1'),
+            'location' => env('DOCS_EMBEDDING_LOCATION', 'europe-west1'), // enforced: VertexEmbeddingClient rejects anything but europe-west1
             'project' => env('DOCS_EMBEDDING_PROJECT'),
             'dimensions' => (int) env('DOCS_EMBEDDING_DIMENSIONS', 768),
             'semantic_ratio' => (float) env('DOCS_SEARCH_SEMANTIC_RATIO', 0.5),

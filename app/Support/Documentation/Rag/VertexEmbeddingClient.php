@@ -11,6 +11,7 @@ use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Services\AiUsageRecorder;
 use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
 use RuntimeException;
+use Throwable;
 
 /**
  * CLA-786: text embeddings from Vertex AI for the docs search, always in the configured location
@@ -24,6 +25,9 @@ final class VertexEmbeddingClient
     public const TASK_DOCUMENT = 'RETRIEVAL_DOCUMENT';
 
     public const TASK_QUERY = 'RETRIEVAL_QUERY';
+
+    /** The only location embeddings may be requested from (EU residency, S10). */
+    public const LOCATION = 'europe-west1';
 
     private const BATCH = 50;
 
@@ -61,28 +65,31 @@ final class VertexEmbeddingClient
      */
     public function embed(array $texts, string $taskType): array
     {
-        $vectors = [];
+        $texts = array_values($texts);
+        $byText = [];
         $missing = [];
-        foreach (array_values($texts) as $position => $text) {
+        // Each distinct text is looked up and embedded once; its vector fans out to every position.
+        foreach ($texts as $text) {
+            if (array_key_exists($text, $byText) || array_key_exists($text, $missing)) {
+                continue;
+            }
             $cached = Cache::get($this->cacheKey($taskType, $text));
             if (is_array($cached)) {
-                $vectors[$position] = $cached;
+                $byText[$text] = $cached;
             } else {
-                $missing[$position] = $text;
+                $missing[$text] = $text;
             }
         }
 
-        foreach (array_chunk($missing, self::BATCH, true) as $batch) {
-            $fresh = $this->request(array_values($batch), $taskType);
-            foreach (array_keys($batch) as $offset => $position) {
-                $vectors[$position] = $fresh[$offset];
-                $this->remember($taskType, $batch[$position], $fresh[$offset]);
+        foreach (array_chunk(array_values($missing), self::BATCH) as $batch) {
+            $fresh = $this->request($batch, $taskType);
+            foreach ($batch as $offset => $text) {
+                $byText[$text] = $fresh[$offset];
+                $this->remember($taskType, $text, $fresh[$offset]);
             }
         }
 
-        ksort($vectors);
-
-        return array_values($vectors);
+        return array_map(fn (string $text): array => $byText[$text], $texts);
     }
 
     /**
@@ -98,13 +105,19 @@ final class VertexEmbeddingClient
 
         try {
             $url = $this->endpoint();
-            $token = $this->auth->getAccessToken();
+            try {
+                $token = $this->auth->getAccessToken();
+            } catch (Throwable) {
+                // OAuth errors can carry URLs and bodies: report the fact only, chain nothing.
+                throw new RuntimeException('Vertex embeddings: authentication failed.');
+            }
             if (empty($token)) {
                 throw new RuntimeException('Vertex embeddings: access token unavailable.');
             }
 
             try {
                 $response = Http::withToken($token)->acceptJson()->asJson()
+                    ->withOptions(['allow_redirects' => false])
                     ->timeout((int) config('services.gemini.timeout', 30))
                     ->connectTimeout((int) config('services.gemini.connect_timeout', 10))
                     ->post($url, [
@@ -116,7 +129,7 @@ final class VertexEmbeddingClient
                 throw new RuntimeException('Vertex embeddings: the request failed (connection).');
             }
 
-            if ($response->failed()) {
+            if (! $response->successful()) {
                 throw new RuntimeException('Vertex embeddings: HTTP '.$response->status());
             }
 
@@ -153,6 +166,9 @@ final class VertexEmbeddingClient
             ?: (preg_match('#/projects/([^/]+)/#', (string) config('services.gemini.url'), $m) ? $m[1] : ''));
         $model = self::model();
 
+        if ($location !== self::LOCATION) {
+            throw new RuntimeException('Vertex embeddings: the location must be '.self::LOCATION.'.');
+        }
         if ($location === '' || $project === '' || $model === '') {
             throw new RuntimeException('Vertex embeddings are not configured: set the project (DOCS_EMBEDDING_PROJECT or GEMINI_API_URL), location and model.');
         }
@@ -166,6 +182,8 @@ final class VertexEmbeddingClient
 
         return match (true) {
             str_contains($message, 'not configured') => 'missing_endpoint',
+            str_contains($message, 'location must be') => 'location_not_allowed',
+            str_contains($message, 'authentication failed') => 'auth_failed',
             str_contains($message, 'token') => 'missing_token',
             str_contains($message, '(connection)') => 'transport',
             preg_match('/HTTP (\d+)/', $message, $m) === 1 => 'http_'.$m[1],

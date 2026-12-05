@@ -61,6 +61,12 @@ final class MeilisearchClient
         $this->wait($this->check($this->send('patch', "/indexes/{$this->index}/settings", $settings)));
     }
 
+    /** @return array<string, mixed> the embedders configured on the index (empty when none) */
+    public function embedders(): array
+    {
+        return $this->check($this->send('get', "/indexes/{$this->index}/settings/embedders"));
+    }
+
     /** @return array<string, string> document key => doc_hash, for every document in the index */
     public function documentHashes(): array
     {
@@ -105,7 +111,10 @@ final class MeilisearchClient
      */
     public function search(array $parameters): array
     {
-        return $this->check($this->send('post', "/indexes/{$this->index}/search", $parameters))['hits'] ?? [];
+        // CLA-786: a request that carries the question vector never lets Meilisearch's message (which may echo it) out.
+        $safe = array_key_exists('vector', $parameters);
+
+        return $this->check($this->send('post', "/indexes/{$this->index}/search", $parameters, $safe), $safe)['hits'] ?? [];
     }
 
     private function http(): PendingRequest
@@ -120,21 +129,32 @@ final class MeilisearchClient
      *
      * @param  array<string, mixed>|list<mixed>|null  $body
      */
-    private function send(string $method, string $path, ?array $body = null): Response
+    private function send(string $method, string $path, ?array $body = null, bool $safe = false): Response
     {
         try {
             return $this->http()->{$method}($path, $body ?? []);
         } catch (ConnectionException $e) {
+            if ($safe) {
+                throw new RuntimeException('Meilisearch is unreachable.');
+            }
+
             throw new RuntimeException('Meilisearch is unreachable: '.$e->getMessage(), 0, $e);
         }
     }
 
     /** @return array<string, mixed> */
-    private function check(Response $response): array
+    private function check(Response $response, bool $safe = false): array
     {
         try {
             $response->throw();
         } catch (RequestException $e) {
+            if ($safe) {
+                $code = $response->json('code');
+                $code = is_string($code) && preg_match('/^[a-z_]{1,64}$/', $code) === 1 ? " ({$code})" : '';
+
+                throw new RuntimeException("Meilisearch search request failed: HTTP {$response->status()}{$code}.");
+            }
+
             throw new RuntimeException('Meilisearch request failed: '.($response->json('message') ?? $e->getMessage()), 0, $e);
         }
 

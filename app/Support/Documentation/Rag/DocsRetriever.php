@@ -50,6 +50,11 @@ final class DocsRetriever
             return [];
         }
 
+        // 1b. Before any Vertex or Meilisearch call: is there a guide this user can open on this panel at all?
+        if ($this->openGuides($user, $panel) === []) {
+            return [];
+        }
+
         // 2. The access rule as a prefilter: an allow role and no deny role.
         $values = json_encode(array_map(fn (string $role): string => "{$panelId}:{$role}", $roles), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $filter = sprintf(
@@ -107,6 +112,36 @@ final class DocsRetriever
         }
 
         return $results;
+    }
+
+    /**
+     * Modules whose guide page on the panel the user can open (the page's own canAccess()), with the
+     * user signed in and the panel current, both restored afterwards.
+     *
+     * @return list<string>
+     */
+    private function openGuides(User $user, Panel $panel): array
+    {
+        $panelId = $panel->getId();
+        $previousPanel = Filament::getCurrentPanel();
+        $previousUser = Auth::user();
+        try {
+            Auth::setUser($user);
+            Filament::setCurrentPanel($panel);
+
+            $open = [];
+            foreach (GuideChunks::guidePages() as $module => $byPanel) {
+                $page = $byPanel[$panelId] ?? null;
+                if ($page !== null && $page::canAccess()) {
+                    $open[] = $module;
+                }
+            }
+
+            return $open;
+        } finally {
+            Filament::setCurrentPanel($previousPanel);
+            $previousUser ? Auth::setUser($previousUser) : Auth::forgetUser();
+        }
     }
 
     /** The requested locale when guides exist in it, English otherwise (as ModuleGuide::resolveLocale). */
