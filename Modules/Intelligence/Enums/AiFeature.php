@@ -30,6 +30,7 @@ enum AiFeature: string
     case FrameTypeNaming = 'frame_type_naming';
     case LeadSummary = 'lead_summary';
     case ConnectionTest = 'connection_test';
+    case DocsEmbedding = 'docs_embedding';
     case Unattributed = 'unattributed';
 
     /** Module that owns the feature (lowercase module name). */
@@ -42,7 +43,8 @@ enum AiFeature: string
             self::BudgetAssistant,
             self::BudgetSimulation,
             self::MaterialBrain,
-            self::ConnectionTest => 'intelligence',
+            self::ConnectionTest,
+            self::DocsEmbedding => 'intelligence',
             self::LeadSummary => 'mailing',
             self::GalleryMetadata => 'website',
             self::ProjectAuditLegacy,
