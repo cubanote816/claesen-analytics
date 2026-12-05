@@ -102,6 +102,14 @@ class Announcement extends Model implements HasMedia
                     $announcement->setTranslation('message', $locale, AnnouncementHtml::sanitize($html));
                 }
             }
+
+            // A bar has no title (the form hides it): switching a modal to a bar
+            // must not leave the old title behind for the API to serve.
+            if ($announcement->type === self::TYPE_BAR) {
+                foreach (array_keys($announcement->getTranslations('title')) as $locale) {
+                    $announcement->forgetTranslation('title', $locale);
+                }
+            }
         });
         static::saved(fn (self $announcement) => self::forgetCacheFor($announcement->site_id));
         static::deleted(fn (self $announcement) => self::forgetCacheFor($announcement->site_id));

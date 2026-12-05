@@ -18,10 +18,10 @@ Consumer: the new public site `cubanote816/website-claesen-v2` (static Astro). I
 
 - [x] T1 — S1: migration + model (fields, defaults, media collection, HTML sanitizer), factory. Route: worker (context backstop). Commit: 6022183d (RED 5/6 → GREEN 6/6, 45 assertions)
 - [x] T2 — S2, S3, S7: API serializer + OpenAPI. Route: worker (quota-cut) + parent finish. RED 4/11 → GREEN 11/11 (58 assertions). Commit: see git log
-- [ ] T3 — S4: Filament form + validation + lang nl/en/fr/de. Route: inline. Commit: —
-- [ ] T4 — S5: observer mark pending + Publish now on announcement pages. Route: inline. Commit: —
-- [ ] T5 — S6: `github_dispatch` driver in the publication service. Route: inline. Risk: item 3 (shared publication service). Commit: —
-- [ ] T6 — S8 + independent verify (item 3) + handoff/docs. Route: verifier. Commit: —
+- [x] T3 — S4: Filament form + validation + lang nl/en/fr/de. Route: worker. RED 12/22 → GREEN 22/22 (124) + rule unit 13/13 + panel snapshot 3/3. Commit: see git log
+- [x] T4 — S5: observer mark pending + Publish now on announcement pages (+ MediaObserver covers announcement images). Route: worker + parent fix. RED 9/11 and image 1/1 → GREEN 12/12 (42); project media suites unchanged (StaticSitePublish 46, GalleryMetadata 4, PrivateMediaOriginals 7, WorkDetails 8, DeliberatePublishing 4). Commit: see git log
+- [x] T5 — S6: `github_dispatch` driver in the publication service. Route: worker. Risk: item 3 (shared publication service). RED 9/13 → GREEN 18/18 (68); webhook regression pin passes before and after; 10 other publication suites green. Commit: see git log
+- [x] T6 — S8 + independent verify (item 3) + handoff/docs. Route: verifier UNAVAILABLE (L8) + parent: stale-title fix RED→GREEN 8/8 (51); SiteContentApi 11/11, Filament 22/22, Publication 12/12; S8 JSON captured from a real request on the isolated test DB (temp test deleted). Commit: see git log
 
 ## Log
 
@@ -29,3 +29,7 @@ Consumer: the new public site `cubanote816/website-claesen-v2` (static Astro). I
 - L2 (user decisions, 2026-12-05): publication = "Marcar pendiente y sumar «Publicar ahora»"; channel = "repository_dispatch directo a GitHub"; scheduling = "La API también manda los futuros"; scope = "Driver por sitio, configurable"; ticket created CLA-790. User asked whether the selection is coherent; answered (costs: no live confirmation from GitHub 204; fine-grained token; future announcements public in the build; web must render hidden by default). User: "go".
 - L3 (evidence): website-claesen-v2 `.github/workflows/deploy.yml:12-13,41-43` — `repository_dispatch: types: [backend_update]`, then full `npm run sync:prod`; keys unused.
 - L4 (incident): separate worktree for a parallel writer blocked by the harness (`.env` symlink is a sensitive path) → all units sequential in the main checkout.
+- L5 (evidence): T2 worker cut by quota mid-task; parent reviewed its partial diff, observed RED (4 new failing / 7 passing) by stashing the implementation, then GREEN 11/11.
+- L6 (evidence): T4 worker found MediaObserver ignored non-Project media, so an image-only change did not mark the site pending; parent fixed it in scope (S5) test-first (RED 1/1 → GREEN) and re-ran project media suites unchanged.
+- L7 (evidence): T5 GitHub permission checked against docs.github.com "Permissions required for fine-grained personal access tokens": `POST /repos/{owner}/{repo}/dispatches` = Contents: write; success = 204.
+- L8 (verify, item 3): gentle-ai-verify UNAVAILABLE — its isolated-setup helper rejects the index (submodule `.agent/skills`, mode 160000); 0 tests run by it, not retried. Static findings: `sendWebhook` identical to origin/main; job only reroutes to `deliver()`; Project media focal-point/gallery path unchanged. Confirmed defect: modal switched to bar kept its title and the API served it → fixed in the model saving hook (bar ⇒ forget title), test-first (RED 1 → GREEN). Its proposed probe (inclusive expiry second + equal-priority id order) added; passed at once (pins existing behaviour).

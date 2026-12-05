@@ -131,4 +131,39 @@ final class AnnouncementContentTest extends TestCase
         $this->assertStringEndsWith('second-thumb.webp', $announcement->getFirstMediaUrl(Announcement::IMAGE_COLLECTION, 'thumb'));
         $this->assertSame(Site::CLAESEN_KEY, Site::query()->find($announcement->site_id)->key);
     }
+
+    public function test_switching_a_modal_to_a_bar_drops_its_title_so_the_bar_is_never_served_one(): void
+    {
+        $announcement = Announcement::factory()->modal()->published()->create([
+            'title' => ['nl' => 'Subsidie 2027', 'fr' => 'Subside 2027'],
+        ]);
+
+        $announcement->update(['type' => Announcement::TYPE_BAR]);
+
+        $this->assertSame([], $announcement->refresh()->getTranslations('title'));
+
+        $item = $this->getJson('/v1/website/announcements', ['Accept-Language' => 'nl'])
+            ->assertOk()
+            ->json('data.0');
+
+        $this->assertSame(Announcement::TYPE_BAR, $item['type']);
+        $this->assertArrayNotHasKey('title', $item);
+    }
+
+    public function test_the_feed_includes_the_exact_expiry_second_and_orders_equal_priorities_by_id(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+
+        $first = Announcement::factory()->published()->create([
+            'priority' => 10,
+            'starts_at' => now()->addMonth(),
+            'ends_at' => now(),
+        ]);
+        $second = Announcement::factory()->published()->create(['priority' => 10]);
+        Announcement::factory()->published()->create(['priority' => 100, 'ends_at' => now()->subSecond()]);
+
+        $response = $this->getJson('/v1/website/announcements')->assertOk();
+
+        $this->assertSame([$first->id, $second->id], array_column($response->json('data'), 'id'));
+    }
 }
