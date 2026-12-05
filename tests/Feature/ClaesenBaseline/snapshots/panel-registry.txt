@@ -34,6 +34,9 @@ resource Modules\FieldOps\Filament\Resources\StructureResource | model=Modules\F
 resource Modules\FieldOps\Filament\Resources\TerrainResource | model=Modules\FieldOps\Models\Terrain | slug=terrains | navigation=no | record_title=name | globally_searchable=yes
 resource Modules\Mailing\Filament\Resources\CampaignResource | model=Modules\Mailing\Models\Campaign | slug=campaigns | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Mailing\Filament\Resources\EmailTemplates\EmailTemplateResource | model=Modules\Mailing\Models\EmailTemplate | slug=email-templates | navigation=yes | record_title=name | globally_searchable=yes
+resource Modules\Opportunities\Filament\Resources\CommercialPreferenceResource | model=Modules\Opportunities\Models\CommercialPreference | slug=commercial-preferences | navigation=yes | record_title=- | globally_searchable=no
+resource Modules\Opportunities\Filament\Resources\OpportunityResource | model=Modules\Opportunities\Models\Opportunity | slug=opportunities | navigation=yes | record_title=- | globally_searchable=no
+resource Modules\Opportunities\Filament\Resources\WorksAwardResource | model=Modules\Opportunities\Models\WorksAward | slug=works-awards | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Performance\Filament\Resources\ProjectInsightResource | model=Modules\Performance\Models\ProjectInsight | slug=project-insights | navigation=no | record_title=- | globally_searchable=no
 resource Modules\Performance\Filament\Resources\ProjectResource | model=Modules\Cafca\Models\Project | slug=projects | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Prospects\Filament\Resources\Prospects\ProspectResource | model=Modules\Prospects\Models\Prospect | slug=prospects | navigation=yes | record_title=- | globally_searchable=no
@@ -73,6 +76,7 @@ page Modules\Intelligence\Filament\Pages\OfferSimulator
 page Modules\Intelligence\Filament\Pages\ProjectIntelligenceDetail
 page Modules\Mailing\Filament\Pages\HotLeadsPage
 page Modules\Mailing\Filament\Pages\MailingDocumentation
+page Modules\Opportunities\Filament\Pages\BelgianMarketPage
 page Modules\Performance\Filament\Pages\EmployeeInsight
 page Modules\Performance\Filament\Pages\PerformanceDocumentation
 page Modules\Prospects\Filament\Pages\SyncDashboardPage
