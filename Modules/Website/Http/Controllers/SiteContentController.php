@@ -6,6 +6,7 @@ namespace Modules\Website\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
+use Modules\Website\App\Http\Resources\AnnouncementResource;
 use Modules\Website\Models\Announcement;
 use Modules\Website\Models\SiteSetting;
 
@@ -56,12 +57,7 @@ class SiteContentController extends Controller
         $announcements = Announcement::cachedActiveForCurrentSite();
 
         return response()->json([
-            'data' => $announcements->map(fn (Announcement $announcement) => [
-                'id' => $announcement->id,
-                'message' => $announcement->message,
-                'starts_at' => $announcement->starts_at?->toIso8601String(),
-                'ends_at' => $announcement->ends_at?->toIso8601String(),
-            ])->values(),
+            'data' => AnnouncementResource::collection($announcements)->resolve(),
         ]);
     }
 }

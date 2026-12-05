@@ -16,8 +16,8 @@ Consumer: the new public site `cubanote816/website-claesen-v2` (static Astro). I
 
 ## Tasks
 
-- [ ] T1 — S1: migration + model (fields, defaults, media collection, HTML sanitizer), factory. Route: inline. Commit: —
-- [ ] T2 — S2, S3, S7: API serializer + OpenAPI. Route: inline. Commit: —
+- [x] T1 — S1: migration + model (fields, defaults, media collection, HTML sanitizer), factory. Route: worker (context backstop). Commit: 6022183d (RED 5/6 → GREEN 6/6, 45 assertions)
+- [x] T2 — S2, S3, S7: API serializer + OpenAPI. Route: worker (quota-cut) + parent finish. RED 4/11 → GREEN 11/11 (58 assertions). Commit: see git log
 - [ ] T3 — S4: Filament form + validation + lang nl/en/fr/de. Route: inline. Commit: —
 - [ ] T4 — S5: observer mark pending + Publish now on announcement pages. Route: inline. Commit: —
 - [ ] T5 — S6: `github_dispatch` driver in the publication service. Route: inline. Risk: item 3 (shared publication service). Commit: —
