@@ -37,13 +37,23 @@ final class DocsSearchIndex
      */
     public static function settings(): array
     {
-        return self::SETTINGS + ['synonyms' => DocsSynonyms::settings()];
+        $settings = self::SETTINGS + ['synonyms' => DocsSynonyms::settings()];
+
+        // CLA-786: vectors are computed here (Vertex, europe-west1), Meilisearch only stores and compares them.
+        if (VertexEmbeddingClient::enabled()) {
+            $settings['embedders'] = [self::EMBEDDER => ['source' => 'userProvided', 'dimensions' => VertexEmbeddingClient::dimensions()]];
+        }
+
+        return $settings;
     }
+
+    /** Name of the Meilisearch embedder (and of the `_vectors` key of every document). */
+    public const EMBEDDER = 'docs';
 
     /** When not every word matches, drop the most common words first (Meilisearch default: the last ones). */
     public const MATCHING_STRATEGY = 'frequency';
 
-    public function __construct(private readonly MeilisearchClient $client) {}
+    public function __construct(private readonly MeilisearchClient $client, private ?VertexEmbeddingClient $embeddings = null) {}
 
     /**
      * @param  list<array<string, mixed>>  $chunks
@@ -51,7 +61,12 @@ final class DocsSearchIndex
      */
     public function sync(array $chunks): array
     {
-        $this->client->ensureIndex(self::settings());
+        // CLA-786: a new `userProvided` embedder is rejected while stored documents lack its vectors, so the
+        // embedder is declared after the documents (which may carry `_vectors` before it exists).
+        $settings = self::settings();
+        $embedders = $settings['embedders'] ?? null;
+        unset($settings['embedders']);
+        $this->client->ensureIndex($settings);
 
         $remote = $this->client->documentHashes();
         $upsert = [];
@@ -77,13 +92,46 @@ final class DocsSearchIndex
         $gone = array_values(array_diff(array_keys($remote), array_keys($seen)));
 
         if ($upsert !== []) {
-            $this->client->upsert($upsert);
+            $this->client->upsert($this->withVectors($upsert));
         }
         if ($gone !== []) {
             $this->client->delete($gone);
         }
+        if ($embedders !== null) {
+            $this->client->updateSettings(['embedders' => $embedders]);
+        }
 
         return ['added' => $added, 'updated' => $updated, 'deleted' => count($gone), 'unchanged' => $unchanged];
+    }
+
+    /**
+     * CLA-786: adds `_vectors` (not part of `doc_hash`) when embeddings are on; otherwise returns the documents untouched.
+     *
+     * @param  list<array<string, mixed>>  $documents
+     * @return list<array<string, mixed>>
+     */
+    private function withVectors(array $documents): array
+    {
+        if (! VertexEmbeddingClient::enabled()) {
+            return $documents;
+        }
+
+        $this->embeddings ??= app(VertexEmbeddingClient::class);
+        $vectors = $this->embeddings->embed(
+            array_map(fn (array $d): string => self::embeddingInput($d), $documents),
+            VertexEmbeddingClient::TASK_DOCUMENT,
+        );
+        foreach ($documents as $i => $document) {
+            $documents[$i]['_vectors'] = [self::EMBEDDER => [$vectors[$i]]];
+        }
+
+        return $documents;
+    }
+
+    /** @param array<string, mixed> $document */
+    public static function embeddingInput(array $document): string
+    {
+        return $document['title']."\n".implode(' > ', $document['heading_path'])."\n".$document['text'];
     }
 
     /**
@@ -108,6 +156,10 @@ final class DocsSearchIndex
         // The commit changes on every export; it must not make every document look changed.
         $hashed = $document;
         unset($hashed['commit']);
+        // CLA-786: switching embeddings on, or changing the model or size, must re-send every document.
+        if (VertexEmbeddingClient::enabled()) {
+            $hashed['_embedding'] = VertexEmbeddingClient::model().'|'.VertexEmbeddingClient::dimensions();
+        }
         $document['doc_hash'] = hash('sha256', json_encode($hashed, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 
         return $document;

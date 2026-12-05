@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Http;
 use Modules\Core\Models\Organization;
 use Modules\Core\Models\Site;
 use Modules\Core\Models\User;
+use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
 use RuntimeException;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -325,5 +326,83 @@ class DocsRetrieverTest extends TestCase
         $this->retriever()->search('How do I Create a campaign?', $this->user(['super_admin']), 'admin', 'en');
 
         Http::assertSent(fn (Request $r): bool => ($r->data()['q'] ?? null) === 'how do i create a campaign?');
+    }
+
+    private function vertexFake(array $hits): void
+    {
+        $documents = [];
+        foreach (GuideChunks::all('abc1234') as $chunk) {
+            $documents[$chunk['id']] = DocsSearchIndex::document($chunk);
+        }
+        Http::fake([
+            '*aiplatform.googleapis.com*' => Http::response(['predictions' => [['embeddings' => ['values' => [0.5, 0.25, 0.125], 'statistics' => ['token_count' => 3]]]]]),
+            '*/indexes/docs_chunks/search' => Http::response(['hits' => array_map(fn (string $id): array => $documents[$id] + ['_rankingScore' => 0.9], $hits)]),
+        ]);
+    }
+
+    private function embeddingsOn(): void
+    {
+        config(['services.gemini.embedding' => [
+            'enabled' => true, 'model' => 'text-multilingual-embedding-002', 'location' => 'europe-west1', 'project' => 'p',
+            'dimensions' => 3, 'semantic_ratio' => 0.7,
+        ]]);
+        $this->mock(GoogleServiceAccountAuthService::class, fn ($mock) => $mock->shouldReceive('getAccessToken')->andReturn('fake-token'));
+    }
+
+    public function test_with_embeddings_on_the_lower_cased_question_is_embedded_and_the_search_is_hybrid(): void
+    {
+        $this->embeddingsOn();
+        $this->vertexFake(['Core:en:overview']);
+
+        $results = $this->retriever()->search('How do I START', $this->user(['super_admin']), 'admin', 'en', 4);
+
+        $this->assertSame(['Core:en:overview'], $this->ids($results));
+        $vertex = [];
+        foreach (Http::recorded() as [$request]) {
+            if (str_contains($request->url(), 'aiplatform')) {
+                $vertex[] = $request->data();
+            }
+        }
+        $this->assertSame([['instances' => [['content' => 'how do i start', 'task_type' => 'RETRIEVAL_QUERY']], 'parameters' => ['outputDimensionality' => 3]]], $vertex);
+        $body = $this->searchBody();
+        $this->assertSame(['embedder' => 'docs', 'semanticRatio' => 0.7], $body['hybrid']);
+        $this->assertSame([0.5, 0.25, 0.125], $body['vector']);
+        // The permission prefilter is exactly the keyword one.
+        $this->assertSame('locale = "en" AND allow IN ["admin:super_admin"] AND deny NOT IN ["admin:super_admin"]', $body['filter']);
+        $this->assertSame('how do i start', $body['q']);
+    }
+
+    public function test_with_embeddings_on_a_user_who_cannot_search_never_reaches_vertex(): void
+    {
+        $this->embeddingsOn();
+        $this->vertexFake([]);
+
+        $this->assertSame([], $this->retriever()->search('anything', $this->user(['client']), 'admin', 'en'));
+
+        Http::assertNothingSent();
+    }
+
+    public function test_with_embeddings_off_the_search_is_keyword_only_and_vertex_is_never_called(): void
+    {
+        config(['services.gemini.embedding.enabled' => false]);
+        $this->meilisearchReturns(['Core:en:overview']);
+
+        $this->retriever()->search('how do I start', $this->user(['viewer']), 'admin', 'en');
+
+        $body = $this->searchBody();
+        $this->assertArrayNotHasKey('hybrid', $body);
+        $this->assertArrayNotHasKey('vector', $body);
+        foreach (Http::recorded() as [$request]) {
+            $this->assertStringNotContainsString('aiplatform', $request->url());
+        }
+    }
+
+    public function test_with_embeddings_on_a_vertex_failure_is_an_error_not_a_silent_keyword_search(): void
+    {
+        $this->embeddingsOn();
+        Http::fake(['*aiplatform.googleapis.com*' => Http::response('boom', 500)]);
+
+        $this->expectException(RuntimeException::class);
+        $this->retriever()->search('how', $this->user(['super_admin']), 'admin', 'en');
     }
 }

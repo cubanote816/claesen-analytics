@@ -10,6 +10,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\PendingCommand;
+use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -31,6 +32,8 @@ class IndexDocumentationChunksTest extends TestCase
     private bool $indexExists = false;
 
     private bool $failTasks = false;
+
+    private bool $failVertex = false;
 
     /** Requests recorded before this point are ignored by sentDocuments(). */
     private int $mark = 0;
@@ -55,6 +58,18 @@ class IndexDocumentationChunksTest extends TestCase
             $path = parse_url($request->url(), PHP_URL_PATH);
             $method = $request->method();
             $body = $request->data();
+
+            // CLA-786: Vertex embeddings, one 3-dimensional vector per instance: [length, 0, 0].
+            if (str_contains($request->url(), 'aiplatform.googleapis.com')) {
+                if ($this->failVertex) {
+                    return Http::response('boom', 500);
+                }
+
+                return Http::response(['predictions' => array_map(fn (array $i): array => ['embeddings' => [
+                    'values' => [(float) mb_strlen($i['content']), 0.0, 0.0],
+                    'statistics' => ['token_count' => 2],
+                ]], $body['instances'])]);
+            }
 
             if ($method === 'GET' && $path === '/indexes/docs_chunks') {
                 return $this->indexExists
@@ -285,5 +300,139 @@ class IndexDocumentationChunksTest extends TestCase
         $this->failTasks = true;
 
         $this->sync()->assertFailed()->expectsOutputToContain('Index `docs_chunks` boom.');
+    }
+
+    private function embeddingsOn(string $model = 'text-multilingual-embedding-002'): void
+    {
+        config(['services.gemini.embedding' => [
+            'enabled' => true, 'model' => $model, 'location' => 'europe-west1', 'project' => 'p',
+            'dimensions' => 3, 'semantic_ratio' => 0.5,
+        ]]);
+        $this->mock(GoogleServiceAccountAuthService::class, fn ($mock) => $mock->shouldReceive('getAccessToken')->andReturn('fake-token'));
+    }
+
+    private function vertexCalls(): int
+    {
+        return count(array_filter(
+            array_slice(Http::recorded()->all(), $this->mark),
+            fn (array $pair): bool => str_contains($pair[0]->url(), 'aiplatform.googleapis.com'),
+        ));
+    }
+
+    private function settingsSent(): array
+    {
+        $settings = [];
+        foreach (array_slice(Http::recorded()->all(), $this->mark) as [$request]) {
+            if (parse_url($request->url(), PHP_URL_PATH) === '/indexes/docs_chunks/settings') {
+                $settings = $request->data() + $settings; // the embedder is sent in its own, later request
+            }
+        }
+
+        return $settings;
+    }
+
+    public function test_with_embeddings_off_nothing_changes_and_vertex_is_never_called(): void
+    {
+        config(['services.gemini.embedding.enabled' => false]);
+
+        $this->sync()->assertSuccessful();
+
+        $this->assertArrayNotHasKey('embedders', $this->settingsSent());
+        $this->assertSame(DocsSearchIndex::settings(), $this->settingsSent());
+        $this->assertSame(0, $this->vertexCalls());
+        foreach ($this->sentDocuments() as $document) {
+            $this->assertArrayNotHasKey('_vectors', $document);
+        }
+    }
+
+    public function test_with_embeddings_on_the_settings_declare_a_user_provided_embedder(): void
+    {
+        $this->embeddingsOn();
+
+        $this->sync()->assertSuccessful();
+
+        $this->assertSame(['docs' => ['source' => 'userProvided', 'dimensions' => 3]], $this->settingsSent()['embedders']);
+        $this->assertSame(['title', 'heading_path', 'text'], $this->settingsSent()['searchableAttributes']);
+    }
+
+    public function test_the_embedder_is_declared_after_the_documents_so_an_index_with_old_documents_accepts_it(): void
+    {
+        $this->embeddingsOn();
+
+        $this->sync()->assertSuccessful();
+
+        // Meilisearch rejects a new userProvided embedder while stored documents lack its vectors.
+        $order = [];
+        foreach (Http::recorded() as [$request]) {
+            $path = parse_url($request->url(), PHP_URL_PATH);
+            if ($path === '/indexes/docs_chunks/settings') {
+                $order[] = isset($request->data()['embedders']) ? 'settings+embedder' : 'settings';
+            } elseif ($request->method() === 'POST' && $path === '/indexes/docs_chunks/documents') {
+                $order[] = 'documents';
+            }
+        }
+        $this->assertSame(['settings', 'documents', 'settings+embedder'], array_values(array_unique($order)));
+    }
+
+    public function test_with_embeddings_on_every_document_carries_the_vector_of_its_title_path_and_text(): void
+    {
+        $this->embeddingsOn();
+
+        $this->sync()->assertSuccessful();
+
+        $chunk = collect(GuideChunks::all('abc1234'))->firstWhere('id', 'Core:en:overview');
+        $input = $chunk['title']."\n".implode(' > ', $chunk['heading_path'])."\n".$chunk['text'];
+        $document = $this->stored[sha1('Core:en:overview')];
+        $this->assertSame(['docs' => [[(float) mb_strlen($input), 0.0, 0.0]]], $document['_vectors']);
+        foreach ($this->stored as $stored) {
+            $this->assertCount(1, $stored['_vectors']['docs']);
+        }
+    }
+
+    public function test_the_vectors_stay_out_of_the_hash_and_a_second_run_embeds_and_sends_nothing(): void
+    {
+        $this->embeddingsOn();
+        $this->sync()->assertSuccessful();
+        $document = $this->stored[sha1('Core:en:overview')];
+        $withoutVectors = $document;
+        unset($withoutVectors['_vectors']);
+        $this->assertSame($document['doc_hash'], DocsSearchIndex::document(collect(GuideChunks::all('abc1234'))->firstWhere('id', 'Core:en:overview'))['doc_hash']);
+        $this->assertArrayNotHasKey('_vectors', DocsSearchIndex::document(collect(GuideChunks::all('abc1234'))->firstWhere('id', 'Core:en:overview')));
+
+        $this->mark = count(Http::recorded());
+        $this->sync()->assertSuccessful()->expectsOutputToContain('added: 0, updated: 0, deleted: 0');
+
+        $this->assertSame([], $this->sentDocuments());
+        $this->assertSame(0, $this->vertexCalls());
+    }
+
+    public function test_switching_embeddings_on_or_changing_the_model_resends_every_document(): void
+    {
+        $this->sync()->assertSuccessful();
+        $total = count($this->stored);
+
+        $this->embeddingsOn();
+        $this->mark = count(Http::recorded());
+        $this->sync()->assertSuccessful()->expectsOutputToContain("added: 0, updated: {$total}");
+        $this->assertCount($total, $this->sentDocuments());
+
+        $this->embeddingsOn('another-model');
+        $this->mark = count(Http::recorded());
+        $this->sync()->assertSuccessful()->expectsOutputToContain("updated: {$total}");
+
+        $this->mark = count(Http::recorded());
+        $this->sync()->assertSuccessful()->expectsOutputToContain('updated: 0');
+    }
+
+    public function test_a_failing_embedding_call_fails_the_command_and_sends_no_document(): void
+    {
+        $this->embeddingsOn();
+        $this->failVertex = true;
+        $this->mark = count(Http::recorded());
+
+        $this->sync()->assertFailed();
+
+        $this->assertSame([], $this->sentDocuments());
+        $this->assertSame([], $this->stored);
     }
 }

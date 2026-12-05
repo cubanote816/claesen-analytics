@@ -22,7 +22,7 @@ final class DocsRetriever
     /** Hits fetched per wanted result, so the page-level check can still fill the limit. */
     private const OVERFETCH = 3;
 
-    public function __construct(private readonly MeilisearchClient $client) {}
+    public function __construct(private readonly MeilisearchClient $client, private ?VertexEmbeddingClient $embeddings = null) {}
 
     public static function fromConfig(): self
     {
@@ -57,14 +57,25 @@ final class DocsRetriever
             json_encode(self::guideLocale($locale), JSON_THROW_ON_ERROR), $values, $values,
         );
 
-        $hits = $this->client->search([
-            // Meilisearch compares stop words case-sensitively ("How", "I" would stay as words to match).
-            'q' => mb_strtolower($question),
+        // Meilisearch compares stop words case-sensitively ("How", "I" would stay as words to match).
+        $question = mb_strtolower($question);
+        $search = [
+            'q' => $question,
             'matchingStrategy' => DocsSearchIndex::MATCHING_STRATEGY,
             'filter' => $filter,
             'limit' => $limit * self::OVERFETCH,
             'showRankingScore' => true,
-        ]);
+        ];
+
+        // CLA-786: with embeddings on, the question is embedded (Vertex, europe-west1) and the search is
+        // hybrid; the permission filter above is unchanged. Off: no Vertex call, keyword search only.
+        if (VertexEmbeddingClient::enabled()) {
+            $this->embeddings ??= app(VertexEmbeddingClient::class);
+            $search['hybrid'] = ['embedder' => DocsSearchIndex::EMBEDDER, 'semanticRatio' => VertexEmbeddingClient::semanticRatio()];
+            $search['vector'] = $this->embeddings->embed([$question], VertexEmbeddingClient::TASK_QUERY)[0];
+        }
+
+        $hits = $this->client->search($search);
 
         // 3. The page's own canAccess(), with the user signed in and the panel current.
         $results = [];

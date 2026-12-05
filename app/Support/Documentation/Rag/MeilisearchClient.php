@@ -52,6 +52,12 @@ final class MeilisearchClient
             $this->check($response);
         }
 
+        $this->updateSettings($settings);
+    }
+
+    /** @param array<string, mixed> $settings */
+    public function updateSettings(array $settings): void
+    {
         $this->wait($this->check($this->send('patch', "/indexes/{$this->index}/settings", $settings)));
     }
 

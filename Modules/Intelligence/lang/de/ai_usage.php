@@ -161,6 +161,7 @@ return [
         'frame_type_naming' => 'Rahmentyp-Benennung',
         'lead_summary' => 'Lead-Zusammenfassung',
         'connection_test' => 'Verbindungstest',
+        'docs_embedding' => 'Embeddings der Dokumentationssuche',
         'unattributed' => 'Nicht zugeordnet',
     ],
     'error_codes' => [
