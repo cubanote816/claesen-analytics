@@ -38,7 +38,7 @@ Tickets: CLA-784 (index + sync), CLA-785 (retrieval + permission filter + evalua
 | T7 | S10–S13 | CLA-786 | Vertex EU embeddings + Meilisearch hybrid search (off by default), branch `feat/cla-786-docs-embeddings` | built and tested; S13 measurement blocked (dev Vertex credentials rejected) | see L12, L13 |
 | T8 | S14, S15 | CLA-788 | Staging-index rebuild + atomic swap + mode guard, branch `feat/cla-788-docs-index-swap` | built and tested, not committed (see L18) | |
 | T9 | S16 | CLA-788 | Vertex data retention for embeddings, documented with sources | done | see L19 |
-| T10 | S17, S18, S19 | CLA-792 | `gemini-embedding-001` default: per-model batch size, L2 normalization, docs; branch `feat/cla-792-embedding-model` | built and tested; live `europe-west1` check, `--rebuild` and S13 wait for the dev Vertex key | see L20 |
+| T10 | S17, S18, S19 | CLA-792 | `gemini-embedding-001` default: per-model batch size, L2 normalization, docs; branch `feat/cla-792-embedding-model` | built and tested; live `europe-west1` check, `--rebuild` and S13 wait for the dev Vertex key | f4994c3e (see L20) |
 
 ## Log
 
