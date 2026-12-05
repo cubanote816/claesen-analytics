@@ -399,7 +399,7 @@ Modules/FieldOps/Models/FoMaintenanceWorkOrderEvent.php
   `needs_review` (G5). Los valores `machine`/legacy pasan a `stale` y se
   reencolan (G1).
 - Un fallo del proveedor deja estado `failed` con el error visible (G3);
-  el job reintenta (3 intentos, backoff 30/60/120). Las rutas de
+  el job reintenta con `tries = 0` + `maxExceptions = 3` + `retryUntil` 30 min (como máximo 3 excepciones de cualquier tipo; las liberaciones por el lock no gastan `maxExceptions` pero sí avanzan el intento y el índice de backoff), backoff 30/60/120. Las rutas de
   traducción (`translateAndDetect`, `translateBatch`) lanzan
   `GeminiProviderException` ante token ausente, HTTP fallido, error de
   transporte o respuesta no JSON; el job registra `failed`, guarda lo que
@@ -430,7 +430,74 @@ Modules/FieldOps/Models/FoMaintenanceWorkOrderEvent.php
   invalida la caché de traducciones (G4/G6).
 - Batching: máximo `GeminiService::MAX_BATCH_SIZE` (20) textos por llamada
   (G7); el comando `intelligence:translate-pending` es el camino masivo y
-  reanudable; cada llamada al proveedor se loguea.
+  reanudable y, en la práctica, envía **un estado por petición** (cada estado es un
+  modelo/atributo/locale distinto); cada llamada al proveedor se loguea.
+- **Escrituras por locale con lock (CLA-780 S5):** ni el job, ni el comando
+  ni la pantalla de revisión (editar) guardan el modelo entero. Escriben
+  solo las claves de locale que tradujeron/editaron, releyendo el JSON de la
+  fila dentro de una transacción con `lockForUpdate()`
+  (`Modules/Intelligence/Support/LockedTranslationWriter`); una edición humana
+  de otro locale o atributo hecha mientras corría el job sobrevive.
+  - **Filas borradas:** si el modelo usa `SoftDeletes`, el select con lock excluye
+    las filas borradas. Fila borrada (soft o hard) tras la lectura → no se escribe
+    nada y el writer devuelve `found = false`; job y comando no registran estado
+    para esa fila (tampoco `failed` cuando el proveedor lanza). `applyEdit`
+    muestra una notificación de error (`row_gone`) sin estado ni auditoría, también
+    cuando la fila ya no existía al abrir la acción.
+  - **Locale aprobado durante la llamada:** en las rutas de IA (job y comando), bajo
+    el mismo lock se relee el estado de cada locale; si pasó a `reviewed`/`published`
+    no se escribe el valor y **tampoco** se cambia su estado, ni a `machine` ni a
+    `failed` (camino de fallo del proveedor incluido). Las escrituras de estado por
+    locale (`machine`/`failed`) se hacen **dentro de la transacción del writer**
+    (`afterWrite`, con `recordStateUnlessApproved`), así una aprobación no puede
+    intercalarse entre el valor y su estado. `applyEdit` (edición humana) no aplica
+    esta regla.
+- **Un job por modelo a la vez (CLA-780 S5):** `TranslateModelAttributesJob`
+  usa `WithoutOverlapping` por `clase#id` con `releaseAfter` (no
+  `ShouldBeUnique`, que descartaría un despacho con otros atributos o texto
+  más nuevo). **Aceptación documentada (confirmada por el usuario, 2026-12-04, CLA-780):** producción usa
+  la cola `database`; en el driver `sync` (local/tests) un job despachado mientras otro del mismo
+  modelo corre se ejecuta de inmediato y gana el último escritor por clave de locale (las
+  escrituras siguen siendo por clave y con lock, no se pierde nada más). **En la cola `sync` no se aplica** (corre dentro del llamador y no
+  puede liberarse para más tarde: el lock descartaría un segundo job sync del
+  mismo modelo). `tries = 0` + `maxExceptions = 3` + `retryUntil` 30 min: las
+  liberaciones por lock no gastan `maxExceptions` pero sí avanzan el número de intento y el
+  índice de `backoff`; `maxExceptions` cuenta cualquier excepción que lance el job.
+- **Presupuesto de tiempo (CLA-780 S6):** `$timeout = 85` (< `retry_after` 90).
+  Una llamada a Gemini solo empieza si `transcurrido + peorCaso ≤ 80 s`, con
+  `peorCaso = 2 × services.gemini.timeout + 1 s (reintento) + 10 s (token OAuth)`
+  (71 s con el timeout por defecto de 30 s). El permiso OAuth **está forzado**:
+  la petición del token usa `timeout(GoogleServiceAccountAuthService::TOKEN_TIMEOUT_SECONDS = 10)`
+  y el job suma esa misma constante. **La primera llamada de cada job siempre
+  se ejecuta** (sin bucles de re-encolado sin progreso); el control de presupuesto aplica
+  desde la segunda. Lo ya traducido se persiste primero y después se despacha **al final** un
+  único job de continuación (misma clase y `sourceLocale`) con
+  los atributos restantes. Una respuesta **parcial** del proveedor (sin excepción: algún
+  locale vacío o ausente) registra esos locales como `failed` y **sí** entrega la cola a la
+  continuación. Si el job va a **relanzar una excepción** (cola no sync) no se despacha
+  continuación (el reintento de la cola repite todo el payload), pero los locales objetivo de
+  los atributos diferidos se marcan `failed` con «Deferred: an earlier attribute failed in the
+  same job.» (vía `recordStateUnlessApproved`, dentro de la transacción del writer): si la cola
+  se rinde tras `maxExceptions`, el reintento nocturno de `failed` los recoge; un reintento
+  exitoso posterior los sobrescribe con normalidad. `maxExceptions = 3` cuenta cualquier
+  excepción que lance el job y los intentos liberados por el lock siguen avanzando el índice
+  de `backoff`.
+  **En la cola `sync` no hay presupuesto ni continuación**: se procesa todo en línea.
+  Sin cambios de cola ni worker.
+- **Reintento nocturno de `failed` (CLA-780 S7):** el scheduler corre cada
+  noche (03:15 Europe/Brussels, `withoutOverlapping`)
+  `intelligence:translate-pending --only-failed --max-calls=200`. El tope cuenta
+  **POST HTTP reales** (cada intento, incluido el reintento de transporte; 0 si el lote sale
+  de la caché o la llamada falla cerrada sin URL/token; `$providerCalls` por referencia
+  recibe los POST de esa llamada) y se comprueba antes de cada petición: una ejecución puede
+  terminar en N+1. Los estados se
+  recorren en orden **global** del más antiguo al más nuevo (`updated_at`, luego `id`,
+  entre modelos y atributos) y un fallo repetido se «toca» para ir al final, así ningún
+  fallo persistente deja sin turno al resto. El resto informado = estados con texto origen
+  no intentados; los que no tienen texto origen o cuyo contenido ya no existe se informan
+  aparte. Los estados FieldOps (`site_id` null) se ven en la pantalla de revisión solo con el
+  filtro «FieldOps (catalogs)», visible únicamente para `super_admin` (comprobado también en
+  servidor; una acción directa sobre su id desde otro usuario no resuelve el registro).
 - **Compatibilidad auditable:** 30+ tests de FieldOps congelan el patrón
   `translateAndDetect(sourceText, missingLocales)` — el trait y el job
   mantienen ese patrón y los despachos con ids escalares (ADR D6). Cambiar

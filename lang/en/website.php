@@ -310,6 +310,10 @@ return [
             'failed' => 'Failed',
         ],
 
+        'filters' => [
+            'fieldops' => 'FieldOps (catalogs)',
+        ],
+
         'actions' => [
             'edit' => 'Edit',
             'edit_value' => 'Translation (:locale)',
@@ -322,6 +326,7 @@ return [
             'updated' => 'Translation status updated',
             'empty_value' => 'This translation is empty, so it cannot be approved or published. Edit it first.',
             'no_source_text' => 'There is no source text to translate from. Edit the content first.',
+            'row_gone' => 'This content no longer exists, so the translation was not saved.',
         ],
     ],
 
