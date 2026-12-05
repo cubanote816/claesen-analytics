@@ -73,6 +73,18 @@ return [
             'GEMINI_SERVICE_ACCOUNT_PATH',
             storage_path('app/private/credentials/gemini-service-account.json')
         ),
+        // CLA-786 — docs search embeddings (Vertex). Off by default: without the switch the docs
+        // index and search behave as keyword-only. The location is its own setting (EU residency)
+        // and is never derived from the chat URL above, which may point at another region.
+        // `project` defaults to the one in `url` (projects/<P>/). See docs/rag/README.md.
+        'embedding' => [
+            'enabled' => (bool) env('DOCS_SEARCH_EMBEDDINGS', false),
+            'model' => env('DOCS_EMBEDDING_MODEL', 'text-multilingual-embedding-002'),
+            'location' => env('DOCS_EMBEDDING_LOCATION', 'europe-west1'), // enforced: VertexEmbeddingClient rejects anything but europe-west1
+            'project' => env('DOCS_EMBEDDING_PROJECT'),
+            'dimensions' => (int) env('DOCS_EMBEDDING_DIMENSIONS', 768),
+            'semantic_ratio' => (float) env('DOCS_SEARCH_SEMANTIC_RATIO', 0.5),
+        ],
     ],
 
     'anthropic' => [

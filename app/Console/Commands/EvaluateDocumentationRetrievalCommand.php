@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Support\Documentation\Rag\DocsSearchIndex;
 use App\Support\Documentation\Rag\MeilisearchClient;
+use App\Support\Documentation\Rag\VertexEmbeddingClient;
 use Illuminate\Console\Command;
 use RuntimeException;
 
@@ -21,9 +22,12 @@ class EvaluateDocumentationRetrievalCommand extends Command
         {--k=5 : Number of top results that count}
         {--locale=* : Locales to evaluate (default: every docs/rag/eval/*.jsonl)}
         {--min-recall= : Fail (exit 1) when recall@k of any locale is below this value, 0 to 1}
+        {--semantic-ratio= : Hybrid search only (embeddings on): weight of the vectors, 0 to 1 (default: services.gemini.embedding.semantic_ratio)}
         {--eval-dir= : Folder with the {locale}.jsonl files (default: docs/rag/eval)}';
 
     protected $description = 'Measure recall@k and MRR of the docs search index against the evaluation set';
+
+    private float $semanticRatio = 0.5;
 
     public function handle(): int
     {
@@ -39,6 +43,19 @@ class EvaluateDocumentationRetrievalCommand extends Command
 
             return self::FAILURE;
         }
+
+        $ratio = $this->option('semantic-ratio');
+        if ($ratio !== null && (! is_numeric($ratio) || $ratio < 0 || $ratio > 1)) {
+            $this->error('--semantic-ratio must be a number between 0 and 1.');
+
+            return self::FAILURE;
+        }
+        if ($ratio !== null && ! VertexEmbeddingClient::enabled()) {
+            $this->error('--semantic-ratio needs embeddings: set DOCS_SEARCH_EMBEDDINGS=true.');
+
+            return self::FAILURE;
+        }
+        $this->semanticRatio = $ratio === null ? VertexEmbeddingClient::semanticRatio() : (float) $ratio;
 
         $locales = $this->locales();
         $available = array_filter($locales, fn (string $locale): bool => is_file($this->directory()."/{$locale}.jsonl"));
@@ -108,17 +125,30 @@ class EvaluateDocumentationRetrievalCommand extends Command
             throw new RuntimeException("The evaluation set for locale {$locale} has no questions: {$path}");
         }
 
+        // CLA-786: with embeddings on, all questions of the set are embedded at once (cached, metered).
+        $vectors = VertexEmbeddingClient::enabled()
+            ? app(VertexEmbeddingClient::class)->embed(
+                array_map(fn (array $case): string => mb_strtolower($case['question']), $cases),
+                VertexEmbeddingClient::TASK_QUERY,
+            )
+            : null;
+
         $found = 0;
         $reciprocal = 0.0;
         $misses = [];
-        foreach ($cases as $case) {
-            $hits = $client->search([
+        foreach ($cases as $index => $case) {
+            $search = [
                 'q' => mb_strtolower($case['question']),
                 'matchingStrategy' => DocsSearchIndex::MATCHING_STRATEGY,
                 'filter' => 'locale = '.json_encode($locale),
                 'limit' => $k,
                 'attributesToRetrieve' => ['chunk_id'],
-            ]);
+            ];
+            if ($vectors !== null) {
+                $search['hybrid'] = ['embedder' => DocsSearchIndex::EMBEDDER, 'semanticRatio' => $this->semanticRatio];
+                $search['vector'] = $vectors[$index];
+            }
+            $hits = $client->search($search);
             $got = array_map(fn (array $hit): string => (string) $hit['chunk_id'], $hits);
 
             $rank = null;
