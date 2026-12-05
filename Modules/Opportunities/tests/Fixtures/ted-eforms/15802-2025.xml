@@ -1,0 +1,832 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><ContractNotice xmlns="urn:oasis:names:specification:ubl:schema:xsd:ContractNotice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" xmlns:ccts-cct="urn:un:unece:uncefact:data:specification:CoreComponentTypeSchemaModule:2" xmlns:efac="http://data.europa.eu/p27/eforms-ubl-extension-aggregate-components/1" xmlns:efbc="http://data.europa.eu/p27/eforms-ubl-extension-basic-components/1" xmlns:efext="http://data.europa.eu/p27/eforms-ubl-extensions/1" xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2" xmlns:qdt="urn:oasis:names:specification:ubl:schema:xsd:QualifiedDataTypes-2" xmlns:udt="urn:oasis:names:specification:bdndr:schema:xsd:UnqualifiedDataTypes-1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<ext:UBLExtensions>
+		<ext:UBLExtension>
+			<ext:ExtensionContent>
+				<efext:EformsExtension>
+					<efac:NoticeSubType>
+						<cbc:SubTypeCode listName="notice-subtype">16</cbc:SubTypeCode>
+					</efac:NoticeSubType>
+					<efac:Organizations>
+						<efac:Organization>
+							<efac:Company>
+								<cac:PartyIdentification>
+									<cbc:ID>ORG-0001</cbc:ID>
+								</cac:PartyIdentification>
+								<cac:PartyName>
+									<cbc:Name languageID="DEU">Hamburg Verkehrsanlagen GmbH</cbc:Name>
+								</cac:PartyName>
+								<cac:PostalAddress>
+									<cbc:StreetName>Am Neumarkt 44</cbc:StreetName>
+									<cbc:CityName>Hamburg</cbc:CityName>
+									<cbc:PostalZone>22041</cbc:PostalZone>
+									<cbc:CountrySubentityCode listName="nuts-lvl3">DE600</cbc:CountrySubentityCode>
+									<cac:Country>
+										<cbc:IdentificationCode>DEU</cbc:IdentificationCode>
+									</cac:Country>
+								</cac:PostalAddress>
+								<cac:PartyLegalEntity>
+									<cbc:CompanyID>HRB111080</cbc:CompanyID>
+								</cac:PartyLegalEntity>
+								<cac:Contact>
+									<cbc:Name>Einkauf</cbc:Name>
+									<cbc:Telephone>+49 4037023-0</cbc:Telephone>
+									<cbc:ElectronicMail>ausschreibungen@hhva.de</cbc:ElectronicMail>
+								</cac:Contact>
+							</efac:Company>
+						</efac:Organization>
+						<efac:Organization>
+							<efac:Company>
+								<cac:PartyIdentification>
+									<cbc:ID>ORG-0002</cbc:ID>
+								</cac:PartyIdentification>
+								<cac:PartyName>
+									<cbc:Name languageID="DEU">Vergabekammer der Finanzbehörden, Interner Service und Steuerung Abt. 14</cbc:Name>
+								</cac:PartyName>
+								<cac:PostalAddress>
+									<cbc:StreetName>Gänsemarkt 36</cbc:StreetName>
+									<cbc:CityName>Hamburg</cbc:CityName>
+									<cbc:PostalZone>20354</cbc:PostalZone>
+									<cbc:CountrySubentityCode listName="nuts-lvl3">DE600</cbc:CountrySubentityCode>
+									<cac:Country>
+										<cbc:IdentificationCode>DEU</cbc:IdentificationCode>
+									</cac:Country>
+								</cac:PostalAddress>
+								<cac:PartyLegalEntity>
+									<cbc:CompanyID>keine Angabe</cbc:CompanyID>
+								</cac:PartyLegalEntity>
+								<cac:Contact>
+									<cbc:Telephone>+49 40428231690</cbc:Telephone>
+									<cbc:Telefax>+49 40427923080</cbc:Telefax>
+									<cbc:ElectronicMail>vergabekammer@fb.hamburg.de</cbc:ElectronicMail>
+								</cac:Contact>
+							</efac:Company>
+						</efac:Organization>
+						<efac:Organization>
+							<efac:Company>
+								<cac:PartyIdentification>
+									<cbc:ID>ORG-0003</cbc:ID>
+								</cac:PartyIdentification>
+								<cac:PartyName>
+									<cbc:Name languageID="DEU">Vergabekammer der Finanzbehörden, Interner Service und Steuerung Abt. 14</cbc:Name>
+								</cac:PartyName>
+								<cac:PostalAddress>
+									<cbc:StreetName>Gänsemarkt 36</cbc:StreetName>
+									<cbc:CityName>Hamburg</cbc:CityName>
+									<cbc:PostalZone>20354</cbc:PostalZone>
+									<cbc:CountrySubentityCode listName="nuts-lvl3">DE600</cbc:CountrySubentityCode>
+									<cac:Country>
+										<cbc:IdentificationCode>DEU</cbc:IdentificationCode>
+									</cac:Country>
+								</cac:PostalAddress>
+								<cac:PartyLegalEntity>
+									<cbc:CompanyID>unbekannt</cbc:CompanyID>
+								</cac:PartyLegalEntity>
+								<cac:Contact>
+									<cbc:Telephone>+49 40428231690</cbc:Telephone>
+									<cbc:Telefax>+49 40427923080</cbc:Telefax>
+									<cbc:ElectronicMail>vergabekammer@fb.hamburg.de</cbc:ElectronicMail>
+								</cac:Contact>
+							</efac:Company>
+						</efac:Organization>
+						<efac:Organization>
+							<efac:Company>
+								<cac:PartyIdentification>
+									<cbc:ID>ORG-0004</cbc:ID>
+								</cac:PartyIdentification>
+								<cac:PartyName>
+									<cbc:Name languageID="DEU">Hamburg Verkehrsanlagen GmbH</cbc:Name>
+								</cac:PartyName>
+								<cac:PostalAddress>
+									<cbc:StreetName>Am Neumarkt 44</cbc:StreetName>
+									<cbc:CityName>Hamburg</cbc:CityName>
+									<cbc:PostalZone>22041</cbc:PostalZone>
+									<cbc:CountrySubentityCode listName="nuts-lvl3">DE600</cbc:CountrySubentityCode>
+									<cac:Country>
+										<cbc:IdentificationCode>DEU</cbc:IdentificationCode>
+									</cac:Country>
+								</cac:PostalAddress>
+								<cac:PartyLegalEntity>
+									<cbc:CompanyID>nicht bekannt</cbc:CompanyID>
+								</cac:PartyLegalEntity>
+								<cac:Contact>
+									<cbc:Name>Einkauf</cbc:Name>
+									<cbc:Telephone>+49 4037023-0</cbc:Telephone>
+									<cbc:ElectronicMail>ausschreibungen@hhva.de</cbc:ElectronicMail>
+								</cac:Contact>
+							</efac:Company>
+						</efac:Organization>
+					<efac:Organization><efac:Company><cac:PartyIdentification><cbc:ID schemeName="organization">ORG-0005</cbc:ID></cac:PartyIdentification><cac:PartyName><cbc:Name languageID="DEU">Datenservice Öffentlicher Einkauf (in Verantwortung des Beschaffungsamts des BMI)</cbc:Name></cac:PartyName><cac:PostalAddress><cbc:CityName>Bonn</cbc:CityName><cbc:PostalZone>53119</cbc:PostalZone><cbc:CountrySubentityCode listName="nuts">DEA22</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName="country">DEU</cbc:IdentificationCode></cac:Country></cac:PostalAddress><cac:PartyLegalEntity><cbc:CompanyID schemeID="002">0204:994-DOEVD-83</cbc:CompanyID></cac:PartyLegalEntity><cac:Contact><cbc:Telephone>+49228996100</cbc:Telephone><cbc:ElectronicMail>noreply.esender_hub@bescha.bund.de</cbc:ElectronicMail></cac:Contact></efac:Company></efac:Organization></efac:Organizations>
+				<efac:Publication><efbc:NoticePublicationID schemeName="ojs-notice-id">00015802-2025</efbc:NoticePublicationID><efbc:GazetteID schemeName="ojs-id">7/2025</efbc:GazetteID><efbc:PublicationDate>2025-01-10+01:00</efbc:PublicationDate></efac:Publication></efext:EformsExtension>
+			</ext:ExtensionContent>
+		</ext:UBLExtension>
+	</ext:UBLExtensions>
+	<cbc:UBLVersionID>2.3</cbc:UBLVersionID>
+	<cbc:CustomizationID>eforms-sdk-1.10</cbc:CustomizationID>
+	<cbc:ID schemeName="notice-id">c0c2c795-0f34-412f-a245-55d4746a0dd7</cbc:ID>
+	<cbc:ContractFolderID>a7a5b034-ecf1-4831-8aaa-de6a39021e81</cbc:ContractFolderID>
+	<cbc:IssueDate>2025-01-09+01:00</cbc:IssueDate>
+	<cbc:IssueTime>11:23:22+01:00</cbc:IssueTime>
+	<cbc:VersionID>01</cbc:VersionID>
+	<cbc:RequestedPublicationDate>2025-01-09+01:00</cbc:RequestedPublicationDate>
+	<cbc:RegulatoryDomain>32014L0024</cbc:RegulatoryDomain>
+	<cbc:NoticeTypeCode listName="competition">cn-standard</cbc:NoticeTypeCode>
+	<cbc:NoticeLanguageCode listID="eu-official-language">DEU</cbc:NoticeLanguageCode>
+	<cac:ContractingParty>
+		<cac:ContractingPartyType>
+			<cbc:PartyTypeCode listName="buyer-legal-type">pub-undert</cbc:PartyTypeCode>
+		</cac:ContractingPartyType>
+		<cac:ContractingActivity>
+			<cbc:ActivityTypeCode listName="authority-activity">gen-pub</cbc:ActivityTypeCode>
+		</cac:ContractingActivity>
+		<cac:Party>
+			<cac:PartyIdentification>
+				<cbc:ID>ORG-0001</cbc:ID>
+			</cac:PartyIdentification>
+		<cac:ServiceProviderParty><cbc:ServiceTypeCode listName="organisation-role">ted-esen</cbc:ServiceTypeCode><cac:Party><cac:PartyIdentification><cbc:ID schemeName="organization">ORG-0005</cbc:ID></cac:PartyIdentification></cac:Party></cac:ServiceProviderParty></cac:Party>
+	</cac:ContractingParty>
+	<cac:TenderingTerms>
+		<cbc:FundingProgramCode listName="eu-funded">no-eu-funds</cbc:FundingProgramCode>
+		<cac:RequiredFinancialGuarantee>
+			<cbc:GuaranteeTypeCode listName="tender-guarantee-required">false</cbc:GuaranteeTypeCode>
+		</cac:RequiredFinancialGuarantee>
+		<cac:ProcurementLegislationDocumentReference>
+			<cbc:ID>vgv</cbc:ID>
+		</cac:ProcurementLegislationDocumentReference>
+		<cac:CallForTendersDocumentReference>
+			<ext:UBLExtensions>
+				<ext:UBLExtension>
+					<ext:ExtensionContent>
+						<efext:EformsExtension>
+							<efac:OfficialLanguages>
+								<cac:Language>
+									<cbc:ID>DEU</cbc:ID>
+								</cac:Language>
+							</efac:OfficialLanguages>
+						</efext:EformsExtension>
+					</ext:ExtensionContent>
+				</ext:UBLExtension>
+			</ext:UBLExtensions>
+			<cbc:ID>SomeTenderDocID1</cbc:ID>
+			<cbc:DocumentType>non-restricted-document</cbc:DocumentType>
+		</cac:CallForTendersDocumentReference>
+		<cac:TendererQualificationRequest>
+			<cac:SpecificTendererRequirement>
+				<cbc:TendererRequirementTypeCode listName="exclusion-ground">nati-ground</cbc:TendererRequirementTypeCode>
+				<cbc:Description languageID="DEU">Eignung und Nichtvorliegen von Ausschlussgründen nach §§ 123, 124 GWB Bei der Auswahl der Angebote, die für den Zuschlag in Betracht kommen, werden nur Bieter berücksichtigt, die für die Erfüllung der vertraglichen Verpflichtungen nicht nach den §§ 123, 124 GWB ausgeschlossen worden sind (vgl. Anlage).</cbc:Description>
+			</cac:SpecificTendererRequirement>
+		</cac:TendererQualificationRequest>
+		<cac:TenderValidityPeriod>
+			<cbc:DurationMeasure unitCode="WEEK">6</cbc:DurationMeasure>
+		</cac:TenderValidityPeriod>
+		<cac:AppealTerms>
+			<cac:PresentationPeriod>
+				<cbc:Description languageID="DEU">Ist der Bieter der Auffassung, dass dieses Vergabeverfahren einen Verstoß gegen Vergabebestimmungen beinhaltet, kann er diesen Verstoß innerhalb einer Frist von 10 Kalendertagen nach Erkennen gegenüber dem Auftraggeber rügen. Sollte der Auftraggeber dieser Rüge nicht abhelfen wollen, kann der Bieter binnen 15 Tagen nach Eingang dieser Nichtabhilfeentscheidung einen Nachprüfungsantrag gemäß § 160 GWB schriftlich bei der Vergabekammer stellen.  (1) Die Vergabekammer leitet ein Nachprüfungsverfahren nur auf Antrag ein (2) Antragsbefugt ist jedes Unternehmen, das ein Interesse an dem öffentlichen Auftrag oder der Konzession hat und eine Verletzung in seinen Rechten nach § 97 Absatz 6 durch Nichtbeachtung von Vergabevorschriften geltend macht. Dabei ist darzulegen, dass dem Unternehmen durch die behauptete Verletzung der Vergabevorschriften ein Schaden entstanden ist oder zu entstehen droht (3) Der Antrag ist unzulässig, soweit 1. der Antragsteller den geltend gemachten Verstoß gegen Vergabevorschriften vor Einreichen des Nachprüfungsantrags erkannt und gegenüber dem Auftraggeber nicht innerhalb einer Frist von zehn Kalendertagen gerügt hat; der Ablauf der Frist nach § 134 Absatz 2 bleibt unberührt, 2. Verstöße gegen Vergabevorschriften, die aufgrund der Bekanntmachung erkennbar sind, nicht spätestens bis zum Ablauf der in der Bekanntmachung benannten Frist zur Bewerbung oder zur Angebotsabgabe gegenüber dem Auftraggeber gerügt werden, 3. Verstöße gegen Vergabevorschriften, die erst in den Vergabeunterlagen erkennbar sind, nicht spätestens bis zum Ablauf der Frist zur Bewerbung oder zur Angebotsabgabe gegenüber dem Auftraggeber gerügt werden, 4. mehr als 15 Kalendertage nach Eingang der Mitteilung des Auftraggebers, einer Rüge nicht abhelfen zu wollen, vergangen sind. Satz 1 gilt nicht bei einem Antrag auf Feststellung der Unwirksamkeit des Vertrags nach § 135 Absatz 1 Nummer 2. § 134 Absatz 1 Satz 2 bleibt unberührt.</cbc:Description>
+			</cac:PresentationPeriod>
+			<cac:AppealInformationParty>
+				<cac:PartyIdentification>
+					<cbc:ID schemeName="organization">ORG-0002</cbc:ID>
+				</cac:PartyIdentification>
+			</cac:AppealInformationParty>
+			<cac:AppealReceiverParty>
+				<cac:PartyIdentification>
+					<cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+				</cac:PartyIdentification>
+			</cac:AppealReceiverParty>
+			<cac:MediationParty>
+				<cac:PartyIdentification>
+					<cbc:ID schemeName="organization">ORG-0004</cbc:ID>
+				</cac:PartyIdentification>
+			</cac:MediationParty>
+		</cac:AppealTerms>
+		<cac:Language>
+			<cbc:ID>DEU</cbc:ID>
+		</cac:Language>
+	</cac:TenderingTerms>
+	<cac:TenderingProcess>
+		<cbc:ProcedureCode listName="procurement-procedure-type">open</cbc:ProcedureCode>
+		<cbc:AccessToolsURI>https://www.dtvp.de/Satellite/notice/CXP4DMN553Y</cbc:AccessToolsURI>
+		<cac:ProcessJustification>
+			<cbc:ProcessReasonCode listName="accelerated-procedure">false</cbc:ProcessReasonCode>
+		</cac:ProcessJustification>
+		<cac:AuctionTerms>
+			<cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator>
+		</cac:AuctionTerms>
+	</cac:TenderingProcess>
+	<cac:ProcurementProject>
+		<cbc:ID schemeName="internalID">EU241219RX01</cbc:ID>
+		<cbc:Name languageID="DEU">Rahmenvertrag BEL- Stahlrohrmaste 2025</cbc:Name>
+		<cbc:Description languageID="DEU">Gegenstand der Ausschreibung ist die Herstellung und Lieferung von feuerverzinkten Stahlrohrmasten, nach Vorgabe und Zeichnung der Hamburg Verkehrsanlagen GmbH (kurz: HHVA). Es ist beabsichtigt, einen Rahmenvertrag voraussichtlich für die Zeit ab Zuschlagserteilung für 24 Monate zu schließen. Weitere Optionen sind nicht vorgesehen.</cbc:Description>
+		<cbc:ProcurementTypeCode listName="eforms-contract-nature">supplies</cbc:ProcurementTypeCode>
+		<cbc:Note languageID="DEU">Bekanntmachungs-ID: CXP4DMN553Y</cbc:Note>
+		<cbc:SMESuitableIndicator>false</cbc:SMESuitableIndicator>
+		<cac:MainCommodityClassification>
+			<cbc:ItemClassificationCode listName="cpv">34928510</cbc:ItemClassificationCode>
+		</cac:MainCommodityClassification>
+		<cac:RealizedLocation>
+			<cac:Address>
+				<cbc:CityName>Hamburg</cbc:CityName>
+				<cbc:CountrySubentityCode listName="nuts">DE600</cbc:CountrySubentityCode>
+				<cac:Country>
+					<cbc:IdentificationCode>DEU</cbc:IdentificationCode>
+				</cac:Country>
+			</cac:Address>
+		</cac:RealizedLocation>
+		<cac:PlannedPeriod>
+			<cbc:DurationMeasure unitCode="MONTH">24</cbc:DurationMeasure>
+		</cac:PlannedPeriod>
+	</cac:ProcurementProject>
+	<cac:ProcurementProjectLot>
+		<cbc:ID schemeName="Lot">LOT-0001</cbc:ID>
+		<cac:TenderingTerms>
+			<ext:UBLExtensions>
+				<ext:UBLExtension>
+					<ext:ExtensionContent>
+						<efext:EformsExtension>
+							<efac:SelectionCriteria>
+								<cbc:CriterionTypeCode listName="selection-criterion">sui-act</cbc:CriterionTypeCode>
+								<cbc:Name languageID="DEU">HR- Auszug</cbc:Name>
+								<cbc:Description languageID="DEU">Wenn nach dem Recht des Herkunftsstaates des Bewerbers/Bieters für die Ausübung der ausgeschriebenen Tätigkeit eine Erlaubnis, Genehmigung, Konzession oder Zulassung erforderlich ist, ist dies mit dem Teilnahmeantrag / Angebot mitzuteilen und der entsprechende Nachweis zu erbringen.</cbc:Description>
+							</efac:SelectionCriteria>
+							<efac:SelectionCriteria>
+								<cbc:CriterionTypeCode listName="selection-criterion">tp-abil</cbc:CriterionTypeCode>
+								<cbc:Name languageID="DEU">Zertifizierung gemäß DIN/ISO 9001</cbc:Name>
+								<cbc:Description languageID="DEU">Zertifizierung gemäß DIN/ISO 9001 oder vergleichbar (vgl. Erklärung Qualitätssicherung) Für die Qualitätssicherung gilt für Beleuchtungsmaste die Herstellung nach DIN EN 40/ DIN EN 1090-1, für Lichtsignalanlagenmaste die Herstellung nach DIN EN 1090-1.  Es muss eine Zertifizierung gemäß den Bestimmungen vorliegen. Nachweis der Zertifizierung mit Bezug auf die für das (die) angebotene(n) Los(e) relevante(n) Norm(en).</cbc:Description>
+							</efac:SelectionCriteria>
+							<efac:SelectionCriteria>
+								<cbc:CriterionTypeCode listName="selection-criterion">tp-abil</cbc:CriterionTypeCode>
+								<cbc:Name languageID="DEU">Referenzen</cbc:Name>
+								<cbc:Description languageID="DEU">Es sind mindestens drei geeignete, unterschiedliche Referenzen zu benennen.  Benennung von mindestens drei unterschiedlichen Referenzen: a) die mit dem Ausschreibungsgegenstand (Art und Umfang) vergleichbar sind b) Die Referenzen müssen in den letzten drei abgeschlossenen Geschäftsjahren beendet worden sein. c) Auf gesondertes Verlangen des Auftraggebers ist von den Bietern, deren Angebote in die engere Wahl kommen, der Ansprechpartner des Auftraggebers einschl. Kontaktdaten anzugeben.</cbc:Description>
+							</efac:SelectionCriteria>
+							<efac:StrategicProcurement>
+								<efbc:ApplicableLegalBasis listName="cvd-scope">false</efbc:ApplicableLegalBasis>
+							</efac:StrategicProcurement>
+						</efext:EformsExtension>
+					</ext:ExtensionContent>
+				</ext:UBLExtension>
+			</ext:UBLExtensions>
+			<cbc:VariantConstraintCode listName="permission">not-allowed</cbc:VariantConstraintCode>
+			<cbc:FundingProgramCode listName="eu-funded">no-eu-funds</cbc:FundingProgramCode>
+			<cbc:MultipleTendersCode listName="permission">not-allowed</cbc:MultipleTendersCode>
+			<cac:RequiredFinancialGuarantee>
+				<cbc:GuaranteeTypeCode listName="tender-guarantee-required">false</cbc:GuaranteeTypeCode>
+			</cac:RequiredFinancialGuarantee>
+			<cac:ProcurementLegislationDocumentReference>
+				<cbc:ID>vgv</cbc:ID>
+			</cac:ProcurementLegislationDocumentReference>
+			<cac:CallForTendersDocumentReference>
+				<ext:UBLExtensions>
+					<ext:UBLExtension>
+						<ext:ExtensionContent>
+							<efext:EformsExtension>
+								<efac:OfficialLanguages>
+									<cac:Language>
+										<cbc:ID>DEU</cbc:ID>
+									</cac:Language>
+								</efac:OfficialLanguages>
+							</efext:EformsExtension>
+						</ext:ExtensionContent>
+					</ext:UBLExtension>
+				</ext:UBLExtensions>
+				<cbc:ID>SomeTenderDocID1</cbc:ID>
+				<cbc:DocumentType>non-restricted-document</cbc:DocumentType>
+				<cac:Attachment>
+					<cac:ExternalReference>
+						<cbc:URI>https://www.dtvp.de/Satellite/notice/CXP4DMN553Y/documents</cbc:URI>
+					</cac:ExternalReference>
+				</cac:Attachment>
+			</cac:CallForTendersDocumentReference>
+			<cac:TendererQualificationRequest>
+				<cbc:CompanyLegalFormCode listName="required">false</cbc:CompanyLegalFormCode>
+			</cac:TendererQualificationRequest>
+			<cac:TendererQualificationRequest>
+				<cac:SpecificTendererRequirement>
+					<cbc:TendererRequirementTypeCode listName="missing-info-submission">late-some</cbc:TendererRequirementTypeCode>
+					<cbc:Description languageID="DEU">Zunächst werden alle eingegangenen Angebote auf Vollständigkeit und fachliche sowie rechnerische Richtigkeit überprüft (§ 56 Abs. 1 VgV).   Die Vergabestelle behält sich vor gemäß § 56 Abs. 2 VgV fehlende oder unvollständige oder fehlerhafte unternehmens- sowie leistungsbezogene Unterlagen vom betreffenden Bieter nachzufordern. Fehlende Unterlagen, die Preisangaben enthalten, dürfen nicht nachgefordert/nachgereicht werden.</cbc:Description>
+				</cac:SpecificTendererRequirement>
+			</cac:TendererQualificationRequest>
+			<cac:ContractExecutionRequirement>
+				<cbc:ExecutionRequirementCode listName="reserved-execution">no</cbc:ExecutionRequirementCode>
+			</cac:ContractExecutionRequirement>
+			<cac:ContractExecutionRequirement>
+				<cbc:ExecutionRequirementCode listName="ecatalog-submission">not-allowed</cbc:ExecutionRequirementCode>
+			</cac:ContractExecutionRequirement>
+			<cac:ContractExecutionRequirement>
+				<cbc:ExecutionRequirementCode listName="einvoicing">allowed</cbc:ExecutionRequirementCode>
+			</cac:ContractExecutionRequirement>
+			<cac:ContractExecutionRequirement>
+				<cbc:ExecutionRequirementCode listName="conditions">performance</cbc:ExecutionRequirementCode>
+				<cbc:Description languageID="DEU">Die nachfolgend genannten Anlagen beinhalten Ausführungsbedingungen als Mindestanforderungen, die zwingend erfüllt sein müssen. Bei Nichterfüllung führt dies zum Ausschluss der Angebotswertung. Folgende Anlagen sind mit dem Angebot einzureichen:  - Eigenerklärung zur Tariftreue und Mindestlohn (vgl. Anlage) - Eigenerklärung EU-Sanktionen (vgl. Anlage)</cbc:Description>
+			</cac:ContractExecutionRequirement>
+			<cac:AwardingTerms>
+				<cac:AwardingCriterion>
+					<cac:SubordinateAwardingCriterion>
+						<ext:UBLExtensions>
+							<ext:UBLExtension>
+								<ext:ExtensionContent>
+									<efext:EformsExtension>
+										<efac:AwardCriterionParameter>
+											<efbc:ParameterCode listName="number-weight">ord-imp</efbc:ParameterCode>
+											<efbc:ParameterNumeric>1</efbc:ParameterNumeric>
+										</efac:AwardCriterionParameter>
+									</efext:EformsExtension>
+								</ext:ExtensionContent>
+							</ext:UBLExtension>
+						</ext:UBLExtensions>
+						<cbc:AwardingCriterionTypeCode listName="award-criterion-type">price</cbc:AwardingCriterionTypeCode>
+						<cbc:Name languageID="DEU">Preis</cbc:Name>
+						<cbc:Description languageID="DEU">Kriterium: alleiniges Wertungskriterium Preis. Der Preis (in EUR, ohne USt.) wird aus der Wertungssumme des Angebotes ermittelt. Der Zuschlag erfolgt auf das Angebot, welches im Ergebnis der Wertung das wirtschaftlichste Angebot darstellt. Der Vertrag kommt mit Erteilung des Zuschlags zustande.</cbc:Description>
+					</cac:SubordinateAwardingCriterion>
+				</cac:AwardingCriterion>
+			</cac:AwardingTerms>
+			<cac:AdditionalInformationParty>
+				<cac:PartyIdentification>
+					<cbc:ID>ORG-0001</cbc:ID>
+				</cac:PartyIdentification>
+			</cac:AdditionalInformationParty>
+			<cac:TenderRecipientParty>
+				<cbc:EndpointID>https://www.dtvp.de/Satellite/notice/CXP4DMN553Y</cbc:EndpointID>
+			</cac:TenderRecipientParty>
+			<cac:TenderValidityPeriod>
+				<cbc:DurationMeasure unitCode="WEEK">6</cbc:DurationMeasure>
+			</cac:TenderValidityPeriod>
+			<cac:AppealTerms>
+				<cac:PresentationPeriod>
+					<cbc:Description languageID="DEU">Ist der Bieter der Auffassung, dass dieses Vergabeverfahren einen Verstoß gegen Vergabebestimmungen beinhaltet, kann er diesen Verstoß innerhalb einer Frist von 10 Kalendertagen nach Erkennen gegenüber dem Auftraggeber rügen. Sollte der Auftraggeber dieser Rüge nicht abhelfen wollen, kann der Bieter binnen 15 Tagen nach Eingang dieser Nichtabhilfeentscheidung einen Nachprüfungsantrag gemäß § 160 GWB schriftlich bei der Vergabekammer stellen.  (1) Die Vergabekammer leitet ein Nachprüfungsverfahren nur auf Antrag ein (2) Antragsbefugt ist jedes Unternehmen, das ein Interesse an dem öffentlichen Auftrag oder der Konzession hat und eine Verletzung in seinen Rechten nach § 97 Absatz 6 durch Nichtbeachtung von Vergabevorschriften geltend macht. Dabei ist darzulegen, dass dem Unternehmen durch die behauptete Verletzung der Vergabevorschriften ein Schaden entstanden ist oder zu entstehen droht (3) Der Antrag ist unzulässig, soweit 1. der Antragsteller den geltend gemachten Verstoß gegen Vergabevorschriften vor Einreichen des Nachprüfungsantrags erkannt und gegenüber dem Auftraggeber nicht innerhalb einer Frist von zehn Kalendertagen gerügt hat; der Ablauf der Frist nach § 134 Absatz 2 bleibt unberührt, 2. Verstöße gegen Vergabevorschriften, die aufgrund der Bekanntmachung erkennbar sind, nicht spätestens bis zum Ablauf der in der Bekanntmachung benannten Frist zur Bewerbung oder zur Angebotsabgabe gegenüber dem Auftraggeber gerügt werden, 3. Verstöße gegen Vergabevorschriften, die erst in den Vergabeunterlagen erkennbar sind, nicht spätestens bis zum Ablauf der Frist zur Bewerbung oder zur Angebotsabgabe gegenüber dem Auftraggeber gerügt werden, 4. mehr als 15 Kalendertage nach Eingang der Mitteilung des Auftraggebers, einer Rüge nicht abhelfen zu wollen, vergangen sind. Satz 1 gilt nicht bei einem Antrag auf Feststellung der Unwirksamkeit des Vertrags nach § 135 Absatz 1 Nummer 2. § 134 Absatz 1 Satz 2 bleibt unberührt.</cbc:Description>
+				</cac:PresentationPeriod>
+				<cac:AppealInformationParty>
+					<cac:PartyIdentification>
+						<cbc:ID schemeName="organization">ORG-0002</cbc:ID>
+					</cac:PartyIdentification>
+				</cac:AppealInformationParty>
+				<cac:AppealReceiverParty>
+					<cac:PartyIdentification>
+						<cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+					</cac:PartyIdentification>
+				</cac:AppealReceiverParty>
+				<cac:MediationParty>
+					<cac:PartyIdentification>
+						<cbc:ID schemeName="organization">ORG-0004</cbc:ID>
+					</cac:PartyIdentification>
+				</cac:MediationParty>
+			</cac:AppealTerms>
+			<cac:Language>
+				<cbc:ID>DEU</cbc:ID>
+			</cac:Language>
+			<cac:PostAwardProcess>
+				<cbc:ElectronicOrderUsageIndicator>true</cbc:ElectronicOrderUsageIndicator>
+				<cbc:ElectronicPaymentUsageIndicator>true</cbc:ElectronicPaymentUsageIndicator>
+			</cac:PostAwardProcess>
+		</cac:TenderingTerms>
+		<cac:TenderingProcess>
+			<cbc:SubmissionMethodCode listName="esubmission">required</cbc:SubmissionMethodCode>
+			<cbc:GovernmentAgreementConstraintIndicator>false</cbc:GovernmentAgreementConstraintIndicator>
+			<cbc:AccessToolsURI>https://www.dtvp.de/Satellite/notice/CXP4DMN553Y</cbc:AccessToolsURI>
+			<cac:TenderSubmissionDeadlinePeriod>
+				<cbc:EndDate>2025-02-18+01:00</cbc:EndDate>
+				<cbc:EndTime>09:00:00+01:00</cbc:EndTime>
+			</cac:TenderSubmissionDeadlinePeriod>
+			<cac:AdditionalInformationRequestPeriod>
+				<cbc:EndDate>2025-02-11+01:00</cbc:EndDate>
+				<cbc:EndTime>00:00:00+01:00</cbc:EndTime>
+			</cac:AdditionalInformationRequestPeriod>
+			<cac:OpenTenderEvent>
+				<cbc:OccurrenceDate>2025-02-18+01:00</cbc:OccurrenceDate>
+				<cbc:OccurrenceTime>09:00:00+01:00</cbc:OccurrenceTime>
+				<cbc:Description languageID="DEU">Es sind keine Person zugelassen, da keine öffentliche Angebots-Verlesung erfolgt. Das Ausschreibungsergebnis wird allen teilnehmenden Bietern umgehend nach Angebotsöffnung per DTVP zugesendet.</cbc:Description>
+				<cac:OccurenceLocation>
+					<cbc:Description languageID="DEU">Es ist vom Auftraggeber kein öffentlicher Eröffnungstermin vorgesehen.</cbc:Description>
+				</cac:OccurenceLocation>
+			</cac:OpenTenderEvent>
+			<cac:AuctionTerms>
+				<cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator>
+			</cac:AuctionTerms>
+			<cac:ContractingSystem>
+				<cbc:ContractingSystemTypeCode listName="framework-agreement">none</cbc:ContractingSystemTypeCode>
+			</cac:ContractingSystem>
+			<cac:ContractingSystem>
+				<cbc:ContractingSystemTypeCode listName="dps-usage">none</cbc:ContractingSystemTypeCode>
+			</cac:ContractingSystem>
+		</cac:TenderingProcess>
+		<cac:ProcurementProject>
+			<cbc:ID schemeName="internalID">1</cbc:ID>
+			<cbc:Name languageID="DEU">BEL - Gerade Stahlrohrmaste bis 8m LpH</cbc:Name>
+			<cbc:Description languageID="DEU">Die Leistung wird im sog. "Open-Book-Verfahren" in drei Losen ausgeschrieben:  Los 1: LV-Pos. 10 bis 110; BEL - Gerade Stahlrohrmaste bis 8m LpH Pos. 10: SAP- Mat. Nr. 10004890 220 Stück BEL GM 4m Pos. 20: SAP- Mat. Nr. 10409849 50 Stück BEL GM 4m m. FP Pos. 30: SAP- Mat. Nr. 10004893 250 Stück BEL GM 5m Pos. 40: SAP- Mat. Nr. 10400917 80 Stück BEL GM 5m m. FP Pos. 50: SAP- Mat. Nr. 10004894 100 Stück BEL GM 6m Pos. 60: SAP- Mat. Nr. 10457887 30 Stück BEL GM 6m m. FP Pos. 70: SAP- Mat. Nr. 10362690 5 Stück BEL GM 7m *Bedarfs-Pos.* 80: SAP- Mat. Nr. 10362692 1 Stück BEL GM 7m mit Tragstutzen *Bedarfs-Pos.* 90: 110: SAP- Mat. Nr. 10004895 1 Stück BEL GM 8m ohne Tür Pos. 100: SAP- Mat. Nr. 10004896 20 Stück BEL GM 8m Pos. 110: SAP- Mat. Nr. 10400916 5 Stück BEL GM 8m m. FP  Los 2: LV-Pos. 120 bis 150; BEL - Ausleger Stahlrohrmaste ab 5m bis 7,5m LpH Pos. 120: SAP- Mat. Nr. 10400820 350 Stück BEL AM 6/1,80m 10° (100) Pos. 130: SAP- Mat. Nr. 10400893 20 Stück BEL AM 6/1,80m 10° m. FP Pos. 140: SAP- Mat. Nr. 10460333 60 Stück BEL AM 7,5/2,55m m. FP Pos. 150: SAP- Mat. Nr. 10460334 350 Stück BEL AM 7,5/2,55m (100)  Los 3: LV-Pos. 160 bis 190; BEL - Ausleger Stahlrohrmaste ab 9,5m bis 15m LpH Pos. 160: SAP- Mat. Nr. 10004906 150 Stück BEL AM 9,5/2,8m m. FP Pos. 170: SAP- Mat. Nr. 10004907 430 Stück BEL AM 9,5/2,8m Pos. 180: SAP- Mat. Nr. 10004908 120 Stück BEL AM 11,8/3,55m Pos. 190: SAP- Mat. Nr. 10004909 100 Stück BEL AM 11,8/3,55m m. FP</cbc:Description>
+			<cbc:ProcurementTypeCode listName="contract-nature">supplies</cbc:ProcurementTypeCode>
+			<cbc:SMESuitableIndicator>false</cbc:SMESuitableIndicator>
+			<cac:ProcurementAdditionalType>
+				<cbc:ProcurementTypeCode listName="strategic-procurement">none</cbc:ProcurementTypeCode>
+			</cac:ProcurementAdditionalType>
+			<cac:MainCommodityClassification>
+				<cbc:ItemClassificationCode listName="cpv">34928510</cbc:ItemClassificationCode>
+			</cac:MainCommodityClassification>
+			<cac:RealizedLocation>
+				<cac:Address>
+					<cbc:CityName>Hamburg</cbc:CityName>
+					<cbc:CountrySubentityCode listName="nuts">DE600</cbc:CountrySubentityCode>
+					<cac:Country>
+						<cbc:IdentificationCode>DEU</cbc:IdentificationCode>
+					</cac:Country>
+				</cac:Address>
+			</cac:RealizedLocation>
+			<cac:PlannedPeriod>
+				<cbc:DurationMeasure unitCode="MONTH">24</cbc:DurationMeasure>
+			</cac:PlannedPeriod>
+		</cac:ProcurementProject>
+	</cac:ProcurementProjectLot>
+	<cac:ProcurementProjectLot>
+		<cbc:ID schemeName="Lot">LOT-0002</cbc:ID>
+		<cac:TenderingTerms>
+			<ext:UBLExtensions>
+				<ext:UBLExtension>
+					<ext:ExtensionContent>
+						<efext:EformsExtension>
+							<efac:SelectionCriteria>
+								<cbc:CriterionTypeCode listName="selection-criterion">sui-act</cbc:CriterionTypeCode>
+								<cbc:Name languageID="DEU">HR- Auszug</cbc:Name>
+								<cbc:Description languageID="DEU">Wenn nach dem Recht des Herkunftsstaates des Bewerbers/Bieters für die Ausübung der ausgeschriebenen Tätigkeit eine Erlaubnis, Genehmigung, Konzession oder Zulassung erforderlich ist, ist dies mit dem Teilnahmeantrag / Angebot mitzuteilen und der entsprechende Nachweis zu erbringen.</cbc:Description>
+							</efac:SelectionCriteria>
+							<efac:SelectionCriteria>
+								<cbc:CriterionTypeCode listName="selection-criterion">tp-abil</cbc:CriterionTypeCode>
+								<cbc:Name languageID="DEU">Zertifizierung gemäß DIN/ISO 9001</cbc:Name>
+								<cbc:Description languageID="DEU">Zertifizierung gemäß DIN/ISO 9001 oder vergleichbar (vgl. Erklärung Qualitätssicherung) Für die Qualitätssicherung gilt für Beleuchtungsmaste die Herstellung nach DIN EN 40/ DIN EN 1090-1, für Lichtsignalanlagenmaste die Herstellung nach DIN EN 1090-1.  Es muss eine Zertifizierung gemäß den Bestimmungen vorliegen. Nachweis der Zertifizierung mit Bezug auf die für das (die) angebotene(n) Los(e) relevante(n) Norm(en).</cbc:Description>
+							</efac:SelectionCriteria>
+							<efac:SelectionCriteria>
+								<cbc:CriterionTypeCode listName="selection-criterion">tp-abil</cbc:CriterionTypeCode>
+								<cbc:Name languageID="DEU">Referenzen</cbc:Name>
+								<cbc:Description languageID="DEU">Es sind mindestens drei geeignete, unterschiedliche Referenzen zu benennen.  Benennung von mindestens drei unterschiedlichen Referenzen: a) die mit dem Ausschreibungsgegenstand (Art und Umfang) vergleichbar sind b) Die Referenzen müssen in den letzten drei abgeschlossenen Geschäftsjahren beendet worden sein. c) Auf gesondertes Verlangen des Auftraggebers ist von den Bietern, deren Angebote in die engere Wahl kommen, der Ansprechpartner des Auftraggebers einschl. Kontaktdaten anzugeben.</cbc:Description>
+							</efac:SelectionCriteria>
+							<efac:StrategicProcurement>
+								<efbc:ApplicableLegalBasis listName="cvd-scope">false</efbc:ApplicableLegalBasis>
+							</efac:StrategicProcurement>
+						</efext:EformsExtension>
+					</ext:ExtensionContent>
+				</ext:UBLExtension>
+			</ext:UBLExtensions>
+			<cbc:VariantConstraintCode listName="permission">not-allowed</cbc:VariantConstraintCode>
+			<cbc:FundingProgramCode listName="eu-funded">no-eu-funds</cbc:FundingProgramCode>
+			<cbc:MultipleTendersCode listName="permission">not-allowed</cbc:MultipleTendersCode>
+			<cac:RequiredFinancialGuarantee>
+				<cbc:GuaranteeTypeCode listName="tender-guarantee-required">false</cbc:GuaranteeTypeCode>
+			</cac:RequiredFinancialGuarantee>
+			<cac:ProcurementLegislationDocumentReference>
+				<cbc:ID>vgv</cbc:ID>
+			</cac:ProcurementLegislationDocumentReference>
+			<cac:CallForTendersDocumentReference>
+				<ext:UBLExtensions>
+					<ext:UBLExtension>
+						<ext:ExtensionContent>
+							<efext:EformsExtension>
+								<efac:OfficialLanguages>
+									<cac:Language>
+										<cbc:ID>DEU</cbc:ID>
+									</cac:Language>
+								</efac:OfficialLanguages>
+							</efext:EformsExtension>
+						</ext:ExtensionContent>
+					</ext:UBLExtension>
+				</ext:UBLExtensions>
+				<cbc:ID>SomeTenderDocID1</cbc:ID>
+				<cbc:DocumentType>non-restricted-document</cbc:DocumentType>
+				<cac:Attachment>
+					<cac:ExternalReference>
+						<cbc:URI>https://www.dtvp.de/Satellite/notice/CXP4DMN553Y/documents</cbc:URI>
+					</cac:ExternalReference>
+				</cac:Attachment>
+			</cac:CallForTendersDocumentReference>
+			<cac:TendererQualificationRequest>
+				<cbc:CompanyLegalFormCode listName="required">false</cbc:CompanyLegalFormCode>
+			</cac:TendererQualificationRequest>
+			<cac:TendererQualificationRequest>
+				<cac:SpecificTendererRequirement>
+					<cbc:TendererRequirementTypeCode listName="missing-info-submission">late-some</cbc:TendererRequirementTypeCode>
+					<cbc:Description languageID="DEU">Zunächst werden alle eingegangenen Angebote auf Vollständigkeit und fachliche sowie rechnerische Richtigkeit überprüft (§ 56 Abs. 1 VgV).   Die Vergabestelle behält sich vor gemäß § 56 Abs. 2 VgV fehlende oder unvollständige oder fehlerhafte unternehmens- sowie leistungsbezogene Unterlagen vom betreffenden Bieter nachzufordern. Fehlende Unterlagen, die Preisangaben enthalten, dürfen nicht nachgefordert/nachgereicht werden.</cbc:Description>
+				</cac:SpecificTendererRequirement>
+			</cac:TendererQualificationRequest>
+			<cac:ContractExecutionRequirement>
+				<cbc:ExecutionRequirementCode listName="reserved-execution">no</cbc:ExecutionRequirementCode>
+			</cac:ContractExecutionRequirement>
+			<cac:ContractExecutionRequirement>
+				<cbc:ExecutionRequirementCode listName="ecatalog-submission">not-allowed</cbc:ExecutionRequirementCode>
+			</cac:ContractExecutionRequirement>
+			<cac:ContractExecutionRequirement>
+				<cbc:ExecutionRequirementCode listName="einvoicing">allowed</cbc:ExecutionRequirementCode>
+			</cac:ContractExecutionRequirement>
+			<cac:ContractExecutionRequirement>
+				<cbc:ExecutionRequirementCode listName="conditions">performance</cbc:ExecutionRequirementCode>
+				<cbc:Description languageID="DEU">Die nachfolgend genannten Anlagen beinhalten Ausführungsbedingungen als Mindestanforderungen, die zwingend erfüllt sein müssen. Bei Nichterfüllung führt dies zum Ausschluss der Angebotswertung. Folgende Anlagen sind mit dem Angebot einzureichen:  - Eigenerklärung zur Tariftreue und Mindestlohn (vgl. Anlage) - Eigenerklärung EU-Sanktionen (vgl. Anlage)</cbc:Description>
+			</cac:ContractExecutionRequirement>
+			<cac:AwardingTerms>
+				<cac:AwardingCriterion>
+					<cac:SubordinateAwardingCriterion>
+						<ext:UBLExtensions>
+							<ext:UBLExtension>
+								<ext:ExtensionContent>
+									<efext:EformsExtension>
+										<efac:AwardCriterionParameter>
+											<efbc:ParameterCode listName="number-weight">ord-imp</efbc:ParameterCode>
+											<efbc:ParameterNumeric>1</efbc:ParameterNumeric>
+										</efac:AwardCriterionParameter>
+									</efext:EformsExtension>
+								</ext:ExtensionContent>
+							</ext:UBLExtension>
+						</ext:UBLExtensions>
+						<cbc:AwardingCriterionTypeCode listName="award-criterion-type">price</cbc:AwardingCriterionTypeCode>
+						<cbc:Name languageID="DEU">Preis</cbc:Name>
+						<cbc:Description languageID="DEU">Kriterium: alleiniges Wertungskriterium Preis. Der Preis (in EUR, ohne USt.) wird aus der Wertungssumme des Angebotes ermittelt. Der Zuschlag erfolgt auf das Angebot, welches im Ergebnis der Wertung das wirtschaftlichste Angebot darstellt. Der Vertrag kommt mit Erteilung des Zuschlags zustande.</cbc:Description>
+					</cac:SubordinateAwardingCriterion>
+				</cac:AwardingCriterion>
+			</cac:AwardingTerms>
+			<cac:AdditionalInformationParty>
+				<cac:PartyIdentification>
+					<cbc:ID>ORG-0001</cbc:ID>
+				</cac:PartyIdentification>
+			</cac:AdditionalInformationParty>
+			<cac:TenderRecipientParty>
+				<cbc:EndpointID>https://www.dtvp.de/Satellite/notice/CXP4DMN553Y</cbc:EndpointID>
+			</cac:TenderRecipientParty>
+			<cac:TenderValidityPeriod>
+				<cbc:DurationMeasure unitCode="WEEK">6</cbc:DurationMeasure>
+			</cac:TenderValidityPeriod>
+			<cac:AppealTerms>
+				<cac:PresentationPeriod>
+					<cbc:Description languageID="DEU">Ist der Bieter der Auffassung, dass dieses Vergabeverfahren einen Verstoß gegen Vergabebestimmungen beinhaltet, kann er diesen Verstoß innerhalb einer Frist von 10 Kalendertagen nach Erkennen gegenüber dem Auftraggeber rügen. Sollte der Auftraggeber dieser Rüge nicht abhelfen wollen, kann der Bieter binnen 15 Tagen nach Eingang dieser Nichtabhilfeentscheidung einen Nachprüfungsantrag gemäß § 160 GWB schriftlich bei der Vergabekammer stellen.  (1) Die Vergabekammer leitet ein Nachprüfungsverfahren nur auf Antrag ein (2) Antragsbefugt ist jedes Unternehmen, das ein Interesse an dem öffentlichen Auftrag oder der Konzession hat und eine Verletzung in seinen Rechten nach § 97 Absatz 6 durch Nichtbeachtung von Vergabevorschriften geltend macht. Dabei ist darzulegen, dass dem Unternehmen durch die behauptete Verletzung der Vergabevorschriften ein Schaden entstanden ist oder zu entstehen droht (3) Der Antrag ist unzulässig, soweit 1. der Antragsteller den geltend gemachten Verstoß gegen Vergabevorschriften vor Einreichen des Nachprüfungsantrags erkannt und gegenüber dem Auftraggeber nicht innerhalb einer Frist von zehn Kalendertagen gerügt hat; der Ablauf der Frist nach § 134 Absatz 2 bleibt unberührt, 2. Verstöße gegen Vergabevorschriften, die aufgrund der Bekanntmachung erkennbar sind, nicht spätestens bis zum Ablauf der in der Bekanntmachung benannten Frist zur Bewerbung oder zur Angebotsabgabe gegenüber dem Auftraggeber gerügt werden, 3. Verstöße gegen Vergabevorschriften, die erst in den Vergabeunterlagen erkennbar sind, nicht spätestens bis zum Ablauf der Frist zur Bewerbung oder zur Angebotsabgabe gegenüber dem Auftraggeber gerügt werden, 4. mehr als 15 Kalendertage nach Eingang der Mitteilung des Auftraggebers, einer Rüge nicht abhelfen zu wollen, vergangen sind. Satz 1 gilt nicht bei einem Antrag auf Feststellung der Unwirksamkeit des Vertrags nach § 135 Absatz 1 Nummer 2. § 134 Absatz 1 Satz 2 bleibt unberührt.</cbc:Description>
+				</cac:PresentationPeriod>
+				<cac:AppealInformationParty>
+					<cac:PartyIdentification>
+						<cbc:ID schemeName="organization">ORG-0002</cbc:ID>
+					</cac:PartyIdentification>
+				</cac:AppealInformationParty>
+				<cac:AppealReceiverParty>
+					<cac:PartyIdentification>
+						<cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+					</cac:PartyIdentification>
+				</cac:AppealReceiverParty>
+				<cac:MediationParty>
+					<cac:PartyIdentification>
+						<cbc:ID schemeName="organization">ORG-0004</cbc:ID>
+					</cac:PartyIdentification>
+				</cac:MediationParty>
+			</cac:AppealTerms>
+			<cac:Language>
+				<cbc:ID>DEU</cbc:ID>
+			</cac:Language>
+			<cac:PostAwardProcess>
+				<cbc:ElectronicOrderUsageIndicator>true</cbc:ElectronicOrderUsageIndicator>
+				<cbc:ElectronicPaymentUsageIndicator>true</cbc:ElectronicPaymentUsageIndicator>
+			</cac:PostAwardProcess>
+		</cac:TenderingTerms>
+		<cac:TenderingProcess>
+			<cbc:SubmissionMethodCode listName="esubmission">required</cbc:SubmissionMethodCode>
+			<cbc:GovernmentAgreementConstraintIndicator>false</cbc:GovernmentAgreementConstraintIndicator>
+			<cbc:AccessToolsURI>https://www.dtvp.de/Satellite/notice/CXP4DMN553Y</cbc:AccessToolsURI>
+			<cac:TenderSubmissionDeadlinePeriod>
+				<cbc:EndDate>2025-02-18+01:00</cbc:EndDate>
+				<cbc:EndTime>09:00:00+01:00</cbc:EndTime>
+			</cac:TenderSubmissionDeadlinePeriod>
+			<cac:AdditionalInformationRequestPeriod>
+				<cbc:EndDate>2025-02-11+01:00</cbc:EndDate>
+				<cbc:EndTime>00:00:00+01:00</cbc:EndTime>
+			</cac:AdditionalInformationRequestPeriod>
+			<cac:OpenTenderEvent>
+				<cbc:OccurrenceDate>2025-02-18+01:00</cbc:OccurrenceDate>
+				<cbc:OccurrenceTime>09:00:00+01:00</cbc:OccurrenceTime>
+				<cbc:Description languageID="DEU">Es sind keine Person zugelassen, da keine öffentliche Angebots-Verlesung erfolgt. Das Ausschreibungsergebnis wird allen teilnehmenden Bietern umgehend nach Angebotsöffnung per DTVP zugesendet.</cbc:Description>
+				<cac:OccurenceLocation>
+					<cbc:Description languageID="DEU">Es ist vom Auftraggeber kein öffentlicher Eröffnungstermin vorgesehen.</cbc:Description>
+				</cac:OccurenceLocation>
+			</cac:OpenTenderEvent>
+			<cac:AuctionTerms>
+				<cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator>
+			</cac:AuctionTerms>
+			<cac:ContractingSystem>
+				<cbc:ContractingSystemTypeCode listName="framework-agreement">none</cbc:ContractingSystemTypeCode>
+			</cac:ContractingSystem>
+			<cac:ContractingSystem>
+				<cbc:ContractingSystemTypeCode listName="dps-usage">none</cbc:ContractingSystemTypeCode>
+			</cac:ContractingSystem>
+		</cac:TenderingProcess>
+		<cac:ProcurementProject>
+			<cbc:ID schemeName="internalID">2</cbc:ID>
+			<cbc:Name languageID="DEU">BEL - Ausleger Stahlrohrmaste ab 5m bis 7,5m LpH</cbc:Name>
+			<cbc:Description languageID="DEU">Die Leistung wird im sog. "Open-Book-Verfahren" in drei Losen ausgeschrieben:  Los 1: LV-Pos. 10 bis 110; BEL - Gerade Stahlrohrmaste bis 8m LpH Pos. 10: SAP- Mat. Nr. 10004890 220 Stück BEL GM 4m Pos. 20: SAP- Mat. Nr. 10409849 50 Stück BEL GM 4m m. FP Pos. 30: SAP- Mat. Nr. 10004893 250 Stück BEL GM 5m Pos. 40: SAP- Mat. Nr. 10400917 80 Stück BEL GM 5m m. FP Pos. 50: SAP- Mat. Nr. 10004894 100 Stück BEL GM 6m Pos. 60: SAP- Mat. Nr. 10457887 30 Stück BEL GM 6m m. FP Pos. 70: SAP- Mat. Nr. 10362690 5 Stück BEL GM 7m *Bedarfs-Pos.* 80: SAP- Mat. Nr. 10362692 1 Stück BEL GM 7m mit Tragstutzen *Bedarfs-Pos.* 90: 110: SAP- Mat. Nr. 10004895 1 Stück BEL GM 8m ohne Tür Pos. 100: SAP- Mat. Nr. 10004896 20 Stück BEL GM 8m Pos. 110: SAP- Mat. Nr. 10400916 5 Stück BEL GM 8m m. FP  Los 2: LV-Pos. 120 bis 150; BEL - Ausleger Stahlrohrmaste ab 5m bis 7,5m LpH Pos. 120: SAP- Mat. Nr. 10400820 350 Stück BEL AM 6/1,80m 10° (100) Pos. 130: SAP- Mat. Nr. 10400893 20 Stück BEL AM 6/1,80m 10° m. FP Pos. 140: SAP- Mat. Nr. 10460333 60 Stück BEL AM 7,5/2,55m m. FP Pos. 150: SAP- Mat. Nr. 10460334 350 Stück BEL AM 7,5/2,55m (100)  Los 3: LV-Pos. 160 bis 190; BEL - Ausleger Stahlrohrmaste ab 9,5m bis 15m LpH Pos. 160: SAP- Mat. Nr. 10004906 150 Stück BEL AM 9,5/2,8m m. FP Pos. 170: SAP- Mat. Nr. 10004907 430 Stück BEL AM 9,5/2,8m Pos. 180: SAP- Mat. Nr. 10004908 120 Stück BEL AM 11,8/3,55m Pos. 190: SAP- Mat. Nr. 10004909 100 Stück BEL AM 11,8/3,55m m. FP</cbc:Description>
+			<cbc:ProcurementTypeCode listName="contract-nature">supplies</cbc:ProcurementTypeCode>
+			<cbc:SMESuitableIndicator>false</cbc:SMESuitableIndicator>
+			<cac:ProcurementAdditionalType>
+				<cbc:ProcurementTypeCode listName="strategic-procurement">none</cbc:ProcurementTypeCode>
+			</cac:ProcurementAdditionalType>
+			<cac:MainCommodityClassification>
+				<cbc:ItemClassificationCode listName="cpv">34928510</cbc:ItemClassificationCode>
+			</cac:MainCommodityClassification>
+			<cac:RealizedLocation>
+				<cac:Address>
+					<cbc:CityName>Hamburg</cbc:CityName>
+					<cbc:CountrySubentityCode listName="nuts">DE600</cbc:CountrySubentityCode>
+					<cac:Country>
+						<cbc:IdentificationCode>DEU</cbc:IdentificationCode>
+					</cac:Country>
+				</cac:Address>
+			</cac:RealizedLocation>
+			<cac:PlannedPeriod>
+				<cbc:DurationMeasure unitCode="MONTH">24</cbc:DurationMeasure>
+			</cac:PlannedPeriod>
+		</cac:ProcurementProject>
+	</cac:ProcurementProjectLot>
+	<cac:ProcurementProjectLot>
+		<cbc:ID schemeName="Lot">LOT-0003</cbc:ID>
+		<cac:TenderingTerms>
+			<ext:UBLExtensions>
+				<ext:UBLExtension>
+					<ext:ExtensionContent>
+						<efext:EformsExtension>
+							<efac:SelectionCriteria>
+								<cbc:CriterionTypeCode listName="selection-criterion">sui-act</cbc:CriterionTypeCode>
+								<cbc:Name languageID="DEU">HR- Auszug</cbc:Name>
+								<cbc:Description languageID="DEU">Wenn nach dem Recht des Herkunftsstaates des Bewerbers/Bieters für die Ausübung der ausgeschriebenen Tätigkeit eine Erlaubnis, Genehmigung, Konzession oder Zulassung erforderlich ist, ist dies mit dem Teilnahmeantrag / Angebot mitzuteilen und der entsprechende Nachweis zu erbringen.</cbc:Description>
+							</efac:SelectionCriteria>
+							<efac:SelectionCriteria>
+								<cbc:CriterionTypeCode listName="selection-criterion">tp-abil</cbc:CriterionTypeCode>
+								<cbc:Name languageID="DEU">Zertifizierung gemäß DIN/ISO 9001</cbc:Name>
+								<cbc:Description languageID="DEU">Zertifizierung gemäß DIN/ISO 9001 oder vergleichbar (vgl. Erklärung Qualitätssicherung) Für die Qualitätssicherung gilt für Beleuchtungsmaste die Herstellung nach DIN EN 40/ DIN EN 1090-1, für Lichtsignalanlagenmaste die Herstellung nach DIN EN 1090-1.  Es muss eine Zertifizierung gemäß den Bestimmungen vorliegen. Nachweis der Zertifizierung mit Bezug auf die für das (die) angebotene(n) Los(e) relevante(n) Norm(en).</cbc:Description>
+							</efac:SelectionCriteria>
+							<efac:SelectionCriteria>
+								<cbc:CriterionTypeCode listName="selection-criterion">tp-abil</cbc:CriterionTypeCode>
+								<cbc:Name languageID="DEU">Referenzen</cbc:Name>
+								<cbc:Description languageID="DEU">Es sind mindestens drei geeignete, unterschiedliche Referenzen zu benennen.  Benennung von mindestens drei unterschiedlichen Referenzen: a) die mit dem Ausschreibungsgegenstand (Art und Umfang) vergleichbar sind b) Die Referenzen müssen in den letzten drei abgeschlossenen Geschäftsjahren beendet worden sein. c) Auf gesondertes Verlangen des Auftraggebers ist von den Bietern, deren Angebote in die engere Wahl kommen, der Ansprechpartner des Auftraggebers einschl. Kontaktdaten anzugeben.</cbc:Description>
+							</efac:SelectionCriteria>
+							<efac:StrategicProcurement>
+								<efbc:ApplicableLegalBasis listName="cvd-scope">false</efbc:ApplicableLegalBasis>
+							</efac:StrategicProcurement>
+						</efext:EformsExtension>
+					</ext:ExtensionContent>
+				</ext:UBLExtension>
+			</ext:UBLExtensions>
+			<cbc:VariantConstraintCode listName="permission">not-allowed</cbc:VariantConstraintCode>
+			<cbc:FundingProgramCode listName="eu-funded">no-eu-funds</cbc:FundingProgramCode>
+			<cbc:MultipleTendersCode listName="permission">not-allowed</cbc:MultipleTendersCode>
+			<cac:RequiredFinancialGuarantee>
+				<cbc:GuaranteeTypeCode listName="tender-guarantee-required">false</cbc:GuaranteeTypeCode>
+			</cac:RequiredFinancialGuarantee>
+			<cac:ProcurementLegislationDocumentReference>
+				<cbc:ID>vgv</cbc:ID>
+			</cac:ProcurementLegislationDocumentReference>
+			<cac:CallForTendersDocumentReference>
+				<ext:UBLExtensions>
+					<ext:UBLExtension>
+						<ext:ExtensionContent>
+							<efext:EformsExtension>
+								<efac:OfficialLanguages>
+									<cac:Language>
+										<cbc:ID>DEU</cbc:ID>
+									</cac:Language>
+								</efac:OfficialLanguages>
+							</efext:EformsExtension>
+						</ext:ExtensionContent>
+					</ext:UBLExtension>
+				</ext:UBLExtensions>
+				<cbc:ID>SomeTenderDocID1</cbc:ID>
+				<cbc:DocumentType>non-restricted-document</cbc:DocumentType>
+				<cac:Attachment>
+					<cac:ExternalReference>
+						<cbc:URI>https://www.dtvp.de/Satellite/notice/CXP4DMN553Y/documents</cbc:URI>
+					</cac:ExternalReference>
+				</cac:Attachment>
+			</cac:CallForTendersDocumentReference>
+			<cac:TendererQualificationRequest>
+				<cbc:CompanyLegalFormCode listName="required">false</cbc:CompanyLegalFormCode>
+			</cac:TendererQualificationRequest>
+			<cac:TendererQualificationRequest>
+				<cac:SpecificTendererRequirement>
+					<cbc:TendererRequirementTypeCode listName="missing-info-submission">late-some</cbc:TendererRequirementTypeCode>
+					<cbc:Description languageID="DEU">Zunächst werden alle eingegangenen Angebote auf Vollständigkeit und fachliche sowie rechnerische Richtigkeit überprüft (§ 56 Abs. 1 VgV).   Die Vergabestelle behält sich vor gemäß § 56 Abs. 2 VgV fehlende oder unvollständige oder fehlerhafte unternehmens- sowie leistungsbezogene Unterlagen vom betreffenden Bieter nachzufordern. Fehlende Unterlagen, die Preisangaben enthalten, dürfen nicht nachgefordert/nachgereicht werden.</cbc:Description>
+				</cac:SpecificTendererRequirement>
+			</cac:TendererQualificationRequest>
+			<cac:ContractExecutionRequirement>
+				<cbc:ExecutionRequirementCode listName="reserved-execution">no</cbc:ExecutionRequirementCode>
+			</cac:ContractExecutionRequirement>
+			<cac:ContractExecutionRequirement>
+				<cbc:ExecutionRequirementCode listName="ecatalog-submission">not-allowed</cbc:ExecutionRequirementCode>
+			</cac:ContractExecutionRequirement>
+			<cac:ContractExecutionRequirement>
+				<cbc:ExecutionRequirementCode listName="einvoicing">allowed</cbc:ExecutionRequirementCode>
+			</cac:ContractExecutionRequirement>
+			<cac:ContractExecutionRequirement>
+				<cbc:ExecutionRequirementCode listName="conditions">performance</cbc:ExecutionRequirementCode>
+				<cbc:Description languageID="DEU">Die nachfolgend genannten Anlagen beinhalten Ausführungsbedingungen als Mindestanforderungen, die zwingend erfüllt sein müssen. Bei Nichterfüllung führt dies zum Ausschluss der Angebotswertung. Folgende Anlagen sind mit dem Angebot einzureichen:  - Eigenerklärung zur Tariftreue und Mindestlohn (vgl. Anlage) - Eigenerklärung EU-Sanktionen (vgl. Anlage)</cbc:Description>
+			</cac:ContractExecutionRequirement>
+			<cac:AwardingTerms>
+				<cac:AwardingCriterion>
+					<cac:SubordinateAwardingCriterion>
+						<ext:UBLExtensions>
+							<ext:UBLExtension>
+								<ext:ExtensionContent>
+									<efext:EformsExtension>
+										<efac:AwardCriterionParameter>
+											<efbc:ParameterCode listName="number-weight">ord-imp</efbc:ParameterCode>
+											<efbc:ParameterNumeric>1</efbc:ParameterNumeric>
+										</efac:AwardCriterionParameter>
+									</efext:EformsExtension>
+								</ext:ExtensionContent>
+							</ext:UBLExtension>
+						</ext:UBLExtensions>
+						<cbc:AwardingCriterionTypeCode listName="award-criterion-type">price</cbc:AwardingCriterionTypeCode>
+						<cbc:Name languageID="DEU">Preis</cbc:Name>
+						<cbc:Description languageID="DEU">Kriterium: alleiniges Wertungskriterium Preis. Der Preis (in EUR, ohne USt.) wird aus der Wertungssumme des Angebotes ermittelt. Der Zuschlag erfolgt auf das Angebot, welches im Ergebnis der Wertung das wirtschaftlichste Angebot darstellt. Der Vertrag kommt mit Erteilung des Zuschlags zustande.</cbc:Description>
+					</cac:SubordinateAwardingCriterion>
+				</cac:AwardingCriterion>
+			</cac:AwardingTerms>
+			<cac:AdditionalInformationParty>
+				<cac:PartyIdentification>
+					<cbc:ID>ORG-0001</cbc:ID>
+				</cac:PartyIdentification>
+			</cac:AdditionalInformationParty>
+			<cac:TenderRecipientParty>
+				<cbc:EndpointID>https://www.dtvp.de/Satellite/notice/CXP4DMN553Y</cbc:EndpointID>
+			</cac:TenderRecipientParty>
+			<cac:TenderValidityPeriod>
+				<cbc:DurationMeasure unitCode="WEEK">6</cbc:DurationMeasure>
+			</cac:TenderValidityPeriod>
+			<cac:AppealTerms>
+				<cac:PresentationPeriod>
+					<cbc:Description languageID="DEU">Ist der Bieter der Auffassung, dass dieses Vergabeverfahren einen Verstoß gegen Vergabebestimmungen beinhaltet, kann er diesen Verstoß innerhalb einer Frist von 10 Kalendertagen nach Erkennen gegenüber dem Auftraggeber rügen. Sollte der Auftraggeber dieser Rüge nicht abhelfen wollen, kann der Bieter binnen 15 Tagen nach Eingang dieser Nichtabhilfeentscheidung einen Nachprüfungsantrag gemäß § 160 GWB schriftlich bei der Vergabekammer stellen.  (1) Die Vergabekammer leitet ein Nachprüfungsverfahren nur auf Antrag ein (2) Antragsbefugt ist jedes Unternehmen, das ein Interesse an dem öffentlichen Auftrag oder der Konzession hat und eine Verletzung in seinen Rechten nach § 97 Absatz 6 durch Nichtbeachtung von Vergabevorschriften geltend macht. Dabei ist darzulegen, dass dem Unternehmen durch die behauptete Verletzung der Vergabevorschriften ein Schaden entstanden ist oder zu entstehen droht (3) Der Antrag ist unzulässig, soweit 1. der Antragsteller den geltend gemachten Verstoß gegen Vergabevorschriften vor Einreichen des Nachprüfungsantrags erkannt und gegenüber dem Auftraggeber nicht innerhalb einer Frist von zehn Kalendertagen gerügt hat; der Ablauf der Frist nach § 134 Absatz 2 bleibt unberührt, 2. Verstöße gegen Vergabevorschriften, die aufgrund der Bekanntmachung erkennbar sind, nicht spätestens bis zum Ablauf der in der Bekanntmachung benannten Frist zur Bewerbung oder zur Angebotsabgabe gegenüber dem Auftraggeber gerügt werden, 3. Verstöße gegen Vergabevorschriften, die erst in den Vergabeunterlagen erkennbar sind, nicht spätestens bis zum Ablauf der Frist zur Bewerbung oder zur Angebotsabgabe gegenüber dem Auftraggeber gerügt werden, 4. mehr als 15 Kalendertage nach Eingang der Mitteilung des Auftraggebers, einer Rüge nicht abhelfen zu wollen, vergangen sind. Satz 1 gilt nicht bei einem Antrag auf Feststellung der Unwirksamkeit des Vertrags nach § 135 Absatz 1 Nummer 2. § 134 Absatz 1 Satz 2 bleibt unberührt.</cbc:Description>
+				</cac:PresentationPeriod>
+				<cac:AppealInformationParty>
+					<cac:PartyIdentification>
+						<cbc:ID schemeName="organization">ORG-0002</cbc:ID>
+					</cac:PartyIdentification>
+				</cac:AppealInformationParty>
+				<cac:AppealReceiverParty>
+					<cac:PartyIdentification>
+						<cbc:ID schemeName="organization">ORG-0003</cbc:ID>
+					</cac:PartyIdentification>
+				</cac:AppealReceiverParty>
+				<cac:MediationParty>
+					<cac:PartyIdentification>
+						<cbc:ID schemeName="organization">ORG-0004</cbc:ID>
+					</cac:PartyIdentification>
+				</cac:MediationParty>
+			</cac:AppealTerms>
+			<cac:Language>
+				<cbc:ID>DEU</cbc:ID>
+			</cac:Language>
+			<cac:PostAwardProcess>
+				<cbc:ElectronicOrderUsageIndicator>true</cbc:ElectronicOrderUsageIndicator>
+				<cbc:ElectronicPaymentUsageIndicator>true</cbc:ElectronicPaymentUsageIndicator>
+			</cac:PostAwardProcess>
+		</cac:TenderingTerms>
+		<cac:TenderingProcess>
+			<cbc:SubmissionMethodCode listName="esubmission">required</cbc:SubmissionMethodCode>
+			<cbc:GovernmentAgreementConstraintIndicator>false</cbc:GovernmentAgreementConstraintIndicator>
+			<cbc:AccessToolsURI>https://www.dtvp.de/Satellite/notice/CXP4DMN553Y</cbc:AccessToolsURI>
+			<cac:TenderSubmissionDeadlinePeriod>
+				<cbc:EndDate>2025-02-18+01:00</cbc:EndDate>
+				<cbc:EndTime>09:00:00+01:00</cbc:EndTime>
+			</cac:TenderSubmissionDeadlinePeriod>
+			<cac:AdditionalInformationRequestPeriod>
+				<cbc:EndDate>2025-02-11+01:00</cbc:EndDate>
+				<cbc:EndTime>00:00:00+01:00</cbc:EndTime>
+			</cac:AdditionalInformationRequestPeriod>
+			<cac:OpenTenderEvent>
+				<cbc:OccurrenceDate>2025-02-18+01:00</cbc:OccurrenceDate>
+				<cbc:OccurrenceTime>09:00:00+01:00</cbc:OccurrenceTime>
+				<cbc:Description languageID="DEU">Es sind keine Person zugelassen, da keine öffentliche Angebots-Verlesung erfolgt. Das Ausschreibungsergebnis wird allen teilnehmenden Bietern umgehend nach Angebotsöffnung per DTVP zugesendet.</cbc:Description>
+				<cac:OccurenceLocation>
+					<cbc:Description languageID="DEU">Es ist vom Auftraggeber kein öffentlicher Eröffnungstermin vorgesehen.</cbc:Description>
+				</cac:OccurenceLocation>
+			</cac:OpenTenderEvent>
+			<cac:AuctionTerms>
+				<cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator>
+			</cac:AuctionTerms>
+			<cac:ContractingSystem>
+				<cbc:ContractingSystemTypeCode listName="framework-agreement">none</cbc:ContractingSystemTypeCode>
+			</cac:ContractingSystem>
+			<cac:ContractingSystem>
+				<cbc:ContractingSystemTypeCode listName="dps-usage">none</cbc:ContractingSystemTypeCode>
+			</cac:ContractingSystem>
+		</cac:TenderingProcess>
+		<cac:ProcurementProject>
+			<cbc:ID schemeName="internalID">3</cbc:ID>
+			<cbc:Name languageID="DEU">BEL - Ausleger Stahlrohrmaste ab 9,5m bis 15m LpH</cbc:Name>
+			<cbc:Description languageID="DEU">Die Leistung wird im sog. "Open-Book-Verfahren" in drei Losen ausgeschrieben:  Los 1: LV-Pos. 10 bis 110; BEL - Gerade Stahlrohrmaste bis 8m LpH Pos. 10: SAP- Mat. Nr. 10004890 220 Stück BEL GM 4m Pos. 20: SAP- Mat. Nr. 10409849 50 Stück BEL GM 4m m. FP Pos. 30: SAP- Mat. Nr. 10004893 250 Stück BEL GM 5m Pos. 40: SAP- Mat. Nr. 10400917 80 Stück BEL GM 5m m. FP Pos. 50: SAP- Mat. Nr. 10004894 100 Stück BEL GM 6m Pos. 60: SAP- Mat. Nr. 10457887 30 Stück BEL GM 6m m. FP Pos. 70: SAP- Mat. Nr. 10362690 5 Stück BEL GM 7m *Bedarfs-Pos.* 80: SAP- Mat. Nr. 10362692 1 Stück BEL GM 7m mit Tragstutzen *Bedarfs-Pos.* 90: 110: SAP- Mat. Nr. 10004895 1 Stück BEL GM 8m ohne Tür Pos. 100: SAP- Mat. Nr. 10004896 20 Stück BEL GM 8m Pos. 110: SAP- Mat. Nr. 10400916 5 Stück BEL GM 8m m. FP  Los 2: LV-Pos. 120 bis 150; BEL - Ausleger Stahlrohrmaste ab 5m bis 7,5m LpH Pos. 120: SAP- Mat. Nr. 10400820 350 Stück BEL AM 6/1,80m 10° (100) Pos. 130: SAP- Mat. Nr. 10400893 20 Stück BEL AM 6/1,80m 10° m. FP Pos. 140: SAP- Mat. Nr. 10460333 60 Stück BEL AM 7,5/2,55m m. FP Pos. 150: SAP- Mat. Nr. 10460334 350 Stück BEL AM 7,5/2,55m (100)  Los 3: LV-Pos. 160 bis 190; BEL - Ausleger Stahlrohrmaste ab 9,5m bis 15m LpH Pos. 160: SAP- Mat. Nr. 10004906 150 Stück BEL AM 9,5/2,8m m. FP Pos. 170: SAP- Mat. Nr. 10004907 430 Stück BEL AM 9,5/2,8m Pos. 180: SAP- Mat. Nr. 10004908 120 Stück BEL AM 11,8/3,55m Pos. 190: SAP- Mat. Nr. 10004909 100 Stück BEL AM 11,8/3,55m m. FP</cbc:Description>
+			<cbc:ProcurementTypeCode listName="contract-nature">supplies</cbc:ProcurementTypeCode>
+			<cbc:SMESuitableIndicator>false</cbc:SMESuitableIndicator>
+			<cac:ProcurementAdditionalType>
+				<cbc:ProcurementTypeCode listName="strategic-procurement">none</cbc:ProcurementTypeCode>
+			</cac:ProcurementAdditionalType>
+			<cac:MainCommodityClassification>
+				<cbc:ItemClassificationCode listName="cpv">34928510</cbc:ItemClassificationCode>
+			</cac:MainCommodityClassification>
+			<cac:RealizedLocation>
+				<cac:Address>
+					<cbc:CityName>Hamburg</cbc:CityName>
+					<cbc:CountrySubentityCode listName="nuts">DE600</cbc:CountrySubentityCode>
+					<cac:Country>
+						<cbc:IdentificationCode>DEU</cbc:IdentificationCode>
+					</cac:Country>
+				</cac:Address>
+			</cac:RealizedLocation>
+			<cac:PlannedPeriod>
+				<cbc:DurationMeasure unitCode="MONTH">24</cbc:DurationMeasure>
+			</cac:PlannedPeriod>
+		</cac:ProcurementProject>
+	</cac:ProcurementProjectLot>
+</ContractNotice>

@@ -21,7 +21,7 @@ final class GeminiThreePayloadTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const BASE = 'https://gemini.test/v1/projects/p/locations/global/publishers/google/models/';
+    private const BASE = 'https://europe-west1-aiplatform.googleapis.com/v1/projects/p/locations/global/publishers/google/models/';
 
     protected function setUp(): void
     {
@@ -61,7 +61,7 @@ final class GeminiThreePayloadTest extends TestCase
     {
         // A deployed-endpoint URL names no model in its path; a model in the
         // query string is not the one called, so the payload stays as built.
-        config(['services.gemini.url' => 'https://gemini.test/v1/projects/p/locations/europe-west1/endpoints/123:generateContent?route=/models/gemini-3.5-flash-lite:trace']);
+        config(['services.gemini.url' => 'https://europe-west1-aiplatform.googleapis.com/v1/projects/p/locations/europe-west1/endpoints/123:generateContent?route=/models/gemini-3.5-flash-lite:trace']);
         Http::fake(['*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => '{}']]]]]])]);
 
         app(GeminiService::class)->generateText('p', ['temperature' => 0.2]);

@@ -61,7 +61,7 @@ EOT;
 
             return true;
         } catch (\Exception $e) {
-            Log::error("Material Learning Error: " . $e->getMessage());
+            Log::error('Material Learning Error: '.class_basename($e));
         }
 
         return false;

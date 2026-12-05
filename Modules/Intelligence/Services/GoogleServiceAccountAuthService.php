@@ -5,6 +5,7 @@ namespace Modules\Intelligence\Services;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * CLA-407 — this Google Cloud project's organization policy blocks
@@ -35,45 +36,90 @@ class GoogleServiceAccountAuthService
 
     public function getAccessToken(): ?string
     {
-        return Cache::remember(self::CACHE_KEY, self::CACHE_TTL_SECONDS, function (): ?string {
-            $path = config('services.gemini.service_account_path');
+        // CLA-737 S1: no Throwable escapes. Only the exception class is ever
+        // logged (messages can carry the credential path, key or token).
+        try {
+            $cached = Cache::get(self::CACHE_KEY);
+        } catch (Throwable $e) {
+            Log::error('GoogleServiceAccountAuthService: token cache read failure.', ['exception' => $e::class]);
+            $cached = null;
+        }
 
-            if (empty($path) || ! is_readable($path)) {
-                Log::error('GoogleServiceAccountAuthService: service account file missing or unreadable.', ['path' => $path]);
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
 
-                return null;
-            }
+        try {
+            $token = $this->mintAccessToken();
+        } catch (Throwable $e) {
+            Log::error('GoogleServiceAccountAuthService: token minting failure.', ['exception' => $e::class]);
 
-            $credentials = json_decode((string) file_get_contents($path), true);
-            $clientEmail = $credentials['client_email'] ?? null;
-            $privateKey = $credentials['private_key'] ?? null;
-            $tokenUri = $credentials['token_uri'] ?? 'https://oauth2.googleapis.com/token';
+            return null;
+        }
 
-            if (! $clientEmail || ! $privateKey) {
-                Log::error('GoogleServiceAccountAuthService: service account file is missing client_email/private_key.');
+        if (! is_string($token) || $token === '') {
+            return null;
+        }
 
-                return null;
-            }
+        try {
+            Cache::put(self::CACHE_KEY, $token, self::CACHE_TTL_SECONDS);
+        } catch (Throwable $e) {
+            // A failed write must neither lose nor leak the minted token.
+            Log::error('GoogleServiceAccountAuthService: token cache write failure.', ['exception' => $e::class]);
+        }
 
-            $jwt = $this->buildSignedJwt($clientEmail, $privateKey, $tokenUri);
+        return $token;
+    }
 
-            if ($jwt === null) {
-                return null;
-            }
+    private function mintAccessToken(): ?string
+    {
+        $path = config('services.gemini.service_account_path');
 
+        if (empty($path) || ! is_readable($path)) {
+            Log::error('GoogleServiceAccountAuthService: service account file missing or unreadable.', ['configured' => ! empty($path)]);
+
+            return null;
+        }
+
+        $credentials = json_decode((string) file_get_contents($path), true);
+        $clientEmail = $credentials['client_email'] ?? null;
+        $privateKey = $credentials['private_key'] ?? null;
+        $tokenUri = $credentials['token_uri'] ?? 'https://oauth2.googleapis.com/token';
+
+        if (! $clientEmail || ! $privateKey) {
+            Log::error('GoogleServiceAccountAuthService: service account file is missing client_email/private_key.');
+
+            return null;
+        }
+
+        $jwt = $this->buildSignedJwt($clientEmail, $privateKey, $tokenUri);
+
+        if ($jwt === null) {
+            return null;
+        }
+
+        try {
             $response = Http::asForm()->post($tokenUri, [
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
                 'assertion' => $jwt,
             ]);
+        } catch (Throwable $e) {
+            // CLA-737 S1: a transport failure never escapes; only the class
+            // is logged (the message can carry hosts or request details).
+            Log::error('GoogleServiceAccountAuthService: token exchange transport failure.', ['exception' => $e::class]);
 
-            if ($response->failed()) {
-                Log::error('GoogleServiceAccountAuthService: token exchange failed.', ['body' => $response->body()]);
+            return null;
+        }
 
-                return null;
-            }
+        if ($response->failed()) {
+            Log::error('GoogleServiceAccountAuthService: token exchange failed.', ['status' => $response->status()]);
 
-            return $response->json('access_token');
-        });
+            return null;
+        }
+
+        $token = $response->json('access_token');
+
+        return is_string($token) && $token !== '' ? $token : null;
     }
 
     private function buildSignedJwt(string $clientEmail, string $privateKey, string $tokenUri): ?string

@@ -1,0 +1,271 @@
+{
+    "id": "e27193a2-b24e-426c-83df-2712cc328da9",
+    "organisationId": 223,
+    "organisationNames": [
+        {
+            "text": "Sint-Pieters-Leeuw",
+            "language": "EN"
+        },
+        {
+            "text": "Sint-Pieters-Leeuw",
+            "language": "DE"
+        },
+        {
+            "text": "Sint-Pieters-Leeuw",
+            "language": "NL"
+        },
+        {
+            "text": "Sint-Pieters-Leeuw",
+            "language": "FR"
+        }
+    ],
+    "noticeSubType": "E4",
+    "noticeType": "can-general",
+    "formType": "AWARD",
+    "versions": [
+        {
+            "id": "1e51207b-7523-4372-bfdd-4e6c75d5f20e",
+            "dispatchDate": "2026-09-28",
+            "activationDate": "2026-09-28",
+            "createdAt": "2026-09-28T12:36:07.866896",
+            "sentAt": "2026-09-28T12:36:45.016263",
+            "publicationPolicy": "BDA_ONLY",
+            "version": 4,
+            "status": "PUBLISHED",
+            "notice": {
+                "id": "def61965-2ea3-4fba-b21f-d1dcc58c4b3b",
+                "xmlContent": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><ContractAwardNotice xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\" xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:ContractAwardNotice-2\" xmlns:ns8=\"urn:oasis:names:specification:ubl:schema:xsd:ContractNotice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ns9=\"urn:oasis:names:specification:ubl:schema:xsd:PriorInformationNotice-2\" xmlns:efac=\"http://data.europa.eu/p27/eforms-ubl-extension-aggregate-components/1\" xmlns:efbc=\"http://data.europa.eu/p27/eforms-ubl-extension-basic-components/1\" xmlns:efext=\"http://data.europa.eu/p27/eforms-ubl-extensions/1\"><ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension><efbc:TransmissionDate>2026-09-28+02:00</efbc:TransmissionDate><efbc:TransmissionTime>00:00:00+02:00</efbc:TransmissionTime><efac:NoticeResult><cbc:TotalAmount currencyID=\"EUR\">47246.76</cbc:TotalAmount><efac:LotResult><cbc:ID schemeName=\"result\">RES-0001</cbc:ID><cbc:HigherTenderAmount currencyID=\"EUR\">10578.51</cbc:HigherTenderAmount><cbc:LowerTenderAmount currencyID=\"EUR\">6944.53</cbc:LowerTenderAmount><cbc:TenderResultCode listName=\"winner-selection-status\">selec-w</cbc:TenderResultCode><efac:LotTender><cbc:ID schemeName=\"tender\">TEN-0001</cbc:ID></efac:LotTender><efac:ReceivedSubmissionsStatistics><efbc:StatisticsCode listName=\"received-submission-type\">tenders</efbc:StatisticsCode><efbc:StatisticsNumeric>5</efbc:StatisticsNumeric></efac:ReceivedSubmissionsStatistics><efac:ReceivedSubmissionsStatistics><efbc:StatisticsCode listName=\"received-submission-type\">part-req</efbc:StatisticsCode><efbc:StatisticsNumeric>5</efbc:StatisticsNumeric></efac:ReceivedSubmissionsStatistics><efac:SettledContract><cbc:ID schemeName=\"contract\">CON-0001</cbc:ID></efac:SettledContract><efac:TenderLot><cbc:ID schemeName=\"Lot\">LOT-0001</cbc:ID></efac:TenderLot></efac:LotResult><efac:LotResult><cbc:ID schemeName=\"result\">RES-0002</cbc:ID><cbc:HigherTenderAmount currencyID=\"EUR\">33873.52</cbc:HigherTenderAmount><cbc:LowerTenderAmount currencyID=\"EUR\">17224.83</cbc:LowerTenderAmount><cbc:TenderResultCode listName=\"winner-selection-status\">selec-w</cbc:TenderResultCode><efac:LotTender><cbc:ID schemeName=\"tender\">TEN-0002</cbc:ID></efac:LotTender><efac:ReceivedSubmissionsStatistics><efbc:StatisticsCode listName=\"received-submission-type\">tenders</efbc:StatisticsCode><efbc:StatisticsNumeric>5</efbc:StatisticsNumeric></efac:ReceivedSubmissionsStatistics><efac:ReceivedSubmissionsStatistics><efbc:StatisticsCode listName=\"received-submission-type\">part-req</efbc:StatisticsCode><efbc:StatisticsNumeric>5</efbc:StatisticsNumeric></efac:ReceivedSubmissionsStatistics><efac:SettledContract><cbc:ID schemeName=\"contract\">CON-0002</cbc:ID></efac:SettledContract><efac:TenderLot><cbc:ID schemeName=\"Lot\">LOT-0002</cbc:ID></efac:TenderLot></efac:LotResult><efac:LotResult><cbc:ID schemeName=\"result\">RES-0003</cbc:ID><cbc:HigherTenderAmount currencyID=\"EUR\">9600.00</cbc:HigherTenderAmount><cbc:LowerTenderAmount currencyID=\"EUR\">4565.00</cbc:LowerTenderAmount><cbc:TenderResultCode listName=\"winner-selection-status\">selec-w</cbc:TenderResultCode><efac:LotTender><cbc:ID schemeName=\"tender\">TEN-0003</cbc:ID></efac:LotTender><efac:ReceivedSubmissionsStatistics><efbc:StatisticsCode listName=\"received-submission-type\">tenders</efbc:StatisticsCode><efbc:StatisticsNumeric>4</efbc:StatisticsNumeric></efac:ReceivedSubmissionsStatistics><efac:ReceivedSubmissionsStatistics><efbc:StatisticsCode listName=\"received-submission-type\">part-req</efbc:StatisticsCode><efbc:StatisticsNumeric>4</efbc:StatisticsNumeric></efac:ReceivedSubmissionsStatistics><efac:SettledContract><cbc:ID schemeName=\"contract\">CON-0003</cbc:ID></efac:SettledContract><efac:TenderLot><cbc:ID schemeName=\"Lot\">LOT-0003</cbc:ID></efac:TenderLot></efac:LotResult><efac:LotResult><cbc:ID schemeName=\"result\">RES-0004</cbc:ID><cbc:HigherTenderAmount currencyID=\"EUR\">22232.00</cbc:HigherTenderAmount><cbc:LowerTenderAmount currencyID=\"EUR\">18512.40</cbc:LowerTenderAmount><cbc:TenderResultCode listName=\"winner-selection-status\">selec-w</cbc:TenderResultCode><efac:LotTender><cbc:ID schemeName=\"tender\">TEN-0004</cbc:ID></efac:LotTender><efac:ReceivedSubmissionsStatistics><efbc:StatisticsCode listName=\"received-submission-type\">tenders</efbc:StatisticsCode><efbc:StatisticsNumeric>4</efbc:StatisticsNumeric></efac:ReceivedSubmissionsStatistics><efac:ReceivedSubmissionsStatistics><efbc:StatisticsCode listName=\"received-submission-type\">part-req</efbc:StatisticsCode><efbc:StatisticsNumeric>4</efbc:StatisticsNumeric></efac:ReceivedSubmissionsStatistics><efac:SettledContract><cbc:ID schemeName=\"contract\">CON-0004</cbc:ID></efac:SettledContract><efac:TenderLot><cbc:ID schemeName=\"Lot\">LOT-0004</cbc:ID></efac:TenderLot></efac:LotResult><efac:LotTender><cbc:ID schemeName=\"tender\">TEN-0001</cbc:ID><cac:LegalMonetaryTotal><cbc:PayableAmount currencyID=\"EUR\">6944.53</cbc:PayableAmount></cac:LegalMonetaryTotal><efac:SubcontractingTerm><efbc:TermCode listName=\"applicability\">no</efbc:TermCode></efac:SubcontractingTerm><efac:TenderingParty><cbc:ID schemeName=\"tendering-party\">TPA-0001</cbc:ID></efac:TenderingParty><efac:TenderLot><cbc:ID schemeName=\"Lot\">LOT-0001</cbc:ID></efac:TenderLot><efac:TenderReference><cbc:ID>APK_INFRA_GROUP_WEST</cbc:ID></efac:TenderReference></efac:LotTender><efac:LotTender><cbc:ID schemeName=\"tender\">TEN-0002</cbc:ID><cac:LegalMonetaryTotal><cbc:PayableAmount currencyID=\"EUR\">17224.83</cbc:PayableAmount></cac:LegalMonetaryTotal><efac:SubcontractingTerm><efbc:TermCode listName=\"applicability\">no</efbc:TermCode></efac:SubcontractingTerm><efac:TenderingParty><cbc:ID schemeName=\"tendering-party\">TPA-0001</cbc:ID></efac:TenderingParty><efac:TenderLot><cbc:ID schemeName=\"Lot\">LOT-0002</cbc:ID></efac:TenderLot><efac:TenderReference><cbc:ID>APK_INFRA_GROUP_WEST</cbc:ID></efac:TenderReference></efac:LotTender><efac:LotTender><cbc:ID schemeName=\"tender\">TEN-0003</cbc:ID><cac:LegalMonetaryTotal><cbc:PayableAmount currencyID=\"EUR\">4565.00</cbc:PayableAmount></cac:LegalMonetaryTotal><efac:SubcontractingTerm><efbc:TermCode listName=\"applicability\">no</efbc:TermCode></efac:SubcontractingTerm><efac:TenderingParty><cbc:ID schemeName=\"tendering-party\">TPA-0002</cbc:ID></efac:TenderingParty><efac:TenderLot><cbc:ID schemeName=\"Lot\">LOT-0003</cbc:ID></efac:TenderLot><efac:TenderReference><cbc:ID>S.H._ELECTRICITY_VOF</cbc:ID></efac:TenderReference></efac:LotTender><efac:LotTender><cbc:ID schemeName=\"tender\">TEN-0004</cbc:ID><cac:LegalMonetaryTotal><cbc:PayableAmount currencyID=\"EUR\">18512.40</cbc:PayableAmount></cac:LegalMonetaryTotal><efac:SubcontractingTerm><efbc:TermCode listName=\"applicability\">no</efbc:TermCode></efac:SubcontractingTerm><efac:TenderingParty><cbc:ID schemeName=\"tendering-party\">TPA-0003</cbc:ID></efac:TenderingParty><efac:TenderLot><cbc:ID schemeName=\"Lot\">LOT-0004</cbc:ID></efac:TenderLot><efac:TenderReference><cbc:ID>DB_INFRA_BVBA</cbc:ID></efac:TenderReference></efac:LotTender><efac:SettledContract><cbc:ID schemeName=\"contract\">CON-0001</cbc:ID><cbc:IssueDate>2026-08-25+02:00</cbc:IssueDate><cbc:Title languageID=\"NLD\">Ledverlichting Leeuw/ Brucom</cbc:Title><cac:SignatoryParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0001</cbc:ID></cac:PartyIdentification></cac:SignatoryParty><efac:ContractReference><cbc:ID>3844-6699</cbc:ID></efac:ContractReference><efac:LotTender><cbc:ID schemeName=\"tender\">TEN-0001</cbc:ID></efac:LotTender></efac:SettledContract><efac:SettledContract><cbc:ID schemeName=\"contract\">CON-0002</cbc:ID><cbc:IssueDate>2026-08-25+02:00</cbc:IssueDate><cbc:Title languageID=\"NLD\">Ledverlichting FC Negenmanneke</cbc:Title><cac:SignatoryParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0001</cbc:ID></cac:PartyIdentification></cac:SignatoryParty><efac:ContractReference><cbc:ID>3845-6704</cbc:ID></efac:ContractReference><efac:LotTender><cbc:ID schemeName=\"tender\">TEN-0002</cbc:ID></efac:LotTender></efac:SettledContract><efac:SettledContract><cbc:ID schemeName=\"contract\">CON-0003</cbc:ID><cbc:IssueDate>2026-08-25+02:00</cbc:IssueDate><cbc:Title languageID=\"NLD\">Ledverlichting KV Zuun</cbc:Title><cac:SignatoryParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0001</cbc:ID></cac:PartyIdentification></cac:SignatoryParty><efac:ContractReference><cbc:ID>3846-6709</cbc:ID></efac:ContractReference><efac:LotTender><cbc:ID schemeName=\"tender\">TEN-0003</cbc:ID></efac:LotTender></efac:SettledContract><efac:SettledContract><cbc:ID schemeName=\"contract\">CON-0004</cbc:ID><cbc:IssueDate>2026-08-25+02:00</cbc:IssueDate><cbc:Title languageID=\"NLD\">Ledverlichting SK Vlezenbeek</cbc:Title><cac:SignatoryParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0001</cbc:ID></cac:PartyIdentification></cac:SignatoryParty><efac:ContractReference><cbc:ID>3847-6715</cbc:ID></efac:ContractReference><efac:LotTender><cbc:ID schemeName=\"tender\">TEN-0004</cbc:ID></efac:LotTender></efac:SettledContract><efac:TenderingParty><cbc:ID schemeName=\"tendering-party\">TPA-0001</cbc:ID><efac:Tenderer><cbc:ID schemeName=\"organization\">ORG-0004</cbc:ID></efac:Tenderer></efac:TenderingParty><efac:TenderingParty><cbc:ID schemeName=\"tendering-party\">TPA-0002</cbc:ID><efac:Tenderer><cbc:ID schemeName=\"organization\">ORG-0005</cbc:ID></efac:Tenderer></efac:TenderingParty><efac:TenderingParty><cbc:ID schemeName=\"tendering-party\">TPA-0003</cbc:ID><efac:Tenderer><cbc:ID schemeName=\"organization\">ORG-0006</cbc:ID></efac:Tenderer></efac:TenderingParty></efac:NoticeResult><efac:NoticeSubType><cbc:SubTypeCode listName=\"notice-subtype\">E4</cbc:SubTypeCode></efac:NoticeSubType><efac:Organizations><efac:Organization><efac:Company><cbc:WebsiteURI>http://www.sint-pieters-leeuw.be/</cbc:WebsiteURI><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0001</cbc:ID></cac:PartyIdentification><cac:PartyName><cbc:Name languageID=\"NLD\">Gemeente Sint-Pieters-Leeuw</cbc:Name></cac:PartyName><cac:PostalAddress><cbc:StreetName>Pastorijstraat 21</cbc:StreetName><cbc:CityName>Sint-Pieters-Leeuw</cbc:CityName><cbc:PostalZone>1600</cbc:PostalZone><cbc:CountrySubentityCode listName=\"nuts\">BE241</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:PostalAddress><cac:PartyLegalEntity><cbc:CompanyID>BE0207.513.848</cbc:CompanyID></cac:PartyLegalEntity><cac:Contact><cbc:Name>Redacted Contact</cbc:Name><cbc:JobTitle>Administratief medewerker</cbc:JobTitle><cbc:Telephone>+32 000 00 00 01</cbc:Telephone><cbc:ElectronicMail>contact-1@example.invalid</cbc:ElectronicMail></cac:Contact></efac:Company></efac:Organization><efac:Organization><efac:Company><cbc:WebsiteURI>http://www.raadvst-consetat.be/</cbc:WebsiteURI><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0002</cbc:ID></cac:PartyIdentification><cac:PartyName><cbc:Name languageID=\"NLD\">Raad van State</cbc:Name></cac:PartyName><cac:PostalAddress><cbc:StreetName>Wetenschapsstraat 33</cbc:StreetName><cbc:CityName>Brussel</cbc:CityName><cbc:PostalZone>1040</cbc:PostalZone><cbc:CountrySubentityCode listName=\"nuts\">BE100</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:PostalAddress><cac:PartyLegalEntity><cbc:CompanyID>BE 0931.814.266</cbc:CompanyID></cac:PartyLegalEntity><cac:Contact><cbc:Telephone>+32 000 00 00 02</cbc:Telephone><cbc:ElectronicMail>contact-2@example.invalid</cbc:ElectronicMail></cac:Contact></efac:Company></efac:Organization><efac:Organization><efac:Company><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0003</cbc:ID></cac:PartyIdentification><cac:PartyName><cbc:Name languageID=\"NLD\">3P - Aanbieder van diensten / Prestataire de services</cbc:Name></cac:PartyName><cac:PostalAddress><cbc:CityName>Antwerpen / Anvers</cbc:CityName><cbc:PostalZone>2000</cbc:PostalZone><cbc:CountrySubentityCode listName=\"nuts\">BE211</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:PostalAddress><cac:PartyLegalEntity><cbc:CompanyID>BE 0475.480.736</cbc:CompanyID></cac:PartyLegalEntity><cac:Contact><cbc:Telephone>+32 000 00 00 03</cbc:Telephone><cbc:ElectronicMail>contact-3@example.invalid</cbc:ElectronicMail></cac:Contact></efac:Company></efac:Organization><efac:Organization><efac:Company><efbc:CompanySizeCode listName=\"economic-operator-size\">large</efbc:CompanySizeCode><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0004</cbc:ID></cac:PartyIdentification><cac:PartyName><cbc:Name languageID=\"NLD\">APK INFRA GROUP WEST</cbc:Name></cac:PartyName><cac:PostalAddress><cbc:StreetName>Wissenstraat 24</cbc:StreetName><cbc:CityName>Dendermonde</cbc:CityName><cbc:PostalZone>9200</cbc:PostalZone><cbc:CountrySubentityCode listName=\"nuts\">BE232</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:PostalAddress><cac:PartyLegalEntity><cbc:CompanyID>BE 0427121088</cbc:CompanyID></cac:PartyLegalEntity><cac:Contact><cbc:Telephone>+32 000 00 00 04</cbc:Telephone><cbc:ElectronicMail>contact-4@example.invalid</cbc:ElectronicMail></cac:Contact></efac:Company></efac:Organization><efac:Organization><efac:Company><efbc:CompanySizeCode listName=\"economic-operator-size\">micro</efbc:CompanySizeCode><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0005</cbc:ID></cac:PartyIdentification><cac:PartyName><cbc:Name languageID=\"NLD\">S.H. ELECTRICITY VOF</cbc:Name></cac:PartyName><cac:PostalAddress><cbc:StreetName>Oude Rivierstraat 9</cbc:StreetName><cbc:CityName>Lochristi</cbc:CityName><cbc:PostalZone>9080</cbc:PostalZone><cbc:CountrySubentityCode listName=\"nuts\">BE234</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:PostalAddress><cac:PartyLegalEntity><cbc:CompanyID>BE 0877761215</cbc:CompanyID></cac:PartyLegalEntity><cac:Contact><cbc:Telephone>+32 000 00 00 05</cbc:Telephone><cbc:Telefax>+32 000 00 00 07</cbc:Telefax><cbc:ElectronicMail>contact-5@example.invalid</cbc:ElectronicMail></cac:Contact></efac:Company></efac:Organization><efac:Organization><efac:Company><cbc:WebsiteURI>https://dbinfra.be/</cbc:WebsiteURI><efbc:CompanySizeCode listName=\"economic-operator-size\">micro</efbc:CompanySizeCode><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0006</cbc:ID></cac:PartyIdentification><cac:PartyName><cbc:Name languageID=\"NLD\">DB INFRA BVBA</cbc:Name></cac:PartyName><cac:PostalAddress><cbc:StreetName>Dolagestraat 104</cbc:StreetName><cbc:CityName>Desselgem</cbc:CityName><cbc:PostalZone>8792</cbc:PostalZone><cbc:CountrySubentityCode listName=\"nuts\">BE254</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:PostalAddress><cac:PartyLegalEntity><cbc:CompanyID>BE 0844938294</cbc:CompanyID></cac:PartyLegalEntity><cac:Contact><cbc:Telephone>+32 000 00 00 06</cbc:Telephone><cbc:ElectronicMail>contact-6@example.invalid</cbc:ElectronicMail></cac:Contact></efac:Company></efac:Organization></efac:Organizations></efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions><cbc:UBLVersionID>2.3</cbc:UBLVersionID><cbc:CustomizationID>eforms-sdk-1.13</cbc:CustomizationID><cbc:ID schemeName=\"notice-id\">def61965-2ea3-4fba-b21f-d1dcc58c4b3b</cbc:ID><cbc:ContractFolderID>dd891fc1-b72f-4e40-b3ad-4618c7f35691</cbc:ContractFolderID><cbc:IssueDate>2026-09-28+02:00</cbc:IssueDate><cbc:IssueTime>00:00:00+02:00</cbc:IssueTime><cbc:VersionID>01</cbc:VersionID><cbc:RegulatoryDomain>32014L0024</cbc:RegulatoryDomain><cbc:NoticeTypeCode listName=\"result\">can-standard</cbc:NoticeTypeCode><cbc:NoticeLanguageCode listName=\"language\">NLD</cbc:NoticeLanguageCode><cac:ContractingParty><cac:ContractingPartyType><cbc:PartyTypeCode listName=\"buyer-legal-type\">la</cbc:PartyTypeCode></cac:ContractingPartyType><cac:ContractingActivity><cbc:ActivityTypeCode listName=\"authority-activity\">gen-pub</cbc:ActivityTypeCode></cac:ContractingActivity><cac:Party><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0001</cbc:ID></cac:PartyIdentification><cac:ServiceProviderParty><cbc:ServiceTypeCode listName=\"organization-role\">serv-prov</cbc:ServiceTypeCode><cac:Party><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0003</cbc:ID></cac:PartyIdentification></cac:Party></cac:ServiceProviderParty></cac:Party></cac:ContractingParty><cac:TenderingProcess><cbc:ProcedureCode listName=\"procurement-procedure-type\">oth-single</cbc:ProcedureCode></cac:TenderingProcess><cac:ProcurementProject><cbc:ID schemeName=\"InternalID\">PPP01P-2958/6524/2026-646</cbc:ID><cbc:Name languageID=\"NLD\">Ledverlichting voor 4 voetballocaties</cbc:Name><cbc:Description languageID=\"NLD\">Er dient een procedure opgestart te worden voor het vernieuwen van de ledverlichting op 4 voetballocaties.</cbc:Description><cbc:ProcurementTypeCode listName=\"contract-nature\">supplies</cbc:ProcurementTypeCode><cac:MainCommodityClassification><cbc:ItemClassificationCode listName=\"cpv\">31527200</cbc:ItemClassificationCode></cac:MainCommodityClassification><cac:RealizedLocation><cac:Address><cbc:CountrySubentityCode listName=\"nuts\">BE241</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:Address></cac:RealizedLocation><cac:RealizedLocation><cac:Address><cbc:CountrySubentityCode listName=\"nuts\">BE241</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:Address></cac:RealizedLocation><cac:RealizedLocation><cac:Address><cbc:CountrySubentityCode listName=\"nuts\">BE241</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:Address></cac:RealizedLocation><cac:RealizedLocation><cac:Address><cbc:CountrySubentityCode listName=\"nuts\">BE241</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:Address></cac:RealizedLocation></cac:ProcurementProject><cac:ProcurementProjectLot><cbc:ID schemeName=\"Lot\">LOT-0001</cbc:ID><cac:TenderingTerms><ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension><efac:StrategicProcurement><efbc:ApplicableLegalBasis listName=\"cvd-scope\">false</efbc:ApplicableLegalBasis></efac:StrategicProcurement></efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions><cbc:FundingProgramCode listName=\"eu-funded\">no-eu-funds</cbc:FundingProgramCode><cac:AwardingTerms><cac:AwardingCriterion><cac:SubordinateAwardingCriterion><ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension><efac:AwardCriterionParameter><efbc:ParameterCode listName=\"number-weight\">poi-exa</efbc:ParameterCode><efbc:ParameterNumeric>100</efbc:ParameterNumeric></efac:AwardCriterionParameter></efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions><cbc:AwardingCriterionTypeCode listName=\"award-criterion-type\">cost</cbc:AwardingCriterionTypeCode><cbc:Description languageID=\"NLD\">Prijs</cbc:Description></cac:SubordinateAwardingCriterion></cac:AwardingCriterion></cac:AwardingTerms><cac:AdditionalInformationParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0001</cbc:ID></cac:PartyIdentification></cac:AdditionalInformationParty><cac:AppealTerms><cac:PresentationPeriod><cbc:Description languageID=\"NLD\">Organisatie die informatie verstrekt over beroepsprocedures en bijhorende termijnen: Raad van State</cbc:Description></cac:PresentationPeriod><cac:AppealInformationParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0002</cbc:ID></cac:PartyIdentification></cac:AppealInformationParty><cac:AppealReceiverParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0002</cbc:ID></cac:PartyIdentification></cac:AppealReceiverParty></cac:AppealTerms></cac:TenderingTerms><cac:TenderingProcess><cac:AuctionTerms><cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator></cac:AuctionTerms><cac:ContractingSystem><cbc:ContractingSystemTypeCode listName=\"dps-usage\">none</cbc:ContractingSystemTypeCode></cac:ContractingSystem><cac:ContractingSystem><cbc:ContractingSystemTypeCode listName=\"framework-agreement\">none</cbc:ContractingSystemTypeCode></cac:ContractingSystem></cac:TenderingProcess><cac:ProcurementProject><cbc:ID schemeName=\"InternalID\">2026-653_1</cbc:ID><cbc:Name languageID=\"NLD\">Ledverlichting Leeuw/ Brucom</cbc:Name><cbc:Description languageID=\"NLD\">Locatie: Leeuw Brucom, Lotstraat 10, 1600 Sint-Pieters-Leeuw,  terrein B , lichtniveau minimaal 60 Lux</cbc:Description><cbc:ProcurementTypeCode listName=\"contract-nature\">supplies</cbc:ProcurementTypeCode><cac:MainCommodityClassification><cbc:ItemClassificationCode listName=\"cpv\">31527200</cbc:ItemClassificationCode></cac:MainCommodityClassification><cac:RealizedLocation><cbc:Description languageID=\"NLD\">Leeuw/Brucom</cbc:Description><cac:Address><cbc:StreetName>Lotstraat 10</cbc:StreetName><cbc:CityName>Sint-Pieters-Leeuw</cbc:CityName><cbc:PostalZone>1600</cbc:PostalZone><cbc:CountrySubentityCode listName=\"nuts\">BE241</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:Address></cac:RealizedLocation><cac:PlannedPeriod><cbc:StartDate>2026-08-27+02:00</cbc:StartDate><cbc:StartTime>00:00:00+02:00</cbc:StartTime><cbc:EndDate>2026-11-19+01:00</cbc:EndDate><cbc:EndTime>00:00:00+01:00</cbc:EndTime></cac:PlannedPeriod></cac:ProcurementProject></cac:ProcurementProjectLot><cac:ProcurementProjectLot><cbc:ID schemeName=\"Lot\">LOT-0002</cbc:ID><cac:TenderingTerms><ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension><efac:StrategicProcurement><efbc:ApplicableLegalBasis listName=\"cvd-scope\">false</efbc:ApplicableLegalBasis></efac:StrategicProcurement></efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions><cbc:FundingProgramCode listName=\"eu-funded\">no-eu-funds</cbc:FundingProgramCode><cac:AwardingTerms><cac:AwardingCriterion><cac:SubordinateAwardingCriterion><ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension><efac:AwardCriterionParameter><efbc:ParameterCode listName=\"number-weight\">poi-exa</efbc:ParameterCode><efbc:ParameterNumeric>100</efbc:ParameterNumeric></efac:AwardCriterionParameter></efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions><cbc:AwardingCriterionTypeCode listName=\"award-criterion-type\">cost</cbc:AwardingCriterionTypeCode><cbc:Description languageID=\"NLD\">Prijs</cbc:Description></cac:SubordinateAwardingCriterion></cac:AwardingCriterion></cac:AwardingTerms><cac:AdditionalInformationParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0001</cbc:ID></cac:PartyIdentification></cac:AdditionalInformationParty><cac:AppealTerms><cac:PresentationPeriod><cbc:Description languageID=\"NLD\">Organisatie die informatie verstrekt over beroepsprocedures en bijhorende termijnen: Raad van State</cbc:Description></cac:PresentationPeriod><cac:AppealInformationParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0002</cbc:ID></cac:PartyIdentification></cac:AppealInformationParty><cac:AppealReceiverParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0002</cbc:ID></cac:PartyIdentification></cac:AppealReceiverParty></cac:AppealTerms></cac:TenderingTerms><cac:TenderingProcess><cac:AuctionTerms><cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator></cac:AuctionTerms><cac:ContractingSystem><cbc:ContractingSystemTypeCode listName=\"dps-usage\">none</cbc:ContractingSystemTypeCode></cac:ContractingSystem><cac:ContractingSystem><cbc:ContractingSystemTypeCode listName=\"framework-agreement\">none</cbc:ContractingSystemTypeCode></cac:ContractingSystem></cac:TenderingProcess><cac:ProcurementProject><cbc:ID schemeName=\"InternalID\">2026-646 2_2</cbc:ID><cbc:Name languageID=\"NLD\">Ledverlichting FC Negenmanneke</cbc:Name><cbc:Description languageID=\"NLD\">Locatie: FC Negenmanneke, Fabriekstraat 271, 1601 Ruisbroek, terrein 2 ,  lichtniveau minimaal 60 Lux</cbc:Description><cbc:ProcurementTypeCode listName=\"contract-nature\">supplies</cbc:ProcurementTypeCode><cac:MainCommodityClassification><cbc:ItemClassificationCode listName=\"cpv\">31527200</cbc:ItemClassificationCode></cac:MainCommodityClassification><cac:RealizedLocation><cbc:Description languageID=\"NLD\">FC Negenmanneke</cbc:Description><cac:Address><cbc:StreetName>Fabriekstraat 271</cbc:StreetName><cbc:CityName>Sint-Pieters-Leeuw</cbc:CityName><cbc:PostalZone>1601</cbc:PostalZone><cbc:CountrySubentityCode listName=\"nuts\">BE241</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:Address></cac:RealizedLocation><cac:PlannedPeriod><cbc:StartDate>2026-08-27+02:00</cbc:StartDate><cbc:StartTime>00:00:00+02:00</cbc:StartTime><cbc:EndDate>2026-11-19+01:00</cbc:EndDate><cbc:EndTime>00:00:00+01:00</cbc:EndTime></cac:PlannedPeriod></cac:ProcurementProject></cac:ProcurementProjectLot><cac:ProcurementProjectLot><cbc:ID schemeName=\"Lot\">LOT-0003</cbc:ID><cac:TenderingTerms><ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension><efac:StrategicProcurement><efbc:ApplicableLegalBasis listName=\"cvd-scope\">false</efbc:ApplicableLegalBasis></efac:StrategicProcurement></efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions><cbc:FundingProgramCode listName=\"eu-funded\">no-eu-funds</cbc:FundingProgramCode><cac:AwardingTerms><cac:AwardingCriterion><cac:SubordinateAwardingCriterion><ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension><efac:AwardCriterionParameter><efbc:ParameterCode listName=\"number-weight\">poi-exa</efbc:ParameterCode><efbc:ParameterNumeric>100</efbc:ParameterNumeric></efac:AwardCriterionParameter></efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions><cbc:AwardingCriterionTypeCode listName=\"award-criterion-type\">cost</cbc:AwardingCriterionTypeCode><cbc:Description languageID=\"NLD\">Prijs</cbc:Description></cac:SubordinateAwardingCriterion></cac:AwardingCriterion></cac:AwardingTerms><cac:AdditionalInformationParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0001</cbc:ID></cac:PartyIdentification></cac:AdditionalInformationParty><cac:AppealTerms><cac:PresentationPeriod><cbc:Description languageID=\"NLD\">Organisatie die informatie verstrekt over beroepsprocedures en bijhorende termijnen: Raad van State</cbc:Description></cac:PresentationPeriod><cac:AppealInformationParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0002</cbc:ID></cac:PartyIdentification></cac:AppealInformationParty><cac:AppealReceiverParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0002</cbc:ID></cac:PartyIdentification></cac:AppealReceiverParty></cac:AppealTerms></cac:TenderingTerms><cac:TenderingProcess><cac:AuctionTerms><cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator></cac:AuctionTerms><cac:ContractingSystem><cbc:ContractingSystemTypeCode listName=\"dps-usage\">none</cbc:ContractingSystemTypeCode></cac:ContractingSystem><cac:ContractingSystem><cbc:ContractingSystemTypeCode listName=\"framework-agreement\">none</cbc:ContractingSystemTypeCode></cac:ContractingSystem></cac:TenderingProcess><cac:ProcurementProject><cbc:ID schemeName=\"InternalID\">2026-646 3_3</cbc:ID><cbc:Name languageID=\"NLD\">Ledverlichting KV Zuun</cbc:Name><cbc:Description languageID=\"NLD\">Locatie: KV Zuun, P. Basteleusstraat 27 F, 1600 Sint-Pieters-Leeuw, terrein 3, lichtniveau minimaal 60 lux</cbc:Description><cbc:ProcurementTypeCode listName=\"contract-nature\">supplies</cbc:ProcurementTypeCode><cac:MainCommodityClassification><cbc:ItemClassificationCode listName=\"cpv\">31527200</cbc:ItemClassificationCode></cac:MainCommodityClassification><cac:RealizedLocation><cbc:Description languageID=\"NLD\">KV Zuun</cbc:Description><cac:Address><cbc:StreetName>Petrus Basteleursstraat 27F</cbc:StreetName><cbc:CityName>Sint-Pieters-Leeuw</cbc:CityName><cbc:PostalZone>1600</cbc:PostalZone><cbc:CountrySubentityCode listName=\"nuts\">BE241</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:Address></cac:RealizedLocation><cac:PlannedPeriod><cbc:StartDate>2026-08-27+02:00</cbc:StartDate><cbc:StartTime>00:00:00+02:00</cbc:StartTime><cbc:EndDate>2026-11-19+01:00</cbc:EndDate><cbc:EndTime>00:00:00+01:00</cbc:EndTime></cac:PlannedPeriod></cac:ProcurementProject></cac:ProcurementProjectLot><cac:ProcurementProjectLot><cbc:ID schemeName=\"Lot\">LOT-0004</cbc:ID><cac:TenderingTerms><ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension><efac:StrategicProcurement><efbc:ApplicableLegalBasis listName=\"cvd-scope\">false</efbc:ApplicableLegalBasis></efac:StrategicProcurement></efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions><cbc:FundingProgramCode listName=\"eu-funded\">no-eu-funds</cbc:FundingProgramCode><cac:AwardingTerms><cac:AwardingCriterion><cac:SubordinateAwardingCriterion><ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension><efac:AwardCriterionParameter><efbc:ParameterCode listName=\"number-weight\">poi-exa</efbc:ParameterCode><efbc:ParameterNumeric>100</efbc:ParameterNumeric></efac:AwardCriterionParameter></efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions><cbc:AwardingCriterionTypeCode listName=\"award-criterion-type\">cost</cbc:AwardingCriterionTypeCode><cbc:Description languageID=\"NLD\">Prijs</cbc:Description></cac:SubordinateAwardingCriterion></cac:AwardingCriterion></cac:AwardingTerms><cac:AdditionalInformationParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0001</cbc:ID></cac:PartyIdentification></cac:AdditionalInformationParty><cac:AppealTerms><cac:PresentationPeriod><cbc:Description languageID=\"NLD\">Organisatie die informatie verstrekt over beroepsprocedures en bijhorende termijnen: Raad van State</cbc:Description></cac:PresentationPeriod><cac:AppealInformationParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0002</cbc:ID></cac:PartyIdentification></cac:AppealInformationParty><cac:AppealReceiverParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0002</cbc:ID></cac:PartyIdentification></cac:AppealReceiverParty></cac:AppealTerms></cac:TenderingTerms><cac:TenderingProcess><cac:AuctionTerms><cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator></cac:AuctionTerms><cac:ContractingSystem><cbc:ContractingSystemTypeCode listName=\"dps-usage\">none</cbc:ContractingSystemTypeCode></cac:ContractingSystem><cac:ContractingSystem><cbc:ContractingSystemTypeCode listName=\"framework-agreement\">none</cbc:ContractingSystemTypeCode></cac:ContractingSystem></cac:TenderingProcess><cac:ProcurementProject><cbc:ID schemeName=\"InternalID\">2026-646 4_4</cbc:ID><cbc:Name languageID=\"NLD\">Ledverlichting SK Vlezenbeek</cbc:Name><cbc:Description languageID=\"NLD\">Locatie: Sk Vlezenbeek, Inkendaalstraat 2, 1602 Vlezenbeek, terrein A , lichtniveau minimaal 80 Lux</cbc:Description><cbc:ProcurementTypeCode listName=\"contract-nature\">supplies</cbc:ProcurementTypeCode><cac:MainCommodityClassification><cbc:ItemClassificationCode listName=\"cpv\">31527200</cbc:ItemClassificationCode></cac:MainCommodityClassification><cac:RealizedLocation><cbc:Description languageID=\"NLD\">SK Vlezenbeek</cbc:Description><cac:Address><cbc:StreetName>Inkendaalstraat 1</cbc:StreetName><cbc:CityName>Sint-Pieters-Leeuw</cbc:CityName><cbc:PostalZone>1600</cbc:PostalZone><cbc:CountrySubentityCode listName=\"nuts\">BE241</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:Address></cac:RealizedLocation><cac:PlannedPeriod><cbc:StartDate>2026-08-27+02:00</cbc:StartDate><cbc:StartTime>00:00:00+02:00</cbc:StartTime><cbc:EndDate>2026-11-19+01:00</cbc:EndDate><cbc:EndTime>00:00:00+01:00</cbc:EndTime></cac:PlannedPeriod></cac:ProcurementProject></cac:ProcurementProjectLot><cac:TenderResult><cbc:AwardDate>2026-08-24+02:00</cbc:AwardDate></cac:TenderResult></ContractAwardNotice>",
+                "version": 5,
+                "noticeVersion": 1,
+                "createdAt": "2026-09-28T12:36:07.86692",
+                "sdkVersion": "1.13",
+                "validityReport": {
+                    "level": "VALID"
+                },
+                "subType": "E4"
+            },
+            "dossierSnapshot": {
+                "id": "383a8e81-9205-4b50-9c06-6884d9f0c867",
+                "createdAt": "2026-09-28T12:36:45.104966",
+                "dossierId": 1689186,
+                "referenceNumber": "PPP01P-2958/6414/2026-646",
+                "titles": [
+                    {
+                        "text": "Ledverlichting voor 4 voetballocaties",
+                        "language": "NL"
+                    }
+                ],
+                "descriptions": [
+                    {
+                        "text": "Er dient een procedure opgestart te worden voor het vernieuwen van de ledverlichting op 4 voetballocaties.",
+                        "language": "NL"
+                    }
+                ],
+                "mainNature": 2,
+                "mainCpvId": 2289,
+                "legalBasis": "32014L0024",
+                "procurementProcedureType": "neg-wo-call-24",
+                "languages": [
+                    "NL"
+                ],
+                "procedureIdentifier": "dd891fc1-b72f-4e40-b3ad-4618c7f35691",
+                "lotSnapshots": [
+                    {
+                        "id": "b9d110bf-1c3f-43d8-8d09-b92f1bcfa623",
+                        "lotId": 2092181,
+                        "lotNumber": 1,
+                        "lotIdentifier": "LOT-0001",
+                        "status": "ACTIVE",
+                        "titles": [
+                            {
+                                "text": "Ledverlichting Leeuw/ Brucom",
+                                "language": "NL"
+                            }
+                        ],
+                        "descriptions": [
+                            {
+                                "text": "Locatie: Leeuw Brucom, Lotstraat 10, 1600 Sint-Pieters-Leeuw,  terrein B , lichtniveau minimaal 60 Lux",
+                                "language": "NL"
+                            }
+                        ],
+                        "mainNature": 2,
+                        "mainCpvId": 2289,
+                        "placesOfPerformance": [
+                            {
+                                "city": {
+                                    "name": "Sint-Pieters-Leeuw"
+                                },
+                                "postalCode": {
+                                    "code": "1600"
+                                },
+                                "nutsId": 29,
+                                "countryId": 19,
+                                "streets": [
+                                    {
+                                        "text": "Lotstraat 10",
+                                        "language": "NL"
+                                    }
+                                ],
+                                "additionalInformations": [
+                                    {
+                                        "text": "Leeuw/Brucom",
+                                        "language": "NL"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "82510201-3eac-491d-91b5-6795d3326adc",
+                        "lotId": 2092203,
+                        "lotNumber": 2,
+                        "lotIdentifier": "LOT-0002",
+                        "status": "ACTIVE",
+                        "titles": [
+                            {
+                                "text": "Ledverlichting FC Negenmanneke",
+                                "language": "NL"
+                            }
+                        ],
+                        "descriptions": [
+                            {
+                                "text": "Locatie: FC Negenmanneke, Fabriekstraat 271, 1601 Ruisbroek, terrein 2 ,  lichtniveau minimaal 60 Lux",
+                                "language": "NL"
+                            }
+                        ],
+                        "mainNature": 2,
+                        "mainCpvId": 2289,
+                        "placesOfPerformance": [
+                            {
+                                "city": {
+                                    "name": "Sint-Pieters-Leeuw"
+                                },
+                                "postalCode": {
+                                    "code": "1601"
+                                },
+                                "nutsId": 29,
+                                "countryId": 19,
+                                "streets": [
+                                    {
+                                        "text": "Fabriekstraat 271",
+                                        "language": "NL"
+                                    }
+                                ],
+                                "additionalInformations": [
+                                    {
+                                        "text": "FC Negenmanneke",
+                                        "language": "NL"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "2c6352be-addb-4c0c-90bd-9b3339ea5500",
+                        "lotId": 2092204,
+                        "lotNumber": 3,
+                        "lotIdentifier": "LOT-0003",
+                        "status": "ACTIVE",
+                        "titles": [
+                            {
+                                "text": "Ledverlichting KV Zuun",
+                                "language": "NL"
+                            }
+                        ],
+                        "descriptions": [
+                            {
+                                "text": "Locatie: KV Zuun, P. Basteleusstraat 27 F, 1600 Sint-Pieters-Leeuw, terrein 3, lichtniveau minimaal 60 lux",
+                                "language": "NL"
+                            }
+                        ],
+                        "mainNature": 2,
+                        "mainCpvId": 2289,
+                        "placesOfPerformance": [
+                            {
+                                "city": {
+                                    "name": "Sint-Pieters-Leeuw"
+                                },
+                                "postalCode": {
+                                    "code": "1600"
+                                },
+                                "nutsId": 29,
+                                "countryId": 19,
+                                "streets": [
+                                    {
+                                        "text": "Petrus Basteleursstraat 27F",
+                                        "language": "NL"
+                                    }
+                                ],
+                                "additionalInformations": [
+                                    {
+                                        "text": "KV Zuun",
+                                        "language": "NL"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "01f1ee5a-0b6d-4aaa-b99b-c2ff2629ec34",
+                        "lotId": 2092305,
+                        "lotNumber": 4,
+                        "lotIdentifier": "LOT-0004",
+                        "status": "ACTIVE",
+                        "titles": [
+                            {
+                                "text": "Ledverlichting SK Vlezenbeek",
+                                "language": "NL"
+                            }
+                        ],
+                        "descriptions": [
+                            {
+                                "text": "Locatie: Sk Vlezenbeek, Inkendaalstraat 2, 1602 Vlezenbeek, terrein A , lichtniveau minimaal 80 Lux",
+                                "language": "NL"
+                            }
+                        ],
+                        "mainNature": 2,
+                        "mainCpvId": 2289,
+                        "placesOfPerformance": [
+                            {
+                                "city": {
+                                    "name": "Sint-Pieters-Leeuw"
+                                },
+                                "postalCode": {
+                                    "code": "1600"
+                                },
+                                "nutsId": 29,
+                                "countryId": 19,
+                                "streets": [
+                                    {
+                                        "text": "Inkendaalstraat 1",
+                                        "language": "NL"
+                                    }
+                                ],
+                                "additionalInformations": [
+                                    {
+                                        "text": "SK Vlezenbeek",
+                                        "language": "NL"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ],
+    "version": 2,
+    "referenceNumber": "006",
+    "dossierId": 1689186,
+    "dossierReferenceNumber": "PPP01P-2958/6414/2026-646",
+    "dossierStatus": "DRAFT",
+    "createdAt": "2026-09-28T12:36:07.866703",
+    "status": "PUBLISHED",
+    "activePolicyForms": [
+        {
+            "type": "SME_PARTICIPATION",
+            "isComplete": true
+        }
+    ],
+    "migrated": false
+}

@@ -8,6 +8,8 @@ use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -36,6 +38,7 @@ use Modules\FieldOps\Services\MaintenanceRequestService;
 use Modules\FieldOps\Services\MaintenanceWorkOrderService;
 use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Services\GeminiService;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -118,7 +121,7 @@ class MaintenanceRequestTest extends TestCase
         $worker->assignRole('project_manager');
         // CLA-369: incidental backoffice actor in this test (it's about client
         // tenant isolation, not worker scoping) — broad access keeps it that way.
-        $worker->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate('fieldops.view-all-clients', 'web'));
+        $worker->givePermissionTo(Permission::findOrCreate('fieldops.view-all-clients', 'web'));
 
         // Mirrors Claesen-Client's actual flow: the portal never has the luminaire ID
         // ahead of time, it reads it off the infrastructure explorer response
@@ -234,6 +237,36 @@ class MaintenanceRequestTest extends TestCase
             'maintainable_id' => $topology['board']->id,
             'description' => 'Cabinet makes a buzzing sound',
         ])->assertOk();
+    }
+
+    public function test_ai_intake_failure_falls_back_and_logs_the_exception_class_only(): void
+    {
+        $topology = $this->topology('Failing Intake Client');
+        [, $token] = $this->clientUser($topology['client']);
+        $gemini = Mockery::mock(GeminiService::class);
+        $gemini->shouldReceive('generateStructuredResponse')->once()->andThrow(new \RuntimeException('secret-msg-xyz'));
+        $this->app->instance(GeminiService::class, $gemini);
+
+        Exceptions::fake();
+        $logged = [];
+        foreach (['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug'] as $level) {
+            Log::shouldReceive($level)->zeroOrMoreTimes()->andReturnUsing(function (...$arguments) use (&$logged): void {
+                $logged[] = (string) json_encode($arguments);
+            });
+        }
+
+        $this->withToken($token)->postJson('/api/v1/fieldops/maintenance-requests/intake/suggest', [
+            'maintainable_type' => ElectricalBoard::class,
+            'maintainable_id' => $topology['board']->id,
+            'description' => 'Cabinet makes a buzzing sound',
+        ])->assertOk()
+            ->assertJsonPath('data.category', 'other')
+            ->assertJsonPath('data.impact', 'unknown');
+
+        Exceptions::assertNothingReported();
+        $all = implode("\n", $logged);
+        $this->assertStringContainsString('RuntimeException', $all);
+        $this->assertStringNotContainsString('secret-msg-xyz', $all);
     }
 
     public function test_public_conversation_and_internal_notes_are_strictly_separated(): void
@@ -797,7 +830,7 @@ class MaintenanceRequestTest extends TestCase
         $user = UserFactory::new()->create();
         $user->assignRole('admin');
         // CLA-369: broad FieldOps access needs the permission explicitly now.
-        $user->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate('fieldops.view-all-clients', 'web'));
+        $user->givePermissionTo(Permission::findOrCreate('fieldops.view-all-clients', 'web'));
 
         return [$user, $user->createToken('backoffice')->plainTextToken];
     }
