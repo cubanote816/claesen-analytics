@@ -1,4 +1,3 @@
-php artisan analytics:send-watchdog-report | expression=0 8 * * 1 | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan fieldops:check-request-alerts | expression=0 * * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan fieldops:generate-maintenance-work-orders | expression=0 * * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan intelligence:ai-alerts | expression=30 7 * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no

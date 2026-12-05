@@ -19,7 +19,7 @@ final class GeminiTextGenerationDriverTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const URL = 'https://vertex.test/v1/projects/p/locations/l/publishers/google/models/gemini-2.5-flash:generateContent';
+    private const URL = 'https://europe-west1-aiplatform.googleapis.com/v1/projects/p/locations/l/publishers/google/models/gemini-2.5-flash:generateContent';
 
     protected function setUp(): void
     {
@@ -59,7 +59,7 @@ final class GeminiTextGenerationDriverTest extends TestCase
         $this->assertSame(3, $result->outputTokens);
 
         Http::assertSent(function (Request $request): bool {
-            return $request->url() === 'https://vertex.test/v1/projects/p/locations/l/publishers/google/models/gemini-2.5-pro:generateContent'
+            return $request->url() === 'https://europe-west1-aiplatform.googleapis.com/v1/projects/p/locations/l/publishers/google/models/gemini-2.5-pro:generateContent'
                 && $request->hasHeader('Authorization', 'Bearer fake-token')
                 && $request['contents'][0]['parts'][0]['text'] === 'Say hello'
                 && ! isset($request['systemInstruction'])
@@ -134,10 +134,10 @@ final class GeminiTextGenerationDriverTest extends TestCase
         Http::fake();
 
         foreach ([
-            'https://vertex.test/v1/projects/p/locations/l/endpoints/123:generateContent',
+            'https://europe-west1-aiplatform.googleapis.com/v1/projects/p/locations/l/endpoints/123:generateContent',
             // A model only in the fragment or query does not count: only the path is called.
-            'https://vertex.test/v1/projects/p/locations/l/endpoints/123:generateContent#/models/x:generateContent',
-            'https://vertex.test/v1/projects/p/locations/l/endpoints/123:generateContent?u=/models/x:y',
+            'https://europe-west1-aiplatform.googleapis.com/v1/projects/p/locations/l/endpoints/123:generateContent#/models/x:generateContent',
+            'https://europe-west1-aiplatform.googleapis.com/v1/projects/p/locations/l/endpoints/123:generateContent?u=/models/x:y',
         ] as $url) {
             config(['services.gemini.url' => $url]);
 

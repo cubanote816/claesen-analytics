@@ -184,12 +184,17 @@ final class TranslationEngineTest extends TestCase
             ->twice() // title AND body both have a nl source
             ->andThrow(new \Exception('Gemini API unavailable'));
 
+        $thrown = null;
         try {
             $this->job($doc)->handle($gemini);
-            $this->fail('Expected the provider exception to be rethrown for queue retry.');
-        } catch (\Exception $e) {
-            $this->assertSame('Gemini API unavailable', $e->getMessage());
+        } catch (\RuntimeException $e) {
+            $thrown = $e;
         }
+
+        $this->assertNotNull($thrown, 'The job must rethrow the provider failure for the queue retry.');
+        $this->assertSame(\RuntimeException::class, $thrown::class);
+        $this->assertSame('TranslateModelAttributesJob failed (Exception).', $thrown->getMessage());
+        $this->assertNull($thrown->getPrevious());
 
         foreach (['en', 'fr', 'de'] as $locale) {
             $state = $this->states->stateFor($doc, 'title', $locale);

@@ -41,7 +41,7 @@ final class AiProvidersPageTest extends TestCase
                 'anthropic' => ['label' => 'Anthropic Claude', 'models' => ['claude-sonnet-5', 'claude-haiku-5-5']],
             ],
             'services.anthropic.key' => 'sk-ant-SECRET-KEY-VALUE',
-            'services.gemini.url' => 'https://vertex.test/v1/projects/p/locations/l/publishers/google/models/gemini-2.5-flash:generateContent',
+            'services.gemini.url' => 'https://europe-west1-aiplatform.googleapis.com/v1/projects/p/locations/l/publishers/google/models/gemini-2.5-flash:generateContent',
         ]);
     }
 
