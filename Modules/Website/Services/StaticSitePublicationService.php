@@ -169,6 +169,93 @@ class StaticSitePublicationService
     }
 
     /**
+     * Deliver a publication through the site's configured driver (CLA-790 S6).
+     *
+     * `sites.static_site_driver` overrides config('static_site.driver'); the default
+     * `webhook` goes through sendWebhook() exactly as before. Anything that is not a
+     * known driver fails closed without sending a request.
+     */
+    public function deliver(int $siteId, string $reason, bool $force, ?array $keys = null): WebhookResult
+    {
+        $driver = $this->resolveSite($siteId)?->static_site_driver ?: config('static_site.driver') ?: 'webhook';
+
+        return match ($driver) {
+            'webhook'         => $this->sendWebhook($siteId, $reason, $force, $keys),
+            'github_dispatch' => $this->sendGithubDispatch($siteId, $reason, $keys),
+            default           => WebhookResult::failure(0, 'Unknown static site driver "'.mb_substr((string) $driver, 0, 50).'" (expected webhook or github_dispatch)'),
+        };
+    }
+
+    /**
+     * GitHub repository_dispatch delivery. 204 = accepted; anything else fails like a
+     * rejected webhook. The token only comes from config and is scrubbed from every
+     * message and log line this method produces.
+     */
+    public function sendGithubDispatch(int $siteId, string $reason, ?array $keys = null): WebhookResult
+    {
+        $site    = $this->resolveSite($siteId);
+        $repo    = $site?->static_site_github_repo ?: config('static_site.github_repo');
+        $token   = config('static_site.github_token');
+        $timeout = (int) ($site?->static_site_webhook_timeout ?? config('static_site.webhook_timeout', 3));
+
+        if (!is_string($repo) || !preg_match('~^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$~', $repo)) {
+            return WebhookResult::failure(0, 'GitHub repo not configured or invalid for this site (expected "owner/name")');
+        }
+
+        if (!is_string($token) || $token === '') {
+            return WebhookResult::failure(0, 'GitHub token not configured (STATIC_SITE_GITHUB_TOKEN)');
+        }
+
+        $scrub = fn (string $text): string => str_replace($token, '[redacted]', $text);
+
+        $body = json_encode([
+            'event_type'     => 'backend_update',
+            'client_payload' => [
+                'reason' => $reason,
+                'keys'   => array_values($keys ?? []),
+            ],
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        $url = "https://api.github.com/repos/{$repo}/dispatches";
+
+        try {
+            $response = Http::timeout($timeout)
+                ->withHeaders([
+                    'Accept'               => 'application/vnd.github+json',
+                    'Authorization'        => 'Bearer '.$token,
+                    'X-GitHub-Api-Version' => '2022-11-28',
+                    'User-Agent'           => 'claesen-api-static-site-publisher',
+                ])
+                ->withBody($body, 'application/json')
+                ->post($url);
+
+            if ($response->status() === 204) {
+                Log::info('Static site GitHub dispatch accepted (204).', [
+                    'repo'   => $repo,
+                    'reason' => $reason,
+                ]);
+                return WebhookResult::ok(204);
+            }
+
+            $excerpt = $scrub(mb_substr($response->body(), 0, 500));
+            Log::warning('Static site GitHub dispatch rejected.', [
+                'repo'   => $repo,
+                'status' => $response->status(),
+                'body'   => $excerpt,
+            ]);
+            return WebhookResult::failure(
+                $response->status(),
+                sprintf('Unexpected HTTP %d from GitHub dispatch: %s', $response->status(), $excerpt),
+            );
+
+        } catch (\Throwable $e) {
+            $message = $scrub($e->getMessage());
+            Log::error('Static site GitHub dispatch error.', ['repo' => $repo, 'error' => $message]);
+            return WebhookResult::failure(0, ($e instanceof ConnectionException ? 'Connection failed: ' : 'Unexpected error: ').$message);
+        }
+    }
+
+    /**
      * Call the frontend rebuild webhook and return the result.
      *
      * Called by TriggerStaticSiteRebuildJob after the debounce window.

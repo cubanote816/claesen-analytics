@@ -51,6 +51,11 @@ class Site extends Model implements HasMedia
         'static_site_webhook_timeout',
         'static_site_health_url',
         'static_site_debounce_seconds',
+        // CLA-790 S6: per-site delivery driver (`webhook` | `github_dispatch`) and the
+        // GitHub repo ("owner/name") for `github_dispatch`. The GitHub token is never
+        // stored here — it only comes from config('static_site.github_token').
+        'static_site_driver',
+        'static_site_github_repo',
         // F4/CLA-473: per-site override of the global mail sender identity
         // and the internal consultation-notification recipient. Null on
         // every existing site (Claesen included) — see mailFromAddress()/
@@ -62,6 +67,8 @@ class Site extends Model implements HasMedia
 
     protected $hidden = [
         'static_site_webhook_secret',
+        'static_site_driver',
+        'static_site_github_repo',
     ];
 
     protected function casts(): array

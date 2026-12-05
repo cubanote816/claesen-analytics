@@ -583,3 +583,18 @@ sail down
 sail artisan ...
 sail composer ...
 ```
+
+## Publicación del sitio estático: driver de entrega (CLA-790)
+
+Cada publicación se entrega con un driver, por sitio o global:
+
+| Driver | Qué hace | Éxito |
+|---|---|---|
+| `webhook` (por defecto) | POST firmado (HMAC) a `STATIC_SITE_WEBHOOK_URL` | HTTP 202 |
+| `github_dispatch` | `POST https://api.github.com/repos/{owner/name}/dispatches` con `event_type: backend_update` y `client_payload: {reason, keys}` | HTTP 204 |
+
+- Variables de entorno: `STATIC_SITE_DRIVER` (`webhook` \| `github_dispatch`), `STATIC_SITE_GITHUB_REPO` (`owner/name`), `STATIC_SITE_GITHUB_TOKEN`.
+- Columnas por sitio (anulan el global): `sites.static_site_driver`, `sites.static_site_github_repo`. El token **nunca** va en la base de datos: sólo en el entorno.
+- Si falta el token o el repo es inválido, la publicación falla sin enviar nada y pasa por la misma ruta de reintentos/estado de error que un webhook fallido (el mensaje nunca incluye el token).
+- Token: PAT *fine-grained* limitado sólo al repositorio destino. `POST /repos/{owner}/{repo}/dispatches` exige el permiso de repositorio **Contents: write** (docs.github.com, «Permissions required for fine-grained personal access tokens», verificado 2026-12-05; un PAT clásico necesita el scope `repo`, demasiado amplio). GitHub responde `204` cuando acepta el evento: eso confirma que se encoló, no que el build terminó. No probado contra GitHub real desde este repositorio.
+- 204 sólo significa "GitHub aceptó el evento", no que el build haya terminado.
