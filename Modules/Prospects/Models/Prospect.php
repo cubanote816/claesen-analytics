@@ -23,6 +23,7 @@ class Prospect extends Model
         'external_id',
         'name',
         'type',
+        'country_code',
         'region_id',
         'federation',
         'language',

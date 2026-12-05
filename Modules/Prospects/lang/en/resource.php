@@ -103,6 +103,7 @@ return [
             'nl' => 'Dutch',
             'fr' => 'French',
             'en' => 'English',
+            'de' => 'German',
         ],
         'status' => [
             'pending' => 'Queued...',
@@ -220,14 +221,14 @@ return [
         ],
         'sync_blocked_master' => [
             'title' => 'Master sync is active',
-            'body'  => 'Wait for the master sync to finish before triggering an individual sync.',
+            'body' => 'Wait for the master sync to finish before triggering an individual sync.',
         ],
         'sync_already_running' => [
             'title' => 'Sync already in progress',
         ],
         'sync_blocked_any' => [
             'title' => 'Syncs already running',
-            'body'  => 'Wait for all active synchronizations to finish before launching a master sync.',
+            'body' => 'Wait for all active synchronizations to finish before launching a master sync.',
         ],
         'no_emails_found' => [
             'title' => 'No email addresses found',
@@ -270,5 +271,51 @@ return [
         'success_title' => 'Unsubscribed',
         'success_body' => 'You have been successfully unsubscribed from our mailing list.',
         'confirmation_button' => 'Confirm unsubscribe',
+    ],
+
+    // CLA-613 (OPP-023): the call list. Its own block on purpose, not part of
+    // 'Prospects' -- these companies are not subscribers and must never be
+    // treated as a campaign audience.
+    'works_lead' => [
+        'navigation' => 'Works leads',
+        'model_label' => 'Works lead',
+        'plural_model_label' => 'Works leads',
+        'no_identifier' => 'No identifier published',
+        'beta_tooltip' => 'In development (BETA). The data and the promotion step may still change. :count companies on the list.',
+        'boundary_notice' => 'These companies are not campaign subscribers and never opted in. This is a call list: contractors, architects and engineers who have just won a contract. Promote a lead to a prospect before contacting them.',
+        'actions' => [
+            'promote' => 'Promote to prospect',
+            'promote_heading' => 'Add this company as a prospect?',
+            'promote_confirmation' => 'This stores the winning party\'s contact person — name, email address and phone number — from the tender documents into the CRM. Do it only if you intend to get in touch. The provenance (which contract, when it was read, by whom) is recorded.',
+            'promote_confirm' => 'Yes, add as prospect',
+            'promoted' => 'Added as a prospect',
+            'promoted_from' => 'Contact details read from contract :award.',
+            'promote_failed' => 'Promotion failed',
+            'view_contract' => 'View contract',
+            'close' => 'Close',
+            'view_on_ted' => 'View this contract on TED',
+            'view_on_ted_help' => 'The source: the notice as TED publishes it.',
+            'language_help' => 'Emails to this company go out in this language — the prospect\'s, not the system\'s.',
+        ],
+        'sections' => [
+            'company' => 'Company',
+            'projects' => 'Contracts won',
+            'boundary' => 'Separation from prospects',
+        ],
+        'fields' => [
+            'company_name' => 'Company',
+            'company_identifier' => 'Identifier',
+            'country' => 'Country',
+            'projects_count' => 'Contracts',
+            'first_seen_at' => 'First seen',
+            'last_seen_at' => 'Last seen',
+            'publication_number' => 'Publication number',
+            'title' => 'Contract',
+            'buyer' => 'Buyer',
+            'value' => 'Value',
+            'published_at' => 'Published',
+            'cpv_codes' => 'CPV codes',
+            'observed_at' => 'Read at',
+        ],
     ],
 ];
