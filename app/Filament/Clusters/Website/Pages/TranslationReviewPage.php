@@ -18,12 +18,14 @@ use Filament\Pages\Page;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Modules\Core\Models\Site;
 use Modules\Intelligence\Jobs\TranslateModelAttributesJob;
 use Modules\Intelligence\Models\TranslationState;
 use Modules\Intelligence\Services\TranslationStateService;
+use Modules\Intelligence\Support\LockedTranslationWriter;
 
 /**
  * CLA-611 (gap G8): the human translation review screen — origin side info
@@ -37,8 +39,10 @@ use Modules\Intelligence\Services\TranslationStateService;
  * (TranslationStateService::entityStatusForLocale), never declared.
  *
  * Scoped to the panel's own site (CLA-598 pattern, fail-closed): rows with
- * site_id = null (FieldOps engine bookkeeping) appear on neither panel's
- * Website review screen.
+ * site_id = null (FieldOps engine bookkeeping) never appear in the default view.
+ * CLA-780 S7: a super_admin-only "FieldOps (catalogs)" filter swaps the panel
+ * site's rows for exactly those site_id-null rows; nobody else can reach them,
+ * not even with a forged filter state (checked server-side).
  */
 class TranslationReviewPage extends Page implements HasTable
 {
@@ -93,17 +97,33 @@ class TranslationReviewPage extends Page implements HasTable
         return __('website.translation_review.label');
     }
 
+    /** CLA-780 S7: FieldOps catalogs (site_id null) are a platform-level concern. */
+    private function canSeeFieldOps(): bool
+    {
+        return (bool) auth()->user()?->hasRole('super_admin');
+    }
+
+    private function fieldOpsFilterIsOn(): bool
+    {
+        return $this->canSeeFieldOps()
+            && (bool) ($this->tableFilters['fieldops']['isActive'] ?? false);
+    }
+
     public function table(Table $table): Table
     {
         $siteId = Site::forPanel()?->id;
 
         return $table
-            ->query(
-                TranslationState::query()
-                    ->when($siteId !== null, fn ($query) => $query->where('site_id', $siteId))
-                    ->with('translatable')
-                    ->orderBy('updated_at', 'desc')
-            )
+            // A closure, evaluated when the query is used: the FieldOps toggle can change in the
+            // same request that builds the table, and record lookups (row actions) re-evaluate it.
+            ->query(fn () => TranslationState::query()
+                ->when(
+                    $this->fieldOpsFilterIsOn(),
+                    fn ($query) => $query->whereNull('site_id'),
+                    fn ($query) => $query->when($siteId !== null, fn ($q) => $q->where('site_id', $siteId)),
+                )
+                ->with('translatable')
+                ->orderBy('updated_at', 'desc'))
             ->columns([
                 TextColumn::make('translatable_label')
                     ->label(__('website.translation_review.fields.subject'))
@@ -135,6 +155,12 @@ class TranslationReviewPage extends Page implements HasTable
                     ->sortable(),
             ])
             ->filters([
+                // The query itself is switched in table(): this toggle only carries the state.
+                Filter::make('fieldops')
+                    ->label(__('website.translation_review.filters.fieldops'))
+                    ->toggle()
+                    ->visible(fn (): bool => $this->canSeeFieldOps())
+                    ->query(fn ($query) => $query),
                 SelectFilter::make('status')
                     ->label(__('website.translation_review.fields.status'))
                     // Los mismos nombres que la columna: el filtro no debe hablar el
@@ -252,12 +278,34 @@ class TranslationReviewPage extends Page implements HasTable
     {
         $model = $record->translatable()->withoutGlobalScope('site')->first();
 
-        if ($model === null || ! method_exists($model, 'setTranslation')) {
+        if ($model === null) {
+            // Already gone (soft or hard deleted) before the edit: say so, record nothing.
+            Notification::make()
+                ->title(__('website.translation_review.notifications.row_gone'))
+                ->danger()
+                ->send();
+
             return;
         }
 
-        $model->setTranslation($record->attribute, $record->locale, $value);
-        $model->saveQuietly();
+        if (! method_exists($model, 'setTranslation')) {
+            return;
+        }
+
+        // CLA-780 S5: only this locale key, merged under a row lock — never a whole-model
+        // save that would overwrite what another editor or the AI wrote meanwhile.
+        $result = LockedTranslationWriter::write($model, [$record->attribute => [$record->locale => $value]]);
+
+        if (! $result->found) {
+            // Deleted (soft or hard) since the table loaded: nothing was written, so there is
+            // nothing to record or audit.
+            Notification::make()
+                ->title(__('website.translation_review.notifications.row_gone'))
+                ->danger()
+                ->send();
+
+            return;
+        }
 
         app(TranslationStateService::class)->recordState(
             $model,
