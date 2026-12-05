@@ -385,4 +385,93 @@ class VertexEmbeddingClientTest extends TestCase
         Http::assertNothingSent();
         $this->assertSame(0, AiUsageEvent::query()->count());
     }
+
+    /** CLA-792 (S17): the default model survives the 2027-04-01 retirement of text-multilingual-embedding-002. */
+    public function test_the_default_model_is_gemini_embedding_001_at_768_dimensions(): void
+    {
+        $saved = [getenv('DOCS_EMBEDDING_MODEL'), getenv('DOCS_EMBEDDING_DIMENSIONS')];
+        $server = [$_SERVER['DOCS_EMBEDDING_MODEL'] ?? null, $_SERVER['DOCS_EMBEDDING_DIMENSIONS'] ?? null];
+        $env = [$_ENV['DOCS_EMBEDDING_MODEL'] ?? null, $_ENV['DOCS_EMBEDDING_DIMENSIONS'] ?? null];
+        foreach (['DOCS_EMBEDDING_MODEL', 'DOCS_EMBEDDING_DIMENSIONS'] as $name) {
+            putenv($name);
+            unset($_SERVER[$name], $_ENV[$name]);
+        }
+
+        try {
+            $embedding = (require base_path('config/services.php'))['gemini']['embedding'];
+        } finally {
+            foreach (['DOCS_EMBEDDING_MODEL', 'DOCS_EMBEDDING_DIMENSIONS'] as $i => $name) {
+                if ($saved[$i] !== false) {
+                    putenv($name.'='.$saved[$i]);
+                }
+                if ($server[$i] !== null) {
+                    $_SERVER[$name] = $server[$i];
+                }
+                if ($env[$i] !== null) {
+                    $_ENV[$name] = $env[$i];
+                }
+            }
+        }
+
+        $this->assertSame('gemini-embedding-001', $embedding['model']);
+        $this->assertSame(768, $embedding['dimensions']);
+        $this->assertSame('europe-west1', $embedding['location']);
+        $this->assertFalse($embedding['enabled']);
+    }
+
+    /** CLA-792 (S18): gemini-embedding-001 accepts a single input text per :predict request. */
+    public function test_gemini_embedding_models_get_one_text_per_request_and_order_is_kept(): void
+    {
+        config(['services.gemini.embedding.model' => 'gemini-embedding-001']);
+        $this->vertexAnswers(3);
+
+        $vectors = app(VertexEmbeddingClient::class)->embed(['a', 'bb', 'a', 'ccc'], 'RETRIEVAL_DOCUMENT');
+
+        $sent = $this->sent();
+        $this->assertSame([1, 1, 1], array_map(fn (Request $r): int => count($r->data()['instances']), $sent));
+        $this->assertSame(['a', 'bb', 'ccc'], array_map(fn (Request $r): string => $r->data()['instances'][0]['content'], $sent));
+        $this->assertStringEndsWith('/locations/europe-west1/publishers/google/models/gemini-embedding-001:predict', $sent[0]->url());
+        $this->assertSame(['outputDimensionality' => 3], $sent[0]->data()['parameters']);
+        $this->assertSame([[1.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 0.0], [1.0, 0.0, 0.0]], $vectors);
+        $events = AiUsageEvent::query()->get();
+        $this->assertCount(3, $events, 'one metered row per call');
+        $this->assertSame(['gemini-embedding-001'], $events->pluck('model')->unique()->values()->all());
+        $this->assertSame(9, (int) $events->sum('input_tokens'));
+    }
+
+    /** CLA-792 (S19): reduced gemini-embedding-001 vectors must be normalized by the client. */
+    public function test_gemini_embedding_vectors_are_l2_normalized_and_cached_normalized(): void
+    {
+        config(['services.gemini.embedding.model' => 'gemini-embedding-001']);
+        Http::fake(['*' => Http::response(['predictions' => [['embeddings' => [
+            'values' => [3.0, 4.0, 0.0], 'statistics' => ['token_count' => 2, 'truncated' => false],
+        ]]]])]);
+        $client = app(VertexEmbeddingClient::class);
+
+        $this->assertSame([[0.6, 0.8, 0.0]], $client->embed(['norm me'], 'RETRIEVAL_QUERY'));
+        $this->assertSame([[0.6, 0.8, 0.0]], $client->embed(['norm me'], 'RETRIEVAL_QUERY'));
+        $this->assertCount(1, $this->sent());
+    }
+
+    public function test_a_zero_gemini_embedding_vector_is_a_bad_response(): void
+    {
+        config(['services.gemini.embedding.model' => 'gemini-embedding-001']);
+        Http::fake(['*' => Http::response(['predictions' => [['embeddings' => ['values' => [0.0, 0.0, 0.0]]]]])]);
+
+        try {
+            app(VertexEmbeddingClient::class)->embed(['zero'], 'RETRIEVAL_QUERY');
+            $this->fail('a zero vector cannot be normalized');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Vertex embeddings: unexpected response.', $e->getMessage());
+        }
+        $this->assertSame('error', AiUsageEvent::query()->sole()->status);
+    }
+
+    /** Preserve: text-multilingual-embedding-002 vectors are returned exactly as Vertex sends them. */
+    public function test_text_multilingual_vectors_are_not_rescaled(): void
+    {
+        Http::fake(['*' => Http::response(['predictions' => [['embeddings' => ['values' => [3.0, 4.0, 0.0]]]]])]);
+
+        $this->assertSame([[3.0, 4.0, 0.0]], app(VertexEmbeddingClient::class)->embed(['as is'], 'RETRIEVAL_QUERY'));
+    }
 }
