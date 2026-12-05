@@ -1,0 +1,612 @@
+{
+    "publications": [
+        {
+            "cpvAdditionalCodes": [
+                {
+                    "code": "50232100-1",
+                    "descriptions": [
+                        {
+                            "language": "FR",
+                            "text": "Services d'entretien de l'éclairage public"
+                        },
+                        {
+                            "language": "DE",
+                            "text": "Wartung von Straßenbeleuchtungen"
+                        },
+                        {
+                            "language": "NL",
+                            "text": "Onderhoud van straatverlichting"
+                        },
+                        {
+                            "language": "EN",
+                            "text": "Street-lighting maintenance services"
+                        }
+                    ]
+                },
+                {
+                    "code": "50511000-0",
+                    "descriptions": [
+                        {
+                            "language": "DE",
+                            "text": "Reparatur und Wartung von Pumpen"
+                        },
+                        {
+                            "language": "EN",
+                            "text": "Repair and maintenance services of pumps"
+                        },
+                        {
+                            "language": "NL",
+                            "text": "Reparatie en onderhoud van pompen"
+                        },
+                        {
+                            "language": "FR",
+                            "text": "Services de réparation et d'entretien de pompes"
+                        }
+                    ]
+                }
+            ],
+            "cpvMainCode": {
+                "code": "50232100-1",
+                "descriptions": [
+                    {
+                        "language": "FR",
+                        "text": "Services d'entretien de l'éclairage public"
+                    },
+                    {
+                        "language": "DE",
+                        "text": "Wartung von Straßenbeleuchtungen"
+                    },
+                    {
+                        "language": "NL",
+                        "text": "Onderhoud van straatverlichting"
+                    },
+                    {
+                        "language": "EN",
+                        "text": "Street-lighting maintenance services"
+                    }
+                ]
+            },
+            "dispatchDate": "2026-09-23",
+            "dossier": {
+                "accreditations": [],
+                "descriptions": [
+                    {
+                        "language": "FR",
+                        "text": "Marché public de services portant sur la maintenance de l’éclairage public sur les sites d’activités économiques de citydev.brussels (lot 1) et des 2 pompes de relevage du site Da Vinci (lot 2) 2027 - 2030"
+                    },
+                    {
+                        "language": "NL",
+                        "text": "Overheidsopdracht voor het onderhoud van de openbare verlichting op de bedrijfsterreinen van citydev.brussels (Perceel 1) en van de twee opvoerpompen op de site Da Vinci (Perceel 2), 2027–2030."
+                    }
+                ],
+                "enterpriseCategories": [],
+                "legalBasis": "D24",
+                "number": "IB230926",
+                "procurementProcedureType": "OPEN",
+                "referenceNumber": "IB230926",
+                "titles": [
+                    {
+                        "language": "FR",
+                        "text": "Marché public de services portant sur la maintenance de l’éclairage public sur les sites d’activités économiques de citydev.brussels (lot 1) et des 2 pompes de relevage du site Da Vinci (lot 2) 2027 - 2030"
+                    },
+                    {
+                        "language": "NL",
+                        "text": "Overheidsopdracht voor het onderhoud van de openbare verlichting op de bedrijfsterreinen van citydev.brussels (Perceel 1) en van de twee opvoerpompen op de site Da Vinci (Perceel 2), 2027–2030."
+                    }
+                ]
+            },
+            "insertionDate": "2026-09-24",
+            "lots": [
+                {
+                    "descriptions": [
+                        {
+                            "language": "NL",
+                            "text": "Onderhoud van de twee opvoerpompen; de werkzaamheden omvatten een tweejaarlijks bezoek voor: - Het reinigen van de technische kast en het controleren of alle mechanische en elektronische componenten naar behoren functioneren. - Het controleren van de werking van de pompen en het reinigen van de buitenzijde (met behulp van een kraanwagen). - Het leegpompen van water en andere reststoffen uit het pompstation en het afvoeren daarvan naar een erkende verwerkingslocatie (inclusief overlegging van een afvoerbewijs). - Inspectie van de installatie door een geaccrediteerde instantie (eenmaal tijdens de contractperiode, namelijk in 2030)."
+                        },
+                        {
+                            "language": "FR",
+                            "text": "l’entretien des 2 pompes de relevage, le travail consiste en un passage tous les deux ans visant à : - Nettoyer l’armoire technique et s’assurer que tous les composants mécaniques et électroniques sont fonctionnels. - Vérifier le bon fonctionnement des pompes et leur nettoyage en surface (utilisation d’un camion-grue). - Pompage d’eau et d’autres résidus de la station et évacuer celles-ci vers un site agréé (fourniture du bon de versage). - Contrôle de l’installation par un organisme agrée (1 fois sur la durée du contrat soit en 2030)"
+                        }
+                    ],
+                    "reservedExecution": [
+                        "NO"
+                    ],
+                    "reservedParticipation": [
+                        "NONE"
+                    ],
+                    "titles": [
+                        {
+                            "language": "NL",
+                            "text": "IB230926 - Overheidsopdracht voor het onderhoud van de twee opvoerpompen op de site Da Vinci (Perceel 2) 2027–2030"
+                        },
+                        {
+                            "language": "FR",
+                            "text": "IB230926 - Marché public de services portant sur la maintenance des 2 pompes de relevage du site Da Vinci (lot 2) 2027 - 2030"
+                        }
+                    ]
+                },
+                {
+                    "descriptions": [
+                        {
+                            "language": "NL",
+                            "text": "Perceel 1 omvat het onderhoud van de installaties, evenals het opsporen en verhelpen van defecten aan de openbare verlichting op de bedrijfsterreinen van citydev.brussels, op basis van één bezoek per halfjaar."
+                        },
+                        {
+                            "language": "FR",
+                            "text": "le lot 1 concerne l’entretien et la maintenance des installations ainsi que la détection et la réparation de défectuosités relatives aux éclairages publics situés sur les sites d’activités économiques de citydev.brussels, à raison de 1 passage semestriel."
+                        }
+                    ],
+                    "reservedExecution": [
+                        "NO"
+                    ],
+                    "reservedParticipation": [
+                        "NONE"
+                    ],
+                    "titles": [
+                        {
+                            "language": "FR",
+                            "text": "IB230926 - Marché public de services portant sur la maintenance de l’éclairage public sur les sites d’activités économiques de citydev.brussels"
+                        },
+                        {
+                            "language": "NL",
+                            "text": "IB230926 - Overheidsopdracht voor het onderhoud van de openbare verlichting op de terreinen voor economische activiteiten van citydev.brussels."
+                        }
+                    ]
+                }
+            ],
+            "natures": [
+                "SERVICES"
+            ],
+            "noticeIds": [
+                "8ea11459-ee38-40af-ac8a-20e156e9326b"
+            ],
+            "noticeSubType": "16",
+            "nutsCodes": [
+                "BE100"
+            ],
+            "organisation": {
+                "organisationId": 4961,
+                "organisationNames": [
+                    {
+                        "language": "FR",
+                        "text": "citydev"
+                    },
+                    {
+                        "language": "DE",
+                        "text": "citydev"
+                    },
+                    {
+                        "language": "NL",
+                        "text": "citydev"
+                    },
+                    {
+                        "language": "EN",
+                        "text": "citydev"
+                    }
+                ],
+                "tree": "200003.200017.61.4961"
+            },
+            "procedureId": "e6793d64-2c75-45d6-8324-127121fcfd3b",
+            "publicationDate": "2026-09-24",
+            "publicationLanguages": [
+                "NL",
+                "FR"
+            ],
+            "publicationReferenceNumbersBDA": [],
+            "publicationReferenceNumbersTED": [
+                "IB230926_pub01"
+            ],
+            "publicationType": "ACTIVE",
+            "publicationWorkspaceId": "99ba0a3b-2f33-48dc-b39c-e18982050401",
+            "publishedAt": [
+                "2026-09-24T04:08:27.376478"
+            ],
+            "referenceNumber": "IB230926_pub01",
+            "sentAt": [
+                "2026-09-23T11:12:01.194185"
+            ],
+            "tedPublished": true,
+            "vaultSubmissionDeadline": "2026-11-23T08:00:00"
+        },
+        {
+            "cpvAdditionalCodes": [
+                {
+                    "code": "31527200-8",
+                    "descriptions": [
+                        {
+                            "language": "EN",
+                            "text": "Exterior lights"
+                        },
+                        {
+                            "language": "FR",
+                            "text": "Éclairage extérieur"
+                        },
+                        {
+                            "language": "NL",
+                            "text": "Buitenverlichting"
+                        },
+                        {
+                            "language": "DE",
+                            "text": "Außenbeleuchtungen"
+                        }
+                    ]
+                }
+            ],
+            "cpvMainCode": {
+                "code": "31527200-8",
+                "descriptions": [
+                    {
+                        "language": "EN",
+                        "text": "Exterior lights"
+                    },
+                    {
+                        "language": "FR",
+                        "text": "Éclairage extérieur"
+                    },
+                    {
+                        "language": "NL",
+                        "text": "Buitenverlichting"
+                    },
+                    {
+                        "language": "DE",
+                        "text": "Außenbeleuchtungen"
+                    }
+                ]
+            },
+            "dispatchDate": "2026-09-28",
+            "dossier": {
+                "accreditations": [],
+                "descriptions": [
+                    {
+                        "language": "NL",
+                        "text": "Er dient een procedure opgestart te worden voor het vernieuwen van de ledverlichting op 4 voetballocaties."
+                    }
+                ],
+                "enterpriseCategories": [],
+                "legalBasis": "D24",
+                "number": "PPP01P-2958/6414/2026-646",
+                "procurementProcedureType": "NEG_WO_CALL_24",
+                "referenceNumber": "PPP01P-2958/6414/2026-646",
+                "titles": [
+                    {
+                        "language": "NL",
+                        "text": "Ledverlichting voor 4 voetballocaties"
+                    }
+                ]
+            },
+            "insertionDate": "2026-09-28",
+            "lots": [
+                {
+                    "descriptions": [
+                        {
+                            "language": "NL",
+                            "text": "Locatie: Sk Vlezenbeek, Inkendaalstraat 2, 1602 Vlezenbeek, terrein A , lichtniveau minimaal 80 Lux"
+                        }
+                    ],
+                    "titles": [
+                        {
+                            "language": "NL",
+                            "text": "Ledverlichting SK Vlezenbeek"
+                        }
+                    ]
+                },
+                {
+                    "descriptions": [
+                        {
+                            "language": "NL",
+                            "text": "Locatie: FC Negenmanneke, Fabriekstraat 271, 1601 Ruisbroek, terrein 2 ,  lichtniveau minimaal 60 Lux"
+                        }
+                    ],
+                    "titles": [
+                        {
+                            "language": "NL",
+                            "text": "Ledverlichting FC Negenmanneke"
+                        }
+                    ]
+                },
+                {
+                    "descriptions": [
+                        {
+                            "language": "NL",
+                            "text": "Locatie: KV Zuun, P. Basteleusstraat 27 F, 1600 Sint-Pieters-Leeuw, terrein 3, lichtniveau minimaal 60 lux"
+                        }
+                    ],
+                    "titles": [
+                        {
+                            "language": "NL",
+                            "text": "Ledverlichting KV Zuun"
+                        }
+                    ]
+                },
+                {
+                    "descriptions": [
+                        {
+                            "language": "NL",
+                            "text": "Locatie: Leeuw Brucom, Lotstraat 10, 1600 Sint-Pieters-Leeuw,  terrein B , lichtniveau minimaal 60 Lux"
+                        }
+                    ],
+                    "titles": [
+                        {
+                            "language": "NL",
+                            "text": "Ledverlichting Leeuw/ Brucom"
+                        }
+                    ]
+                }
+            ],
+            "natures": [
+                "SUPPLIES"
+            ],
+            "noticeIds": [
+                "def61965-2ea3-4fba-b21f-d1dcc58c4b3b"
+            ],
+            "noticeSubType": "E4",
+            "nutsCodes": [
+                "BE241"
+            ],
+            "organisation": {
+                "organisationId": 223,
+                "organisationNames": [
+                    {
+                        "language": "EN",
+                        "text": "Sint-Pieters-Leeuw"
+                    },
+                    {
+                        "language": "NL",
+                        "text": "Sint-Pieters-Leeuw"
+                    },
+                    {
+                        "language": "FR",
+                        "text": "Sint-Pieters-Leeuw"
+                    },
+                    {
+                        "language": "DE",
+                        "text": "Sint-Pieters-Leeuw"
+                    }
+                ],
+                "tree": "200004.200021.223"
+            },
+            "procedureId": "dd891fc1-b72f-4e40-b3ad-4618c7f35691",
+            "publicationDate": "2026-09-28",
+            "publicationLanguages": [
+                "NL"
+            ],
+            "publicationReferenceNumbersBDA": [
+                "PPP01P-2958/6414/2026-646_006"
+            ],
+            "publicationReferenceNumbersTED": [],
+            "publicationType": "ACTIVE",
+            "publicationWorkspaceId": "e27193a2-b24e-426c-83df-2712cc328da9",
+            "publishedAt": [
+                "2026-09-28T12:36:45.016263"
+            ],
+            "referenceNumber": "PPP01P-2958/6414/2026-646_006",
+            "sentAt": [
+                "2026-09-28T12:36:45.016263"
+            ],
+            "tedPublished": false
+        },
+        {
+            "cpvAdditionalCodes": [
+                {
+                    "code": "45316000-5",
+                    "descriptions": [
+                        {
+                            "language": "FR",
+                            "text": "Travaux d'installation de systèmes d'illumination et de signalisation"
+                        },
+                        {
+                            "language": "DE",
+                            "text": "Installation von Beleuchtungs- und Signalanlagen"
+                        },
+                        {
+                            "language": "NL",
+                            "text": "Installeren van verlichting en signaleringssystemen"
+                        },
+                        {
+                            "language": "EN",
+                            "text": "Installation work of illumination and signalling systems"
+                        }
+                    ]
+                },
+                {
+                    "code": "45316100-6",
+                    "descriptions": [
+                        {
+                            "language": "DE",
+                            "text": "Installation von Beleuchtungsanlagen im Freien"
+                        },
+                        {
+                            "language": "NL",
+                            "text": "Installeren van buitenverlichting"
+                        },
+                        {
+                            "language": "FR",
+                            "text": "Installation d'appareils d'éclairage extérieur"
+                        },
+                        {
+                            "language": "EN",
+                            "text": "Installation of outdoor illumination equipment"
+                        }
+                    ]
+                },
+                {
+                    "code": "45316110-9",
+                    "descriptions": [
+                        {
+                            "language": "EN",
+                            "text": "Installation of road lighting equipment"
+                        },
+                        {
+                            "language": "FR",
+                            "text": "Installation de matériel d'éclairage public"
+                        },
+                        {
+                            "language": "DE",
+                            "text": "Installation von Straßenbeleuchtungsanlagen"
+                        },
+                        {
+                            "language": "NL",
+                            "text": "Installeren van straatverlichtingsuitrusting"
+                        }
+                    ]
+                }
+            ],
+            "cpvMainCode": {
+                "code": "45316000-5",
+                "descriptions": [
+                    {
+                        "language": "FR",
+                        "text": "Travaux d'installation de systèmes d'illumination et de signalisation"
+                    },
+                    {
+                        "language": "DE",
+                        "text": "Installation von Beleuchtungs- und Signalanlagen"
+                    },
+                    {
+                        "language": "NL",
+                        "text": "Installeren van verlichting en signaleringssystemen"
+                    },
+                    {
+                        "language": "EN",
+                        "text": "Installation work of illumination and signalling systems"
+                    }
+                ]
+            },
+            "dispatchDate": "2026-11-16",
+            "dossier": {
+                "accreditations": {
+                    "P2": 6
+                },
+                "descriptions": [
+                    {
+                        "language": "NL",
+                        "text": " Deze opdracht heeft tot doel nieuwe openbare verlichting te leveren en te installeren in het hele Jubelpark, erfgoedelementen te verlichten en de gevelverlichting van de Bordiau-hal aan te vullen. De werkzaamheden omvatten: -    Het verwijderen van openbare verlichtingsarmaturen en schijnwerpers, inclusief bekabeling en bevestigingen; -    De levering en installatie van openbare verlichtingsarmaturen op het hele terrein, inclusief bekabeling (behalve rond bepaalde gebouwen die al in 2021 zijn gerealiseerd): -    De levering en installatie van schijnwerpers of lineaire verlichtingsarmaturen op kleine gebouwen op het terrein en op de noordgevel van de Halle Bordiau; -    De afstelling aan het einde van de werkzaamheden; -    De aanpassing van de elektrische installaties en de aansluiting op het centrale beheersysteem voor openbare verlichting en gevelverlichting.    Opgelet: De werken worden in een geklasseerde site uitgevoerd en/of die dagelijks door het publiek wordt bezocht. De opdrachtnemer moet rekening houden met de toegankelijkheid voor voetgangers. Bovendien moet al het gebruikte werfmaterieel aangepast worden aan de kwetsbaarheid van de site en moet dit werfmaterieel goedgekeurd worden door de leidend ambtenaar. "
+                    },
+                    {
+                        "language": "FR",
+                        "text": "Le présent marché vise à fournir et installer un nouvel éclairage public dans l’ensemble du parc du Cinquantenaire, éclairer des éléments de patrimoine et compléter l’éclairage de façade de la halle Bordiau. Les travaux comprennent : - La dépose d’appareils d’éclairage public et de projecteurs d’illumination, y compris câblage et fixations ; - La fourniture et la pose d’appareils d’éclairage public dans l’ensemble du site, y compris le câblage (sauf autours de certains abords des bâtiments déjà réalisés en 2021) : - La fourniture et la pose de projecteurs ou luminaires linéaires sur des petits bâtiments dans le site et sur la façade nord de la Halle Bordiau ; - Les réglages en fin de chantier ; - L’adaptation des installations électriques et le raccord au système de gestion centralisé des éclairages publics et des illuminations.   Attention : Les travaux sont à réaliser dans un site classé et/ou fréquenté quotidiennement par le public. Outre le fait que l’adjudicataire devra gérer son chantier tenant compte de l’accessibilité aux piétons, il lui est signalé que tout matériel de chantier employé devra être adapté à la fragilité du site et être approuvé par le fonctionnaire-dirigeant. "
+                    }
+                ],
+                "enterpriseCategories": [
+                    {
+                        "categoryCode": "P2",
+                        "levels": [
+                            6,
+                            5,
+                            4,
+                            3,
+                            2,
+                            1
+                        ]
+                    }
+                ],
+                "legalBasis": "D24",
+                "number": "Beliris-5.8.1.11",
+                "procurementProcedureType": "OPEN",
+                "referenceNumber": "Beliris-5.8.1.11",
+                "titles": [
+                    {
+                        "language": "FR",
+                        "text": "5.8.1.11. Eclairage public du Parc du Cinquantenaire et illumination d'elements de  facades et patrimoine - Marché de travaux - Procécure ouverte"
+                    },
+                    {
+                        "language": "NL",
+                        "text": "5.8.1.11. Openbare verlichting in het Jubelpark en verlichting van gevels en erfgoedelementen - Opdracht van werken - Openbare procedure"
+                    }
+                ]
+            },
+            "insertionDate": "2026-09-14",
+            "lots": [
+                {
+                    "descriptions": [
+                        {
+                            "language": "NL",
+                            "text": " Deze opdracht heeft tot doel nieuwe openbare verlichting te leveren en te installeren in het hele Jubelpark, erfgoedelementen te verlichten en de gevelverlichting van de Bordiau-hal aan te vullen. De werkzaamheden omvatten: -    Het verwijderen van openbare verlichtingsarmaturen en schijnwerpers, inclusief bekabeling en bevestigingen; -    De levering en installatie van openbare verlichtingsarmaturen op het hele terrein, inclusief bekabeling (behalve rond bepaalde gebouwen die al in 2021 zijn gerealiseerd): -    De levering en installatie van schijnwerpers of lineaire verlichtingsarmaturen op kleine gebouwen op het terrein en op de noordgevel van de Halle Bordiau; -    De afstelling aan het einde van de werkzaamheden; -    De aanpassing van de elektrische installaties en de aansluiting op het centrale beheersysteem voor openbare verlichting en gevelverlichting.    Opgelet: De werken worden in een geklasseerde site uitgevoerd en/of die dagelijks door het publiek wordt bezocht. De opdrachtnemer moet rekening houden met de toegankelijkheid voor voetgangers. Bovendien moet al het gebruikte werfmaterieel aangepast worden aan de kwetsbaarheid van de site en moet dit werfmaterieel goedgekeurd worden door de leidend ambtenaar. "
+                        },
+                        {
+                            "language": "FR",
+                            "text": "Le présent marché vise à fournir et installer un nouvel éclairage public dans l’ensemble du parc du Cinquantenaire, éclairer des éléments de patrimoine et compléter l’éclairage de façade de la halle Bordiau. Les travaux comprennent : - La dépose d’appareils d’éclairage public et de projecteurs d’illumination, y compris câblage et fixations ; - La fourniture et la pose d’appareils d’éclairage public dans l’ensemble du site, y compris le câblage (sauf autours de certains abords des bâtiments déjà réalisés en 2021) : - La fourniture et la pose de projecteurs ou luminaires linéaires sur des petits bâtiments dans le site et sur la façade nord de la Halle Bordiau ; - Les réglages en fin de chantier ; - L’adaptation des installations électriques et le raccord au système de gestion centralisé des éclairages publics et des illuminations.   Attention : Les travaux sont à réaliser dans un site classé et/ou fréquenté quotidiennement par le public. Outre le fait que l’adjudicataire devra gérer son chantier tenant compte de l’accessibilité aux piétons, il lui est signalé que tout matériel de chantier employé devra être adapté à la fragilité du site et être approuvé par le fonctionnaire-dirigeant. "
+                        }
+                    ],
+                    "reservedExecution": [
+                        "NO"
+                    ],
+                    "reservedParticipation": [
+                        "NONE"
+                    ],
+                    "titles": [
+                        {
+                            "language": "FR",
+                            "text": "Beliris-5.8.1.11 - 1"
+                        },
+                        {
+                            "language": "NL",
+                            "text": "Beliris-5.8.1.11 - 1"
+                        }
+                    ]
+                }
+            ],
+            "natures": [
+                "WORKS"
+            ],
+            "noticeIds": [
+                "6a6a0672-4984-46ea-8ee5-e94b5c918b31",
+                "b55ec998-b506-471a-8ee7-74a3249adb42",
+                "a58b831d-9ae7-4fb4-8b55-f0e0000b4ddd"
+            ],
+            "noticeSubType": "16",
+            "nutsCodes": [
+                "BE100"
+            ],
+            "organisation": {
+                "organisationId": 4636,
+                "organisationNames": [
+                    {
+                        "language": "EN",
+                        "text": "Department for Transport Infrastructure"
+                    },
+                    {
+                        "language": "NL",
+                        "text": "Directie Vervoerinfrastructuur"
+                    },
+                    {
+                        "language": "FR",
+                        "text": "Direction Infrastructure de Transport"
+                    },
+                    {
+                        "language": "DE",
+                        "text": "Direktion Verkehrsinfrastruktur"
+                    }
+                ],
+                "tree": "200002.200008.17.4636"
+            },
+            "procedureId": "1df9dfa6-6dad-469b-80ec-ddabee685090",
+            "publicationDate": "2026-11-16",
+            "publicationLanguages": [
+                "NL",
+                "FR"
+            ],
+            "publicationReferenceNumbersBDA": [
+                "Beliris-5.8.1.11_pub01"
+            ],
+            "publicationReferenceNumbersTED": [],
+            "publicationType": "ACTIVE",
+            "publicationWorkspaceId": "a7978cee-372c-46ed-8562-5fa3ac31a227",
+            "publishedAt": [
+                "2026-10-29T15:18:45.320142",
+                "2026-11-16T10:27:45.236823",
+                "2026-09-14T10:56:46.133225"
+            ],
+            "referenceNumber": "Beliris-5.8.1.11_pub01",
+            "sentAt": [
+                "2026-10-29T15:18:45.320142",
+                "2026-11-16T10:27:45.236823",
+                "2026-09-14T10:56:46.133225"
+            ],
+            "tedPublished": false,
+            "vaultSubmissionDeadline": "2026-11-24T11:00:00"
+        }
+    ],
+    "totalCount": 3,
+    "filters": []
+}
