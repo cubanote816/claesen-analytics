@@ -27,6 +27,13 @@ class GoogleServiceAccountAuthService
     // supports OAuth2/service-account auth natively, hence cloud-platform.
     private const SCOPE = 'https://www.googleapis.com/auth/cloud-platform';
 
+    /**
+     * CLA-780 S6: hard cap (seconds) of the token exchange request. It is the OAuth allowance in
+     * the translation job's worst-case time budget (TranslateModelAttributesJob), so the budget
+     * is true: a cold token fetch can never take longer than this.
+     */
+    public const TOKEN_TIMEOUT_SECONDS = 10;
+
     private const CACHE_KEY = 'google_service_account_access_token';
 
     // Google tokens are valid for 3600s; refresh a bit early so a request
@@ -61,7 +68,7 @@ class GoogleServiceAccountAuthService
                 return null;
             }
 
-            $response = Http::asForm()->post($tokenUri, [
+            $response = Http::asForm()->timeout(self::TOKEN_TIMEOUT_SECONDS)->post($tokenUri, [
                 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
                 'assertion' => $jwt,
             ]);

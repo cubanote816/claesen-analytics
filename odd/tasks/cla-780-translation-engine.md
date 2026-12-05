@@ -10,9 +10,10 @@
 - **S3** — Finding 5: an empty value cannot be approved or published.
 - **S4** — Finding 6: batch translation keeps line breaks.
 - **S5** — Finding 2: a translation job never overwrites locales it did not translate, and two jobs for the same model do not run at once.
-- **S6** — Finding 3: the job's total time stays below the queue's `retry_after`. Design (user-approved, L8): `TranslateModelAttributesJob` declares `$timeout = 85`. It stops starting new Gemini calls once 40 s have elapsed and dispatches a continuation job for the remaining attributes. Worst case is about 81 s, below 85 and below `retry_after` 90. No queue or worker config change.
+- **S6** — Finding 3: the job's total time stays below the queue's `retry_after`. Design (user-approved, revised L12): `TranslateModelAttributesJob` declares `$timeout = 85`. A Gemini call starts only if `elapsed + worst-case call duration ≤ 80 s`, where the worst case is derived from config (2 × `services.gemini.timeout` + retry delay + a cold OAuth allowance). The first call of a job always runs, so there is no zero-progress loop. Remaining attributes go to a continuation job. On the sync queue there is no budget and no continuation. No queue or worker config change.
 - **S7** — Finding 4: `failed` states are retried automatically, and FieldOps translation states are visible somewhere.
 - **S1 detail** — A detection is reliable only when Gemini reports confidence `high` **and** the source text has at least 4 words. Otherwise the panel locale is kept and nothing moves. Reviewed/published values are never overwritten; they become `needs_review`.
+- **S5 detail** (L12) — Before writing a locale, under the row lock, its state is re-read; if it became `reviewed`/`published` since the read, nothing is written for that locale.
 - **S7 detail** — A nightly scheduled `intelligence:translate-pending` run handles `failed` states only, with a cap on provider calls per run. FieldOps states (`site_id` null) appear in the translation review page behind a "FieldOps (catalogs)" filter, for super_admin only.
 - **Delivery** — three phases, each with its own commit, PR and user-approved merge: phase 1 = S2–S4, phase 2 = S5–S7, phase 3 = S1.
 
@@ -20,8 +21,8 @@
 
 | ID | Specs | Route | Status | Commit |
 |---|---|---|---|---|
-| T1 | S2, S3, S4 | phase 1 — small correctness fixes | verified; suite green (L6); awaiting technical GO | — |
-| T2 | S5, S6, S7 | phase 2 — robustness (locks, timeouts, retries, visibility) | pending | — |
+| T1 | S2, S3, S4 | phase 1 — small correctness fixes | done, merged (PR #123, `e98d1bf9`) | `b8bd4981` |
+| T2 | S5, S6, S7 | phase 2 — robustness (locks, timeouts, retries, visibility), branch `feat/cla-780-p2-robustness` | verified; suite green (L20); awaiting technical GO | — |
 | T3 | S1 | phase 3 — detection + relocation | pending | — |
 
 ## Log
@@ -51,3 +52,71 @@
   - CI: PHPUnit passed. Static checks failed at `composer audit --locked`: a new advisory against `laravel/framework` (CVE-2026-142611, "Empty array key validation bypass", affects `>=13.0.0,<13.43.0`, reported 2026-12-03 00:16). The lock has v13.42.0. This is unrelated to CLA-780 and blocks every PR. No ticket exists yet.
   - Phase-2 finding: the worker (`infrastructure/supervisor/cafca-sync-worker.conf`) runs `queue:work` without `--timeout`, so Laravel kills jobs at 60 s. The translation job has no `$timeout`, makes one call per attribute (30 s HTTP timeout plus one connection retry), and `retry_after` is 90 s.
 - **L8** (2026-12-03, user, verbatim): advisory — "Recomendado: ticket nuevo y lo hago yo"; phase-2 timeouts — "Sí, así" (S6 design above). The laravel/framework advisory goes to a separate ticket that blocks CLA-780.
+- **L9** (2026-12-04): phase 1 merged as `e98d1bf9` (PR #123); Deploy succeeded, backoffice HTTP 200. Phase 2 starts on `feat/cla-780-p2-robustness` from main `e98d1bf9`.
+- **L10** (2026-12-04): phase 2 implemented by a worker, uncommitted.
+  - S5: new `Modules/Intelligence/Support/LockedTranslationWriter` (transaction + `lockForUpdate`, merges only its own locale keys), used by the job, the command and `applyEdit`. The job uses `WithoutOverlapping` (`class#id`, `releaseAfter(15)`), with `tries=0`, `maxExceptions=3`, `retryUntil` 30 min. This is a retry-semantics change.
+  - S6: `$timeout = 85`; a 40 s budget checked before each Gemini call; a continuation job for the remaining attributes.
+  - S7: options `--only-failed` and `--max-calls=N` (default 0 = no cap); schedule at 03:15 Europe/Brussels with `--only-failed --max-calls=200` and `withoutOverlapping`; snapshot updated; a super_admin-only "FieldOps (catalogs)" filter (also enforced server-side); new lang key `translation_review.filters.fieldops`.
+  - Docs: module-contracts and runbook.
+  - New tests: `TranslationEngineRobustnessTest` (11) and `TranslationReviewPageFieldOpsTest` (4). Related filter: 183 passed.
+  - Parent RED check against the base job/command/page: `test_job_keeps_a_locale_edited_by_a_human_while_it_was_translating` and `test_pending_command_keeps_a_locale_edited_while_the_batch_ran` FAIL on base, so they are real RED. `test_edit_writes_only_its_own_locale_key` PASSES on base, so it is a regression pin, not proof of the applyEdit fix. Files restored and checked by sha256.
+- **L11** (2026-12-04): independent `gentle-ai-verify` on phase 2: **NO GO**. S5 partial, S6 unmet, S7 partial. Blockers:
+  - (a) Writer: the raw lock bypasses `SoftDeletes` (a row soft-deleted after the read is rewritten); `applyEdit` reports success when the row is gone.
+  - (b) S6 bound false: GeminiService retries a full response timeout (2 × 30 s + 0.5 s) plus a cold OAuth token. A call started just before 40 s can exceed 85 s.
+  - (c) Continuation on the sync queue tries to take the parent's `WithoutOverlapping` lock and is dropped.
+  - (d) Zero-progress: if setup burns the budget, it requeues the same payload forever.
+  - (e) Command cap counts batch invocations (incl. cache hits); invalid values silently disable it; the remainder miscounts; fixed ID order can starve later failures.
+  - (f) Pre-existing race, now nightly: a locale approved during the provider call is overwritten with machine text.
+  - (g) `applyEdit` locked-write fix not proven (the test passes on base).
+  - (h) Missing tests: non-super_admin direct action calls on FieldOps rows; docs need cap/timeout/continuation limits.
+  - Also: the full suite started before this review was stopped (the code will change).
+- **L12** (2026-12-04, user, verbatim): S6 — "Recomendado: calcular el límite desde la configuración"; approved-during-call race — "Sí, en esta fase". Specs S5/S6 updated accordingly.
+- **L13** (2026-12-04): worker round 2 fixed findings (a)–(h).
+  - New code: `LockedWriteResult`; SoftDeletes-aware lock; config-derived budget with first-call rule; no budget on sync; continuation only after persisting and only without failure; command cap counts real provider calls, validated, oldest-first ordering, exact remainder; `protectApproved` in the writer; `applyEdit` concurrency test (RED against the base page); non-super_admin action pin.
+  - RED was shown mostly via temporary mutations, since the tests were written after the code in this round.
+  - The parent replaced the reflection-based `GeminiBatchCacheProbe` with a static `GeminiService::uncachedBatchCount()`. It shares the private (now static) `translationCacheKey`, so mocked services can't skew it. Related filter: 202 passed.
+  - The worker also saw the per-worktree DB lose its tables mid-run twice (as in L5); `--drop-db` and a rerun were clean.
+- **L14** (2026-12-04): re-verification: **NO GO**. (c), (d) and (g) are CLOSED; the rest is still open. Remaining:
+  - (a) The command's catch path bypasses the writer and records failures on deleted models; `applyEdit` is silent when the row was already gone.
+  - (b) The OAuth token request inherits Laravel's 30 s timeout, so the 10 s allowance is not enforced.
+  - (e) The cap counts predicted batches, not real POSTs; its probe and the batch read the cache separately (a race). Ordering is per model group, not global. The remainder is inconsistent for no-source rows. The touch test passes without `touch()`.
+  - (f) The catch path marks an approved locale `failed`; state writes happen after the writer unlocks (a race).
+  - (h) The direct-action test swallows `Throwable` and checks visibility first.
+  - Docs overstate guarantees; module-contracts still says 3 attempts.
+  - New: a partial failure still dispatches a continuation.
+  - New: `WithoutOverlapping` on the sync queue drops a second sync job (no requeue).
+  - The full suite was stopped again; round 3 follows.
+- **L15** (2026-12-04): round 3 (worker) closed items 1–8 of L14. Related filter: 246 passed.
+  - Main changes: the command routes success and failure through the writer; `applyEdit` handles a row already gone; OAuth `TOKEN_TIMEOUT_SECONDS = 10` is shared with the job budget; `translateBatch` reports provider requests through an out-param and the probe is removed; global oldest-first order; a separate no-source count; state writes inside the writer transaction via `recordStateUnlessApproved`; real direct-action tests; no `WithoutOverlapping` on sync.
+  - Parent fix on top: round 3 had dropped the continuation on ANY failure, which loses the deferred attributes after a partial answer (no exception, so no queue retry, and the nightly run only retries `failed`). The continuation is now skipped only when an exception is rethrown.
+  - Test `test_a_partial_provider_answer_records_failed_and_still_hands_the_tail_to_a_continuation`: RED under the round-3 condition ("pushed 0 times instead of 1 time"), GREEN after. Related filter: 246 passed.
+- **L16** (2026-12-04): third verification: NO GO, with a narrow set of open items.
+  - CLOSED: (a), (b), order/counts/touch, (f), partial-answer handoff, sync drop, frozen contracts.
+  - OPEN:
+    - Cap: the out-param counts a logical request even when no POST happens (missing URL/token) and only once when a connection retry makes 2 POSTs.
+    - (h): the test still goes through `callTableAction` preflight instead of a raw `mountAction`.
+    - Docs: partial-answer wording, 20-item batching wording, `maxExceptions` and backoff nuance.
+    - Terminal exception (3rd) strands the deferred tail: not queued, not marked failed.
+    - Sync same-model overlap can write stale results (needs explicit acceptance or serialization).
+  - The full suite was stopped again for round 4.
+- **L17** (2026-12-04): round 4.
+  - The worker failed with a network error after implementing items 2–5: a raw `mountTableAction` direct-action test; terminal exception marks the deferred tail `failed` ("Deferred: an earlier attribute failed in the same job."); sync overlap documented; docs.
+  - The parent implemented item 1 inline: `GeminiService` counts real HTTP POSTs (`providerPosts`, incremented per attempt in `sendRequest`). The `translateBatch` out-param is now the delta: 0 when the call fails closed (no URL/token), 2 when a transport retry resends.
+  - RED: the 3 new tests (retry → 2, missing URL → 0, missing token → 0) failed under the round-3 logical count ("1 is identical to 2/0"). The terminal-tail test failed with tail marking disabled ("null is identical to 'failed'"). Files restored and checked by sha256.
+  - GREEN related filter: 250 passed.
+  - User, verbatim: sync same-model overlap — "Sí, se acepta (documentada)". Production uses the database queue; on sync the last writer wins per locale key.
+- **L18** (2026-12-04): fourth verification: NO GO on small items, all fixed inline.
+  - The `translateBatch` out-param was added to instead of set. It is now SET to this call's POSTs (0 on a full cache hit or fail-closed); the tests seed `$sent = 7` to catch accumulation.
+  - The `publish` direct-mount case used a `machine` fixture that Filament would refuse anyway. It now uses `reviewed`, so only the role guard can refuse it, and asserts that state is unchanged.
+  - CLI help/description wording: real POSTs, N+1, one state per request.
+  - Job comment: `maxExceptions` counts any exception; lock releases advance attempt/backoff.
+  - Docs: sync acceptance marked confirmed; budget applies from the 2nd call; completed work persisted first; cap = real POSTs, checked before each request, a run may end at N+1; stale "Pendiente ronda 4" bullet removed.
+- **L19** (2026-12-04): final check after round 5.
+  - Points 2 and 3 resolved.
+  - Point 1 ("out-param accumulates") was a false positive: the verifier read `GeminiService.php` while the parent's RED-check job had temporarily swapped in the accumulating variant. That variant is restored by the job's trap and checked by sha256.
+  - Points 4–5, real wording gaps, fixed: CLI help now says cached or fail-closed requests send none; module-contracts G3 retry line now matches the S5 semantics (`maxExceptions` counts any exception; lock releases advance attempt and backoff); the module-contracts batching line says one state per request in practice.
+- **L20** (2026-12-05): round 5 checks.
+  - RED: the 4 out-param tests failed under the accumulating variant ("7 is identical to 0"); the file was restored and checked by sha256.
+  - Related filter: 250 passed.
+  - The first full run was tampered mid-run: from about test 787, tables were missing (1146) or had a foreign schema (`external_id`/`dispatch_key` unknown). A process `php artisan test tests/Feature/Documentation` (plain artisan, not wt-test) was seen in the container afterwards; this is a possible culprit, inferred.
+  - The rerun on a freshly dropped DB, guarded: **3726 passed, 4 skipped**.

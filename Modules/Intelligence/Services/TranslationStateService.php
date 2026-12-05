@@ -71,7 +71,7 @@ class TranslationStateService
         ?int $glossaryVersion = null,
         ?string $error = null,
     ): TranslationState {
-        return TranslationState::query()->updateOrCreate(
+        $state = TranslationState::query()->updateOrCreate(
             [
                 'translatable_type' => $model->getMorphClass(),
                 'translatable_id' => $model->getKey(),
@@ -89,6 +89,58 @@ class TranslationStateService
                 // reason of an earlier failure instead of keeping it.
                 'error' => $error,
             ]
+        );
+
+        // CLA-780 S7: a failure that repeats with the same error changes no column, so
+        // updated_at would never move and the oldest-first nightly retry would keep picking the
+        // same rows. Touch it so a persistently failing row goes to the back of the queue.
+        if ($status === TranslationState::STATUS_FAILED && ! $state->wasRecentlyCreated && ! $state->wasChanged()) {
+            $state->touch();
+        }
+
+        return $state;
+    }
+
+    /**
+     * CLA-780 S5: recordState() unless a human approved the locale (reviewed|published). The state
+     * row is read FOR UPDATE, so called inside LockedTranslationWriter's transaction an approval
+     * cannot slip in between the check and the write. Returns null when it left the state alone.
+     */
+    public function recordStateUnlessApproved(
+        Model $model,
+        string $attribute,
+        string $locale,
+        string $status,
+        ?string $sourceLocale = null,
+        ?string $sourceHash = null,
+        ?int $glossaryVersion = null,
+        ?string $error = null,
+    ): ?TranslationState {
+        $current = TranslationState::query()
+            ->where('translatable_type', $model->getMorphClass())
+            ->where('translatable_id', $model->getKey())
+            ->where('attribute', $attribute)
+            ->where('locale', $locale)
+            ->lockForUpdate()
+            ->value('status');
+
+        if (in_array($current, [TranslationState::STATUS_REVIEWED, TranslationState::STATUS_PUBLISHED], true)) {
+            return null;
+        }
+
+        return $this->recordState($model, $attribute, $locale, $status, $sourceLocale, $sourceHash, $glossaryVersion, $error);
+    }
+
+    /**
+     * CLA-780 S5: has a human approved this locale (reviewed|published)? AI writers must not
+     * replace the value or the state of an approved locale.
+     */
+    public function isApproved(Model $model, string $attribute, string $locale): bool
+    {
+        return in_array(
+            $this->stateFor($model, $attribute, $locale)?->status,
+            [TranslationState::STATUS_REVIEWED, TranslationState::STATUS_PUBLISHED],
+            true
         );
     }
 

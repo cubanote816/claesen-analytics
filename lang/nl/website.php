@@ -315,6 +315,10 @@ return [
             'failed' => 'Mislukt',
         ],
 
+        'filters' => [
+            'fieldops' => 'FieldOps (catalogi)',
+        ],
+
         'actions' => [
             'edit' => 'Bewerken',
             'edit_value' => 'Vertaling (:locale)',
@@ -327,6 +331,7 @@ return [
             'updated' => 'Vertaalstatus bijgewerkt',
             'empty_value' => 'Deze vertaling is leeg en kan daarom niet worden goedgekeurd of gepubliceerd. Bewerk ze eerst.',
             'no_source_text' => 'Er is geen brontekst om van te vertalen. Bewerk eerst de inhoud.',
+            'row_gone' => 'Deze inhoud bestaat niet meer, dus de vertaling is niet opgeslagen.',
         ],
     ],
 
