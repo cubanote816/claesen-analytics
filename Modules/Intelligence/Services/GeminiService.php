@@ -15,6 +15,9 @@ class GeminiService
     /** CLA-611 (gap G7): hard cap on source strings per provider call. */
     public const MAX_BATCH_SIZE = 20;
 
+    /** CLA-780 S7: every HTTP POST actually sent to the provider (incl. a transport retry). */
+    private int $providerPosts = 0;
+
     public function __construct(
         protected GoogleServiceAccountAuthService $auth,
         protected AiUsageRecorder $usage = new AiUsageRecorder,
@@ -238,6 +241,8 @@ class GeminiService
 
         for ($attempt = 1; ; $attempt++) {
             try {
+                $this->providerPosts++;
+
                 $response = $this->vertex->request($token)
                     ->timeout($timeout)
                     ->connectTimeout((int) config('services.gemini.connect_timeout', 10))
@@ -494,10 +499,16 @@ class GeminiService
      * design: callers persist per-item state and only pending items come
      * back in.
      *
+     * CLA-780 S7: `$providerCalls` (optional, by reference) is SET to the number of HTTP POSTs
+     * this call actually sent to the provider for the batch: 0 when the batch is answered from
+     * the cache or the request fails closed before sending (no endpoint / no token), 2 when a
+     * connection error is retried once. It is updated even when the request throws. Callers use
+     * it to enforce a cap on real provider POSTs without a separate (racy) cache pre-check.
+     *
      * @param  array<int, string>  $texts
      * @return array<int, array<string, string>> translations keyed by input index => locale
      */
-    public function translateBatch(array $texts, string $targetLocale, ?string $context = null, array $glossary = [], int $glossaryVersion = 0): array
+    public function translateBatch(array $texts, string $targetLocale, ?string $context = null, array $glossary = [], int $glossaryVersion = 0, ?int &$providerCalls = null): array
     {
         if (count($texts) > self::MAX_BATCH_SIZE) {
             throw new \InvalidArgumentException('translateBatch accepts at most '.self::MAX_BATCH_SIZE.' source strings per call.');
@@ -521,6 +532,8 @@ class GeminiService
         }
 
         if ($pending === []) {
+            $providerCalls = 0; // answered from the cache: no POST
+
             return $results;
         }
 
@@ -552,9 +565,14 @@ Source strings (JSON object keyed by position; line breaks inside a string belon
 Return JSON: {"translations": {"1": "...", "2": "..."}}
 PROMPT;
 
+        // Count real POSTs only: none when the endpoint or token is missing (fail closed),
+        // two when a transport retry resends the request.
+        $postsBefore = $this->providerPosts;
+
         try {
             $result = $this->requestStructuredResponse($prompt, AiFeature::TranslationBatch);
         } finally {
+            $providerCalls = $this->providerPosts - $postsBefore; // POSTs sent by THIS call
             Log::info('Gemini batch translation call.', ['provider_call' => true, 'source_strings' => count($pending), 'locale' => $targetLocale]);
         }
 

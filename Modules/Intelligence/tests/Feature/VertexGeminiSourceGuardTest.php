@@ -38,6 +38,14 @@ use Tests\TestCase;
  * other services.gemini.* key, a concatenated key, a different count of the
  * allowed reads, an env()/getenv() of GEMINI_API_URL or a hardcoded Vertex host
  * in those files is still flagged.
+ *
+ * CLA-773 (merge of main, user choice "Excepción documentada + ticket aparte"):
+ * the guide-search embeddings (VertexEmbeddingClient, CLA-784/785/786) call
+ * Vertex outside the gate until CLA-793. That file is allowed exactly its
+ * literal config reads plus its one predict-URL template (EXACT_LITERALS); its
+ * evaluation command only NAMES a key in its option help. CLA-780's
+ * TranslateModelAttributesJob reads the gate timeout (with its literal default)
+ * to size its time budget; it sends nothing.
  */
 class VertexGeminiSourceGuardTest extends TestCase
 {
@@ -56,6 +64,12 @@ class VertexGeminiSourceGuardTest extends TestCase
 
     private const GEMINI_SERVICE = 'Modules/Intelligence/Services/GeminiService.php';
 
+    private const EMBEDDING_CLIENT = 'app/Support/Documentation/Rag/VertexEmbeddingClient.php';
+
+    private const EMBEDDING_EVALUATION_COMMAND = 'app/Console/Commands/EvaluateDocumentationRetrievalCommand.php';
+
+    private const TRANSLATION_JOB = 'Modules/Intelligence/Jobs/TranslateModelAttributesJob.php';
+
     // CLA-773: the exact literal reads each file may keep, as
     // [config key => [literal default argument or null for none, expected occurrences]].
     // The argument list is pinned exactly as it appears in the source: a read
@@ -67,6 +81,27 @@ class VertexGeminiSourceGuardTest extends TestCase
         self::AI_PROVIDERS_PAGE => ['services.gemini.service_account_path' => [null, 1]],
         // The gate reads only its CLA-702 timeouts, with their literal defaults.
         self::GEMINI_SERVICE => ['services.gemini.timeout' => ['30', 1], 'services.gemini.connect_timeout' => ['10', 1]],
+        // CLA-780: the job sizes its time budget from the gate timeout.
+        self::TRANSLATION_JOB => ['services.gemini.timeout' => ['30', 1]],
+        // Documented exception until CLA-793.
+        self::EMBEDDING_CLIENT => [
+            'services.gemini.embedding.enabled' => [null, 1],
+            'services.gemini.embedding.model' => [null, 1],
+            'services.gemini.embedding.dimensions' => [null, 1],
+            'services.gemini.embedding.semantic_ratio' => [null, 1],
+            'services.gemini.embedding.location' => [null, 1],
+            'services.gemini.embedding.project' => [null, 1],
+            'services.gemini.url' => [null, 1],
+            'services.gemini.timeout' => ['30', 1],
+            'services.gemini.connect_timeout' => ['10', 1],
+        ],
+    ];
+
+    // Exact source literals a file may keep, with their expected count, removed
+    // from the ORIGINAL text like EXACT_READS.
+    private const EXACT_LITERALS = [
+        self::EMBEDDING_CLIENT => ['"https://{$location}-aiplatform.googleapis.com/v1/projects/{$project}/locations/{$location}/publishers/google/models/{$model}:predict"' => 1],
+        self::EMBEDDING_EVALUATION_COMMAND => ['(default: services.gemini.embedding.semantic_ratio)' => 1],
     ];
 
     private const SCANNED_DIRECTORIES = ['app', 'Modules', 'config', 'routes'];
@@ -97,6 +132,14 @@ class VertexGeminiSourceGuardTest extends TestCase
 
             if (preg_match_all($pattern, $source) === $expected) {
                 $source = preg_replace($pattern, '', $source) ?? $source;
+            } else {
+                $countMismatch = true;
+            }
+        }
+
+        foreach (self::EXACT_LITERALS[$relativePath] ?? [] as $literal => $expected) {
+            if (substr_count($source, $literal) === $expected) {
+                $source = str_replace($literal, '', $source);
             } else {
                 $countMismatch = true;
             }

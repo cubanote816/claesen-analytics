@@ -227,6 +227,10 @@ return [
             'published' => 'Veröffentlicht',
             'failed' => 'Fehlgeschlagen',
         ],
+        'filters' => [
+            'fieldops' => 'FieldOps (Kataloge)',
+        ],
+
         'actions' => [
             'edit' => 'Bearbeiten',
             'edit_value' => 'Übersetzung (:locale)',
@@ -239,6 +243,7 @@ return [
             'updated' => 'Übersetzungsstatus aktualisiert',
             'empty_value' => 'Diese Übersetzung ist leer und kann daher weder freigegeben noch veröffentlicht werden. Bitte bearbeiten Sie sie zuerst.',
             'no_source_text' => 'Es gibt keinen Ausgangstext zum Übersetzen. Bitte bearbeiten Sie zuerst den Inhalt.',
+            'row_gone' => 'Dieser Inhalt existiert nicht mehr, daher wurde die Übersetzung nicht gespeichert.',
         ],
     ],
 

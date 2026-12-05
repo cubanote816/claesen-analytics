@@ -103,6 +103,13 @@ class IntelligenceServiceProvider extends ServiceProvider
                 ->dailyAt('07:30')
                 ->timezone('Europe/Brussels')
                 ->withoutOverlapping();
+            // CLA-780 S7: retry the `failed` translation states every night (they were never
+            // retried). Capped at 200 provider calls per run so a provider outage cannot turn
+            // into an unbounded bill; the next night continues with what is left.
+            $schedule->command('intelligence:translate-pending --only-failed --max-calls=200')
+                ->dailyAt('03:15')
+                ->timezone('Europe/Brussels')
+                ->withoutOverlapping();
         });
     }
 

@@ -128,6 +128,26 @@ GEMINI_API_URL=https://europe-west1-aiplatform.googleapis.com/v1/projects/<PROYE
 - Otras variables: `GEMINI_TIMEOUT` (30 s), `GEMINI_CONNECT_TIMEOUT` (10 s); para las tareas de `TextGeneration`, `AI_DEFAULT_MODEL` (por defecto `gemini-2.5-flash`) y `AI_TIMEOUT_SECONDS`.
 - Tras cambiar `.env` en producción: `infrastructure/scripts/reload-config.sh` (CLAUDE.md regla 7).
 
+### `intelligence:translate-pending` (CLA-611, CLA-780)
+
+Traduce los estados `stale`/`failed` del motor de traducción; reanudable. `translateBatch` admite hasta 20 textos por petición, pero cada estado es un (modelo, atributo, locale) distinto, así que en la práctica **cada petición lleva un solo estado**.
+
+```bash
+php artisan intelligence:translate-pending                         # stale + failed
+php artisan intelligence:translate-pending --include-missing       # + locales sin valor
+php artisan intelligence:translate-pending --model='Modules\Website\Models\LegalDocument'
+php artisan intelligence:translate-pending --only-failed           # solo failed (ignora stale y --include-missing)
+php artisan intelligence:translate-pending --max-calls=50          # tope de 50 POST reales al proveedor
+```
+
+- `--max-calls=N`: entero ≥ 0 (0 = sin tope, por defecto en ejecución manual). Un valor no entero o negativo termina con error («The --max-calls option must be a non-negative integer (0 = no cap).») sin procesar nada.
+- El tope cuenta **POST HTTP reales** al proveedor: cada intento cuenta, incluido el reintento por error de conexión (2 en ese caso); un lote respondido desde la caché o una llamada que falla cerrada antes de enviar (sin URL o sin token) cuenta 0. `translateBatch` deja en `$providerCalls` (por referencia) los POST de esa llamada. El tope se comprueba antes de cada petición, así que una ejecución puede terminar en N+1 si la última petición se reintentó.
+- Orden: global, del estado más antiguo al más nuevo (`updated_at`, luego `id`), entre modelos y atributos; un fallo repetido se «toca» y pasa al final de la cola, para que dos ejecuciones con tope cubran filas distintas.
+
+- Reintentos del job: `maxExceptions = 3` cuenta **cualquier excepción** que lance el job, y los intentos liberados por el lock siguen avanzando el índice de `backoff` (30/60/120).
+- Cada escritura va por locale y con lock, incluidos los estados `machine`/`failed` (dentro de la misma transacción). Un locale aprobado (`reviewed`/`published`) durante la llamada no se pisa (ni valor ni estado, tampoco si el proveedor falla) y una fila borrada (soft o hard) no se escribe ni registra.
+- **Programado** cada noche a las 03:15 (Europe/Brussels, `withoutOverlapping`) como `--only-failed --max-calls=200`. Ver con `php artisan schedule:list`.
+
 ---
 
 ## Módulo Mailing

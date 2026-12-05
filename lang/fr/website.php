@@ -227,6 +227,10 @@ return [
             'published' => 'Publié',
             'failed' => 'Échec',
         ],
+        'filters' => [
+            'fieldops' => 'FieldOps (catalogues)',
+        ],
+
         'actions' => [
             'edit' => 'Modifier',
             'edit_value' => 'Traduction (:locale)',
@@ -239,6 +243,7 @@ return [
             'updated' => 'Statut de traduction mis à jour',
             'empty_value' => 'Cette traduction est vide : elle ne peut donc être ni approuvée ni publiée. Veuillez d’abord la modifier.',
             'no_source_text' => 'Il n’y a pas de texte source à traduire. Veuillez d’abord modifier le contenu.',
+            'row_gone' => "Ce contenu n'existe plus ; la traduction n'a donc pas été enregistrée.",
         ],
     ],
 

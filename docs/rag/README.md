@@ -69,7 +69,7 @@ There is one chunk per anchored section of a guide: every `##` and `###` heading
 
 ## Search index
 
-`docs:index-chunks` keeps a Meilisearch index in step with the chunks (CLA-784). Keyword search only: there are no vectors yet.
+`docs:index-chunks` keeps a Meilisearch index in step with the chunks (CLA-784). Keyword search by default; vectors only when the embeddings switch is on (see Embeddings and hybrid search).
 
 ```bash
 MEILISEARCH_HOST=http://meilisearch:7700 php artisan docs:index-chunks [--commit=abc1234]
@@ -104,7 +104,7 @@ Tests: `tests/Feature/Documentation/DocsRetrieverTest.php`.
 ## Evaluation
 
 ```bash
-php artisan docs:eval-retrieval [--k=5] [--locale=en --locale=nl] [--min-recall=0.5] [--eval-dir=docs/rag/eval]
+php artisan docs:eval-retrieval [--k=5] [--locale=en --locale=nl] [--min-recall=0.5] [--semantic-ratio=0.5] [--eval-dir=docs/rag/eval]
 ```
 
 For every `docs/rag/eval/<locale>.jsonl` it searches the question and prints the number of questions, **recall@k** (share of questions with at least one expected id in the top k), **MRR** (mean of 1/rank of the first expected id, 0 when absent) and the misses (question, expected ids, top 3 got). It searches **without the permission filter** (locale filter only): it measures retrieval quality, not access. It exits 0 whatever the numbers are, since it is a measurement; it fails (exit 1) when no evaluation set is found (`No evaluation sets found.`, nothing is sent), when a file has no questions, when Meilisearch is not configured, unreachable or fails, or when `--min-recall` is given and a locale is below it (for future CI use). Tests: `tests/Feature/Documentation/EvalRetrievalCommandTest.php`.
@@ -138,6 +138,52 @@ Measured with `docs:eval-retrieval --k=5` after re-indexing, list frozen before 
 | tuning (39 per locale) | `nl` | 0.282 / 0.185 | 0.282 / 0.185 |
 | holdout (28 per locale) | `en` | 0.321 / 0.280 | 0.321 / 0.298 |
 | holdout (28 per locale) | `nl` | 0.214 / 0.190 | 0.214 / 0.190 |
+
+## Embeddings and hybrid search (CLA-786)
+
+Off by default. With `DOCS_SEARCH_EMBEDDINGS` unset or false, the index, the retriever and `docs:eval-retrieval` behave exactly as before: no embedder in the index settings, no `_vectors`, no question embedded, no Vertex call, no cost. Production changes only when the switch is turned on.
+
+- **Config** (`config/services.php` → `gemini.embedding`):
+
+  | Key | Env | Default |
+  |---|---|---|
+  | `enabled` | `DOCS_SEARCH_EMBEDDINGS` | `false` |
+  | `model` | `DOCS_EMBEDDING_MODEL` | `text-multilingual-embedding-002` |
+  | `location` | `DOCS_EMBEDDING_LOCATION` | `europe-west1` |
+  | `project` | `DOCS_EMBEDDING_PROJECT` | the project in `GEMINI_API_URL` (`projects/<P>/`) |
+  | `dimensions` | `DOCS_EMBEDDING_DIMENSIONS` | `768` |
+  | `semantic_ratio` | `DOCS_SEARCH_SEMANTIC_RATIO` | `0.5` (not yet tuned, see Results) |
+
+- **EU only, enforced in code.** `App\Support\Documentation\Rag\VertexEmbeddingClient` calls `https://europe-west1-aiplatform.googleapis.com/v1/projects/{project}/locations/europe-west1/publishers/google/models/{model}:predict`. Any configured location other than `europe-west1` is rejected with a `RuntimeException` **before** a token is requested or anything is sent (metered as a failed call, code `location_not_allowed`). The location is its own setting and is never taken from `GEMINI_API_URL`, whose region can differ (dev chats from `us-central1`). Requests are sent with redirects disabled and any non-2xx answer, 3xx included, is a failure, so a redirect cannot move the text to another host or region. Authentication is the existing `GoogleServiceAccountAuthService` token; any failure while getting it (OAuth connection errors included) is metered (`auth_failed`) and rethrown as a plain `RuntimeException` without the original exception, URL or body.
+- **What leaves and what is kept.** Sent to Vertex (EU): the chunk text of the guides at index time and the user's question at search time. Stored by us: the vector cache by `sha256(model|task|dimensions|text)` (app cache) and the vectors inside the Meilisearch index (`_vectors`). The question and the text are never written to a log, an error message, `ai_usage_events` or the cache key in clear; an error of a Meilisearch search that carries a vector reports only the HTTP status and Meilisearch's error code. Duplicate texts in one call are sent once. **Before switching the feature on in production, confirm the provider's own retention terms for Vertex embeddings requests** (prompt logging and data caching settings of the Google Cloud project): the EU location does not by itself say how long Google keeps the request.
+- **Model.** `text-multilingual-embedding-002`: a multilingual Vertex text embedding model (the guides are en and nl), 768 dimensions, with the `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY` task types. Whether it is served from `europe-west1` for the project was **not verified** here (see Results); if the first call fails with a model or location error, change `DOCS_EMBEDDING_MODEL`, not the location.
+- **Index.** The settings add `embedders: {docs: {source: userProvided, dimensions}}`. Every new or changed document gets `_vectors.docs` = the embedding of `title`, the `heading_path` (joined with ` > `) and `text` (one per line), computed with `RETRIEVAL_DOCUMENT`. `_vectors` is not part of `doc_hash`, but the model name and dimensions are, so switching the feature on or changing the model re-sends every document. The embedder is declared after the documents are sent: Meilisearch rejects a new `userProvided` embedder while stored documents have no vectors, but accepts `_vectors` before the embedder exists. Changing the **model or dimensions on a populated index** needs an empty index (vectors of two models must never be compared) or a staging index swapped in afterwards; the staging-index procedure is a follow-up ticket and is **not built here**. Switching the feature **off** removes the embedder from the index (`PATCH settings {"embedders": null}`, also accepted by Meilisearch 1.34 as `DELETE settings/embedders`) before documents without vectors are sent; the stored `_vectors` stay in the documents until they are re-sent.
+- **Search.** The lower-cased question is embedded with `RETRIEVAL_QUERY` and sent as `vector` with `hybrid: {embedder: docs, semanticRatio}`. The permission filter is unchanged. Before the question is embedded the retriever checks that the user can open at least one guide on the panel; if none, it returns nothing without any Vertex or Meilisearch call (the per-hit check stays). If Vertex fails the search fails with a `RuntimeException`; it does not fall back silently to keyword search. `docs:eval-retrieval --semantic-ratio=0.7` overrides the ratio (only with the switch on; 0 to 1).
+- **Cache.** Every vector is cached under `sha256(model|task|dimensions|text)` in the app cache: documents forever, questions for one day. Unchanged text is never embedded twice, so a re-index after a guide edit embeds only the changed chunks. The cache holds one 768-float vector per chunk; use a cache store that can hold a few MB.
+- **Metering.** Every Vertex call, success or failure, is one `ai_usage_events` row: provider `gemini`, feature `docs_embedding` (module `intelligence`), model, summed `token_count` of the batch as input tokens, status, latency and, on failure, the `describe()` code (`http_429`, `http_307`, `transport`, `missing_token`, `auth_failed`, `location_not_allowed`, `missing_endpoint`, `bad_response`). Cache hits make no call and no row. The question, the text and the vectors are never stored, logged or put in an error message. Batches of 50 texts per call.
+- **Cost.** No price row is seeded for the model: the official Vertex AI price could not be cited with a URL and date in this change, so the cost of these rows is null (shown as incomplete) until a super admin enters the price on the AI Usage & Costs page.
+- **Tests:** `VertexEmbeddingClientTest`, `EmbeddingsOffPayloadsTest` (literal pre-embeddings bodies with the switch off), `MeilisearchVectorErrorsTest`, plus the embeddings cases of `IndexDocumentationChunksTest`, `DocsRetrieverTest` and `EvalRetrievalCommandTest` under `tests/Feature/Documentation/`.
+
+### Results
+
+**Not measured yet.** The measurement against real Vertex was blocked: in the dev environment the service account is rejected by Google (`invalid_grant: Invalid JWT Signature`, the key was probably revoked or rotated), so no embedding could be created. The chosen `semantic_ratio` stays at the untuned default `0.5` until the measurement is done. Procedure (S13: choose the ratio on the tuning set only, report the holdout once):
+
+```bash
+# with a valid service account and DOCS_SEARCH_EMBEDDINGS=true
+php artisan docs:index-chunks --commit=dev
+for r in 0.3 0.5 0.7 0.9; do php artisan docs:eval-retrieval --k=5 --semantic-ratio=$r | grep '^\['; done
+# set the best ratio as the default, then once:
+php artisan docs:eval-retrieval --k=5 --semantic-ratio=<chosen> --eval-dir=docs/rag/eval/holdout | grep '^\['
+```
+
+| Set | Locale | Keyword (+ synonyms) | Hybrid |
+|---|---|---|---|
+| tuning (39) | `en` | 0.436 / 0.310 | not measured |
+| tuning (39) | `nl` | 0.282 / 0.185 | not measured |
+| holdout (28) | `en` | 0.321 / 0.298 | not measured |
+| holdout (28) | `nl` | 0.214 / 0.190 | not measured |
+
+(recall@5 / MRR.)
 
 ## Evaluation set
 

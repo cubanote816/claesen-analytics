@@ -161,6 +161,7 @@ return [
         'frame_type_naming' => 'Frametype benoemen',
         'lead_summary' => 'Leadsamenvatting',
         'connection_test' => 'Verbindingstest',
+        'docs_embedding' => 'Embeddings voor documentatiezoeken',
         'unattributed' => 'Niet toegewezen',
     ],
     'error_codes' => [
