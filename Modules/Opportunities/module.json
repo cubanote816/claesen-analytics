@@ -1,0 +1,11 @@
+{
+    "name": "Opportunities",
+    "alias": "opportunities",
+    "description": "Local persistence foundation for procurement opportunity discovery",
+    "keywords": ["opportunities", "procurement"],
+    "priority": 0,
+    "providers": [
+        "Modules\\Opportunities\\Providers\\OpportunitiesServiceProvider"
+    ],
+    "files": []
+}

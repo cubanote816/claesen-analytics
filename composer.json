@@ -45,6 +45,8 @@
             "Modules\\Intelligence\\Database\\Seeders\\": "Modules/Intelligence/database/seeders/",
             "Modules\\Mailing\\Database\\Factories\\": "Modules/Mailing/database/factories/",
             "Modules\\Mailing\\Database\\Seeders\\": "Modules/Mailing/database/seeders/",
+            "Modules\\Opportunities\\Database\\Factories\\": "Modules/Opportunities/database/factories/",
+            "Modules\\Opportunities\\Database\\Seeders\\": "Modules/Opportunities/database/seeders/",
             "Modules\\Prospects\\Database\\Factories\\": "Modules/Prospects/database/factories/",
             "Modules\\Safety\\Database\\Factories\\": "Modules/Safety/database/factories/",
             "Modules\\Safety\\Database\\Seeders\\": "Modules/Safety/database/seeders/",
@@ -64,6 +66,7 @@
             "Modules\\Knx\\Tests\\": "Modules/Knx/tests/",
             "Modules\\Intelligence\\Tests\\": "Modules/Intelligence/tests/",
             "Modules\\Mailing\\Tests\\": "Modules/Mailing/tests/",
+            "Modules\\Opportunities\\Tests\\": "Modules/Opportunities/tests/",
             "Modules\\Prospects\\Tests\\": "Modules/Prospects/tests/",
             "Modules\\Safety\\Tests\\": "Modules/Safety/tests/",
             "Modules\\Website\\Tests\\": "Modules/Website/tests/"
