@@ -79,7 +79,7 @@ return [
         // `project` defaults to the one in `url` (projects/<P>/). See docs/rag/README.md.
         'embedding' => [
             'enabled' => (bool) env('DOCS_SEARCH_EMBEDDINGS', false),
-            'model' => env('DOCS_EMBEDDING_MODEL', 'text-multilingual-embedding-002'),
+            'model' => env('DOCS_EMBEDDING_MODEL', 'gemini-embedding-001'), // CLA-792: text-multilingual-embedding-002 retires 2027-04-01
             'location' => env('DOCS_EMBEDDING_LOCATION', 'europe-west1'), // enforced: VertexEmbeddingClient rejects anything but europe-west1
             'project' => env('DOCS_EMBEDDING_PROJECT'),
             'dimensions' => (int) env('DOCS_EMBEDDING_DIMENSIONS', 768),

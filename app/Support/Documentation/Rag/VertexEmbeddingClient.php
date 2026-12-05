@@ -29,6 +29,7 @@ final class VertexEmbeddingClient
     /** The only location embeddings may be requested from (EU residency, S10). */
     public const LOCATION = 'europe-west1';
 
+    /** Texts per :predict request for text-multilingual-embedding-002 and other legacy models. */
     private const BATCH = 50;
 
     private const QUERY_TTL_SECONDS = 86400;
@@ -59,6 +60,15 @@ final class VertexEmbeddingClient
     }
 
     /**
+     * CLA-792: gemini-embedding-* models (default gemini-embedding-001) take one input text per
+     * :predict request and return vectors that must be normalized below 3072 dimensions.
+     */
+    private static function isGeminiEmbedding(): bool
+    {
+        return str_starts_with(self::model(), 'gemini-embedding-');
+    }
+
+    /**
      * @param  list<string>  $texts
      * @param  self::TASK_*  $taskType
      * @return list<list<float>> one vector per text, same order
@@ -81,7 +91,7 @@ final class VertexEmbeddingClient
             }
         }
 
-        foreach (array_chunk(array_values($missing), self::BATCH) as $batch) {
+        foreach (array_chunk(array_values($missing), self::isGeminiEmbedding() ? 1 : self::BATCH) as $batch) {
             $fresh = $this->request($batch, $taskType);
             foreach ($batch as $offset => $text) {
                 $byText[$text] = $fresh[$offset];
@@ -145,7 +155,8 @@ final class VertexEmbeddingClient
                 if (! is_array($values) || count($values) !== self::dimensions()) {
                     throw new RuntimeException('Vertex embeddings: unexpected response.');
                 }
-                $vectors[] = array_map('floatval', $values);
+                $vector = array_map('floatval', $values);
+                $vectors[] = self::isGeminiEmbedding() ? $this->normalize($vector) : $vector;
                 $tokens += (int) ($prediction['embeddings']['statistics']['token_count'] ?? 0);
             }
         } catch (RuntimeException $e) {
@@ -157,6 +168,20 @@ final class VertexEmbeddingClient
         $this->record($model, $startedAt, null, $tokens);
 
         return $vectors;
+    }
+
+    /**
+     * @param  list<float>  $vector
+     * @return list<float> unit length (L2)
+     */
+    private function normalize(array $vector): array
+    {
+        $norm = sqrt(array_sum(array_map(fn (float $v): float => $v * $v, $vector)));
+        if ($norm <= 0.0 || ! is_finite($norm)) {
+            throw new RuntimeException('Vertex embeddings: unexpected response.');
+        }
+
+        return array_map(fn (float $v): float => $v / $norm, $vector);
     }
 
     private function endpoint(): string
