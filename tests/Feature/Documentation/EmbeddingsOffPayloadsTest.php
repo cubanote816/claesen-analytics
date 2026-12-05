@@ -72,7 +72,9 @@ class EmbeddingsOffPayloadsTest extends TestCase
             'access' => ['admin' => ['allow' => ['viewer', 'super_admin'], 'deny' => ['client']]], 'commit' => 'abc1234',
             'allow' => ['admin:viewer', 'admin:super_admin'],
             'deny' => ['admin:client'],
-            'doc_hash' => '1a36da72dface6c5ad0fa07c17e5fe8aa5adf5a32d78a9edbebd943f270cf9ec',
+            // CLA-788: the only change to the pinned body, the new `embedding_mode` field (and so the new hash).
+            'embedding_mode' => 'off',
+            'doc_hash' => '525470096ef99ca91b144497d51939c3e034588bab02e664decdecfef44de01d',
         ], DocsSearchIndex::document($this->chunk()));
     }
 

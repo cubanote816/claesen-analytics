@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Support\Documentation\Rag\DocsSearchIndex;
 use App\Support\Documentation\Rag\MeilisearchClient;
+use App\Support\Documentation\Rag\RetrievalEvaluator;
 use App\Support\Documentation\Rag\VertexEmbeddingClient;
 use Illuminate\Console\Command;
 use RuntimeException;
@@ -93,14 +93,8 @@ class EvaluateDocumentationRetrievalCommand extends Command
     private function locales(): array
     {
         $requested = array_values(array_filter((array) $this->option('locale')));
-        if ($requested !== []) {
-            return $requested;
-        }
 
-        $locales = array_map(fn (string $path): string => pathinfo($path, PATHINFO_FILENAME), glob($this->directory().'/*.jsonl') ?: []);
-        sort($locales);
-
-        return $locales;
+        return $requested !== [] ? $requested : RetrievalEvaluator::locales($this->directory());
     }
 
     private function directory(): string
@@ -111,74 +105,16 @@ class EvaluateDocumentationRetrievalCommand extends Command
     /** @return float recall@k of the locale */
     private function evaluate(MeilisearchClient $client, string $locale, int $k): float
     {
-        $path = $this->directory()."/{$locale}.jsonl";
-        if (! is_file($path)) {
-            throw new RuntimeException("No evaluation set for locale {$locale}: {$path}");
-        }
+        $cases = RetrievalEvaluator::load($this->directory(), $locale);
+        $result = RetrievalEvaluator::evaluate($client, $locale, $cases, $k, $this->semanticRatio);
 
-        $cases = [];
-        foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
-            $cases[] = json_decode($line, true, flags: JSON_THROW_ON_ERROR);
-        }
-
-        if ($cases === []) {
-            throw new RuntimeException("The evaluation set for locale {$locale} has no questions: {$path}");
-        }
-
-        // CLA-786: with embeddings on, all questions of the set are embedded at once (cached, metered).
-        $vectors = VertexEmbeddingClient::enabled()
-            ? app(VertexEmbeddingClient::class)->embed(
-                array_map(fn (array $case): string => mb_strtolower($case['question']), $cases),
-                VertexEmbeddingClient::TASK_QUERY,
-            )
-            : null;
-
-        $found = 0;
-        $reciprocal = 0.0;
-        $misses = [];
-        foreach ($cases as $index => $case) {
-            $search = [
-                'q' => mb_strtolower($case['question']),
-                'matchingStrategy' => DocsSearchIndex::MATCHING_STRATEGY,
-                'filter' => 'locale = '.json_encode($locale),
-                'limit' => $k,
-                'attributesToRetrieve' => ['chunk_id'],
-            ];
-            if ($vectors !== null) {
-                $search['hybrid'] = ['embedder' => DocsSearchIndex::EMBEDDER, 'semanticRatio' => $this->semanticRatio];
-                $search['vector'] = $vectors[$index];
-            }
-            $hits = $client->search($search);
-            $got = array_map(fn (array $hit): string => (string) $hit['chunk_id'], $hits);
-
-            $rank = null;
-            foreach ($got as $position => $id) {
-                if (in_array($id, $case['expected'], true)) {
-                    $rank = $position + 1;
-                    break;
-                }
-            }
-
-            if ($rank === null) {
-                $misses[] = ['question' => $case['question'], 'expected' => $case['expected'], 'got' => array_slice($got, 0, 3)];
-            } else {
-                $found++;
-                $reciprocal += 1 / $rank;
-            }
-        }
-
-        $total = count($cases);
-        $recall = $total > 0 ? $found / $total : 0.0;
-        $this->line(sprintf(
-            '[%s] questions: %d, recall@%d: %.3f, MRR: %.3f',
-            $locale, $total, $k, $recall, $total > 0 ? $reciprocal / $total : 0.0,
-        ));
-        foreach ($misses as $miss) {
+        $this->line(sprintf('[%s] questions: %d, recall@%d: %.3f, MRR: %.3f', $locale, $result['questions'], $k, $result['recall'], $result['mrr']));
+        foreach ($result['misses'] as $miss) {
             $this->line('  miss: '.$miss['question']);
             $this->line('    expected: '.implode(', ', $miss['expected']));
             $this->line('    got: '.($miss['got'] === [] ? '(nothing)' : implode(', ', $miss['got'])));
         }
 
-        return $recall;
+        return $result['recall'];
     }
 }
