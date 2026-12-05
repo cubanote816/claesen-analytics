@@ -161,6 +161,7 @@ return [
         'frame_type_naming' => 'Frame type naming',
         'lead_summary' => 'Lead summary',
         'connection_test' => 'Connection test',
+        'docs_embedding' => 'Docs search embeddings',
         'unattributed' => 'Unattributed',
     ],
     'error_codes' => [

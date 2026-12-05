@@ -161,6 +161,7 @@ return [
         'frame_type_naming' => 'Dénomination du type de cadre',
         'lead_summary' => 'Résumé de prospect',
         'connection_test' => 'Test de connexion',
+        'docs_embedding' => 'Embeddings de la recherche documentaire',
         'unattributed' => 'Non attribué',
     ],
     'error_codes' => [
