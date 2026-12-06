@@ -165,19 +165,23 @@ Bouwt de hele site opnieuw op, zie [Publiceren](#publishing).
 
 ## Mededelingen {#announcements}
 
-Korte berichten voor de website, bijvoorbeeld een sluiting tijdens de feestdagen. Een mededeling is concept, gepubliceerd of gearchiveerd, en kan een optionele begin- en einddatum hebben.
+Korte berichten voor de website, bijvoorbeeld een sluiting tijdens de feestdagen. Een mededeling is een **balk** (een regel tekst bovenaan elke pagina) of een **modal** (een venster met een titel, een optionele afbeelding en een knop, dat verschijnt zodra de bezoeker een ingesteld percentage van de pagina heeft gescrold). Ze is concept, gepubliceerd of gearchiveerd, en kan een optionele begin- en einddatum hebben. Bij meerdere mededelingen komt de hoogste prioriteit eerst. Opslaan of de afbeelding wijzigen zet de site op 'te publiceren': bezoekers zien de wijziging na de volgende publicatie.
 
 ### [[action:filament-actions::create.single.label?label=website.announcements.label]] {#action-announcement-create}
 
-Schrijf de mededeling, kies de status en eventueel de datums.
+Kies balk of modal, schrijf het bericht en stel de status en eventueel de datums in. Een modal heeft daarnaast een titel, een afbeelding, een knoptekst met link (een pagina van de site zoals `/contact/`, of een volledig `https://`-adres) en het scrollpercentage waarop ze opent. Een balk toont alleen het bericht.
 
 ### [[action:filament-actions::edit.single.label]] {#action-announcement-edit}
 
-Wijzig de tekst, status of datums.
+Wijzig het type, de teksten, de afbeelding, de status of de datums.
 
 ### [[action:filament-actions::delete.single.label]] {#action-announcement-delete}
 
 Verwijdert de mededeling. Wil je ze alleen verbergen, archiveer ze dan.
+
+### [[action:website.publication.actions.publish_now]] {#action-announcement-publish_now}
+
+Op de lijst en op de bewerkpagina. Bouwt de hele site opnieuw op zodat de mededelingen online komen, zie [Publiceren](#publishing).
 
 ## Pagina-publicaties {#page-publications}
 
