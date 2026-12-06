@@ -68,7 +68,9 @@ final class AnnouncementResourceFilamentTest extends TestCase
     {
         $this->actingAsSuperAdmin();
         $announcement = Announcement::factory()->create([
-            'message' => ['nl' => 'Nederlandse tekst', 'en' => 'English text'],
+            // Stored messages are sanitized HTML; the RichEditor must hydrate the
+            // current locale's value as stored, not re-wrap it.
+            'message' => ['nl' => '<p>Nederlandse tekst</p>', 'en' => '<p>English text</p>'],
         ]);
 
         app()->setLocale('nl');
