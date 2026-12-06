@@ -573,7 +573,8 @@ PROMPT;
         $prompt = <<<PROMPT
 Task: Detect source language of "{$text}" and translate to: {$localesList}.{$contextBlock}
 {$glossaryBlock}
-Return JSON: {"detected_locale": "ISO", "translations": {"code": "text"}}
+Return JSON: {"detected_locale": "ISO", "confidence": "high|medium|low", "translations": {"code": "text"}}
+"confidence" is how sure you are of detected_locale: "high" only when the text is unambiguously in that language.
 PROMPT;
 
         try {
@@ -582,8 +583,17 @@ PROMPT;
             Log::info('Gemini translation call.', ['provider_call' => true, 'locales' => $targetLocales]);
         }
 
+        $detected = $result['detected_locale'] ?? null;
+        // No usable detected_locale: the legacy 'nl' default below is a guess, never a detection,
+        // so its confidence is dropped (otherwise a malformed answer could relocate text).
+        $confidence = is_string($detected) && trim($detected) !== '' ? ($result['confidence'] ?? null) : null;
+
+        // CLA-780 S1: the job relocates the source text only on a `high` detection. Normalised
+        // here so "NL" / "High" count; anything else is null = not reliable (also every result
+        // cached before this field existed).
         return [
-            'detected_locale' => $result['detected_locale'] ?? 'nl',
+            'detected_locale' => is_string($detected) && trim($detected) !== '' ? strtolower(trim($detected)) : 'nl',
+            'detected_confidence' => is_string($confidence) ? strtolower(trim($confidence)) : null,
             'translations' => $result['translations'] ?? [],
         ];
     }

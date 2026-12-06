@@ -22,8 +22,8 @@
 | ID | Specs | Route | Status | Commit |
 |---|---|---|---|---|
 | T1 | S2, S3, S4 | phase 1 — small correctness fixes | done, merged (PR #123, `e98d1bf9`) | `b8bd4981` |
-| T2 | S5, S6, S7 | phase 2 — robustness (locks, timeouts, retries, visibility), branch `feat/cla-780-p2-robustness` | verified; suite green (L20); awaiting technical GO | — |
-| T3 | S1 | phase 3 — detection + relocation | pending | — |
+| T2 | S5, S6, S7 | phase 2 — robustness (locks, timeouts, retries, visibility), branch `feat/cla-780-p2-robustness` | done, merged (PR #137, `a96805a3`) | `3293ebac` |
+| T3 | S1 | phase 3 — detection + relocation, branch `feat/cla-780-p3-detection` | implemented, verified (round 2 GO) | — |
 
 ## Log
 
@@ -120,3 +120,16 @@
   - Related filter: 250 passed.
   - The first full run was tampered mid-run: from about test 787, tables were missing (1146) or had a foreign schema (`external_id`/`dispatch_key` unknown). A process `php artisan test tests/Feature/Documentation` (plain artisan, not wt-test) was seen in the container afterwards; this is a possible culprit, inferred.
   - The rerun on a freshly dropped DB, guarded: **3726 passed, 4 skipped**.
+- **L21** (2026-12-05): PR #137 was blocked only by CVE-2026-142610 (CLA-789, merged as PR #140, `1711188d`). Main was merged into the branch twice (`43488278`, then `f06ee6b0` after CLA-786). The only interaction: `VertexEmbeddingClient` now inherits the 10 s token timeout. Filter after the second merge: 486 passed. CI was green on `f06ee6b0`; merged with the user's OK (`a96805a3`). Deploy: every step passed except "Verify deployment" (runner curl exit 7, CLA-783).
+- **L22** (2026-12-05, user, verbatim): phase 3 decisions — detected slot already kept: "Recomendado: no reubicar, marcar needs_review"; panel locale on relocation: "Recomendado: 2ª llamada solo al reubicar"; verifier: "Recomendado: implementar, verificar después"; plan: "GO".
+- **L23** (2026-12-05): phase 3 implemented on `feat/cla-780-p3-detection` (from `a96805a3`).
+  - The "second call" runs as a follow-up job (source = the detected locale) for the panel slot, which is left `stale`. So the first call keeps its frozen shape, and the second call has its own time budget. It is queued even when the job rethrows, because the retry finds nothing left to translate on a relocated attribute.
+  - The relocation needs the detected slot to be up for (re)translation (empty, stale or failed). Otherwise it holds a kept value (after a source edit the trait already moved approved values to `needs_review`), and the panel slot goes to `needs_review` instead. The writer's approved-skip covers an approval made during the call.
+  - `missingLocalesFor` never returns the job's own source locale.
+  - New `TranslationSourceDetectionTest`: 14 tests. RED on the base code: 6 failed for the expected reasons. The 8 that passed are guards that nothing moves on an unreliable detection. GREEN: 14 passed.
+- **L24** (2026-12-05/06): full suite on phase 3, guarded: 3827 passed, 4 skipped, 1 failed. The failure was `NotifyInactiveManagersCommandTest > exactly 30 days receives email` (Safety, untouched; likely a time boundary under a loaded container). The run took 2 h 48 min because other sessions' suites shared the container. There were no SQLSTATE errors. After `--drop-db`, the test alone passed: 9 passed. Logs: `~/.cache/cla780/p3-suite1.log`, `p3-safety.log`.
+- **L25** (2026-12-06): the subagent runtime works again. Independent `gentle-ai-verify` round 1 (static) returned NO GO with 2 blockers.
+  - (a) A provider answer without `detected_locale` fell back to `nl` but kept `confidence: high`, so it could relocate. Fix: with no usable `detected_locale` the confidence becomes null.
+  - (b) A follow-up job could relocate again on a contradictory detection: a loop. Fix: a new constructor flag `relocateSource`, default false, as a non-promoted property with a default, so payloads queued before the deploy unserialize safely. Only the trait's editor-save dispatch sets it; the deferred continuation inherits it. Follow-ups, the review page's retranslate and old payloads never relocate.
+  - New tests: the follow-up never relocates again; only an editor save relocates; the editor save dispatches with the flag; an answer without a locale cannot relocate.
+- **L26** (2026-12-06): related filter after the L25 fixes: **896 passed** (including FieldOps). Verifier round 2 (static): **GO**. Both blockers are closed. Every dispatch site was checked: the trait enables relocation; the continuation inherits the flag; the follow-up and the review page do not set it. Old payloads unserialize to false (`SerializesModels::__unserialize` skips absent keys). Non-blocking gaps: no real old-payload unserialize test; the continuation tests do not assert the flag.

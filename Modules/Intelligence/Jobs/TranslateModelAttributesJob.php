@@ -9,8 +9,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\Jobs\SyncJob;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Modules\Intelligence\Models\TranslationState;
@@ -72,12 +72,26 @@ class TranslateModelAttributesJob implements ShouldQueue
     /** @var array<int, int> */
     public array $backoff = [30, 60, 120];
 
+    /**
+     * CLA-780 S1: may this job move the source text to a reliably detected other locale? Only
+     * for an editor's save, where the source locale is a guess (the panel locale): the trait
+     * dispatch sets it and a deferred continuation inherits it. A relocation follow-up, the
+     * review page's retranslate (recorded source) and payloads queued before this property
+     * existed (unserialized with this default) never relocate, so a follow-up cannot move the
+     * text again (no relocation loop). Deliberately NOT a promoted property: a promoted one has
+     * no property default and an old queued payload would leave it uninitialized.
+     */
+    private bool $relocateSource = false;
+
     public function __construct(
         private readonly string $modelClass,
         private readonly int $modelId,
         private readonly array $attributes,
-        private readonly string $sourceLocale
-    ) {}
+        private readonly string $sourceLocale,
+        bool $relocateSource = false,
+    ) {
+        $this->relocateSource = $relocateSource;
+    }
 
     /**
      * CLA-780 S5: one job per model at a time. WithoutOverlapping (not ShouldBeUnique): a unique
@@ -170,6 +184,12 @@ class TranslateModelAttributesJob implements ShouldQueue
         $machineStates = [];
         /** @var array<int, array{string, string, string}> failed states to record: attribute, locale, error */
         $failedStates = [];
+        /** @var array<string, string> CLA-780 S1: attribute => detected locale its source text moves to */
+        $relocations = [];
+        /** @var array<string, string> CLA-780 S1: attribute => detected locale whose slot is kept (panel slot to review) */
+        $reviewPanel = [];
+        /** @var array<string, array<int, string>> CLA-780 S1: detected locale => relocated attributes (follow-up jobs) */
+        $followUps = [];
 
         foreach ($this->attributes as $index => $attribute) {
             $translations = $model->getTranslations($attribute);
@@ -201,6 +221,22 @@ class TranslateModelAttributesJob implements ShouldQueue
 
                 $translationsReturned = $result['translations'] ?? [];
 
+                // CLA-780 S1: the editor wrote in another language than the panel locale. On a
+                // reliable detection the ORIGINAL text moves to the detected slot (never the
+                // provider's echo of it), but only when that slot is up for (re)translation
+                // (empty, stale or failed): a kept value, e.g. a human one now in needs_review,
+                // is never overwritten; the panel slot then goes to needs_review instead.
+                $detected = $this->reliableOtherSourceLocale($result, $sourceText);
+
+                if ($detected !== null && in_array($detected, $missingLocales, true)) {
+                    $relocations[$attribute] = $detected;
+                    $written[$attribute][$detected] = $sourceText;
+                    $changed = true;
+                    unset($translationsReturned[$detected]);
+                } elseif ($detected !== null) {
+                    $reviewPanel[$attribute] = $detected;
+                }
+
                 foreach ($translationsReturned as $locale => $text) {
                     if (in_array($locale, $missingLocales, true) && ! empty($text)) {
                         $written[$attribute][$locale] = $text;
@@ -217,7 +253,7 @@ class TranslateModelAttributesJob implements ShouldQueue
                 $failedLocales = array_diff($missingLocales, array_keys(array_filter(
                     $translationsReturned,
                     fn ($text) => filled($text)
-                )));
+                )), isset($relocations[$attribute]) ? [$relocations[$attribute]] : []);
 
                 foreach ($failedLocales as $locale) {
                     $failedStates[] = [$attribute, $locale, 'Provider returned no translation for this locale.'];
@@ -279,15 +315,48 @@ class TranslateModelAttributesJob implements ShouldQueue
             $written + array_fill_keys($this->attributes, []),
             $statusColumns,
             protectApproved: true,
-            afterWrite: function (LockedWriteResult $result) use ($model, $stateService, $machineStates, $failedStates, $glossary): void {
+            afterWrite: function (LockedWriteResult $result) use ($model, $stateService, $machineStates, $failedStates, $glossary, $relocations, $reviewPanel, &$followUps): void {
+                /** @var array<string, string> attribute => locale its source text now lives in */
+                $effectiveSource = [];
+
+                foreach ($relocations as $attribute => $detected) {
+                    $panelText = (string) ($model->getTranslations($attribute)[$this->sourceLocale] ?? '');
+
+                    if (! $result->wasWritten($attribute, $detected)) {
+                        // The detected slot was approved while the provider ran: kept, see above.
+                        $reviewPanel[$attribute] = $detected;
+
+                        continue;
+                    }
+
+                    // The detected slot holds the source now: a source slot has no derived state.
+                    TranslationState::query()
+                        ->where('translatable_type', $model->getMorphClass())
+                        ->where('translatable_id', $model->getKey())
+                        ->where('attribute', $attribute)
+                        ->where('locale', $detected)
+                        ->whereNotIn('status', [TranslationState::STATUS_REVIEWED, TranslationState::STATUS_PUBLISHED])
+                        ->delete();
+
+                    // The panel slot still shows the original until the follow-up job (source =
+                    // detected locale) translates it: the second call, only on relocation.
+                    $stateService->recordStateUnlessApproved($model, $attribute, $this->sourceLocale, TranslationState::STATUS_STALE, $detected, hash('sha256', $panelText), $glossary['version']);
+                    $effectiveSource[$attribute] = $detected;
+                    $followUps[$detected][] = $attribute;
+                }
+
+                foreach ($reviewPanel as $attribute => $detected) {
+                    $stateService->recordStateUnlessApproved($model, $attribute, $this->sourceLocale, TranslationState::STATUS_NEEDS_REVIEW, $detected, null, $glossary['version']);
+                }
+
                 foreach ($machineStates as [$attribute, $locale, $hash]) {
                     if ($result->wasWritten($attribute, $locale)) {
-                        $stateService->recordStateUnlessApproved($model, $attribute, $locale, TranslationState::STATUS_MACHINE, $this->sourceLocale, $hash, $glossary['version']);
+                        $stateService->recordStateUnlessApproved($model, $attribute, $locale, TranslationState::STATUS_MACHINE, $effectiveSource[$attribute] ?? $this->sourceLocale, $hash, $glossary['version']);
                     }
                 }
 
                 foreach ($failedStates as [$attribute, $locale, $error]) {
-                    $stateService->recordStateUnlessApproved($model, $attribute, $locale, TranslationState::STATUS_FAILED, $this->sourceLocale, null, $glossary['version'], $error);
+                    $stateService->recordStateUnlessApproved($model, $attribute, $locale, TranslationState::STATUS_FAILED, $effectiveSource[$attribute] ?? $this->sourceLocale, null, $glossary['version'], $error);
                 }
             },
         );
@@ -302,8 +371,14 @@ class TranslateModelAttributesJob implements ShouldQueue
         // duplicate them. A partial answer (empty/missing locale, no exception) is NOT retried
         // by the queue: its failed locales go to the nightly failed-retry, and the deferred
         // attributes still need their continuation or nobody would translate them.
+        // CLA-780 S1: queued even when a failure is rethrown below: the queue retry finds nothing
+        // left to translate on a relocated attribute, so it would never queue this itself.
+        foreach ($followUps as $detected => $relocatedAttributes) {
+            TranslateModelAttributesJob::dispatch($this->modelClass, $this->modelId, array_values(array_unique($relocatedAttributes)), $detected);
+        }
+
         if ($deferred !== [] && $firstFailure === null) {
-            TranslateModelAttributesJob::dispatch($this->modelClass, $this->modelId, $deferred, $this->sourceLocale);
+            TranslateModelAttributesJob::dispatch($this->modelClass, $this->modelId, $deferred, $this->sourceLocale, $this->relocateSource);
         }
 
         // CLA-694: after persisting whatever succeeded, surface the first
@@ -334,10 +409,38 @@ class TranslateModelAttributesJob implements ShouldQueue
             ->pluck('locale')
             ->all();
 
-        return array_values(array_unique(array_merge(
+        // CLA-780 S1: never the job's own source locale (e.g. a panel slot left stale by a
+        // relocation, or a failed state on it): that would translate the source into itself.
+        return array_values(array_diff(array_unique(array_merge(
             array_filter(self::LOCALES, fn (string $l) => empty($translations[$l] ?? '')),
             $staleLocales
-        )));
+        )), [$this->sourceLocale]));
+    }
+
+    /** CLA-780 S1: a detection counts only with confidence `high` and at least this many words. */
+    private const RELOCATION_MIN_WORDS = 4;
+
+    /**
+     * CLA-780 S1: the detected source locale when the detection is reliable AND names another
+     * supported locale than this job's source locale; null otherwise (nothing moves).
+     *
+     * @param  array<string, mixed>  $result  translateAndDetect() result
+     */
+    private function reliableOtherSourceLocale(array $result, string $sourceText): ?string
+    {
+        $detected = $result['detected_locale'] ?? null;
+
+        if (! $this->relocateSource
+            || ($result['detected_confidence'] ?? null) !== 'high'
+            || ! is_string($detected)
+            || ! in_array($detected, self::LOCALES, true)
+            || $detected === $this->sourceLocale) {
+            return null;
+        }
+
+        $words = preg_match_all('/[\p{L}\p{N}]+/u', strip_tags($sourceText));
+
+        return $words >= self::RELOCATION_MIN_WORDS ? $detected : null;
     }
 
     private function allLocalesComplete(object $model): bool
