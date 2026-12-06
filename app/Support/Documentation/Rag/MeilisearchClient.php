@@ -42,6 +42,61 @@ final class MeilisearchClient
         );
     }
 
+    /** CLA-788: the same server and key on another index (the staging index of a rebuild). */
+    public function withIndex(string $index): self
+    {
+        return new self($this->host, $this->key, $index, $this->timeoutSeconds);
+    }
+
+    public function indexName(): string
+    {
+        return $this->index;
+    }
+
+    public function indexExists(): bool
+    {
+        $response = $this->send('get', "/indexes/{$this->index}");
+        if ($response->status() === 404) {
+            return false;
+        }
+        $this->check($response);
+
+        return true;
+    }
+
+    /** CLA-788: drops the whole index (documents and vectors included) and waits for the task. */
+    public function deleteIndex(): void
+    {
+        $this->wait($this->check($this->send('delete', "/indexes/{$this->index}")));
+    }
+
+    public function documentCount(): int
+    {
+        return (int) ($this->check($this->send('get', "/indexes/{$this->index}/stats"))['numberOfDocuments'] ?? 0);
+    }
+
+    /**
+     * CLA-788: one stored document with only the given fields (null when the index has none).
+     *
+     * @param  list<string>  $fields
+     * @return array<string, mixed>|null
+     */
+    public function sampleDocument(array $fields): ?array
+    {
+        $body = $this->check($this->send('get', "/indexes/{$this->index}/documents", ['fields' => implode(',', $fields), 'limit' => 1]));
+
+        return $body['results'][0] ?? null;
+    }
+
+    /**
+     * CLA-788: atomically exchanges this index with `$other` (both must exist), or, with `$rename`, renames
+     * this index to `$other` (which must not exist). `swap-indexes` is server-wide: it needs no index uid in the path.
+     */
+    public function swapWith(string $other, bool $rename = false): void
+    {
+        $this->wait($this->check($this->send('post', '/swap-indexes', [['indexes' => [$this->index, $other], 'rename' => $rename]])));
+    }
+
     /** Creates the index (primary key `key`) when missing, then applies the settings. */
     public function ensureIndex(array $settings): void
     {

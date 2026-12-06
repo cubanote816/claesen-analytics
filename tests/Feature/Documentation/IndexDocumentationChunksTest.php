@@ -97,8 +97,10 @@ class IndexDocumentationChunksTest extends TestCase
             if ($method === 'GET' && $path === '/indexes/docs_chunks/documents') {
                 $offset = (int) ($request->data()['offset'] ?? 0);
                 $limit = (int) ($request->data()['limit'] ?? 20);
+                // CLA-788: honours `fields` (the mode guard asks for `embedding_mode` only).
+                $fields = array_flip(array_filter(explode(',', (string) ($request->data()['fields'] ?? 'key,doc_hash'))));
                 $rows = array_map(
-                    fn (array $d): array => ['key' => $d['key'], 'doc_hash' => $d['doc_hash']],
+                    fn (array $d): array => array_intersect_key($d, $fields),
                     array_values($this->stored),
                 );
 
@@ -445,22 +447,32 @@ class IndexDocumentationChunksTest extends TestCase
         $this->assertSame(0, $this->vertexCalls());
     }
 
-    public function test_switching_embeddings_on_or_changing_the_model_resends_every_document(): void
+    public function test_switching_embeddings_on_or_changing_the_model_needs_a_rebuild_and_sends_nothing(): void
     {
+        // CLA-788 (S15): this used to re-send every document into the same index; now the guard refuses (see RebuildDocumentationIndexTest).
         $this->sync()->assertSuccessful();
-        $total = count($this->stored);
 
         $this->embeddingsOn();
         $this->mark = count(Http::recorded());
-        $this->sync()->assertSuccessful()->expectsOutputToContain("added: 0, updated: {$total}");
-        $this->assertCount($total, $this->sentDocuments());
+        $this->sync()->assertFailed()->expectsOutputToContain('The index was built with off; the configuration says text-multilingual-embedding-002@3. Run docs:index-chunks --rebuild.');
+        $this->assertSame([], $this->sentDocuments());
+        $this->assertSame(0, $this->vertexCalls());
+    }
 
+    public function test_the_document_hash_changes_with_the_embedding_mode(): void
+    {
+        $chunk = collect(GuideChunks::all('abc1234'))->firstWhere('id', 'Core:en:overview');
+        $off = DocsSearchIndex::document($chunk);
+
+        $this->embeddingsOn();
+        $on = DocsSearchIndex::document($chunk);
         $this->embeddingsOn('another-model');
-        $this->mark = count(Http::recorded());
-        $this->sync()->assertSuccessful()->expectsOutputToContain("updated: {$total}");
+        $other = DocsSearchIndex::document($chunk);
 
-        $this->mark = count(Http::recorded());
-        $this->sync()->assertSuccessful()->expectsOutputToContain('updated: 0');
+        $this->assertSame('off', $off['embedding_mode']);
+        $this->assertSame('text-multilingual-embedding-002@3', $on['embedding_mode']);
+        $this->assertSame('another-model@3', $other['embedding_mode']);
+        $this->assertCount(3, array_unique([$off['doc_hash'], $on['doc_hash'], $other['doc_hash']]));
     }
 
     public function test_a_failing_embedding_call_fails_the_command_and_sends_no_document(): void
