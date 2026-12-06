@@ -247,8 +247,13 @@ final class AccessControlContractTest extends TestCase
         $this->assertStringContainsString('firstOrCreate(', $source);
         $this->assertStringNotContainsString('static::find(1)', $source);
 
+        // CLA-790 added the publication driver keys (`driver`, `github_repo`,
+        // `github_token`). A site's own `static_site_driver`/`static_site_github_repo`
+        // columns override them, so one site can rebuild through GitHub. The
+        // webhook keys are unchanged: every webhook site still shares the single
+        // global webhook target this baseline freezes.
         $this->assertSame(
-            ['enabled', 'environment', 'webhook_url', 'webhook_secret', 'webhook_timeout', 'health_url', 'debounce_seconds', 'signature_tolerance_seconds'],
+            ['enabled', 'environment', 'webhook_url', 'webhook_secret', 'webhook_timeout', 'health_url', 'debounce_seconds', 'signature_tolerance_seconds', 'driver', 'github_repo', 'github_token'],
             array_keys(config('static_site')),
         );
     }
