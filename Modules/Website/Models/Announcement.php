@@ -11,10 +11,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Modules\Core\Models\Concerns\BelongsToSite;
+use Modules\Core\Models\Concerns\SiteImageConversions;
 use Modules\Core\Services\OrganizationContext;
 use Modules\Website\Database\Factories\AnnouncementFactory;
+use Modules\Website\Support\AnnouncementHtml;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Translatable\HasTranslations;
 
 /**
@@ -22,16 +27,19 @@ use Spatie\Translatable\HasTranslations;
  *
  * A short-lived public notice per site — see the create-table migration's
  * docblock for how this differs from SiteSetting. `status` is the editorial
- * gate; `starts_at`/`ends_at` is the separate date window. scopeActive()
- * requires both: a published announcement outside its window, or a
- * currently-dated one still in draft/archived, is never public.
+ * gate; `starts_at`/`ends_at` is the separate date window. scopeInPublicFeed()
+ * (CLA-790 S3) serves published announcements that have not expired — a
+ * future `starts_at` is included on purpose (the browser filters by date);
+ * draft/archived ones are never public.
  */
-class Announcement extends Model
+class Announcement extends Model implements HasMedia
 {
     use BelongsToSite;
     use HasFactory;
     use HasTranslations;
+    use InteractsWithMedia;
     use LogsActivity;
+    use SiteImageConversions;
 
     public const STATUS_DRAFT = 'draft';
 
@@ -39,11 +47,26 @@ class Announcement extends Model
 
     public const STATUS_ARCHIVED = 'archived';
 
+    public const TYPE_BAR = 'bar';
+
+    public const TYPE_MODAL = 'modal';
+
+    public const TYPES = [self::TYPE_BAR, self::TYPE_MODAL];
+
+    public const IMAGE_COLLECTION = 'image';
+
     protected $table = 'website_announcements';
 
     protected $fillable = [
         'site_id',
+        'type',
+        'title',
         'message',
+        'cta_label',
+        'cta_url',
+        'trigger_scroll',
+        'dismissible',
+        'priority',
         'starts_at',
         'ends_at',
         'status',
@@ -52,9 +75,19 @@ class Announcement extends Model
     protected $casts = [
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
+        'trigger_scroll' => 'integer',
+        'dismissible' => 'boolean',
+        'priority' => 'integer',
     ];
 
-    public $translatable = ['message'];
+    protected $attributes = [
+        'type' => self::TYPE_BAR,
+        'trigger_scroll' => 40,
+        'dismissible' => true,
+        'priority' => 0,
+    ];
+
+    public $translatable = ['message', 'title', 'cta_label'];
 
     protected static function newFactory(): AnnouncementFactory
     {
@@ -63,13 +96,28 @@ class Announcement extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (self $announcement): void {
+            foreach ($announcement->getTranslations('message') as $locale => $html) {
+                if (is_string($html)) {
+                    $announcement->setTranslation('message', $locale, AnnouncementHtml::sanitize($html));
+                }
+            }
+
+            // A bar has no title (the form hides it): switching a modal to a bar
+            // must not leave the old title behind for the API to serve.
+            if ($announcement->type === self::TYPE_BAR) {
+                foreach (array_keys($announcement->getTranslations('title')) as $locale) {
+                    $announcement->forgetTranslation('title', $locale);
+                }
+            }
+        });
         static::saved(fn (self $announcement) => self::forgetCacheFor($announcement->site_id));
         static::deleted(fn (self $announcement) => self::forgetCacheFor($announcement->site_id));
     }
 
     private static function cacheKeyFor(int $siteId): string
     {
-        return "website.announcements.active.{$siteId}";
+        return "website.announcements.feed.{$siteId}";
     }
 
     private static function forgetCacheFor(int $siteId): void
@@ -79,8 +127,8 @@ class Announcement extends Model
 
     /**
      * Cached-per-site read for the public API. A short TTL (rather than
-     * settings' longer one) bounds how stale a starts_at/ends_at window
-     * edge can appear without needing a scheduled cache-clear job — any
+     * settings' longer one) bounds how stale an ends_at expiry edge can
+     * appear without needing a scheduled cache-clear job — any
      * save/delete already forgets it immediately regardless.
      *
      * CLA-522 pattern — see SiteSetting::cachedForCurrentSite()'s docblock
@@ -93,16 +141,32 @@ class Announcement extends Model
         $siteId = app(OrganizationContext::class)->siteId();
 
         if ($siteId === null) {
-            return static::query()->active()->get();
+            return static::query()->inPublicFeed()->get()->load('media');
         }
 
         $rows = Cache::remember(
             self::cacheKeyFor($siteId),
             300,
-            fn () => static::query()->active()->get()->map->getAttributes()->all()
+            fn () => static::query()->inPublicFeed()->get()->map->getAttributes()->all()
         );
 
-        return static::hydrate($rows);
+        // Hydrated models carry no relations: eager-load media once so the
+        // serializer does not query per row.
+        return static::hydrate($rows)->load('media');
+    }
+
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $this->registerSiteImageConversions();
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection(self::IMAGE_COLLECTION)
+            ->useDisk('local')
+            ->storeConversionsOnDisk('public')
+            ->singleFile()
+            ->acceptsMimeTypes(self::MEDIA_MIME_TYPES);
     }
 
     public function getActivitylogOptions(): LogOptions
@@ -114,19 +178,19 @@ class Announcement extends Model
     }
 
     /**
-     * Published AND within its optional date window, evaluated against
-     * $at (defaults to now()) so the query is deterministic in tests.
+     * Public feed (CLA-790 S3): published and not expired at $at (defaults
+     * to now()). `starts_at` is deliberately not filtered. Highest priority
+     * first, then id.
      */
-    public function scopeActive(Builder $query, ?Carbon $at = null): Builder
+    public function scopeInPublicFeed(Builder $query, ?Carbon $at = null): Builder
     {
         $at ??= now();
 
         return $query->where('status', self::STATUS_PUBLISHED)
             ->where(function (Builder $query) use ($at): void {
-                $query->whereNull('starts_at')->orWhere('starts_at', '<=', $at);
-            })
-            ->where(function (Builder $query) use ($at): void {
                 $query->whereNull('ends_at')->orWhere('ends_at', '>=', $at);
-            });
+            })
+            ->orderByDesc('priority')
+            ->orderBy('id');
     }
 }

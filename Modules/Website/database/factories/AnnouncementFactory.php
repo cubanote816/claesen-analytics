@@ -33,4 +33,12 @@ class AnnouncementFactory extends Factory
     {
         return $this->state(fn () => ['status' => Announcement::STATUS_ARCHIVED]);
     }
+
+    public function modal(): static
+    {
+        return $this->state(fn () => [
+            'type' => Announcement::TYPE_MODAL,
+            'title' => ['nl' => $this->faker->sentence(3), 'en' => $this->faker->sentence(3)],
+        ]);
+    }
 }
