@@ -33,3 +33,6 @@ Thumbs.db
 /test-results/
 /blob-report/
 /playwright/.cache/
+
+# Per-machine Claude Code config (CLAUDE_CONFIG_DIR override)
+.envrc

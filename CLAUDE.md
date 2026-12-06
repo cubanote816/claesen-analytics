@@ -6,14 +6,7 @@
 
 ## AI Harnesses
 
-Reglas de arranque persistentes: `AGENTS.md` y `.agents/rules/00-project-startup.md`.
-
-Al iniciar cada sesión, leer en este orden:
-
-1. `CLAUDE.md` — este archivo (reglas permanentes, estado macro)
-2. `handoff.md` — estado global vivo (sprint activo, último ticket, bloqueantes)
-3. `docs/ai/README.md` — índice de harnesses y qué documento leer según la tarea
-4. Documento específico del módulo activo
+Orden de lectura al inicio de sesión: ver `AGENTS.md` (fuente única, no duplicar aquí). Protocolo detallado de arranque: `.agents/rules/00-project-startup.md`.
 
 ### Índice de harnesses (`docs/ai/`)
 
@@ -74,6 +67,28 @@ Cada ticket debe terminar con tests relevantes, actualización de `CLAUDE.md` y 
 
 ---
 
+## Programa Laravel 13 (CLA-515 → CLA-532) — cerrado técnicamente
+
+| Hito | Estado | Detalle |
+|------|--------|---------|
+| Baseline/readiness (CLA-515) | ✅ Done | `docs/ai/laravel-13-readiness.md` |
+| Saneamiento de seguridad Laravel 12 (CLA-520) | ✅ Cierre técnico aprobado | — |
+| Matriz de compatibilidad (CLA-518) | ✅ Cierre técnico aprobado | `docs/ai/laravel-13-compatibility-matrix.md` |
+| Upgrade del núcleo a Laravel 13 (CLA-519) | ✅ Cierre técnico aprobado | El repo corre Laravel 13.29.0 |
+| Spatie majors (CLA-526) | ✅ Cierre técnico aprobado | Activitylog 5 / Query Builder 7 / Permission 8 / Translatable 6.14 |
+| nwidart/laravel-modules 13 (CLA-517) | ✅ Cierre técnico aprobado | Bump puro de compatibilidad |
+| Filament 5.7 / Livewire 4.4 / Media Library (CLA-516) | ✅ Cierre técnico aprobado | — |
+| Auth / sesiones / CSRF / Sanctum (CLA-521) | ✅ Cierre técnico aprobado | `PreventRequestForgery` drop-in |
+| Cache / queues / scheduler / mail (CLA-522) | ✅ Cierre técnico aprobado | Bug real de cache de rankings corregido |
+| PHPUnit 12 + estabilización de suite (CLA-524) | ✅ Cierre técnico aprobado | — |
+| Casing de directorios de migración (CLA-527) | ✅ Cierre técnico aprobado | — |
+| Certificación de staging + CI (CLA-525 / CLA-523) | 🚧 CI verde (1355/0/0/2); staging real y despliegue pendientes de infra | `docs/ai/laravel-13-staging-certification.md` |
+| `env()` incompatible con `config:cache` (CLA-532) | ✅ Done, validado por CI | — |
+
+**Estado final verificado:** CI de PR #9 (`release/laravel-13-rc1`) en verde — `1355 passed / 0 failed / 0 errors / 2 skipped`. Sin merge a `main`, sin deploy a producción. Staging real (CLA-530) y el despliegue certificado (CLA-525/523) siguen bloqueados por infraestructura, no por código.
+
+**Detalle completo de cada ticket (verificaciones, comandos, hashes de commit, clasificación de fallos de test):** `docs/ai/archive/laravel-13-migration-log.md`.
+
 ## Historial de cierres técnicos — Laravel 13 (CLA-514 y subtickets)
 
 El detalle completo de cada cierre técnico (CLA-515 a CLA-532) se archivó en `docs/ai/decisions-log.md` — no es lectura obligatoria. Consultar solo si una tarea toca puntualmente uno de esos tickets.
@@ -112,6 +127,8 @@ El detalle completo de cada cierre técnico (CLA-515 a CLA-532) se archivó en `
 
 15. **Toda llamada a Gemini pasa por `GeminiService::generateText()` (código de funciones) o `GeminiService::generateContent()` (solo el driver Gemini de `TextGeneration`, CLA-714), y toda llamada a un proveedor de IA, incluidos los drivers de `TextGeneration` (Gemini y Anthropic), registra su consumo con `AiUsageRecorder`** (CLA-702/703, 2026-11-20; fusionado con CLA-714 el 2026-11-29). `TextGenerationManager` no registra nada: lo hace cada driver, para no contar dos veces. El cliente de embeddings de la búsqueda de documentación (`VertexEmbeddingClient`, `AiFeature::DocsEmbedding`, siempre `europe-west1`) es otra ruta medida: registra cada llamada con `AiUsageRecorder`. La UE es un límite duro en el código: cualquier ubicación distinta de `europe-west1` lanza una excepción antes de pedir token o enviar nada, y las peticiones van sin redirecciones (cualquier no-2xx es fallo). Se guarda el caché de vectores por hash y los vectores en el índice; la pregunta y el texto nunca van a logs, mensajes de error ni filas de uso. Antes de activarlo en producción hay que confirmar la retención propia del proveedor. Cambiar modelo o dimensiones en un índice con datos exige índice vacío o el procedimiento de índice de staging (ticket de seguimiento, no construido). No agregar `Http::post` directos a Vertex/Anthropic/OpenAI ni leer `GEMINI_API_URL` con `env()`: el consumo quedaría fuera de `ai_usage_events`. Cada llamada nueva pasa su `AiFeature` (agregar el caso al enum si es una función nueva). Nunca guardar prompts ni respuestas en esa tabla. Un test que ejerce un servicio de IA escribe filas de uso: necesita `RefreshDatabase`.
 
+16. **Gemini solo se llama vía Vertex AI en una región UE — `europe-west1` (St. Ghislain, Bélgica)** (CLA-576, 2026-09-21; endurecido en CLA-732/737 y reconciliado con la puerta única `GeminiService` en CLA-773). Es la razón por la que CLA-442 eligió Vertex (residencia UE contractual, cero retención, no-entrenamiento). **No hay ningún default de endpoint**: `config('services.gemini.url')` vale `env('GEMINI_API_URL')` sin valor por defecto y, si falta o es inseguro, Gemini falla cerrado; ningún call site puede llevar su propio fallback de región — `Modules/Intelligence/tests/Feature/GeminiEuResidencyTest.php` escanea (sin distinguir mayúsculas) los `.php` fuera de `tests/` de `app/`, `config/`, `Modules/` y `routes/` y falla ante cualquier host `*-aiplatform.googleapis.com` que no sea **exactamente `europe-west1`** (`europe-west2` es Londres y `europe-west6` Zúrich, ninguna es UE); también valida con `parse_url` que una URL configurada sea https, sin userinfo ni puerto (ni `:443`), host exacto y ruta `/v1/projects/<p>/locations/europe-west1/` con un único segmento `/locations/`. **Toda llamada a Vertex pasa por `GeminiService` (regla 15) y esta, por `Modules/Intelligence/Services/VertexGeminiHttp`** (única excepción aceptada: `GeminiStructuredClient`, la extracción de `opportunities:evaluate`, va directo por `VertexGeminiHttp` con el mismo endurecimiento y sin registrar consumo; su migración es CLA-779): `endpoint()` se resuelve y valida **antes** de pedir el token, y `request($token)` nunca sigue redirecciones con el Bearer (más los timeouts de CLA-702). Un esquema no `https`, un host que no sea `*-aiplatform.googleapis.com`, userinfo o puerto se **rechaza sin pedir token ni enviar nada** (`GeminiProviderException`). Un host Google https en la región equivocada **solo registra una advertencia** y la llamada sigue (decisión del usuario). Una respuesta no 2xx (incluida una 3xx) es un fallo. Los logs llevan solo la clase de la excepción o el status, nunca `getMessage()` ni cuerpos. `opportunities:evaluate` se niega a ejecutar con cualquier cosa que no sea `europe-west1`. `VertexGeminiSourceGuardTest` falla si otro archivo lee `services.gemini.url` o cualquier otra clave `services.gemini.*`, salvo una lista cerrada de lecturas exactas (`EXACT_READS`, evaluadas sobre el texto original, con el argumento literal tal cual y el conteo estricto): `GeminiService` solo sus dos lecturas de timeout (`config('services.gemini.timeout', 30)` y `config('services.gemini.connect_timeout', 10)`, ×1 cada una); `AiUsageReportService` y `AiProvidersPage` solo sus lecturas de solo-mostrar, sin default (`config('services.gemini.url')` ×2 y `config('services.gemini.service_account_path')` ×1 en el primero; `config('services.gemini.service_account_path')` ×1 en la segunda). Un default distinto o añadido, una lectura ausente o repetida, una clave concatenada o cualquier otra clave se marca. Al agregar un consumidor de Gemini, usar `GeminiService` y nada más. `GEMINI_API_URL` en el `.env` de cada entorno debe ser `https://europe-west1-aiplatform.googleapis.com/…` (producción incluida: una URL que no sea `*-aiplatform.googleapis.com` detiene TODO Gemini). **Claude por la API directa de Anthropic no debe usarse** (decisión del usuario, 2026-09-21, CLA-577): `ClaudeVisionService` es hoy la única excepción y debe migrar a Claude vía Vertex AI en región UE o desactivarse — no agregar ningún consumidor nuevo de `api.anthropic.com`.
+
 ---
 
 ## Módulos
@@ -128,6 +145,7 @@ El detalle completo de cada cierre técnico (CLA-515 a CLA-532) se archivó en `
 | **Website** | Sitio público, formulario de consulta, galería proyectos — **sprint en curso** | 🚧 ~85% |
 | **FieldOps** | Gestión de complejos deportivos, terrenos, estructuras, luminarias y mantenimiento — **CLA-268 Done; CLA-275 inició el mockup PWA de Claesen-Client en repositorio independiente** | 🚧 ~89% |
 | **Analytics** | Instrumentación de eventos de producto (`app_events`) para medir adopción/fricción en apps internas (Backoffice, Safety PWA, Claesen-Sport/FieldOps) — **CLA-229: base de ingesta lista, sin integración real en ningún frontend todavía** | 🚧 ~30% |
+| **Opportunities** | Descubrimiento de oportunidades de contratación pública: fundación (CLA-410/411), 4 conectores de avisos (TED/TenderNed/NRW/Alemania), enriquecimiento de notices con país/CPV/deadline (CLA-540, país normalizado a alpha-2 en la ingesta desde CLA-583), scoring v1 explicable (CLA-417), review workspace en Filament (CLA-418), digest semanal (CLA-419), UI de reglas comerciales (CLA-415), parser de eForms de TED (CLA-565), 3 conectores de manifiestos de documentos —RIB/cosinex/aumass, CLA-567/568/569—, métricas de calidad (CLA-443), Buyer/Competitor Intelligence (CLA-422/423), UI de cost assessment (CLA-585) y **tres tasks programados** (CLA-605: ingesta TED diaria vía `opportunities:fetch-notices`; CLA-622: ingesta de **adjudicaciones de obra** con ventana rodante de 30 días **paginada** e importación de leads — el resto de los jobs siguen manuales a propósito) + ingesta de **adjudicaciones** de TED para poblar `winner_name` (CLA-606, manual, exige `--since`) + la cadena de **leads de obra** (CLA-610→623: entidad separada de `Prospect` por construcción, promoción humana uno a uno, lista de llamadas bajo *Werf-leads* y pantalla de adjudicaciones **solo lectura**) + **conector BOSA de demo** (CLA-716/727: `--source=bosa --since=YYYYMMDD`, API no oficial de la SPA de publicprocurement.be, secreto leído de `env.config.js` en cada corrida y nunca guardado, origen fijo y sin redirecciones, ≥ 1 s entre llamadas, manual; CLA-727 lo declaró **no apto para producción**, y CLA-773 (S2) lo aprobó **programado en producción para el piloto**, aceptando la zona gris (la programación es T3, pendiente); ganadores desde el eForms del detalle) + `opportunities:evaluate` (CLA-727: único disparador de evaluación, manual, con techo `--limit` y guard de región UE) + **scoring `v2`** (CLA-747: especificidad CPV núcleo/adyacente en el eje técnico, pesos 60/40/0 — el plazo no resta — y `OpportunityRanking` como único orden de las listas) + **erkenning exigida desde BOSA** (CLA-750: tabla `opportunities_notice_accreditations`, mostrada en *Kansen*; la comparación con la erkenning de Claesen espera datos de gerencia y va a levantar una alerta, nunca a descartar) + **página "Belgische markt" para gerencia** (CLA-753: solo lectura y BETA, construida sobre `BelgianMarketSnapshot`, que lee solo de la base; los contratos ganados se reconocen por `ClaesenIdentity::KBO`, y "solo en BOSA" sale de la tabla `opportunities_notice_ted_references`; **no muestra una razón BOSA/TED**, porque desde la base depende de cuánto TED se cargó) — informe para gerencia en `docs/reports/belgica-mercado-publico-2026-11.md` — **decisiones abiertas:** **cerradas por decisión el 2026-09-27 (CLA-616):** CLA-421 y CLA-431, **ambas Canceled** — la cadena CLA-610→615 hace el trabajo de la segunda y la evidencia (CLA-591: solape real TED ↔ negocio **0–6 %**; CLA-607) quitó el de la primera. **Canceladas además el 2026-09-28 (CLA-624):** CLA-427 y CLA-425 — la premisa de la primera está refutada con datos y su vía de reanudación era CLA-421; el objeto de la segunda (extracción de contenido de pliegos) no existe. **Siguen abiertos:** CLA-577 (Claude por API directa), CLA-414 (BOSA, bloqueado en gerencia) y CLA-442 (cumplimiento — el sistema **ya guarda contactos de personas**); **producción:** CLA-736 movió `GEMINI_API_URL` a `europe-west1` (CLA-576 es historia); antes del deploy de CLA-773 hay que **confirmar** el valor exacto, porque sin default una URL ausente o insegura detiene todo Gemini (regla 16) | 🚧 Fase 0 ~89 % / Fase 1 ~69 % |
 
 ---
 
@@ -346,9 +364,9 @@ Pendiente (sin ticket abierto todavía): integración real en Safety PWA (`/home
 
 ## Sprint FieldOps — EN CURSO (rama de trabajo: `fieldops-backend-fixes`)
 
-> Auditoria comparativa 2026-07-03 contra el satélite anterior `api-claesen-sport-app`. Ver `handoff.md` para el detalle completo.
+Gestión de complejos deportivos, terrenos, estructuras, luminarias y mantenimiento; identificación visual por IA (Claude Vision/OpenAI); auditoría de seguridad CLA-496/497; mockup PWA de Claesen-Client (CLA-268/275, repositorio independiente).
 
-> **Rama fuente de verdad (CLA-295, 2026-08-04):** todo el trabajo activo de FieldOps se comitea en `fieldops-backend-fixes`, no en `main`. `main` es la rama de release/deploy — `infrastructure/scripts/deploy.sh` clona `origin/main` directamente (`git clone --branch main`), así que solo lo que llega a `origin/main` se despliega. `fieldops-backend-fixes` se reconcilia en `main` periódicamente (merge o fast-forward según si `main` acumuló commits propios) y luego se empuja a `origin/main` explícitamente — nunca asumir que comitear en `fieldops-backend-fixes` por sí solo actualiza producción. Antes de CLA-295, `origin/main` llevaba ~1 mes sin push (desde 2026-07-07) y `fieldops-backend-fixes` nunca se había subido al remoto.
+**Estado:** 🚧 ~89% — CLA-268 Done; CLA-497 implementado, pendiente de GO técnico para commit. Rama de trabajo: `fieldops-backend-fixes` (fuente de verdad para FieldOps — ver CLA-295), menú "(Demo)".
 
 ### Estado
 
@@ -427,6 +445,8 @@ Detalle completo de cada cierre técnico (CLA-266 en adelante, incluidos FO-009/
 ```
 "Continuamos con FO-XXX. Lee CLAUDE.md y handoff.md."
 ```
+
+**Historial completo (sesiones, tickets, verificaciones):** `docs/FieldOps/fieldops-sprint-handoff.md`. Roadmap maestro: `docs/ai/fieldops-maintenance-roadmap.md`.
 
 ---
 

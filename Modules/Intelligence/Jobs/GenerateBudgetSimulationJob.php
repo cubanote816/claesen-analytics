@@ -100,8 +100,8 @@ PROMPT;
             Cache::put($this->cacheKey, $result, now()->addHours(48));
 
         } catch (\Exception $e) {
-            Log::error("GenerateBudgetSimulationJob Failed: " . $e->getMessage());
-            Cache::put($this->cacheKey, "Error during analysis execution: " . $e->getMessage(), now()->addMinutes(5));
+            Log::error('GenerateBudgetSimulationJob Failed: '.class_basename($e));
+            Cache::put($this->cacheKey, 'Error during analysis execution.', now()->addMinutes(5));
         }
     }
 

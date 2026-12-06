@@ -223,9 +223,9 @@ class TranslateModelAttributesJob implements ShouldQueue
                     $failedStates[] = [$attribute, $locale, 'Provider returned no translation for this locale.'];
                 }
             } catch (\Exception $e) {
-                $firstFailure ??= $e;
+                $firstFailure ??= class_basename($e);
 
-                Log::error("TranslateModelAttributesJob: Gemini failed for {$this->modelClass}#{$this->modelId} attr={$attribute}: {$e->getMessage()}");
+                Log::error("TranslateModelAttributesJob: Gemini failed for {$this->modelClass}#{$this->modelId} attr={$attribute}: ".class_basename($e));
 
                 foreach ($missingLocales as $locale) {
                     $failedStates[] = [$attribute, $locale, $e->getMessage()];
@@ -312,7 +312,9 @@ class TranslateModelAttributesJob implements ShouldQueue
         // that saved the model, so rethrowing would only break that save:
         // the failed states above are the observable outcome there.
         if ($firstFailure !== null && ! $this->job instanceof SyncJob) {
-            throw $firstFailure;
+            // Only the class travels: the queue worker reports what is thrown,
+            // and a provider message must not reach the logs through it.
+            throw new \RuntimeException('TranslateModelAttributesJob failed ('.$firstFailure.').');
         }
     }
 

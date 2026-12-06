@@ -212,10 +212,10 @@ EOT;
                 if ($e->getCode() === GeminiProviderException::MISSING_TOKEN) {
                     return $this->generateFallbackSimulation(['description' => $description, 'category' => $category, 'zipcode' => $zipcode, 'complexity' => $complexity, 'similar_projects' => $similarProjects]);
                 }
-                Log::error("Gemini Error: " . $e->getMessage());
+                Log::error('Gemini Error: '.class_basename($e));
                 return $this->generateFallbackSimulation(['description' => $description]);
             } catch (\Exception $e) {
-                Log::error("Gemini Error: " . $e->getMessage());
+                Log::error('Gemini Error: '.class_basename($e));
                 return $this->generateFallbackSimulation(['description' => $description]);
             }
         }

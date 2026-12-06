@@ -232,12 +232,17 @@ final class TranslationEngineReliabilityTest extends TestCase
 
         $provider = $this->switchableProvider();
 
+        $thrown = null;
         try {
             $this->job($doc)->handle($this->service());
-            $this->fail('Expected GeminiProviderException.');
-        } catch (GeminiProviderException) {
-            // expected — the queue retries
+        } catch (\RuntimeException $e) {
+            $thrown = $e;
         }
+
+        $this->assertNotNull($thrown, 'The job must rethrow the provider failure for the queue retry.');
+        $this->assertSame(\RuntimeException::class, $thrown::class);
+        $this->assertSame('TranslateModelAttributesJob failed (GeminiProviderException).', $thrown->getMessage());
+        $this->assertNull($thrown->getPrevious());
 
         foreach (['en', 'fr', 'de'] as $locale) {
             $state = $this->states->stateFor($doc, 'title', $locale);
@@ -272,12 +277,17 @@ final class TranslationEngineReliabilityTest extends TestCase
 
         $provider = $this->switchableProvider();
 
+        $thrown = null;
         try {
             $this->job($doc)->handle($this->service());
-            $this->fail('Expected GeminiProviderException.');
-        } catch (GeminiProviderException) {
-            // expected
+        } catch (\RuntimeException $e) {
+            $thrown = $e;
         }
+
+        $this->assertNotNull($thrown, 'The job must rethrow the provider failure for the queue retry.');
+        $this->assertSame(\RuntimeException::class, $thrown::class);
+        $this->assertSame('TranslateModelAttributesJob failed (GeminiProviderException).', $thrown->getMessage());
+        $this->assertNull($thrown->getPrevious());
 
         $doc->refresh();
         $this->assertSame('Old en', $doc->getTranslation('title', 'en', false));
@@ -372,11 +382,17 @@ final class TranslationEngineReliabilityTest extends TestCase
         $doc = $this->makeDoc();
         $provider = $this->switchableProvider();
 
+        $thrown = null;
         try {
             $this->job($doc)->handle($this->service());
-        } catch (GeminiProviderException) {
-            // first attempt fails and is rethrown for the queue
+        } catch (\RuntimeException $e) {
+            $thrown = $e;
         }
+
+        $this->assertNotNull($thrown, 'The job must rethrow the provider failure for the queue retry.');
+        $this->assertSame(\RuntimeException::class, $thrown::class);
+        $this->assertSame('TranslateModelAttributesJob failed (GeminiProviderException).', $thrown->getMessage());
+        $this->assertNull($thrown->getPrevious());
 
         $provider->down = false;
         $this->job($doc)->handle($this->service());

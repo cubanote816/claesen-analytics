@@ -15,6 +15,8 @@ Este sistema reemplaza la necesidad de re-explicar el proyecto desde cero en cad
 
 ## Lectura obligatoria al iniciar una sesión
 
+El orden de lectura vive en `AGENTS.md` (fuente única — no se duplica aquí). Este archivo orienta qué documento específico consultar según la tarea activa, una vez cumplido ese orden.
+
 > Protocolo completo (orden de lectura, flujo ticket → plan → GO) → **`docs/ai/project-protocol.md`** — este README es solo el índice de qué documento consultar según la tarea. `AGENTS.md`/`.agents/rules/00-project-startup.md` referencian el mismo protocolo, no lo duplican.
 
 Orden mínimo:
@@ -35,6 +37,9 @@ Lectura opcional, solo a demanda (no cargar por defecto): `docs/ai/decisions-log
 | Mailing (cualquier ticket MAI) | `docs/Mailing/mailing-platform-master.md` |
 | Website (cualquier ticket WEB) | `docs/website-sprint-handoff.md` |
 | Safety (cualquier ticket SAF) | `docs/safety-sprint-linear-tickets.md` |
+| FieldOps (tickets CLA con módulo FieldOps, ej. FO-xxx / CLA-268/275/390/496/497) | `docs/FieldOps/fieldops-sprint-handoff.md` |
+
+La selección del documento de módulo se hace por **prefijo/módulo del ticket Linear** o por el módulo que indique explícitamente el usuario — **nunca por nombre de rama** (los nombres de rama de este repo son inconsistentes: `fieldops-backend-fixes`, `cubanote816/cla-532-...`, `release/laravel-13-rc1`, etc., y no sirven como señal fiable).
 | Contratos y reglas por módulo | `docs/ai/module-contracts.md` |
 | Guías de usuario en la app (menú Documentation) — al cambiar UI de un módulo con guía | `docs/ai/module-documentation.md` |
 | **Cerrar una funcionalidad: qué documentar** (guía, doc técnico, inventario) | **`.agents/skills/feature-documentation/SKILL.md`** + regla `.agents/rules/10-feature-documentation.md` |
