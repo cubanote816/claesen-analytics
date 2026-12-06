@@ -62,11 +62,18 @@
             'fi-active' => $active,
             'fi-sidebar-item-has-active-child-items' => $activeChildItems,
             'fi-sidebar-item-has-url' => filled($url),
+            {{-- Without a URL but with children it is a heading (Website › Publishing,
+                 Content, Site settings, Inbox), not a link: the admin theme styles it
+                 differently so nobody tries to click it. --}}
+            'fi-sidebar-item-header' => blank($url) && filled($childItems),
         ])
     }}
 >
     <a
         {{ \Filament\Support\generate_href_html($url, $shouldOpenUrlInNewTab) }}
+        @if (blank($url) && filled($childItems))
+            aria-disabled="true"
+        @endif
         @if ($active)
             aria-current="page"
         @endif
