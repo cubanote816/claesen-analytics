@@ -54,6 +54,48 @@ final class AnnouncementContentTest extends TestCase
         $this->assertSame(0, $announcement->priority);
     }
 
+    public function test_cta_new_tab_is_a_boolean_that_defaults_to_false(): void
+    {
+        $announcement = Announcement::factory()->create()->refresh();
+        $this->assertFalse($announcement->cta_new_tab);
+
+        $announcement->update(['cta_new_tab' => 1]);
+        $this->assertTrue($announcement->refresh()->cta_new_tab);
+    }
+
+    public function test_a_bar_keeps_its_cta_and_new_tab_flag_when_saved(): void
+    {
+        $bar = Announcement::factory()->create([
+            'type' => Announcement::TYPE_BAR,
+            'title' => ['nl' => 'Weg'],
+            'cta_label' => ['nl' => 'Meer'],
+            'cta_url' => '/contact/',
+            'cta_new_tab' => true,
+        ])->refresh();
+
+        $this->assertSame([], $bar->getTranslations('title'));
+        $this->assertSame('Meer', $bar->getTranslation('cta_label', 'nl'));
+        $this->assertSame('/contact/', $bar->cta_url);
+        $this->assertTrue($bar->cta_new_tab);
+    }
+
+    public function test_switching_a_modal_to_a_bar_keeps_the_cta_and_flag(): void
+    {
+        $modal = Announcement::factory()->modal()->create([
+            'cta_label' => ['nl' => 'Meer'],
+            'cta_url' => '/contact/',
+            'cta_new_tab' => true,
+        ]);
+
+        $modal->update(['type' => Announcement::TYPE_BAR]);
+        $modal->refresh();
+
+        $this->assertSame([], $modal->getTranslations('title'));
+        $this->assertSame('Meer', $modal->getTranslation('cta_label', 'nl'));
+        $this->assertSame('/contact/', $modal->cta_url);
+        $this->assertTrue($modal->cta_new_tab);
+    }
+
     public function test_title_and_cta_label_are_translatable_per_locale(): void
     {
         $announcement = Announcement::factory()->modal()->create([

@@ -169,7 +169,7 @@ Short messages for the website, for example a holiday closure. An announcement i
 
 ### [[action:filament-actions::create.single.label?label=website.announcements.label]] {#action-announcement-create}
 
-Choose bar or modal, write the message and set the status and, if needed, the dates. A modal also takes a title, an image, a button text with its link (a page of the site such as `/contact/`, or a full `https://` address) and the scroll percentage at which it opens. A bar shows only the message.
+Choose bar or modal, write the message and set the status and, if needed, the dates. A modal also takes a title, an image, a button text with its link (a page of the site such as `/contact/`, or a full `https://` address) and the scroll percentage at which it opens. A bar shows only the message and, if you fill them in, the same button. Both can open the link in a new tab: switch on the new-tab option next to the button link. The announcement is translated by AI into the other site languages when you save; in the translation section choose whether a translation goes live right away (automatic) or visitors keep seeing the original language until you approve it (review first).
 
 ### [[action:filament-actions::edit.single.label]] {#action-announcement-edit}
 
