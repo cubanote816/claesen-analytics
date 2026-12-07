@@ -504,6 +504,22 @@ Modules/FieldOps/Models/FoMaintenanceWorkOrderEvent.php
   aparte. Los estados FieldOps (`site_id` null) se ven en la pantalla de revisión solo con el
   filtro «FieldOps (catalogs)», visible únicamente para `super_admin` (comprobado también en
   servidor; una acción directa sobre su id desde otro usuario no resuelve el registro).
+- **Detección del idioma origen con reubicación (CLA-780 S1):** `translateAndDetect` devuelve
+  además `detected_confidence` (`high|medium|low`, normalizado; `null` si falta, incluidos los
+  resultados cacheados antes del cambio). La firma y la llamada congelada no cambian. La
+  detección es **fiable** solo con confianza `high`, ≥4 palabras (sin etiquetas HTML) y un
+  locale soportado distinto del origen del job. Si es fiable y el slot detectado está para
+  (re)traducir (vacío, `stale` o `failed`): el **texto original** pasa a ese slot (queda como
+  origen y su estado derivado se borra), los demás locales quedan con `source_locale` = el
+  detectado, el slot del panel queda `stale` (sigue mostrando el original) y se encola un job
+  de seguimiento con origen = el detectado que traduce el slot del panel (la «segunda
+  llamada solo al reubicar»; se encola aunque el job relance un fallo). Si el slot detectado
+  guarda un valor que se conserva (p. ej. humano, ya en `needs_review`) o se aprobó durante la
+  llamada: no se mueve nada y el slot del panel pasa a `needs_review` (`source_locale` = el
+  detectado). Si el slot del panel está `reviewed`/`published` (al reubicar o cuando el slot detectado
+  conserva su valor; p. ej. `Announcement` marca como `reviewed` el locale editado), pasa a `needs_review` (`source_locale` = el
+  detectado) y no se encola seguimiento para ese atributo. Un job nunca pide su propio locale
+  origen como destino.
 - **Compatibilidad auditable:** 30+ tests de FieldOps congelan el patrón
   `translateAndDetect(sourceText, missingLocales)` — el trait y el job
   mantienen ese patrón y los despachos con ids escalares (ADR D6). Cambiar

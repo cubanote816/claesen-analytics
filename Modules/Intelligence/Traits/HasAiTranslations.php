@@ -14,7 +14,8 @@ use Modules\Intelligence\Services\TranslationStateService;
  * baseline mock GeminiService::translateAndDetect and assert its exact call
  * pattern):
  *  - dispatch after commit with (class-string, scalar id, attributes,
- *    source locale) — ADR D6 shape, unchanged;
+ *    source locale) — ADR D6 shape, unchanged; plus `relocateSource: true`
+ *    (CLA-780 S1: the panel locale is only a guess of the editor's language);
  *  - the job translates the MISSING locales per attribute via
  *    translateAndDetect($sourceText, $missingLocales) — unchanged;
  *  - no dispatch when no AI-translatable attribute is dirty — unchanged;
@@ -72,6 +73,7 @@ trait HasAiTranslations
                 $model->getKey(),
                 $attrs,
                 $locale,
+                relocateSource: true,
             );
         });
     }
