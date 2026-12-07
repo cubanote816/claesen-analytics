@@ -1,0 +1,25 @@
+{
+    "Analytics": {
+        "reason": "API ingest only (POST v1/events); no screens.",
+        "type": "no-screens"
+    },
+    "Cafca": {
+        "covered_by": "Employee",
+        "reason": "ERP data is shown inside the Employee screens and documented in the Employee guide.",
+        "type": "covered"
+    },
+    "Knx": {
+        "reason": "KNX screens live outside the module and are switched off by KNX_ENABLED.",
+        "type": "no-screens"
+    },
+    "Opportunities": {
+        "reason": "Guide in progress (CLA-796).",
+        "ticket": "CLA-796",
+        "type": "debt"
+    },
+    "Prospects": {
+        "reason": "Guide after the federation refactor.",
+        "ticket": "CLA-725",
+        "type": "debt"
+    }
+}
