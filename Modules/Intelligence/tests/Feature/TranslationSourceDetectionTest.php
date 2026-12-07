@@ -265,6 +265,28 @@ final class TranslationSourceDetectionTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    #[DataProvider('approvedStates')]
+    public function test_an_approved_panel_slot_goes_to_needs_review_when_the_detected_slot_holds_a_kept_value(string $approved): void
+    {
+        Queue::fake();
+        $model = $this->makeType(['en' => self::DUTCH, 'nl' => 'Bewaarde tekst']);
+        $states = app(TranslationStateService::class);
+        $states->recordState($model, 'type', 'en', $approved, 'en');
+        $states->recordState($model, 'type', 'nl', TranslationState::STATUS_NEEDS_REVIEW, 'en');
+
+        $this->job($model, 'en')->handle($this->gemini(['fr', 'de'], ['fr' => 'FR', 'de' => 'DE'], 'high'));
+
+        $raw = $this->raw($model);
+        $this->assertSame('Bewaarde tekst', $raw['nl']);
+        $this->assertSame(self::DUTCH, $raw['en']);
+        $this->assertSame('FR', $raw['fr']);
+        $this->assertSame('DE', $raw['de']);
+        $this->assertSame(TranslationState::STATUS_NEEDS_REVIEW, $this->state($model, 'en')?->status);
+        $this->assertSame('nl', $this->state($model, 'en')?->source_locale);
+        $this->assertSame(TranslationState::STATUS_NEEDS_REVIEW, $this->state($model, 'nl')?->status);
+        Queue::assertNothingPushed();
+    }
+
     public function test_a_detected_slot_approved_during_the_call_is_not_overwritten(): void
     {
         Queue::fake();
@@ -326,5 +348,37 @@ final class TranslationSourceDetectionTest extends TestCase
         // Served from cache: the confidence survives.
         $this->assertSame('high', app(GeminiService::class)->translateAndDetect(self::DUTCH, ['en'])['detected_confidence']);
         Http::assertSentCount(1);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function approvedStates(): array
+    {
+        return ['reviewed' => [TranslationState::STATUS_REVIEWED], 'published' => [TranslationState::STATUS_PUBLISHED]];
+    }
+
+    #[DataProvider('approvedStates')]
+    public function test_a_relocation_sends_an_approved_panel_slot_to_needs_review_and_queues_no_follow_up(string $approved): void
+    {
+        Queue::fake();
+        $model = $this->makeType(['en' => self::DUTCH]);
+        // e.g. Announcement::approveHumanEditedLocale marks the edited locale reviewed on update.
+        app(TranslationStateService::class)->recordState($model, 'type', 'en', $approved);
+
+        $this->job($model, 'en')->handle($this->gemini(['nl', 'fr', 'de'], ['nl' => 'X', 'fr' => 'Terrain FR', 'de' => 'Rasen DE'], 'high'));
+
+        $raw = $this->raw($model);
+        $this->assertSame(self::DUTCH, $raw['nl'], 'the original moves to the detected slot');
+        $this->assertSame(self::DUTCH, $raw['en'], 'the approved panel value is never overwritten');
+        $this->assertSame('Terrain FR', $raw['fr']);
+        $this->assertSame('Rasen DE', $raw['de']);
+
+        $this->assertSame(TranslationState::STATUS_NEEDS_REVIEW, $this->state($model, 'en')?->status);
+        $this->assertSame('nl', $this->state($model, 'en')?->source_locale);
+        $this->assertNull($this->state($model, 'nl'));
+        $this->assertSame(TranslationState::STATUS_MACHINE, $this->state($model, 'fr')?->status);
+        $this->assertSame('nl', $this->state($model, 'fr')?->source_locale);
+        $this->assertSame('nl', $this->state($model, 'de')?->source_locale);
+
+        Queue::assertNothingPushed();
     }
 }

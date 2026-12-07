@@ -516,7 +516,10 @@ Modules/FieldOps/Models/FoMaintenanceWorkOrderEvent.php
   llamada solo al reubicar»; se encola aunque el job relance un fallo). Si el slot detectado
   guarda un valor que se conserva (p. ej. humano, ya en `needs_review`) o se aprobó durante la
   llamada: no se mueve nada y el slot del panel pasa a `needs_review` (`source_locale` = el
-  detectado). Un job nunca pide su propio locale origen como destino.
+  detectado). Si el slot del panel está `reviewed`/`published` (al reubicar o cuando el slot detectado
+  conserva su valor; p. ej. `Announcement` marca como `reviewed` el locale editado), pasa a `needs_review` (`source_locale` = el
+  detectado) y no se encola seguimiento para ese atributo. Un job nunca pide su propio locale
+  origen como destino.
 - **Compatibilidad auditable:** 30+ tests de FieldOps congelan el patrón
   `translateAndDetect(sourceText, missingLocales)` — el trait y el job
   mantienen ese patrón y los despachos con ids escalares (ADR D6). Cambiar

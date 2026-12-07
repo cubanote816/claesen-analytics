@@ -340,13 +340,25 @@ class TranslateModelAttributesJob implements ShouldQueue
 
                     // The panel slot still shows the original until the follow-up job (source =
                     // detected locale) translates it: the second call, only on relocation.
-                    $stateService->recordStateUnlessApproved($model, $attribute, $this->sourceLocale, TranslationState::STATUS_STALE, $detected, hash('sha256', $panelText), $glossary['version']);
                     $effectiveSource[$attribute] = $detected;
+
+                    $panelState = $stateService->recordStateUnlessApproved($model, $attribute, $this->sourceLocale, TranslationState::STATUS_STALE, $detected, hash('sha256', $panelText), $glossary['version']);
+
+                    if ($panelState === null) {
+                        // The panel slot is reviewed|published (e.g. an editor save marked it
+                        // reviewed): its text is the original in ANOTHER language, so it must not
+                        // stay approved, and a follow-up would skip it. Human review decides.
+                        $stateService->recordState($model, $attribute, $this->sourceLocale, TranslationState::STATUS_NEEDS_REVIEW, $detected, null, $glossary['version']);
+
+                        continue;
+                    }
+
                     $followUps[$detected][] = $attribute;
                 }
 
                 foreach ($reviewPanel as $attribute => $detected) {
-                    $stateService->recordStateUnlessApproved($model, $attribute, $this->sourceLocale, TranslationState::STATUS_NEEDS_REVIEW, $detected, null, $glossary['version']);
+                    // Even an approved panel slot: a reliable detection says its text is in another language.
+                    $stateService->recordState($model, $attribute, $this->sourceLocale, TranslationState::STATUS_NEEDS_REVIEW, $detected, null, $glossary['version']);
                 }
 
                 foreach ($machineStates as [$attribute, $locale, $hash]) {
