@@ -162,6 +162,7 @@ return [
         'lead_summary' => 'Lead summary',
         'connection_test' => 'Connection test',
         'docs_embedding' => 'Docs search embeddings',
+        'opportunity_extraction' => 'Opportunities notice extraction',
         'unattributed' => 'Unattributed',
     ],
     'error_codes' => [

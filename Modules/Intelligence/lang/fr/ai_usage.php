@@ -162,6 +162,7 @@ return [
         'lead_summary' => 'Résumé de prospect',
         'connection_test' => 'Test de connexion',
         'docs_embedding' => 'Embeddings de la recherche documentaire',
+        'opportunity_extraction' => 'Extraction des avis (Opportunities)',
         'unattributed' => 'Non attribué',
     ],
     'error_codes' => [

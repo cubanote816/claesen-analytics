@@ -162,6 +162,7 @@ return [
         'lead_summary' => 'Leadsamenvatting',
         'connection_test' => 'Verbindingstest',
         'docs_embedding' => 'Embeddings voor documentatiezoeken',
+        'opportunity_extraction' => 'Extractie van aanbestedingen (Opportunities)',
         'unattributed' => 'Niet toegewezen',
     ],
     'error_codes' => [
