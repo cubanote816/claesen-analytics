@@ -48,6 +48,57 @@ class MicrosoftGraphTransportPayloadTest extends TestCase
         $this->assertSame('logo@claesen-verlichting.be', $attachment['contentId']);
     }
 
+    private const LIST_UNSUBSCRIBE = '<https://example.test/u/1>, <mailto:afmelden@example.test?subject=afmelden>';
+
+    public function test_list_unsubscribe_header_maps_to_extended_property(): void
+    {
+        $email = (new Email())
+            ->from('hostmaster@claesen-verlichting.be')
+            ->to('someone@example.com')
+            ->subject('Test')
+            ->html('<p>Body</p>');
+        $email->getHeaders()->addTextHeader('List-Unsubscribe', self::LIST_UNSUBSCRIBE);
+
+        $payload = $this->buildPayload($email);
+
+        $this->assertSame(
+            [['id' => 'String 0x1045', 'value' => self::LIST_UNSUBSCRIBE]],
+            $payload['message']['singleValueExtendedProperties']
+        );
+    }
+
+    public function test_mail_without_list_unsubscribe_has_no_extended_properties(): void
+    {
+        $email = (new Email())
+            ->from('hostmaster@claesen-verlichting.be')
+            ->to('someone@example.com')
+            ->subject('Test')
+            ->html('<p>Body</p>');
+
+        $payload = $this->buildPayload($email);
+
+        $this->assertArrayNotHasKey('singleValueExtendedProperties', $payload['message']);
+        $this->assertArrayNotHasKey('internetMessageHeaders', $payload['message']);
+    }
+
+    public function test_list_unsubscribe_post_is_not_sent(): void
+    {
+        $email = (new Email())
+            ->from('hostmaster@claesen-verlichting.be')
+            ->to('someone@example.com')
+            ->subject('Test')
+            ->html('<p>Body</p>');
+        $email->getHeaders()
+            ->addTextHeader('List-Unsubscribe', self::LIST_UNSUBSCRIBE)
+            ->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
+
+        $payload = $this->buildPayload($email);
+
+        $this->assertCount(1, $payload['message']['singleValueExtendedProperties']);
+        $this->assertStringNotContainsString('List-Unsubscribe=One-Click', json_encode($payload));
+        $this->assertArrayNotHasKey('internetMessageHeaders', $payload['message']);
+    }
+
     public function test_regular_attachment_has_no_inline_fields(): void
     {
         $email = (new Email())

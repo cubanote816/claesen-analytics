@@ -132,6 +132,18 @@ class MicrosoftGraphTransport extends AbstractTransport
             }
         }
 
+        // List-Unsubscribe: Graph JSON `internetMessageHeaders` only accepts
+        // `x-` names and MIME sendMail strips custom headers, so the header is
+        // delivered through the MAPI property PidTagListUnsubscribe (0x1045),
+        // which Exchange emits as the List-Unsubscribe header
+        // (Microsoft Q&A 2128545). List-Unsubscribe-Post cannot be sent via Graph.
+        $headers = $email->getHeaders();
+        if ($headers->has('List-Unsubscribe')) {
+            $payload['message']['singleValueExtendedProperties'] = [
+                ['id' => 'String 0x1045', 'value' => $headers->get('List-Unsubscribe')->getBodyAsString()],
+            ];
+        }
+
         return $payload;
     }
 
