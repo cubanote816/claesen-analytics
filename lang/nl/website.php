@@ -344,6 +344,7 @@ return [
         'sections' => [
             'content' => 'Inhoud',
             'modal' => 'Modal',
+            'translation' => 'Vertaling',
             'cta' => 'Actieknop',
             'schedule' => 'Planning & zichtbaarheid',
         ],
@@ -354,6 +355,7 @@ return [
             'cta_label' => 'Knoptekst',
             'cta_url' => 'Knoplink',
             'cta_new_tab' => 'Knoplink in een nieuw tabblad openen',
+            'translation_mode' => 'Vertaling van de mededeling',
             'trigger_scroll' => 'Tonen na scrollen (%)',
             'dismissible' => 'Kan gesloten worden',
             'priority' => 'Prioriteit',
@@ -369,6 +371,11 @@ return [
         'cta_url_helper' => 'https://… of mailto:… of een sitepad zoals /contact/. Vereist knoptekst.',
         'cta_new_tab_helper' => 'Bezoekers blijven op de site: de link opent in een nieuw browsertabblad.',
         'cta_url_invalid' => 'Geef een http(s)-URL, een mailto:-adres of een sitepad op dat met één "/" begint.',
+        'translation_mode_helper' => 'De mededeling wordt bij het opslaan door AI vertaald naar de andere sitetalen. Automatisch publiceert elke vertaling zodra ze klaar is; bij nakijken blijven bezoekers de oorspronkelijke taal zien tot de vertaling van die taal is goedgekeurd.',
+        'translation_modes' => [
+            'auto' => 'Automatisch: meteen gepubliceerd',
+            'review' => 'Eerst nakijken: bezoekers zien de oorspronkelijke taal tot je goedkeurt',
+        ],
         'trigger_scroll_helper' => 'Percentage van de pagina dat gescrold moet zijn voordat de modal verschijnt (0–100).',
         'dismissible_helper' => 'Bezoekers kunnen de mededeling sluiten.',
         'priority_helper' => 'Hogere getallen komen eerst als meerdere mededelingen van hetzelfde type actief zijn.',

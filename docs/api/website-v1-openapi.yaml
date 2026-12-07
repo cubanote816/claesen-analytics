@@ -132,6 +132,9 @@ paths:
         `cta_url`) are omitted when empty; `cta_new_tab` is only present when the
         announcement has a button (`cta_label` and `cta_url`); `trigger_scroll` is only present on
         `modal`. Image URLs are conversions only, never the original.
+        Announcements are AI-translated to the other locales; the per-announcement
+        `translation_mode` is NOT served. In review mode a locale whose AI
+        translation is not yet approved falls back to the source language.
       parameters:
         - name: Accept-Language
           in: header

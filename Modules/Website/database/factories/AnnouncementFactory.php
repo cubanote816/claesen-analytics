@@ -19,6 +19,7 @@ class AnnouncementFactory extends Factory
                 ?? Site::factory()->create(['key' => Site::CLAESEN_KEY])->id,
             'message' => ['nl' => $this->faker->sentence(), 'en' => $this->faker->sentence()],
             'cta_new_tab' => false,
+            'translation_mode' => Announcement::TRANSLATION_MODE_AUTO,
             'starts_at' => null,
             'ends_at' => null,
             'status' => Announcement::STATUS_DRAFT,

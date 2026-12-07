@@ -188,6 +188,33 @@ final class AnnouncementResourceFilamentTest extends TestCase
         $this->assertTrue($announcement->fresh()->cta_new_tab);
     }
 
+    public function test_the_translation_mode_choice_is_present_for_bar_and_modal_defaults_to_auto_and_persists_review(): void
+    {
+        $this->actingAsSuperAdmin();
+
+        foreach ([Announcement::TYPE_BAR, Announcement::TYPE_MODAL] as $type) {
+            Livewire::test(CreateAnnouncement::class)
+                ->fillForm(['type' => $type])
+                ->assertFormFieldExists('translation_mode')
+                ->assertFormFieldIsVisible('translation_mode')
+                ->assertFormSet(['translation_mode' => 'auto']);
+        }
+
+        app()->setLocale('nl');
+
+        Livewire::test(CreateAnnouncement::class)
+            ->fillForm([
+                'type' => Announcement::TYPE_BAR,
+                'message' => 'Hi',
+                'translation_mode' => 'review',
+                'status' => Announcement::STATUS_DRAFT,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('review', Announcement::query()->firstOrFail()->translation_mode);
+    }
+
     public function test_creating_a_bar_without_a_title_succeeds(): void
     {
         $this->actingAsSuperAdmin();

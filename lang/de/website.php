@@ -256,6 +256,7 @@ return [
         'sections' => [
             'content' => 'Inhalt',
             'modal' => 'Modal',
+            'translation' => 'Übersetzung',
             'cta' => 'Schaltfläche',
             'schedule' => 'Zeitplan & Sichtbarkeit',
         ],
@@ -266,6 +267,7 @@ return [
             'cta_label' => 'Schaltflächentext',
             'cta_url' => 'Schaltflächenlink',
             'cta_new_tab' => 'Schaltflächenlink in neuem Tab öffnen',
+            'translation_mode' => 'Übersetzung der Ankündigung',
             'trigger_scroll' => 'Anzeigen nach Scrollen (%)',
             'dismissible' => 'Schließbar',
             'priority' => 'Priorität',
@@ -281,6 +283,11 @@ return [
         'cta_url_helper' => 'https://… oder mailto:… oder ein Seitenpfad wie /contact/. Erfordert Schaltflächentext.',
         'cta_new_tab_helper' => 'Besucher bleiben auf der Website: Der Link öffnet sich in einem neuen Browser-Tab.',
         'cta_url_invalid' => 'Geben Sie eine http(s)-URL, eine mailto:-Adresse oder einen Seitenpfad ein, der mit einem einzelnen „/“ beginnt.',
+        'translation_mode_helper' => 'Die Ankündigung wird beim Speichern per KI in die anderen Website-Sprachen übersetzt. Automatisch veröffentlicht jede Übersetzung sofort; bei Prüfung sehen Besucher weiterhin die Originalsprache, bis die Übersetzung freigegeben ist.',
+        'translation_modes' => [
+            'auto' => 'Automatisch: sofort veröffentlicht',
+            'review' => 'Erst prüfen: Besucher sehen die Originalsprache bis zur Freigabe',
+        ],
         'trigger_scroll_helper' => 'Prozentsatz der gescrollten Seite, bevor das Modal erscheint (0–100).',
         'dismissible_helper' => 'Besucher können die Ankündigung schließen.',
         'priority_helper' => 'Höhere Zahlen kommen zuerst, wenn mehrere Ankündigungen desselben Typs aktiv sind.',

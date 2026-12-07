@@ -9,9 +9,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Modules\Core\Models\Site;
 use Modules\Core\Tests\Support\InteractsWithOrganizationFixtures;
+use Modules\Intelligence\Models\TranslationState;
+use Modules\Intelligence\Services\TranslationStateService;
 use Modules\Website\Models\Announcement;
 use Modules\Website\Models\SiteSetting;
 use Tests\TestCase;
@@ -218,6 +221,137 @@ final class SiteContentApiTest extends TestCase
         // A real model save() forgets the cache for this site.
         $setting->update(['value' => '+32 999']);
         $this->getJson('/v1/website/settings')->assertJsonPath('data.phone', '+32 999');
+    }
+
+    private function reviewAnnouncement(string $mode, ?string $frState): Announcement
+    {
+        Queue::fake();
+
+        $announcement = Announcement::factory()->published()->create([
+            'translation_mode' => $mode,
+            'message' => ['nl' => 'Gesloten', 'fr' => 'Fermé'],
+            'cta_label' => ['nl' => 'Contact', 'fr' => 'Contactez-nous'],
+            'cta_url' => '/contact/',
+        ]);
+
+        if ($frState !== null) {
+            foreach (['message', 'cta_label'] as $attribute) {
+                app(TranslationStateService::class)->recordState($announcement, $attribute, 'fr', $frState, 'nl');
+            }
+        }
+
+        return $announcement;
+    }
+
+    public function test_in_review_mode_an_unapproved_machine_translation_is_served_in_the_source_language(): void
+    {
+        $this->reviewAnnouncement('review', TranslationState::STATUS_MACHINE);
+
+        $item = $this->getJson('/v1/website/announcements', ['Accept-Language' => 'fr'])->assertOk()->json('data.0');
+
+        $this->assertSame('Gesloten', $item['message']);
+        $this->assertSame('Contact', $item['cta_label']);
+        $this->assertArrayNotHasKey('translation_mode', $item);
+    }
+
+    public function test_in_review_mode_an_approved_translation_is_served(): void
+    {
+        $announcement = $this->reviewAnnouncement('review', TranslationState::STATUS_MACHINE);
+
+        foreach ([TranslationState::STATUS_REVIEWED, TranslationState::STATUS_PUBLISHED] as $status) {
+            foreach (['message', 'cta_label'] as $attribute) {
+                app(TranslationStateService::class)->recordState($announcement, $attribute, 'fr', $status, 'nl');
+            }
+
+            $item = $this->getJson('/v1/website/announcements', ['Accept-Language' => 'fr'])->assertOk()->json('data.0');
+
+            $this->assertSame('Fermé', $item['message'], $status);
+            $this->assertSame('Contactez-nous', $item['cta_label'], $status);
+        }
+    }
+
+    public function test_in_review_mode_a_value_without_a_translation_state_is_served_as_typed(): void
+    {
+        $this->reviewAnnouncement('review', null);
+
+        $item = $this->getJson('/v1/website/announcements', ['Accept-Language' => 'fr'])->assertOk()->json('data.0');
+
+        $this->assertSame('Fermé', $item['message']);
+    }
+
+    public function test_in_review_mode_the_source_language_itself_is_served(): void
+    {
+        $this->reviewAnnouncement('review', TranslationState::STATUS_MACHINE);
+
+        $item = $this->getJson('/v1/website/announcements', ['Accept-Language' => 'nl'])->assertOk()->json('data.0');
+
+        $this->assertSame('Gesloten', $item['message']);
+    }
+
+    public function test_a_human_edit_in_a_previously_machine_locale_is_the_source(): void
+    {
+        $announcement = $this->reviewAnnouncement('review', TranslationState::STATUS_MACHINE);
+
+        app()->setLocale('fr');
+        $announcement->setTranslation('message', 'fr', 'Nouveau texte');
+        $announcement->setTranslation('cta_label', 'fr', 'Appelez-nous');
+        $announcement->save();
+
+        $state = TranslationState::query()->where('translatable_id', $announcement->id)
+            ->where('attribute', 'message')->where('locale', 'fr')->firstOrFail();
+        $this->assertSame(TranslationState::STATUS_REVIEWED, $state->status);
+        $this->assertSame('fr', $state->source_locale);
+
+        app()->setLocale('nl');
+        $item = $this->getJson('/v1/website/announcements', ['Accept-Language' => 'fr'])->assertOk()->json('data.0');
+
+        $this->assertSame('Nouveau texte', $item['message']);
+        $this->assertSame('Appelez-nous', $item['cta_label']);
+    }
+
+    public function test_a_human_edit_of_another_attribute_leaves_a_machine_locale_unapproved(): void
+    {
+        $announcement = $this->reviewAnnouncement('review', TranslationState::STATUS_MACHINE);
+
+        app()->setLocale('fr');
+        $announcement->update(['cta_url' => '/contact-us/']);
+
+        app()->setLocale('nl');
+        $item = $this->getJson('/v1/website/announcements', ['Accept-Language' => 'fr'])->assertOk()->json('data.0');
+
+        $this->assertSame('Gesloten', $item['message']);
+    }
+
+    public function test_every_unapproved_state_serves_the_source_language_in_review_mode(): void
+    {
+        $announcement = $this->reviewAnnouncement('review', TranslationState::STATUS_MACHINE);
+
+        foreach ([
+            TranslationState::STATUS_MACHINE,
+            TranslationState::STATUS_STALE,
+            TranslationState::STATUS_FAILED,
+            TranslationState::STATUS_NEEDS_REVIEW,
+        ] as $status) {
+            foreach (['message', 'cta_label'] as $attribute) {
+                app(TranslationStateService::class)->recordState($announcement, $attribute, 'fr', $status, 'nl');
+            }
+            Cache::flush();
+
+            $item = $this->getJson('/v1/website/announcements', ['Accept-Language' => 'fr'])->assertOk()->json('data.0');
+
+            $this->assertSame('Gesloten', $item['message'], $status);
+            $this->assertSame('Contact', $item['cta_label'], $status);
+        }
+    }
+
+    public function test_in_auto_mode_the_machine_translation_is_served(): void
+    {
+        $this->reviewAnnouncement('auto', TranslationState::STATUS_MACHINE);
+
+        $item = $this->getJson('/v1/website/announcements', ['Accept-Language' => 'fr'])->assertOk()->json('data.0');
+
+        $this->assertSame('Fermé', $item['message']);
+        $this->assertSame('Contactez-nous', $item['cta_label']);
     }
 
     public function test_announcements_response_is_cached_and_invalidated_on_save(): void
