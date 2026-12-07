@@ -90,7 +90,7 @@ PROMPT;
                 'data' => $result
             ];
         } catch (\Exception $e) {
-            Log::error("ProjectStrategyService SWOT Error: " . $e->getMessage());
+            Log::error('ProjectStrategyService SWOT Error: '.class_basename($e));
             return $this->fallbackResponse("Fout tijdens AI-generatie.");
         }
     }

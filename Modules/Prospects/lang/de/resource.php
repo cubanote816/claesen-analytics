@@ -4,14 +4,13 @@ return [
     'model_label' => 'Interessent',
     'plural_model_label' => 'Interessenten',
     'navigation_group' => 'Wachstum & Akquise',
-
     'tabs' => [
         'real_prospects' => 'Echte Interessenten',
         'testers' => 'Tester (Management)',
         'all' => 'Alle',
     ],
-
     'sections' => [
+        'contact_history' => 'Kontaktverlauf',
         'club_info' => 'Vereinsinformationen',
         'marketing_targets' => 'Marketingziele',
         'sync_details' => 'Synchronisierungsdetails',
@@ -23,10 +22,10 @@ return [
         'snapshot_desc' => 'Genauer Inhalt der gesendeten E-Mail.',
         'campaign_summary' => 'Kampagnenübersicht',
         'recipients' => 'Empfänger',
-        'contact_history' => 'Kontaktverlauf',
     ],
-
     'fields' => [
+        'last_contacted_at' => 'Letzter Kontakt',
+        'contacted' => 'Kontaktiert',
         'name' => 'Vereinsname',
         'region' => 'Region',
         'federation' => 'Verband',
@@ -69,12 +68,25 @@ return [
         'unsubscribed_at' => 'Abonnementstatus',
         'is_tester' => 'Tester (Testumgebung)',
         'is_tester_helper' => 'Als Test-Interessenten für das Management markieren',
-        'last_contacted_at' => 'Letzter Kontakt',
-        'contacted' => 'Kontaktiert',
         'tester' => 'Tester',
     ],
-
     'options' => [
+        'contact_directions' => [
+            'inbound' => 'Eingehend (sie haben uns kontaktiert)',
+            'outbound' => 'Ausgehend (wir haben sie kontaktiert)',
+        ],
+        'contact_methods' => [
+            'phone' => 'Telefon',
+            'email' => 'E-Mail',
+            'in_person' => 'Persönlich',
+            'website_form' => 'Website-Formular',
+            'other' => 'Sonstiges',
+        ],
+        'contact_status' => [
+            'contacted' => 'Kontaktiert',
+            'not_contacted' => 'Nicht kontaktiert',
+            'never' => 'Nie',
+        ],
         'contact_types' => [
             'headquarters' => 'Hauptsitz',
             'stadium' => 'Stadion',
@@ -87,6 +99,7 @@ return [
             'nl' => 'Niederländisch',
             'fr' => 'Französisch',
             'en' => 'Englisch',
+            'de' => 'Deutsch',
         ],
         'status' => [
             'pending' => 'In Warteschlange...',
@@ -107,25 +120,24 @@ return [
             'table_tennis_club' => 'Tischtennis',
             'sports_infrastructure' => 'Sportinfrastruktur',
         ],
-        'contact_directions' => [
-            'inbound' => 'Eingehend (sie haben uns kontaktiert)',
-            'outbound' => 'Ausgehend (wir haben sie kontaktiert)',
-        ],
-        'contact_methods' => [
-            'phone' => 'Telefon',
-            'email' => 'E-Mail',
-            'in_person' => 'Persönlich',
-            'website_form' => 'Website-Formular',
-            'other' => 'Sonstiges',
-        ],
-        'contact_status' => [
-            'contacted' => 'Kontaktiert',
-            'not_contacted' => 'Nicht kontaktiert',
-            'never' => 'Nie',
-        ],
     ],
-
     'actions' => [
+        'mark_contacted' => [
+            'label' => 'Kontakt erfassen',
+            'form' => [
+                'contacted_at' => 'Datum und Uhrzeit',
+                'direction' => 'Richtung',
+                'method' => 'Kanal',
+                'note' => 'Notiz',
+            ],
+        ],
+        'remove_contact' => [
+            'label' => 'Kontakteintrag entfernen',
+            'form' => [
+                'entry' => 'Zu entfernender Eintrag',
+            ],
+            'confirm' => 'Nur der ausgewählte Eintrag wird entfernt. Die übrigen Kontakteinträge bleiben unverändert.',
+        ],
         'execute_campaign' => [
             'label' => 'Mailing-Kampagne starten',
             'view_campaign' => 'Kampagne anzeigen',
@@ -155,25 +167,14 @@ return [
             'label' => 'Als abgeschlossen markieren',
         ],
         'back_to_list' => 'Zurück zur Liste',
-        'mark_contacted' => [
-            'label' => 'Kontakt erfassen',
-            'form' => [
-                'contacted_at' => 'Datum und Uhrzeit',
-                'direction' => 'Richtung',
-                'method' => 'Kanal',
-                'note' => 'Notiz',
-            ],
-        ],
-        'remove_contact' => [
-            'label' => 'Kontakteintrag entfernen',
-            'form' => [
-                'entry' => 'Zu entfernender Eintrag',
-            ],
-            'confirm' => 'Nur der ausgewählte Eintrag wird entfernt. Die übrigen Kontakteinträge bleiben unverändert.',
-        ],
     ],
-
     'notifications' => [
+        'contact_logged' => [
+            'title' => 'Kontakt erfasst',
+        ],
+        'contact_removed' => [
+            'title' => 'Kontakteintrag entfernt',
+        ],
         'no_prospects_selected' => [
             'title' => 'Keine Interessenten ausgewählt',
             'body' => 'Bitte wählen Sie mindestens einen Interessenten aus, um das Mailing zu starten.',
@@ -214,28 +215,24 @@ return [
         ],
         'sync_blocked_master' => [
             'title' => 'Master-Synchronisierung ist aktiv',
-            'body'  => 'Warten Sie, bis die Master-Synchronisierung abgeschlossen ist, bevor Sie eine einzelne Synchronisierung auslösen.',
+            'body' => 'Warten Sie, bis die Master-Synchronisierung abgeschlossen ist, bevor Sie eine einzelne Synchronisierung auslösen.',
         ],
         'sync_already_running' => [
             'title' => 'Synchronisierung läuft bereits',
         ],
         'sync_blocked_any' => [
             'title' => 'Synchronisierungen laufen bereits',
-            'body'  => 'Warten Sie, bis alle aktiven Synchronisierungen abgeschlossen sind, bevor Sie eine Master-Synchronisierung starten.',
+            'body' => 'Warten Sie, bis alle aktiven Synchronisierungen abgeschlossen sind, bevor Sie eine Master-Synchronisierung starten.',
         ],
         'no_emails_found' => [
             'title' => 'Keine E-Mail-Adressen gefunden',
             'body' => 'Die ausgewählten Interessenten haben keine Standorte mit hinterlegten E-Mail-Adressen.',
         ],
         'error_mailer' => 'Fehler beim Senden der Kampagne über den Mailer-Dienst.',
-        'contact_logged' => [
-            'title' => 'Kontakt erfasst',
-        ],
-        'contact_removed' => [
-            'title' => 'Kontakteintrag entfernt',
-        ],
     ],
-
+    'contact_history' => [
+        'empty' => 'Für diesen Interessenten wurde noch kein Kontakt erfasst.',
+    ],
     'sync_history' => [
         'model_label' => 'Synchronisierung',
         'plural_model_label' => 'Synchronisierungsverwaltung',
@@ -245,21 +242,17 @@ return [
             'manually_completed' => 'Die Synchronisierung wurde von einem Administrator manuell als ABGESCHLOSSEN markiert.',
         ],
     ],
-
     'mail_log' => [
         'model_label' => 'Empfängerprotokoll',
         'plural_model_label' => 'Empfänger',
     ],
-
     'mail_campaign' => [
         'model_label' => 'Mailing-Kampagne',
         'plural_model_label' => 'Mailverlauf',
     ],
-
     'defaults' => [
         'region' => 'Flandern',
     ],
-
     'unsubscribe' => [
         'link' => 'Abmelden',
         'text' => 'Möchten Sie diese E-Mails nicht mehr erhalten?',
@@ -267,8 +260,46 @@ return [
         'success_body' => 'Sie wurden erfolgreich von unserer Mailingliste abgemeldet.',
         'confirmation_button' => 'Abmeldung bestätigen',
     ],
-
-    'contact_history' => [
-        'empty' => 'Für diesen Interessenten wurde noch kein Kontakt erfasst.',
+    'works_lead' => [
+        'navigation' => 'Bau-Leads',
+        'model_label' => 'Bau-Lead',
+        'plural_model_label' => 'Bau-Leads',
+        'no_identifier' => 'Keine Identifikation veröffentlicht',
+        'beta_tooltip' => 'In Entwicklung (BETA). Die Daten und der Promotion-Schritt können sich noch ändern. :count Unternehmen in der Liste.',
+        'boundary_notice' => 'Diese Unternehmen sind keine Kampagnen-Abonnenten und haben sich nicht angemeldet. Es ist eine Anrufliste: Auftragnehmer, Architekten und Ingenieure, die gerade einen Auftrag gewonnen haben. Befördern Sie einen Lead zum Prospect, bevor Sie Kontakt aufnehmen.',
+        'actions' => [
+            'promote' => 'Zum Prospect befördern',
+            'promote_heading' => 'Dieses Unternehmen als Prospect aufnehmen?',
+            'promote_confirmation' => 'Damit werden der Ansprechpartner der siegreichen Partei — Name, E-Mail-Adresse und Telefonnummer — aus der Vergabeakte im CRM gespeichert. Tun Sie das nur, wenn Sie Kontakt aufnehmen wollen. Die Herkunft (welcher Auftrag, wann gelesen, von wem) wird festgehalten.',
+            'promote_confirm' => 'Ja, als Prospect aufnehmen',
+            'promoted' => 'Als Prospect aufgenommen',
+            'promoted_from' => 'Kontaktdaten gelesen aus Auftrag :award.',
+            'promote_failed' => 'Aufnahme fehlgeschlagen',
+            'view_contract' => 'Auftrag ansehen',
+            'close' => 'Schließen',
+            'view_on_ted' => 'Diesen Auftrag auf TED ansehen',
+            'view_on_ted_help' => 'Die Quelle: die Bekanntmachung, so wie TED sie veröffentlicht.',
+            'language_help' => 'Die E-Mails an dieses Unternehmen gehen in dieser Sprache raus — der des Prospects, nicht der des Systems.',
+        ],
+        'sections' => [
+            'company' => 'Unternehmen',
+            'projects' => 'Gewonnene Aufträge',
+            'boundary' => 'Trennung von Prospects',
+        ],
+        'fields' => [
+            'company_name' => 'Unternehmen',
+            'company_identifier' => 'Identifikation',
+            'country' => 'Land',
+            'projects_count' => 'Aufträge',
+            'first_seen_at' => 'Zuerst gesehen',
+            'last_seen_at' => 'Zuletzt gesehen',
+            'publication_number' => 'Bekanntmachungsnummer',
+            'title' => 'Auftrag',
+            'buyer' => 'Vergabestelle',
+            'value' => 'Wert',
+            'published_at' => 'Veröffentlicht',
+            'cpv_codes' => 'CPV-Codes',
+            'observed_at' => 'Gelesen am',
+        ],
     ],
 ];

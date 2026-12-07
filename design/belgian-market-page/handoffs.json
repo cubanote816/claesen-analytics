@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "chosen": "01-executive-summary.html",
+  "handoffs": {
+    "01-executive-summary.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-11-30T22:59:16.594Z",
+      "startedAt": "2026-11-30T23:00:25.591Z",
+      "implementedAt": "2026-12-01T09:36:12.791Z",
+      "feature": "odd/tasks/belgian-market-page.md",
+      "note": "Implementada en Filament (5803c6c6, 90f16e74). Cambio respecto del boceto: la tarjeta BOSA/TED pasó a mostrar \"solo en BOSA\", porque la razón engañaba (120,5×). Requiere login como super_admin o admin. No la comparé visualmente con el boceto.",
+      "previewUrl": "http://localhost:8011/belgian-market"
+    }
+  }
+}

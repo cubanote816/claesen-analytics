@@ -6,6 +6,7 @@ namespace Modules\Website\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Modules\Intelligence\Services\GeminiService;
@@ -114,6 +115,36 @@ class GalleryMetadataJobTest extends TestCase
         });
 
         (new GenerateGalleryMediaMetadataJob($media->id))->handle($gemini);
+    }
+
+    // =========================================================================
+    // CLA-773 S5: a failure is logged by class and media id, never by message
+    // =========================================================================
+
+    public function test_job_logs_the_exception_class_and_media_id_never_the_message(): void
+    {
+        $project = Project::factory()->create();
+        $media = $project->addMedia(UploadedFile::fake()->image('gallery4.jpg'))->toMediaCollection('gallery');
+
+        $gemini = $this->mock(GeminiService::class, function ($mock): void {
+            $mock->shouldReceive('generateMediaMetadata')
+                ->once()
+                ->andThrow(new \RuntimeException('secret-msg-xyz'));
+        });
+
+        $logged = [];
+        foreach (['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug'] as $level) {
+            Log::shouldReceive($level)->zeroOrMoreTimes()->andReturnUsing(function (...$arguments) use (&$logged): void {
+                $logged[] = (string) json_encode($arguments);
+            });
+        }
+
+        (new GenerateGalleryMediaMetadataJob($media->id))->handle($gemini);
+
+        $all = implode("\n", $logged);
+        $this->assertStringContainsString('RuntimeException', $all);
+        $this->assertStringContainsString('#'.$media->id, $all);
+        $this->assertStringNotContainsString('secret-msg-xyz', $all);
     }
 
     // =========================================================================

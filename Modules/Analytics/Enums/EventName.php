@@ -46,4 +46,8 @@ enum EventName: string
     case RESOURCE_CREATED = 'resource_created';
     case RESOURCE_UPDATED = 'resource_updated';
     case REPORT_EXPORTED = 'report_exported';
+
+    // Opportunities review workspace (CLA-418) — the first manual
+    // (non-observer) EventTracker call site in the repo.
+    case OPPORTUNITY_FEEDBACK_GIVEN = 'opportunity_feedback_given';
 }

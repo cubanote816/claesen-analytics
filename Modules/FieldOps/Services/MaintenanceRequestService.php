@@ -8,6 +8,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Models\User;
 use Modules\FieldOps\Enums\MaintenanceRequestStatus;
@@ -301,7 +302,7 @@ PROMPT;
         try {
             $result = $this->gemini->generateStructuredResponse($prompt."\nDescription: ".trim($description), AiFeature::MaintenanceIntake);
         } catch (Throwable $exception) {
-            report($exception);
+            Log::error('MaintenanceRequestService intake suggestion failed: '.class_basename($exception));
             $result = [];
         }
 

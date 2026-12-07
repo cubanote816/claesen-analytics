@@ -20,7 +20,7 @@ final class GeminiGenerateContentTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const URL = 'https://gemini.test/v1/models/fake:generateContent';
+    private const URL = 'https://europe-west1-aiplatform.googleapis.com/v1/models/fake:generateContent';
 
     protected function setUp(): void
     {

@@ -7,6 +7,7 @@ use Modules\Prospects\Enums\ContactDirection;
 use Modules\Prospects\Enums\ContactMethod;
 use Modules\Prospects\Models\ContactLog;
 use Modules\Prospects\Models\Prospect;
+use Modules\Prospects\Support\ProspectLanguage;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -117,11 +118,11 @@ class ProspectResource extends Resource
                             ->required(),
                         Select::make('language')
                             ->label(__('prospects::resource.fields.language'))
-                            ->options([
-                                'nl' => __('prospects::resource.options.languages.nl'),
-                                'fr' => __('prospects::resource.options.languages.fr'),
-                                'en' => __('prospects::resource.options.languages.en'),
-                            ])
+                            // CLA-621 (OPP-030) — one list, built from
+                            // ProspectLanguage::LANGUAGES. `de` was missing from
+                            // the copy that used to live here, so a German
+                            // prospect had no way to receive German.
+                            ->options(ProspectLanguage::options())
                             ->required(),
                         TextInput::make('contact_person')
                             ->label(__('prospects::resource.fields.contact_person')),

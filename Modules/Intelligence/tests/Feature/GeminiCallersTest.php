@@ -31,7 +31,7 @@ final class GeminiCallersTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const URL = 'https://gemini.test/v1/models/fake:generateContent';
+    private const URL = 'https://europe-west1-aiplatform.googleapis.com/v1/models/fake:generateContent';
 
     protected function setUp(): void
     {
@@ -200,14 +200,15 @@ final class GeminiCallersTest extends TestCase
         $this->assertSame('No analysis returned.', Cache::get('job-key'));
     }
 
-    public function test_budget_job_caches_error_message_on_http_failure(): void
+    public function test_budget_job_caches_a_fixed_error_on_http_failure(): void
     {
         $this->token();
         Http::fake([self::URL => Http::response('boom', 500)]);
 
         $this->runJob();
 
-        $this->assertStringStartsWith('Error during analysis execution: ', (string) Cache::get('job-key'));
+        // CLA-773 (S5): a fixed text, never the exception message.
+        $this->assertSame('Error during analysis execution.', Cache::get('job-key'));
         Http::assertSentCount(1);
     }
 

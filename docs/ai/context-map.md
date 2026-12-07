@@ -1,7 +1,12 @@
 # Mapa de contexto — CAFCA Intelligence Hub
 
 > Generado desde exploración real del código. Actualizar cuando cambie la arquitectura.
-> Última actualización: 2026-09-01 (cadena Laravel 13 consolidada — CLA-519→CLA-529; versiones contra `composer.lock`)
+> Última actualización: 2026-09-26 — **CLA-605 (primer task programado del módulo `Opportunities`)** añade `opportunities:fetch-notices` (orquestador de ingesta) y la ingesta TED diaria; ver sección dedicada abajo y `docs/opportunities-foundation.md`.
+> Actualización previa: 2026-09-18 — **CLA-415 (CommercialPreference UI, Done)** añade el segundo recurso Filament del módulo `Opportunities`; ver sección dedicada abajo y `docs/opportunities-foundation.md`.
+> Actualización previa: 2026-09-18 — **CLA-419 (Weekly Digest, Done)** añade el primer consumidor real de `DigestRecipient`.
+> Actualización previa: 2026-09-18 — **CLA-418 (Review Workspace, Done)** añade el primer recurso Filament del módulo `Opportunities`.
+> Actualización previa: 2026-09-13 — **CLA-410 (Opportunities foundation, Work Units 1-7 implementados, no Done)** añade el módulo `Opportunities` como fundación local inerte.
+> Actualización previa: 2026-09-01 (cadena Laravel 13 consolidada — CLA-519→CLA-529; versiones contra `composer.lock`)
 
 > Roadmap canónico de mantenimiento y Claesen-Client: `docs/ai/fieldops-maintenance-roadmap.md`.
 
@@ -15,7 +20,7 @@
 | Admin UI | Filament V5 | `filament/filament ^5.0` — **solo V5, nunca V3/V4** |
 | DB local | MySQL 8.4 | Base de datos principal del proyecto |
 | DB legacy | SQL Server 192.168.254.102 | ReadOnly — conexión `sqlsrv` |
-| Módulos | nwidart/laravel-modules ^13.0 | lock v13.0.0; 11 módulos bajo `Modules/` (Analytics, Cafca, Core, Employee, FieldOps, Intelligence, Mailing, Performance, Prospects, Safety, Website) |
+| Módulos | nwidart/laravel-modules ^13.0 | lock v13.0.0; 12 módulos bajo `Modules/` (Analytics, Cafca, Core, Employee, FieldOps, Intelligence, Mailing, Opportunities, Performance, Prospects, Safety, Website) |
 | Auth | Laravel Sanctum + Azure OAuth | `socialiteproviders/microsoft-azure` |
 | RBAC | spatie/laravel-permission ^8.0 | lock 8.3.0; Roles: `super_admin`, `project_manager` |
 | IA | Google Gemini (`gemini-flash-latest`) + Anthropic Claude Sonnet 5 + OpenAI (`gpt-image-2`/`gpt-5.4-nano`) | Via `GeminiService` / `ClaudeVisionService` / `OpenAiImageGenerationService` (CLA-440, generación de imagen de frame types) |
@@ -66,6 +71,33 @@
 **Roles RBAC:**
 - `super_admin` — acceso total
 - `project_manager` — acceso a sus propios recursos
+
+---
+
+### Opportunities — `Modules/Opportunities/`
+
+**Propósito:** Fundación local de persistencia para descubrimiento de oportunidades de contratación pública (CLA-410), con 4 conectores de avisos, enriquecimiento de notices, scoring explicable, un review workspace y una UI de configuración en Filament, y un digest semanal por email construidos encima. Sigue sin notificaciones, policies ni `Http/` (`ModuleInertnessTest`); las excepciones deliberadas a la inercia original —cada una documentada en su ticket y refrendada estrechando el test— son `Jobs/` (CLA-412), `Filament/` + sus rutas (CLA-418), `Mail/` + `Console/Commands/` (CLA-419) y el **scheduler** (CLA-605).
+
+**Modelos (13):**
+- `OpportunitySource`, `Opportunity`, `Buyer` — identidad opaca source-scoped, sin merge inferido entre fuentes
+- `OpportunityNotice`, `OpportunityLot`, `OpportunityLotRevision` — publicaciones y lotes inmutables (append-only), con procedencia y semántica de dinero unknown/zero/incomplete explícita
+- `OpportunityExposure`, `Feedback` — contexto de exposición y feedback de relevancia atribuido, append-only
+- `PursuitDecision`, `CommercialOutcome` — historiales comerciales independientes y no en cascada (Bid/No Bid, Won/Lost con evidencia obligatoria)
+- `CapabilityRegistryEntry`, `CommercialPreference` — configuración declarativa acotada (sin motor de reglas/scoring); `CapabilityRegistryEntry` tiene un eje de verificación/evidencia independiente (CLA-411: VERIFIED/PARTIALLY_VERIFIED/UNKNOWN/NOT_AVAILABLE + `evidence_ref`) sembrado desde `docs/oportunities/Claesen_perfil.docx` vía seeder idempotente no automático
+- `DigestRecipient` — destinatarios de digest, inactivos/sin confirmar por defecto, cero comportamiento de envío
+
+**Concerns:**
+- `GuardsAppendOnlyRecords` — lanza `LogicException` en `update()`/`delete()` de los 6 modelos de historial
+
+**Conexión:** DB local MySQL por defecto (`getConnectionName()` null en los 3 modelos de identidad); ninguna relación, import ni escritura a Cafca/SQL Server.
+
+**Estado (2026-09-26):** el detalle ticket por ticket —con hashes, verificaciones y no-goals— vive en `docs/opportunities-foundation.md`; aquí solo el mapa. Fundación (CLA-410/411) + **4 conectores de avisos** —TED (CLA-412), TenderNed (CLA-413), NRW (CLA-441) y Alemania (CLA-426)— + enriquecimiento de notices con país/CPV/deadline (CLA-540; país normalizado a alpha-2 en la ingesta desde CLA-583) + **scoring v1 explicable** (CLA-417: `ScoringParameter`/`CostAssessment` append-only, extractor Gemini con cita verbatim verificada y `OpportunityEvaluator` con filtro duro + tres ejes independientes) + review workspace (CLA-418) + digest semanal (CLA-419) + UI de preferencias comerciales (CLA-415) y de cost assessment (CLA-585, primera superficie de escritura del módulo) + Buyer/Competitor Intelligence (CLA-422/423) + métricas de calidad (CLA-443) + parser de eForms de TED (CLA-565) + **3 conectores de manifiestos de documentos** que registran qué documentos existen y no descargan bytes (CLA-567 RIB, CLA-568 cosinex, CLA-569 aumass; 29 de 100 anuncios de un censo real) + **ingesta de adjudicaciones de TED** (CLA-606, `form-type=result`, manual y con `--since` obligatorio) que es la única vía por la que un notice de TED obtiene `winner_name`.
+
+**Ejecución:** desde CLA-605 el módulo tiene task programado, y desde **CLA-622 son tres**: `opportunities:fetch-notices --source=ted` a diario a las 06:00, `--source=ted-works --since-days=30 --limit=2500` a las 06:30 (la lista de a quién llamar, con ventana rodante y paginada) y `prospects:import-works-leads` a las 07:15. El resto de jobs (los otros tres conectores de avisos, los tres manifiestos de documentos, `EvaluateOpportunityJob` y el digest) siguen siendo manuales a propósito. `ModuleInertnessTest` mantiene la lista exacta de lo permitido y se ha estrechado cinco veces: CLA-412 (`Jobs/`), CLA-418 (Filament), CLA-419 (`Mail/` + comandos), CLA-605 (scheduler, allow-list de un evento) y CLA-622/623 (dos eventos y dos páginas de solo lectura más).
+
+**Decisión de roadmap (ejecutada el 2026-09-26 y cerrada el 2026-09-28):** tras CLA-591 (solape real TED ↔ negocio de Claesen **0–6 %**) **CLA-431 (Subcontract Intelligence) fue promovido a `Fase 1 / High`** y la parte de infraestructura de CLA-421 quedó resuelta como "no" para el canal TED. **Las cuatro quedaron canceladas:** CLA-421 y CLA-431 en CLA-616, y CLA-427 y CLA-425 en CLA-624 (la premisa de la primera refutada con datos, el objeto de la segunda inexistente). **Los milestones Fase 1 y Fase 2 ya no nombran trabajo cancelado.** Lo que ocupó su lugar: la cadena de **leads de obra** (CLA-610→623).
+
+**Nota de despliegue:** CLA-736 movió `GEMINI_API_URL` de producción a `europe-west1` (antes `us-central1`, CLA-576; histórico). Desde CLA-773 no hay valor por defecto y una URL ausente o insegura detiene todo Gemini, así que antes del deploy hay que confirmar que producción tiene exactamente la URL https de `europe-west1` (regla 16).
 
 ---
 
@@ -349,6 +381,7 @@ FoMaintenanceRequest
 | Prospects | `Modules\Prospects\Providers\ProspectsServiceProvider` |
 | Safety | `Modules\Safety\Providers\SafetyServiceProvider` |
 | Mailing | `Modules\Mailing\Providers\MailingServiceProvider` |
+| Opportunities | `Modules\Opportunities\Providers\OpportunitiesServiceProvider` (`register()`/`provides()` vacíos; `boot()` carga migraciones/vistas, registra los 2 comandos y el **único** task programado del módulo — ingesta TED diaria, CLA-605) |
 | Website | `Modules\Website\Providers\WebsiteServiceProvider` |
 | FieldOps | `Modules\FieldOps\Providers\FieldOpsServiceProvider` |
 | App | `app/Providers/AppServiceProvider.php` |
