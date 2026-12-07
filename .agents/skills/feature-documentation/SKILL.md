@@ -34,18 +34,22 @@ the closure ("Docs: not applicable, no visible change") instead of skipping sile
 4. **Module without a guide yet.** Do not write a partial guide: the coverage test requires every
    action of the module, so a partial guide fails CI. Comment on the module's guide ticket in the
    epic (see the inventory) with the actions and behaviour the feature adds, so the guide covers
-   them. Continue with step 5.
+   them. A **new module** needs, in the same pull request, a `debt` exemption with its guide
+   ticket in `docs/ai/module-guide-exemptions.json` (create the ticket in the epic first).
+   Continue with step 5.
 5. **Technical documentation.** Update the module document listed in `docs/ai/README.md` when a
    contract, API, command, job or configuration changed. New Artisan commands go to
    `docs/ai/commands-runbook.md`.
 6. **Production inventory.** Update `docs/ai/production-inventory.md` when a module ships, is
-   switched on or off, or gets its guide.
+   switched on or off, or gets its guide. Every module directory needs a row. When a module gets
+   its guide, remove its exemption from `docs/ai/module-guide-exemptions.json`.
 7. **RAG.** Every guide section you add carries an anchor: that anchor is its chunk. Once the RAG
    evaluation set exists (`docs/rag/eval/`, CLA-726), add one to three real user questions with
    the anchor that answers them.
 8. **Dutch review.** Management reviews the Dutch text. Mark it in the pull request description:
    `NL review: pending (management)`.
-9. **Prove it.** Run `bin/wt-test tests/Feature/Documentation` and the module's documentation page
+9. **Prove it.** Run `php artisan docs:check-modules` (fast, every module has a guide or an
+   exemption), then `bin/wt-test tests/Feature/Documentation` and the module's documentation page
    test. When the guide changed, open `/admin/documentation/<module>` in the browser in `en` and
    `nl`.
 
