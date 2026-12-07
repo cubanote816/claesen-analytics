@@ -12,11 +12,6 @@
         "reason": "KNX screens live outside the module and are switched off by KNX_ENABLED.",
         "type": "no-screens"
     },
-    "Opportunities": {
-        "reason": "Guide in progress (CLA-796).",
-        "ticket": "CLA-796",
-        "type": "debt"
-    },
     "Prospects": {
         "reason": "Guide after the federation refactor.",
         "ticket": "CLA-725",
