@@ -22,9 +22,9 @@ class ModuleDocumentationCoverageTest extends TestCase
     {
         parent::setUp();
 
-        $this->root = sys_get_temp_dir() . '/module-docs-' . bin2hex(random_bytes(6));
-        File::makeDirectory($this->root . '/Modules', 0755, true);
-        File::makeDirectory($this->root . '/docs/ai', 0755, true);
+        $this->root = sys_get_temp_dir().'/module-docs-'.bin2hex(random_bytes(6));
+        File::makeDirectory($this->root.'/Modules', 0755, true);
+        File::makeDirectory($this->root.'/docs/ai', 0755, true);
     }
 
     protected function tearDown(): void
@@ -56,7 +56,8 @@ class ModuleDocumentationCoverageTest extends TestCase
     /** @param array<string, array<string, string>> $exemptions */
     private function exemptions(array $exemptions): void
     {
-        File::put("{$this->root}/docs/ai/module-guide-exemptions.json", json_encode($exemptions, JSON_PRETTY_PRINT));
+        // (object): an empty set must be written as `{}`; json_encode([]) gives the list `[]`.
+        File::put("{$this->root}/docs/ai/module-guide-exemptions.json", json_encode((object) $exemptions, JSON_PRETTY_PRINT));
     }
 
     /** @param list<string> $rows first cell of each row of the Modules table */
@@ -198,6 +199,53 @@ class ModuleDocumentationCoverageTest extends TestCase
 
         $this->assertSame([
             'Ghost: no row in the Modules table of docs/ai/production-inventory.md.',
+        ], $this->problems());
+    }
+
+    public function test_inventory_rows_do_not_match_module_name_prefixes(): void
+    {
+        $this->module('Mail', guide: true);
+        $this->module('Intel', guide: true);
+        $this->exemptions([]);
+        $this->inventory(['Mailing', 'Intelligence / BI']);
+
+        $this->assertSame([
+            'Intel: no row in the Modules table of docs/ai/production-inventory.md.',
+            'Mail: no row in the Modules table of docs/ai/production-inventory.md.',
+        ], $this->problems());
+    }
+
+    public function test_dot_prefixed_module_directories_are_checked_too(): void
+    {
+        $this->module('.Hidden', screens: true);
+        $this->exemptions([]);
+        $this->inventory(['.Hidden']);
+
+        $this->assertSame([
+            '.Hidden: no user guide (Modules/.Hidden/docs/user-guide/{en,nl}.md) and no exemption in docs/ai/module-guide-exemptions.json.',
+        ], $this->problems());
+    }
+
+    public function test_a_guide_in_one_language_only_is_not_a_guide(): void
+    {
+        $this->module('Alpha', guide: true);
+        File::delete("{$this->root}/Modules/Alpha/docs/user-guide/nl.md");
+        $this->exemptions([]);
+        $this->inventory(['Alpha']);
+
+        $this->assertSame([
+            'Alpha: no user guide (Modules/Alpha/docs/user-guide/{en,nl}.md) and no exemption in docs/ai/module-guide-exemptions.json.',
+        ], $this->problems());
+    }
+
+    public function test_an_exemptions_file_that_is_a_json_list_fails(): void
+    {
+        $this->module('Alpha', guide: true);
+        File::put("{$this->root}/docs/ai/module-guide-exemptions.json", '[]');
+        $this->inventory(['Alpha']);
+
+        $this->assertSame([
+            'docs/ai/module-guide-exemptions.json is not a JSON object of exemptions.',
         ], $this->problems());
     }
 

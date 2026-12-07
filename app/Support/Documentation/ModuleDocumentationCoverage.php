@@ -51,7 +51,12 @@ final class ModuleDocumentationCoverage
     /** @return list<string> */
     public static function modules(string $root): array
     {
-        $modules = array_map('basename', glob(rtrim($root, '/').'/Modules/*', GLOB_ONLYDIR) ?: []);
+        // scandir, not glob('*'): a dot-prefixed directory is a module directory too (CLA-795).
+        $base = rtrim($root, '/').'/Modules';
+        $modules = array_values(array_filter(
+            is_dir($base) ? (scandir($base) ?: []) : [],
+            fn (string $entry): bool => $entry !== '.' && $entry !== '..' && is_dir("{$base}/{$entry}"),
+        ));
         sort($modules);
 
         return $modules;
@@ -65,9 +70,13 @@ final class ModuleDocumentationCoverage
             return [];
         }
 
-        $data = json_decode((string) file_get_contents($path), true);
+        $raw = (string) file_get_contents($path);
+        // Decode as objects first: `[]` and `{}` both become [] as arrays, but only `{}` is an object.
+        if (! json_decode($raw) instanceof \stdClass) {
+            return null;
+        }
 
-        return is_array($data) && ($data === [] || ! array_is_list($data)) ? $data : null;
+        return (array) json_decode($raw, true);
     }
 
     private static function hasGuide(string $root, string $module): bool
@@ -191,9 +200,13 @@ final class ModuleDocumentationCoverage
             }
 
             $cell = explode('|', $line)[1] ?? '';
-            $name = self::normalize($cell);
-            if ($name !== '' && $name !== 'module' && trim($cell, ' -:') !== '') {
-                $names[] = $name;
+            // `Bertels users (`app/Filament`)` names BertelsUsers; `Intelligence / BI` names Intelligence or BI.
+            $cell = (string) preg_replace('/\([^)]*\)|`[^`]*`/', '', $cell);
+            foreach (explode('/', $cell) as $alias) {
+                $name = self::normalize($alias);
+                if ($name !== '' && $name !== 'module') {
+                    $names[] = $name;
+                }
             }
         }
 
@@ -203,15 +216,8 @@ final class ModuleDocumentationCoverage
     /** @param list<string> $inventory */
     private static function inInventory(string $module, array $inventory): bool
     {
-        $needle = self::normalize($module);
-
-        foreach ($inventory as $name) {
-            if ($name === $needle || str_starts_with($name, $needle)) {
-                return true;
-            }
-        }
-
-        return false;
+        // Exact match only: a prefix would let `Mail` borrow the `Mailing` row.
+        return in_array(self::normalize($module), $inventory, true);
     }
 
     private static function normalize(string $value): string
