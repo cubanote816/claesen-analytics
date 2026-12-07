@@ -1,7 +1,69 @@
 # Production Readiness — CAFCA Intelligence Hub
 
 > Checklist para staging y producción. Ejecutar en orden antes de cualquier deploy.
-> Última actualización: 2026-06-02 (DOCS-AI-001 / CLA-105)
+> Última actualización: 2026-12-02 (CLA-773 — URL de Gemini exacta `europe-west1`; historia CLA-576 / CLA-577)
+
+---
+
+## ⚠️ A CONFIRMAR ANTES DEL DEPLOY DE CLA-773 — residencia de datos de IA
+
+**Leer antes del próximo deploy.** Ambos puntos son de cumplimiento (RGPD /
+residencia UE). Historia: hasta CLA-736 (2026-12-01) producción enviaba
+Gemini a EE. UU. (`us-central1`); CLA-736 la movió a `europe-west1`. Hoy el
+punto 1 es una **confirmación** del valor, porque el código ahora falla
+cerrado. Son cambios de `shared/.env` en `prod-priv-01`, sin deploy de código.
+
+### 1. `GEMINI_API_URL` de producción debe ser exactamente la URL https de `europe-west1` y estar definida (CLA-736 / CLA-773, confirmar antes del deploy)
+
+Desde CLA-773 **no existe ningún default de URL** en el código
+(`config/services.php` lee `env('GEMINI_API_URL')` tal cual). Una URL ausente
+o insegura (no `https`, con userinfo o puerto, o cuyo host no sea
+`<región>-aiplatform.googleapis.com`) **detiene TODO Gemini** (falla cerrado,
+sin enviar el token). Un host Google https de otra región (p. ej.
+`us-central1`) solo registra un warning y la llamada sigue, enviando datos
+fuera de la UE. Por tanto producción **debe** definir la URL de `europe-west1`
+(`https://europe-west1-aiplatform.googleapis.com/v1/projects/<p>/locations/europe-west1/publishers/google/models/<m>:generateContent`);
+confirmar el valor real antes del deploy.
+
+```bash
+# En prod-priv-01, como bert:
+#   shared/.env  →  la URL debe llevar europe-west1 en el host y en la ruta
+#   (historia, CLA-576: antes tenía us-central1 en ambos sitios; CLA-736 lo corrigió):
+GEMINI_API_URL=https://europe-west1-aiplatform.googleapis.com/v1/projects/gen-lang-client-0849598291/locations/europe-west1/publishers/google/models/gemini-2.5-flash:generateContent
+
+# Obligatorio después de editar shared/.env sin deploy completo (regla 7):
+infrastructure/scripts/reload-config.sh    # config:clear + config:cache + reload php8.4-fpm
+```
+
+Verificación posterior: `php artisan tinker` → `config('services.gemini.url')`
+debe ser **exactamente** `https://europe-west1-aiplatform.googleapis.com/v1/projects/<p>/locations/europe-west1/publishers/google/models/<m>:generateContent`
+(https, host exacto, sin userinfo ni puerto, un único segmento `/locations/europe-west1/`); que solo *contenga* `europe-west1` no alcanza. **No borrar** la línea `GEMINI_API_URL`: sin
+ella no hay default y Gemini queda detenido.
+
+### 2. `ANTHROPIC_API_KEY` — decisión pendiente (CLA-577)
+
+Decisión del usuario (2026-09-21): **no usar Claude por la API directa de
+Anthropic.** Hoy `ClaudeVisionService` (4 rutas POST vivas de FieldOps) envía
+cada foto de técnico a `api.anthropic.com`, sin residencia UE. Mientras
+CLA-577 no se implemente (migrar a Claude vía Vertex AI UE, o desactivar):
+
+```bash
+# Corta el envío de fotos HOY, sin tocar código ni romper la PWA:
+#   shared/.env  →  ANTHROPIC_API_KEY=        (vacío)
+infrastructure/scripts/reload-config.sh
+```
+
+El servicio degrada limpio con la clave vacía (`status: unknown`, el técnico
+cae al formulario manual — comportamiento válido por diseño, no un error).
+**No aplicar sin confirmar con el usuario**: apaga una función que FieldOps
+usa hoy.
+
+### 3. Al desplegar cualquier entorno nuevo
+
+`GEMINI_SERVICE_ACCOUNT_PATH` debe apuntar a un JSON de service account real
+(`gemini-vision-service@gen-lang-client-0849598291`, rol `aiplatform.user`).
+Es gitignored y **no se comparte entre git worktrees** — copiarlo del checkout
+principal o emitir uno nuevo en IAM.
 
 ---
 
@@ -17,6 +79,7 @@ Detener el deploy si cualquiera de estas condiciones se cumple:
 - [ ] Existe una migración `down()` sin probar si el rollback es necesario
 - [ ] Hay jobs en cola fallando sin investigar
 - [ ] El commit no tiene GO técnico del auditor
+- [ ] **`GEMINI_API_URL` de producción no es exactamente la URL https de `europe-west1`** (host `europe-west1-aiplatform.googleapis.com` y ruta `/locations/europe-west1/`, sin userinfo ni puerto; no basta otra región `europe-*`; CLA-736/CLA-773, regla 16 de `CLAUDE.md`) — ver la sección de residencia de datos al inicio de este documento
 
 ---
 
@@ -203,6 +266,10 @@ php artisan test --testsuite=Modules --filter=Mailing
 ```env
 GITHUB_TOKEN=<token con permisos repo dispatch>
 GITHUB_REPO=<owner/repo del frontend Astro>
+# Opcional: hosts extra (separados por coma, p. ej. el de stage) que se consideran "el propio sitio"
+# en los botones de los anuncios: una URL https://<host>/contact/ se guarda como ruta /contact/.
+# Además de sites.domain (con y sin www). Vacío por defecto.
+WEBSITE_OWN_HOSTS=
 ```
 
 ### Backfill de media (solo primera vez o si cambian conversiones)

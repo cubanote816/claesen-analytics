@@ -88,7 +88,7 @@ class GenerateGalleryMediaMetadataJob implements ShouldQueue
             $media->saveQuietly();
 
         } catch (\Exception $e) {
-            Log::error("GenerateGalleryMediaMetadataJob failed for media #{$this->mediaId}: " . $e->getMessage());
+            Log::error("GenerateGalleryMediaMetadataJob failed for media #{$this->mediaId}: ".class_basename($e));
         } finally {
             if ($notifyFrontend) {
                 // Marks the site dirty; it does not publish. The gallery's metadata just

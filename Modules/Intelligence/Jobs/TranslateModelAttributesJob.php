@@ -259,9 +259,9 @@ class TranslateModelAttributesJob implements ShouldQueue
                     $failedStates[] = [$attribute, $locale, 'Provider returned no translation for this locale.'];
                 }
             } catch (\Exception $e) {
-                $firstFailure ??= $e;
+                $firstFailure ??= class_basename($e);
 
-                Log::error("TranslateModelAttributesJob: Gemini failed for {$this->modelClass}#{$this->modelId} attr={$attribute}: {$e->getMessage()}");
+                Log::error("TranslateModelAttributesJob: Gemini failed for {$this->modelClass}#{$this->modelId} attr={$attribute}: ".class_basename($e));
 
                 foreach ($missingLocales as $locale) {
                     $failedStates[] = [$attribute, $locale, $e->getMessage()];
@@ -366,6 +366,18 @@ class TranslateModelAttributesJob implements ShouldQueue
             return;
         }
 
+        // Optional, additive hook: only models that define it hear about the locales this job
+        // actually wrote (attribute => locales). It runs on a fresh model, once, after the write.
+        $writtenLocales = [];
+        foreach ($result->written as $attribute => $byLocale) {
+            $writtenLocales[$attribute] = array_keys($byLocale);
+        }
+
+        if ($writtenLocales !== [] && method_exists($model, 'afterAiTranslationsWritten')) {
+            ($this->modelClass)::query()->withoutGlobalScope('site')->find($this->modelId)
+                ?->afterAiTranslationsWritten($writtenLocales);
+        }
+
         // LAST step, after persisting. A provider exception is rethrown below and the queue
         // retries this same job, which redoes the deferred attributes: a continuation would
         // duplicate them. A partial answer (empty/missing locale, no exception) is NOT retried
@@ -387,7 +399,9 @@ class TranslateModelAttributesJob implements ShouldQueue
         // that saved the model, so rethrowing would only break that save:
         // the failed states above are the observable outcome there.
         if ($firstFailure !== null && ! $this->job instanceof SyncJob) {
-            throw $firstFailure;
+            // Only the class travels: the queue worker reports what is thrown,
+            // and a provider message must not reach the logs through it.
+            throw new \RuntimeException('TranslateModelAttributesJob failed ('.$firstFailure.').');
         }
     }
 

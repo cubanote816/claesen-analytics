@@ -163,7 +163,24 @@ class AnnouncementResource extends Resource
                         ->requiredWith('cta_label')
                         ->rule(new AnnouncementCtaUrl)
                         ->helperText(__('website.announcements.cta_url_helper')),
+                    Toggle::make('cta_new_tab')
+                        ->label(__('website.announcements.fields.cta_new_tab'))
+                        ->default(false)
+                        ->helperText(__('website.announcements.cta_new_tab_helper')),
                 ])->columns(2),
+            Section::make(__('website.announcements.sections.translation'))
+                ->schema([
+                    Select::make('translation_mode')
+                        ->label(__('website.announcements.fields.translation_mode'))
+                        ->options([
+                            Announcement::TRANSLATION_MODE_AUTO => __('website.announcements.translation_modes.auto'),
+                            Announcement::TRANSLATION_MODE_REVIEW => __('website.announcements.translation_modes.review'),
+                        ])
+                        ->required()
+                        ->default(Announcement::TRANSLATION_MODE_AUTO)
+                        ->native(false)
+                        ->helperText(__('website.announcements.translation_mode_helper')),
+                ]),
             Section::make(__('website.announcements.sections.schedule'))
                 ->schema([
                     DateTimePicker::make('starts_at')

@@ -54,6 +54,48 @@ final class AnnouncementContentTest extends TestCase
         $this->assertSame(0, $announcement->priority);
     }
 
+    public function test_cta_new_tab_is_a_boolean_that_defaults_to_false(): void
+    {
+        $announcement = Announcement::factory()->create()->refresh();
+        $this->assertFalse($announcement->cta_new_tab);
+
+        $announcement->update(['cta_new_tab' => 1]);
+        $this->assertTrue($announcement->refresh()->cta_new_tab);
+    }
+
+    public function test_a_bar_keeps_its_cta_and_new_tab_flag_when_saved(): void
+    {
+        $bar = Announcement::factory()->create([
+            'type' => Announcement::TYPE_BAR,
+            'title' => ['nl' => 'Weg'],
+            'cta_label' => ['nl' => 'Meer'],
+            'cta_url' => '/contact/',
+            'cta_new_tab' => true,
+        ])->refresh();
+
+        $this->assertSame([], $bar->getTranslations('title'));
+        $this->assertSame('Meer', $bar->getTranslation('cta_label', 'nl'));
+        $this->assertSame('/contact/', $bar->cta_url);
+        $this->assertTrue($bar->cta_new_tab);
+    }
+
+    public function test_switching_a_modal_to_a_bar_keeps_the_cta_and_flag(): void
+    {
+        $modal = Announcement::factory()->modal()->create([
+            'cta_label' => ['nl' => 'Meer'],
+            'cta_url' => '/contact/',
+            'cta_new_tab' => true,
+        ]);
+
+        $modal->update(['type' => Announcement::TYPE_BAR]);
+        $modal->refresh();
+
+        $this->assertSame([], $modal->getTranslations('title'));
+        $this->assertSame('Meer', $modal->getTranslation('cta_label', 'nl'));
+        $this->assertSame('/contact/', $modal->cta_url);
+        $this->assertTrue($modal->cta_new_tab);
+    }
+
     public function test_title_and_cta_label_are_translatable_per_locale(): void
     {
         $announcement = Announcement::factory()->modal()->create([
@@ -165,5 +207,31 @@ final class AnnouncementContentTest extends TestCase
         $response = $this->getJson('/v1/website/announcements')->assertOk();
 
         $this->assertSame([$first->id, $second->id], array_column($response->json('data'), 'id'));
+    }
+
+    public function test_an_own_site_cta_url_is_stored_as_a_path_for_bar_and_modal(): void
+    {
+        config(['website.own_hosts' => ['stage.claesen.test']]);
+        Site::query()->whereKey(Site::claesenId())->update(['domain' => 'claesen.be']);
+
+        foreach ([Announcement::TYPE_BAR, Announcement::TYPE_MODAL] as $type) {
+            $own = Announcement::factory()->create(['type' => $type, 'cta_url' => 'https://www.claesen.be/contact/'])->refresh();
+            $stage = Announcement::factory()->create(['type' => $type, 'cta_url' => 'https://stage.claesen.test/contact/?a=1#x'])->refresh();
+            $external = Announcement::factory()->create(['type' => $type, 'cta_url' => 'https://example.com/contact/'])->refresh();
+
+            $this->assertSame('/contact/', $own->cta_url);
+            $this->assertSame('/contact/?a=1#x', $stage->cta_url);
+            $this->assertSame('https://example.com/contact/', $external->cta_url);
+        }
+    }
+
+    public function test_updating_a_cta_url_to_an_own_host_url_stores_the_path(): void
+    {
+        Site::query()->whereKey(Site::claesenId())->update(['domain' => 'claesen.be']);
+        $announcement = Announcement::factory()->create(['cta_url' => 'https://example.com/']);
+
+        $announcement->update(['cta_url' => 'https://claesen.be']);
+
+        $this->assertSame('/', $announcement->refresh()->cta_url);
     }
 }

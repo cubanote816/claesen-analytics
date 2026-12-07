@@ -1,4 +1,3 @@
-php artisan analytics:send-watchdog-report | expression=0 8 * * 1 | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan fieldops:check-request-alerts | expression=0 * * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan fieldops:generate-maintenance-work-orders | expression=0 * * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan intelligence:ai-alerts | expression=30 7 * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
@@ -11,9 +10,12 @@ php artisan mailing:dispatch-followups | expression=*/5 * * * * | timezone=Europ
 php artisan mailing:dispatch-scheduled | expression=* * * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan mailing:parse-bounces | expression=*/30 * * * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan mailing:score-engagement | expression=0 6 * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
+php artisan opportunities:fetch-notices --source=ted | expression=0 6 * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
+php artisan opportunities:fetch-notices --source=ted-works --since-days=30 --limit=2500 | expression=30 6 * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan performance:populate-insights | expression=0 9 * * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan performance:send-watchdog-report | expression=0 8 * * 1 | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan performance:sync-all | expression=0 2 * * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
+php artisan prospects:import-works-leads | expression=15 7 * * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan prospects:sync-aft-clubs | expression=0 2 1 * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan prospects:sync-brussels-clubs | expression=0 4 1 * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan prospects:sync-hockey-clubs | expression=0 3 1 * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no

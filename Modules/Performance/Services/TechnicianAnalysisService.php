@@ -49,7 +49,7 @@ class TechnicianAnalysisService
                 return json_decode(trim($text), true) ?? static::fallbackProfile();
 
             } catch (\Exception $e) {
-                Log::error('TechnicianAnalysisService Exception: ' . $e->getMessage());
+                Log::error('TechnicianAnalysisService Exception: '.class_basename($e));
                 return static::fallbackProfile();
             }
         });

@@ -111,6 +111,28 @@ automatic.
 
 Run it locally with `bin/wt-test tests/Feature/Documentation`.
 
+### Every module has a guide
+
+`ModuleGuideCoverageTest` checks the guides that exist. `ModuleDocumentationCoverageTest`
+(CLA-795) checks that none is missing: every directory under `Modules/`, current or future,
+must have `docs/user-guide/{en,nl}.md` or an exemption in `docs/ai/module-guide-exemptions.json`,
+and a row in the Modules table of `docs/ai/production-inventory.md`. A new module therefore cannot
+merge without its guide or a recorded reason. `main` requires the `PHPUnit (PHP 8.4)` and
+`Static checks` jobs before merging, so the check cannot be skipped.
+
+An exemption has a `reason` and one `type`:
+
+- `debt`: the guide is owed; `ticket` names its guide ticket (`CLA-<number>`).
+- `covered`: another module's guide documents it; `covered_by` names that module, whose `en.md`
+  must list `Modules/<Module>/Filament` in its `filament:` front matter (Cafca → Employee).
+- `no-screens`: the module has no PHP classes under `Modules/<Module>/Filament` (Analytics, Knx).
+
+An exemption that no longer applies fails too: the module got its guide, the module is gone, or a
+`no-screens` module gained screens. Remove it in the pull request that changes that.
+
+Fast local check, no database: `php artisan docs:check-modules` (inside Sail). It prints every
+problem and exits 1, or `All <N> modules have a user guide or a recorded exemption.`
+
 ## Adding a guide to a module
 
 1. Write `Modules/<Module>/docs/user-guide/{en,nl}.md` following the rules above.
@@ -121,7 +143,11 @@ Run it locally with `bin/wt-test tests/Feature/Documentation`.
    It covers who can open the page, that the technician role is denied, and that both
    languages render.
 4. The coverage test picks up the new module automatically.
-5. Update the module's row in `docs/ai/production-inventory.md`.
+5. Update the module's row in `docs/ai/production-inventory.md` and remove its exemption from
+   `docs/ai/module-guide-exemptions.json`.
+
+A **new module** without a guide yet needs, in the pull request that adds it, a `debt`
+exemption with its guide ticket and a row in the production inventory; otherwise CI fails.
 
 Guide pages live in `Modules/*/Filament/Pages`, which only the admin panel discovers. A guide
 that must also show on the Bertels panel is registered there by hand in

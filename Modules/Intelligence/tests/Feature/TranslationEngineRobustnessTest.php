@@ -291,7 +291,8 @@ final class TranslationEngineRobustnessTest extends TestCase
             $this->clockedJob(LegalDocument::class, $doc->id, ['title', 'body'], [0.0, 10.0])->handle($gemini);
             $this->fail('the failure must be rethrown so the queue retries');
         } catch (\RuntimeException $e) {
-            $this->assertSame('provider down', $e->getMessage());
+            // CLA-773 S5: the job rethrows a sanitized exception (class only, never the message).
+            $this->assertSame('TranslateModelAttributesJob failed (RuntimeException).', $e->getMessage());
         }
 
         // The retry re-runs the whole payload (tail included): a continuation would duplicate it.
@@ -315,7 +316,8 @@ final class TranslationEngineRobustnessTest extends TestCase
         $job = $this->clockedJob(LegalDocument::class, $doc->id, ['title', 'body'], [0.0, 10.0]);
         $job->setJob(\Mockery::mock(\Illuminate\Contracts\Queue\Job::class));
 
-        $this->assertThrows(fn () => $job->handle($gemini), \RuntimeException::class, 'provider down');
+        // CLA-773 S5: the rethrow carries the class only, never the provider message.
+        $this->assertThrows(fn () => $job->handle($gemini), \RuntimeException::class, 'TranslateModelAttributesJob failed (RuntimeException).');
 
         Queue::assertNotPushed(TranslateModelAttributesJob::class);
         $states = app(TranslationStateService::class);

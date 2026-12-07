@@ -23,7 +23,7 @@ final class TextGenerationUsageRecordingTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const URL = 'https://gemini.test/v1/projects/p/locations/l/publishers/google/models/gemini-2.5-flash:generateContent';
+    private const URL = 'https://europe-west1-aiplatform.googleapis.com/v1/projects/p/locations/l/publishers/google/models/gemini-2.5-flash:generateContent';
 
     protected function setUp(): void
     {

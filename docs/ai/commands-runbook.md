@@ -307,6 +307,82 @@ php artisan safety:aggregate-adoption --date="2026-06-22"  # Fuerza una fecha es
 
 ---
 
+## Módulo Opportunities
+
+### `opportunities:fetch-notices`
+
+**Función:** Ejecuta una ingesta de avisos de contratación pública para una sola fuente. Es el orquestador del módulo (CLA-605): solo enruta al job que ya posee cada conector, sin duplicar lógica de mapeo.
+
+```bash
+# TED (fuente por defecto) — 50 avisos, solo los que tienen deadline futuro
+php artisan opportunities:fetch-notices
+php artisan opportunities:fetch-notices --source=ted --limit=100
+
+# Fuentes con dataset anual completo (descargan el año entero)
+php artisan opportunities:fetch-notices --source=tenderned --year=2024
+php artisan opportunities:fetch-notices --source=germany --year=2024
+
+# NRW (lote opendata completo, sin filtro CPV server-side)
+php artisan opportunities:fetch-notices --source=nrw
+
+# Adjudicaciones de TED (form-type=result) — es lo único que trae el ganador
+php artisan opportunities:fetch-notices --source=ted-awards --since=20260101 --limit=100
+
+# Adjudicaciones de obra y diseño — la lista de a quién llamar (CLA-610)
+php artisan opportunities:fetch-notices --source=ted-works --since=20260101 --limit=100
+
+# La misma ventana, en forma relativa: es lo que permite programarla (CLA-622)
+php artisan opportunities:fetch-notices --source=ted-works --since-days=30 --limit=2500
+
+# BOSA (Bélgica, CLA-727) — manual en el código; programación en producción aprobada para el piloto (CLA-773 S2, pendiente de T3); --since absoluto obligatorio (--since-days se rechaza)
+php artisan opportunities:fetch-notices --source=bosa --since=20260901
+```
+
+- **Programado:** dos tasks, cada una con una decisión ya tomada. `opportunities:fetch-notices --source=ted` a diario a las 06:00 (iluminación, desde CLA-605) y `--source=ted-works --since-days=30 --limit=2500` a las 06:30 (la lista de a quién llamar, CLA-622), ambas con `withoutOverlapping()`. `ted-awards` **no** está programado.
+- `--source=ted-awards` es otro `form-type` (`result`) del mismo namespace `ted` (CLA-606): es la **única** vía por la que un notice de TED obtiene `winner_name`, porque las licitaciones abiertas todavía no tienen adjudicatario. **`--since` es obligatorio** (YYYYMMDD) y **no tiene default a propósito**: para una adjudicación no existe una regla dura equivalente a la de CLA-574, así que la ventana es decisión del llamador. Ausente o malformado → `FAILURE` sin despachar nada.
+- Cobertura real medida: en una corrida de 5 adjudicaciones, **2 no publicaban ganador** (el propio payload de TED lo omite, verificado) — `winner_name` queda `NULL`, nunca fabricado.
+- `--source=ted-works` es **otra pregunta**, no otra fuente: adjudicaciones de **obra y diseño** (`TedWorksScope`, 6 códigos medidos) cuyo ganador acaba de recibir un proyecto que necesitará iluminación. **No son concursos que Claesen pueda ofertar** — no pasarlas por el scoring de iluminación. Sirven para llamar al contratista o al arquitecto **antes** de que salga el paquete de luz. Exige `--since` igual que `ted-awards`.
+- `--since-days=N` (CLA-622) es esa misma ventana en forma **relativa**, y es lo que la hace programable: un `--since` fijo re-leería desde esa fecha todos los días y la consulta crecería sin techo. Se resuelve **al ejecutar** —el provider bootea una sola vez, así que una fecha calculada al registrar el schedule quedaría congelada—. Si se pasan las dos, gana `--since`.
+- **La ventana se lee entera, paginando** (CLA-622). Medido en vivo: 30 días son **1.666** adjudicaciones y TED devuelve **250 por página**, así que leer una sola página traía el **15 %** y reportaba éxito. `--limit` es el techo de la corrida; si la corrida se detiene ahí, lo **loguea con números** (`fetched` contra `window_total`). Si termina con una **página corta**, no avisa: ya leyó toda la ventana.
+- `--source=bosa --since=YYYYMMDD` (CLA-727) es un conector **manual** del portal belga (API no oficial). CLA-727 lo dejó fuera de producción y del scheduler; CLA-773 (S2) aprobó usarlo en producción **programado (diario o semanal)** para el piloto, aceptando la zona gris. La programación es la tarea T3 de CLA-773 y todavía no está instalada. `--since=YYYYMMDD` es **absoluto y obligatorio**; `--since-days` se rechaza, aun vacío (`FAILURE`, nada despachado). `--limit` solo aplica si se pasa explícito (el default 50 de otras fuentes **no** se aplica a BOSA). Respeta ≥1 s entre requests (mínimo forzado en el cliente), así que una corrida grande tarda; un lock (`opportunities:bosa-fetch`, TTL 6 h, sin renovación) impide corridas solapadas (la segunda se registra y sale sin requests); **una corrida no debe exceder las 6 h** o el lock expira y otra podría solaparse. No hay `--until`: la ventana siempre llega hasta hoy. Como referencia, 6 h a ≥ 1 s por request son ~21.600 requests, y la carga 2026-01-01 → 2026-11-20 tardó ~16 min; si hiciera falta acotar una corrida, usar `--limit`. El `VITE_AUTH_URL` de `env.config.js` debe ser `https://www.publicprocurement.be` (sin redirects) o la corrida falla antes de enviar credenciales; los errores muestran solo paso + status HTTP, nunca cuerpo ni secreto. Ver `docs/ai/module-contracts.md` § BOSA.
+- Se ejecuta **en síncrono** (`dispatch_sync`): un run programado no depende de que haya un worker de cola vivo. Los jobs siguen siendo `ShouldQueue` para quien los despache directamente.
+- `--year` solo aplica a `tenderned`/`germany` (default: año actual; cuatro dígitos obligatorios). Fuente desconocida o `--year` malformado → `FAILURE` sin despachar nada.
+- TenderNed y Alemania descargan el dataset anual completo (122 MB el alemán 2024) y **no existe watermark incremental**; NRW devuelve un ZIP de ~1200 XMLs. No están programados a propósito.
+- Requisito operativo en producción: el `cron` de `schedule:run` debe estar activo (ver `production-readiness.md`).
+
+### `opportunities:evaluate`
+
+**Función:** Evalúa (tier + score) las oportunidades de **una** fuente, ejecutando `EvaluateOpportunityJob` en síncrono por oportunidad (CLA-727, T3). Es el **único** disparador de evaluaciones: antes nada en producción despachaba el job y los avisos ingeridos nunca recibían tier.
+
+```bash
+php artisan opportunities:evaluate --source=bosa --limit=50
+php artisan opportunities:evaluate --source=ted --limit=200 --only-pending
+php artisan opportunities:evaluate --source=bosa --limit=20 --force
+```
+
+- **`--source=<namespace>` obligatorio** (`bosa`, `ted`, …). Namespace inexistente → `FAILURE`, nada despachado.
+- **`--limit=N` obligatorio, entero 1–500.** Ausente, `0`, negativo, no numérico o >500 → `FAILURE`, nada despachado. **Es un techo de costo:** cada evaluación llama a Gemini. El límite cuenta evaluaciones intentadas, no oportunidades saltadas.
+- **`--only-pending` (comportamiento por defecto):** salta las oportunidades que ya tienen al menos una `OpportunityEvaluation` para su **último** notice (orden `observed_at desc, id desc`, el mismo del job). Una revisión de notice más nueva sin evaluación vuelve a dejarla pendiente. **`--force`** re-evalúa de todos modos (el evaluador sigue siendo idempotente por `(notice, input_hash)`).
+- Orden estable: oportunidades más nuevas primero (`id desc`). Oportunidades sin notices se cuentan como saltadas.
+- Requiere los seeders del módulo (`OpportunityScoringParameterSeeder`, `OpportunityCapabilityRegistrySeeder`); sin ellos, cada evaluación falla con *"No ScoringParameter row exists"*.
+- Un fallo por oportunidad **no corta el lote**: se registra con campos seguros (`opportunity_id` y clase de la excepción, nunca el mensaje) y se continúa. Resumen final: `evaluated: N, skipped: N, failed: N`. Si `failed > 0` el comando **sale con código de error** aunque el lote se complete, para que el fallo no quede solo en el log.
+- **Guard de la regla 16 (residencia UE):** antes de despachar nada lee `config('services.gemini.url')`; si no es exactamente `https://europe-west1-aiplatform.googleapis.com` (esquema `https`, host exacto, sin userinfo ni puerto; otras regiones `europe-*` como `europe-west2`/`europe-west6` también se rechazan) o falta → `FAILURE` con mensaje claro y nada despachado. Producción pasó a `europe-west1` en CLA-736 (antes `us-central1`; histórico): confirmar el valor exacto antes de correr esto allí.
+- **Manual, nunca programado.** No está en el scheduler y el provider no despacha el job.
+
+### `opportunities:send-weekly-digest`
+
+**Función:** Envía el digest semanal del pipeline calificado a los `DigestRecipient` activos y confirmados. Idempotente por `(destinatario, semana)`.
+
+```bash
+php artisan opportunities:send-weekly-digest
+php artisan opportunities:send-weekly-digest --date=2026-09-28   # periodKey determinista
+```
+
+- **No programado a propósito** (CLA-419): la query filtra tier `Scored` y hoy nada llega a `Scored` (CLA-582), así que programarlo enviaría un email vacío cada lunes.
+- Sin destinatarios activos y confirmados no envía nada y termina con éxito.
+
+---
+
 ## Módulo Website
 
 ### `website:regenerate-media`
@@ -474,6 +550,19 @@ php artisan performance:send-watchdog-report
 ---
 
 ## Módulo Prospects
+
+### `prospects:import-works-leads`
+
+**Función:** convierte en leads las adjudicaciones que el conector de obra marcó (`opportunities_works_awards`). Es el puente entre los dos módulos y el paso que **no existía** (CLA-622): traer adjudicaciones no creaba leads, y los 177 de dev se importaron a mano. Un schedule que solo trae datos no llena ninguna lista.
+
+```bash
+php artisan prospects:import-works-leads
+```
+
+- **Programado:** a diario a las 07:15, 45 minutos después de la ingesta de obra.
+- **Idempotente y barato de repetir:** salta las adjudicaciones que ya produjeron un lead, así que correrlo de más no rompe nada y el costo no crece con el historial.
+- Reporta `imported` y `skipped, no published winner`: ~13 % de las adjudicaciones de TED no publican ganador (CLA-606, CLA-607) y ese hueco se cuenta en vez de esconderse.
+- **Importar no es promover.** Promover un lead a prospecto —y con él escribir el nombre, el email y el teléfono de una persona— sigue siendo un acto humano, uno a uno, con confirmación (CLA-615).
 
 ### `prospects:sync-master`
 
