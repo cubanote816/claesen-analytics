@@ -163,6 +163,10 @@ class AnnouncementResource extends Resource
                         ->requiredWith('cta_label')
                         ->rule(new AnnouncementCtaUrl)
                         ->helperText(__('website.announcements.cta_url_helper')),
+                    Toggle::make('cta_new_tab')
+                        ->label(__('website.announcements.fields.cta_new_tab'))
+                        ->default(false)
+                        ->helperText(__('website.announcements.cta_new_tab_helper')),
                 ])->columns(2),
             Section::make(__('website.announcements.sections.schedule'))
                 ->schema([

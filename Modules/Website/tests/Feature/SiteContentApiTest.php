@@ -144,6 +144,45 @@ final class SiteContentApiTest extends TestCase
         $this->assertSame(55, $nl['trigger_scroll']);
     }
 
+    public function test_bar_and_modal_with_a_cta_serve_the_new_tab_flag_as_a_boolean(): void
+    {
+        Announcement::factory()->published()->create([
+            'message' => ['en' => 'Bar'],
+            'cta_label' => ['en' => 'Go'],
+            'cta_url' => '/contact/',
+            'cta_new_tab' => true,
+            'priority' => 2,
+        ]);
+        Announcement::factory()->published()->modal()->create([
+            'title' => ['en' => 'Modal'],
+            'message' => ['en' => 'Modal text'],
+            'cta_label' => ['en' => 'Go'],
+            'cta_url' => 'https://claesen.be/x',
+            'cta_new_tab' => false,
+            'priority' => 1,
+        ]);
+
+        $data = $this->getJson('/v1/website/announcements')->assertOk()->json('data');
+
+        $this->assertSame('bar', $data[0]['type']);
+        $this->assertSame('Go', $data[0]['cta_label']);
+        $this->assertSame('/contact/', $data[0]['cta_url']);
+        $this->assertTrue($data[0]['cta_new_tab']);
+        $this->assertSame('modal', $data[1]['type']);
+        $this->assertSame('Go', $data[1]['cta_label']);
+        $this->assertSame('https://claesen.be/x', $data[1]['cta_url']);
+        $this->assertFalse($data[1]['cta_new_tab']);
+    }
+
+    public function test_an_announcement_without_a_cta_does_not_serve_the_new_tab_flag(): void
+    {
+        Announcement::factory()->published()->create(['message' => ['en' => 'Bar'], 'cta_new_tab' => true]);
+
+        $item = $this->getJson('/v1/website/announcements')->assertOk()->json('data.0');
+
+        $this->assertArrayNotHasKey('cta_new_tab', $item);
+    }
+
     public function test_a_row_stored_before_cla_790_is_served_as_a_dismissible_bar(): void
     {
         $siteId = Site::query()->where('key', Site::CLAESEN_KEY)->value('id')

@@ -169,7 +169,7 @@ Korte berichten voor de website, bijvoorbeeld een sluiting tijdens de feestdagen
 
 ### [[action:filament-actions::create.single.label?label=website.announcements.label]] {#action-announcement-create}
 
-Kies balk of modal, schrijf het bericht en stel de status en eventueel de datums in. Een modal heeft daarnaast een titel, een afbeelding, een knoptekst met link (een pagina van de site zoals `/contact/`, of een volledig `https://`-adres) en het scrollpercentage waarop ze opent. Een balk toont alleen het bericht.
+Kies balk of modal, schrijf het bericht en stel de status en eventueel de datums in. Een modal heeft daarnaast een titel, een afbeelding, een knoptekst met link (een pagina van de site zoals `/contact/`, of een volledig `https://`-adres) en het scrollpercentage waarop ze opent. Een balk toont alleen het bericht en, als je ze invult, dezelfde knop. Beide kunnen de link in een nieuw tabblad openen: zet de optie voor een nieuw tabblad naast de knoplink aan.
 
 ### [[action:filament-actions::edit.single.label]] {#action-announcement-edit}
 

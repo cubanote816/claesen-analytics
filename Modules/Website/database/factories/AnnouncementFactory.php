@@ -18,6 +18,7 @@ class AnnouncementFactory extends Factory
             'site_id' => fn () => Site::query()->where('key', Site::CLAESEN_KEY)->value('id')
                 ?? Site::factory()->create(['key' => Site::CLAESEN_KEY])->id,
             'message' => ['nl' => $this->faker->sentence(), 'en' => $this->faker->sentence()],
+            'cta_new_tab' => false,
             'starts_at' => null,
             'ends_at' => null,
             'status' => Announcement::STATUS_DRAFT,

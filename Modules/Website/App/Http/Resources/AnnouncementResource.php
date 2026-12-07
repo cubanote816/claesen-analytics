@@ -11,7 +11,7 @@ use Modules\Website\Models\Announcement;
  * CLA-790 S2 — public shape of an announcement, in the request locale.
  *
  * Optional fields (title, image, cta_label, cta_url) are included only when
- * non-empty; trigger_scroll only for modals. Image URLs are conversion URLs
+ * non-empty; cta_new_tab only together with a CTA; trigger_scroll only for modals. Image URLs are conversion URLs
  * only — the original lives on a private disk and is never serialized.
  *
  * @mixin Announcement
@@ -44,6 +44,11 @@ class AnnouncementResource extends JsonResource
             if ($value !== null && $value !== '' && $value !== []) {
                 $data[$key] = $value;
             }
+        }
+
+        // The flag only means something next to a button.
+        if (isset($data['cta_label'], $data['cta_url'])) {
+            $data['cta_new_tab'] = (bool) $this->cta_new_tab;
         }
 
         return $data;

@@ -134,6 +134,60 @@ final class AnnouncementResourceFilamentTest extends TestCase
         $this->assertSame(7, $a->priority);
     }
 
+    public function test_creating_a_bar_with_a_cta_and_the_new_tab_toggle_persists_it(): void
+    {
+        $this->actingAsSuperAdmin();
+        app()->setLocale('nl');
+
+        Livewire::test(CreateAnnouncement::class)
+            ->fillForm([
+                'type' => Announcement::TYPE_BAR,
+                'message' => 'Hi',
+                'cta_label' => 'Go',
+                'cta_url' => '/contact/',
+                'cta_new_tab' => true,
+                'status' => Announcement::STATUS_DRAFT,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $a = Announcement::query()->firstOrFail();
+        $this->assertTrue($a->cta_new_tab);
+        $this->assertSame('/contact/', $a->cta_url);
+    }
+
+    public function test_the_new_tab_toggle_is_present_for_bar_and_modal_and_defaults_off(): void
+    {
+        $this->actingAsSuperAdmin();
+
+        foreach ([Announcement::TYPE_BAR, Announcement::TYPE_MODAL] as $type) {
+            Livewire::test(CreateAnnouncement::class)
+                ->fillForm(['type' => $type])
+                ->assertFormFieldExists('cta_new_tab')
+                ->assertFormFieldIsVisible('cta_new_tab')
+                ->assertFormSet(['cta_new_tab' => false]);
+        }
+    }
+
+    public function test_editing_keeps_the_new_tab_flag(): void
+    {
+        $this->actingAsSuperAdmin();
+        $announcement = Announcement::factory()->create([
+            'cta_label' => ['nl' => 'Go'],
+            'cta_url' => '/contact/',
+            'cta_new_tab' => true,
+        ]);
+        app()->setLocale('nl');
+
+        Livewire::test(EditAnnouncement::class, ['record' => $announcement->getKey()])
+            ->assertFormSet(['cta_new_tab' => true])
+            ->fillForm(['status' => Announcement::STATUS_PUBLISHED])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue($announcement->fresh()->cta_new_tab);
+    }
+
     public function test_creating_a_bar_without_a_title_succeeds(): void
     {
         $this->actingAsSuperAdmin();
