@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Website\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Modules\Core\Models\Site;
 use Modules\Intelligence\Jobs\TranslateModelAttributesJob;
@@ -117,6 +119,40 @@ final class AnnouncementAiTranslationTest extends TestCase
         $this->assertNotNull($state->pending_since);
 
         // No loop: the hook saves quietly, so only the original dispatch exists.
+        Queue::assertPushed(TranslateModelAttributesJob::class, 1);
+    }
+
+    public function test_an_ai_write_forgets_the_feed_cache_fires_no_model_events_and_sends_the_html_context(): void
+    {
+        app()->setLocale('nl');
+        $announcement = Announcement::factory()->create([
+            'message' => ['nl' => '<p>Gesloten</p>', 'en' => '<p>Closed</p>', 'de' => '<p>Geschlossen</p>'],
+            'cta_label' => ['nl' => 'Contact', 'en' => 'Contact', 'fr' => 'Contact', 'de' => 'Kontakt'],
+        ]);
+        Queue::assertPushed(TranslateModelAttributesJob::class, 1);
+
+        $cacheKey = "website.announcements.feed.{$announcement->site_id}";
+        Cache::put($cacheKey, ['stale'], 300);
+
+        $events = [];
+        Event::listen('eloquent.*', function (string $event) use (&$events): void {
+            $events[] = $event;
+        });
+
+        $gemini = $this->mock(GeminiService::class);
+        $gemini->shouldReceive('translateAndDetect')
+            ->once()
+            ->with('<p>Gesloten</p>', ['fr'], $announcement->getAiTranslationContext(), \Mockery::any(), \Mockery::any())
+            ->andReturn(['detected_locale' => 'nl', 'translations' => ['fr' => '<p>Fermé</p>']]);
+
+        $this->jobFor($announcement, ['message', 'cta_label'])->handle($gemini);
+
+        $this->assertFalse(Cache::has($cacheKey));
+        $this->assertSame('<p>Fermé</p>', Announcement::query()->findOrFail($announcement->id)->getTranslation('message', 'fr'));
+
+        $announcementEvents = array_filter($events, fn (string $e): bool => str_contains($e, Announcement::class)
+            && (str_starts_with($e, 'eloquent.updated') || str_starts_with($e, 'eloquent.saved')));
+        $this->assertSame([], array_values($announcementEvents));
         Queue::assertPushed(TranslateModelAttributesJob::class, 1);
     }
 }

@@ -288,6 +288,62 @@ final class SiteContentApiTest extends TestCase
         $this->assertSame('Gesloten', $item['message']);
     }
 
+    public function test_a_human_edit_in_a_previously_machine_locale_is_the_source(): void
+    {
+        $announcement = $this->reviewAnnouncement('review', TranslationState::STATUS_MACHINE);
+
+        app()->setLocale('fr');
+        $announcement->setTranslation('message', 'fr', 'Nouveau texte');
+        $announcement->setTranslation('cta_label', 'fr', 'Appelez-nous');
+        $announcement->save();
+
+        $state = TranslationState::query()->where('translatable_id', $announcement->id)
+            ->where('attribute', 'message')->where('locale', 'fr')->firstOrFail();
+        $this->assertSame(TranslationState::STATUS_REVIEWED, $state->status);
+        $this->assertSame('fr', $state->source_locale);
+
+        app()->setLocale('nl');
+        $item = $this->getJson('/v1/website/announcements', ['Accept-Language' => 'fr'])->assertOk()->json('data.0');
+
+        $this->assertSame('Nouveau texte', $item['message']);
+        $this->assertSame('Appelez-nous', $item['cta_label']);
+    }
+
+    public function test_a_human_edit_of_another_attribute_leaves_a_machine_locale_unapproved(): void
+    {
+        $announcement = $this->reviewAnnouncement('review', TranslationState::STATUS_MACHINE);
+
+        app()->setLocale('fr');
+        $announcement->update(['cta_url' => '/contact-us/']);
+
+        app()->setLocale('nl');
+        $item = $this->getJson('/v1/website/announcements', ['Accept-Language' => 'fr'])->assertOk()->json('data.0');
+
+        $this->assertSame('Gesloten', $item['message']);
+    }
+
+    public function test_every_unapproved_state_serves_the_source_language_in_review_mode(): void
+    {
+        $announcement = $this->reviewAnnouncement('review', TranslationState::STATUS_MACHINE);
+
+        foreach ([
+            TranslationState::STATUS_MACHINE,
+            TranslationState::STATUS_STALE,
+            TranslationState::STATUS_FAILED,
+            TranslationState::STATUS_NEEDS_REVIEW,
+        ] as $status) {
+            foreach (['message', 'cta_label'] as $attribute) {
+                app(TranslationStateService::class)->recordState($announcement, $attribute, 'fr', $status, 'nl');
+            }
+            Cache::flush();
+
+            $item = $this->getJson('/v1/website/announcements', ['Accept-Language' => 'fr'])->assertOk()->json('data.0');
+
+            $this->assertSame('Gesloten', $item['message'], $status);
+            $this->assertSame('Contact', $item['cta_label'], $status);
+        }
+    }
+
     public function test_in_auto_mode_the_machine_translation_is_served(): void
     {
         $this->reviewAnnouncement('auto', TranslationState::STATUS_MACHINE);

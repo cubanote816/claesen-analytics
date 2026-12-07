@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Cache;
 use Modules\Core\Models\Concerns\BelongsToSite;
 use Modules\Core\Models\Concerns\SiteImageConversions;
 use Modules\Core\Services\OrganizationContext;
+use Modules\Intelligence\Models\TranslationState;
+use Modules\Intelligence\Services\TranslationStateService;
 use Modules\Intelligence\Traits\HasAiTranslations;
 use Modules\Website\Database\Factories\AnnouncementFactory;
 use Modules\Website\Services\StaticSitePublicationService;
@@ -147,6 +149,27 @@ class Announcement extends Model implements HasMedia
         app(StaticSitePublicationService::class)->markContentChanged($this->site_id);
     }
 
+    private function approveHumanEditedLocale(): void
+    {
+        $locale = app()->getLocale();
+        $service = app(TranslationStateService::class);
+
+        foreach ($this->getAiTranslatableAttributes() as $attribute) {
+            if (! $this->isDirty($attribute)) {
+                continue;
+            }
+
+            $before = json_decode((string) $this->getRawOriginal($attribute), true)[$locale] ?? null;
+
+            if ($before === ($this->getTranslations($attribute)[$locale] ?? null)
+                || $service->stateFor($this, $attribute, $locale) === null) {
+                continue;
+            }
+
+            $service->recordState($this, $attribute, $locale, TranslationState::STATUS_REVIEWED, $locale);
+        }
+    }
+
     protected static function newFactory(): AnnouncementFactory
     {
         return AnnouncementFactory::new();
@@ -169,6 +192,9 @@ class Announcement extends Model implements HasMedia
                 }
             }
         });
+        // A person editing a locale that was machine-translated makes it the source text:
+        // the review gate must serve it as-is. AI writes are raw/quiet and never get here.
+        static::updated(fn (self $announcement) => $announcement->approveHumanEditedLocale());
         static::saved(fn (self $announcement) => self::forgetCacheFor($announcement->site_id));
         static::deleted(fn (self $announcement) => self::forgetCacheFor($announcement->site_id));
     }

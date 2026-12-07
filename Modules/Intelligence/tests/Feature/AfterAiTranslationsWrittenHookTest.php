@@ -72,6 +72,35 @@ final class AfterAiTranslationsWrittenHookTest extends TestCase
 
         $this->assertSame([], HookedTerrainType::$calls);
     }
+
+    public function test_the_hook_is_not_called_when_the_provider_throws(): void
+    {
+        $id = $this->insertType();
+        HookedTerrainType::$calls = [];
+        $gemini = $this->mock(GeminiService::class);
+        $gemini->shouldReceive('translateAndDetect')->once()->andThrow(new \RuntimeException('provider down'));
+
+        try {
+            (new TranslateModelAttributesJob(HookedTerrainType::class, $id, ['type'], 'nl'))->handle($gemini);
+        } catch (\Throwable) {
+            // the job may rethrow so the queue retries; only the hook matters here
+        }
+
+        $this->assertSame([], HookedTerrainType::$calls);
+    }
+
+    public function test_the_hook_is_not_called_when_the_provider_returns_nothing(): void
+    {
+        $id = $this->insertType();
+        HookedTerrainType::$calls = [];
+        $gemini = $this->mock(GeminiService::class);
+        $gemini->shouldReceive('translateAndDetect')->once()
+            ->andReturn(['detected_locale' => 'nl', 'translations' => []]);
+
+        (new TranslateModelAttributesJob(HookedTerrainType::class, $id, ['type'], 'nl'))->handle($gemini);
+
+        $this->assertSame([], HookedTerrainType::$calls);
+    }
 }
 
 class HookedTerrainType extends TerrainType
