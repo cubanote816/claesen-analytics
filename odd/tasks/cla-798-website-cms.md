@@ -31,7 +31,7 @@ Read `## Specs` and `## Tasks` until `## Log`. One commit per task (≈400 autho
 
 | ID | Specs | Route | Repo | Task | Commit |
 |---|---|---|---|---|---|
-| T1 | S1 S2 S3 S8 | worker | backend | Migration `website_content_entries`, model `ContentEntry` (site-scoped, translatable `value`, AI translation, `translation_mode`, `LogsActivity`), factory, `ContentSchema` registry (kinds text/paragraph/url/number/enum, max length, translatable flag, repeaters) with the **home** page sections | |
+| T1 | S1 S2 S3 S8 | worker | backend | Migration `website_content_entries`, model `ContentEntry` (site-scoped, translatable `value`, AI translation, `translation_mode`, `LogsActivity`), factory, `ContentSchema` registry (kinds text/paragraph/url/number/enum, max length, translatable flag, repeaters) with the **home** page sections | `19cbd005` |
 | T2 | S1 S3 S8 | — | backend | `GET /v1/website/content` (nested map per page for the request locale, review gate per entry), OpenAPI, contract + API tests. Risk item 3 | |
 | T3 | S1 S2 | — | backend | Filament editor in the Website cluster: one page per web page, sections with repeaters, driven by `ContentSchema` | |
 | T4 | S1 S3 | — | backend | Publication: badge, `PublishSiteNowAction`, `CHANGE_SUBJECT_TYPES`, Claesen pages in `PagePublication` | |
@@ -46,3 +46,4 @@ Read `## Specs` and `## Tasks` until `## Log`. One commit per task (≈400 autho
 - **L1** (2026-12-07, user): "[Image#1] [Image#2] [Image#3] Content & Website tiene subniveles que visualmente no se ven claros que sean coherentes con el resto del menu. ademas toda los copys que estan en la web feat/web-v5 deben de poder ser creados y editados desde el backoffice" — the sidebar half is CLA-797 (Done, branch `feat/cla-797-sidebar-website-tree`).
 - **L2** (2026-12-07): decisions S2, S3, S4 recorded from the first questionnaire; tickets CLA-797 and CLA-798 created.
 - **L3** (2026-12-07): decisions S5, S6, S7 and plan approval S8 from the second questionnaire. CLA-798 moved to In Progress.
+- **L4** (2026-12-07): T1 committed as `19cbd005` after the user's GO. One commit, not two: `ContentSchema` and `ContentEntry` depend on each other, so neither half builds alone. Slice boundary: ~1150 authored lines (≈312 are label data in 4 locales), over the ~400 target; the PR for T1 stands alone. Worker wrote code before tests; RED was substituted by a mutation run (5 failed). GREEN: WebsiteContent 16 passed / 331 assertions; shared suites 44 passed / 647. Max lengths (160/600/1200) are estimates to confirm in T5.
