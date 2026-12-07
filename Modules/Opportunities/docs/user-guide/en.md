@@ -16,7 +16,7 @@ The short version:
 1. Notices arrive from the [procurement portals](#data-sources) on their own.
 2. Each notice is [evaluated](#evaluation) and gets a tier and a fit score.
 3. You open an opportunity in [[label:opportunities::resource.opportunities.navigation]], read the notice and the evaluation, and [give feedback](#action-opportunity-recordRelevance), [record a Bid / No-Bid decision](#action-opportunity-recordPursuitDecision) and, later, [record the outcome](#action-opportunity-recordCommercialOutcome).
-4. The [weekly digest](#weekly-digest) mails the best open opportunities.
+4. The [weekly digest](#weekly-digest) can mail the best open opportunities; it is not sent yet.
 
 All screens of this module carry a BETA badge. Hover over it to read its explanation: [[label:opportunities::resource.beta_tooltip]]
 
@@ -31,12 +31,13 @@ Nothing in the module can be deleted. Decisions, feedback, outcomes and cost ass
 The system reads the public notices of these portals:
 
 - **TED**, the European Union's tender portal. Open tenders are read automatically every day at 06:00. TED award notices for works and design are read automatically every day at 06:30, over the last 30 days; they feed [[label:opportunities::resource.works_award.navigation]].
-- **TenderNed**, the Dutch portal.
-- **Vergabemarktplatz NRW**, the portal of North Rhine-Westphalia.
-- **Germany**, the German public procurement portal (öffentlichevergabe).
-- **BOSA**, the Belgian publication portal. It feeds [[label:opportunities::belgian_market.navigation_label]].
+  From those award notices, works leads are prepared automatically every day at 07:15.
+- **BOSA** (publicprocurement.be), the Belgian publication portal. It feeds [[label:opportunities::belgian_market.navigation_label]]. It was loaded once, by hand, with the notices since 1 January 2026; it is not read on a schedule yet.
+- **TenderNed**, the Dutch portal. Not loaded so far.
+- **Vergabemarktplatz NRW** (evergabe.nrw.de), the portal of North Rhine-Westphalia. Not loaded so far.
+- **Germany: federal tenders (BeschA, via Open Contracting)**: the procurement data of the German federal procurement office (Beschaffungsamt des BMI), downloaded as one file per year from the Open Contracting Data Registry. Not loaded so far.
 
-Only TED is read on a schedule. The other portals are loaded on request by a technical administrator, so their data can be older. If you miss a tender, ask a technical administrator when that portal was last loaded.
+All times are Brussels time. Only TED is read on a schedule. The other sources are loaded by hand by a technical administrator, so their data can be older or missing. If you miss a tender, ask a technical administrator when that source was last loaded.
 
 A tender that is published again or changed becomes a new notice on the same opportunity. The screens always show the latest notice.
 
@@ -205,4 +206,4 @@ The weekly digest is an email titled "Weekly qualified pipeline". It lists the o
 
 Each item shows the title, description, buyer, country, deadline, value when known, fit score, evidence coverage, AI extraction status and the risks or pending data. The mail states that the evaluations are AI-generated. When nothing qualifies, it says so.
 
-Only recipients who are active and confirmed receive it, once per week. There is no screen in the panel to manage the recipients or to send the digest; a technical administrator does that. The application does not schedule the digest by itself.
+Only recipients who are active and confirmed receive it. There is no screen in the panel to manage the recipients or to send the digest; a technical administrator does that. The digest is not scheduled and has not been sent so far: no recipients are set up yet, so it would reach nobody. Ask a technical administrator if you want to receive it.
