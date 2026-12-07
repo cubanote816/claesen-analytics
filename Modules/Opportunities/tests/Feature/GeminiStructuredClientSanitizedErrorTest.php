@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Opportunities\Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
 use Modules\Opportunities\Enums\ExtractionStatus;
@@ -18,6 +19,9 @@ use Tests\TestCase;
  */
 class GeminiStructuredClientSanitizedErrorTest extends TestCase
 {
+    // CLA-779: the client now records every call in ai_usage_events.
+    use RefreshDatabase;
+
     private function withAuthToken(): void
     {
         $this->app->instance(GoogleServiceAccountAuthService::class, new class extends GoogleServiceAccountAuthService

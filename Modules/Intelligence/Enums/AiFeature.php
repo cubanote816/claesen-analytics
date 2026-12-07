@@ -31,6 +31,7 @@ enum AiFeature: string
     case LeadSummary = 'lead_summary';
     case ConnectionTest = 'connection_test';
     case DocsEmbedding = 'docs_embedding';
+    case OpportunityExtraction = 'opportunity_extraction';
     case Unattributed = 'unattributed';
 
     /** Module that owns the feature (lowercase module name). */
@@ -58,6 +59,7 @@ enum AiFeature: string
             self::FrameTypeIdentification,
             self::FrameTypeImageGeneration,
             self::FrameTypeNaming => 'fieldops',
+            self::OpportunityExtraction => 'opportunities',
             self::Unattributed => 'unknown',
         };
     }
