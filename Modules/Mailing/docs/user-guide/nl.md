@@ -30,6 +30,7 @@ De rollen campaign manager en marketer geven enkel rechten in Mailing. Om het ad
 | [[action:filament-actions::create.single.label?label=mailing::resource.campaign.model_label]] en [[action:mailing::resource.actions.submit_review]] | Admin, campaign manager, marketer |
 | [[action:mailing::resource.actions.approve]] en [[action:mailing::resource.actions.send_now]] | Admin, campaign manager |
 | [[action:mailing::resource.actions.cancel]] | Enkel admin |
+| [[action:mailing::suppression.actions.suppress]] | Alleen admin |
 | E-mailsjablonen beheren | Iedereen met toegang |
 
 Een super admin mag alles. Een marketer kan een campagne nooit goedkeuren: een campagne van een marketer heeft altijd een campaign manager of admin nodig. Een knop waarvoor je geen rechten hebt, wordt gewoon niet getoond.
@@ -265,6 +266,14 @@ Registreer een telefoon, mail of bezoek rechtstreeks vanuit de lijst: datum en u
 ### [[action:mailing::hot_leads.actions.ai_summary]] {#action-hot-leads-page-ai_summary}
 
 Vraagt de AI waarom deze prospect een hot lead is, wat de volgende stap is en een ontwerp van opvolgmail. De samenvatting is in jouw taal, het ontwerp van de mail in de taal van de club. Het verschijnt boven de lijst, met een knop om de mail te kopiëren. Controleer het voor je het gebruikt: er wordt niets verstuurd en niets bewaard. De AI krijgt de clubnaam niet (die wordt achteraf ingevuld) en krijgt alleen de sport, regio, score en de redenen ervoor, hoeveel campagnemails de club kreeg en de datum van het laatste contact, nooit e-mailadressen, telefoonnummers, namen, notities of de tekst van de campagne. De actie is niet beschikbaar voor persoonlijke contacten uit het websiteformulier. Welke AI gebruikt wordt, stel je in op het scherm AI-providers.
+
+## Blokkeerlijst {#suppression-list}
+
+[[nav:navigation.groups.growth_acquisition > mailing::suppression.navigation_label]] toont elk adres dat nooit meer campagnemails krijgt, met de reden, de campagne waar het vandaan kwam, notities, en wanneer en door wie het toegevoegd is. Alleen admins zien deze pagina. Elke campagne controleert deze lijst vlak voor ze elke mail verstuurt, dus een geblokkeerd adres wordt overgeslagen, wat het publiek ook is. De publieksvoorvertoning telt per prospect, dus daar kan een adres nog verschijnen dat overgeslagen wordt.
+
+### [[action:mailing::suppression.actions.suppress]] {#action-suppression-list-page-suppress}
+
+Voeg een adres manueel toe, bijvoorbeeld als er een bouncemelding in de mailbox binnenkomt: het e-mailadres, de reden (hard bounce, spamklacht of manueel), optioneel de campagne waar het vandaan kwam en een notitie. Spaties en hoofdletters maken niet uit. Een hard bounce of spamklacht is definitief: je kunt die niet naar een lichtere reden veranderen, en adressen kunnen hier niet van de lijst gehaald worden.
 
 ## Achtergrondtaken {#background-jobs}
 
