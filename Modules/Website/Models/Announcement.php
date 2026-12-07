@@ -13,7 +13,9 @@ use Illuminate\Support\Facades\Cache;
 use Modules\Core\Models\Concerns\BelongsToSite;
 use Modules\Core\Models\Concerns\SiteImageConversions;
 use Modules\Core\Services\OrganizationContext;
+use Modules\Intelligence\Traits\HasAiTranslations;
 use Modules\Website\Database\Factories\AnnouncementFactory;
+use Modules\Website\Services\StaticSitePublicationService;
 use Modules\Website\Support\AnnouncementHtml;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -35,6 +37,7 @@ use Spatie\Translatable\HasTranslations;
 class Announcement extends Model implements HasMedia
 {
     use BelongsToSite;
+    use HasAiTranslations;
     use HasFactory;
     use HasTranslations;
     use InteractsWithMedia;
@@ -53,6 +56,12 @@ class Announcement extends Model implements HasMedia
 
     public const TYPES = [self::TYPE_BAR, self::TYPE_MODAL];
 
+    public const TRANSLATION_MODE_AUTO = 'auto';
+
+    public const TRANSLATION_MODE_REVIEW = 'review';
+
+    public const TRANSLATION_MODES = [self::TRANSLATION_MODE_AUTO, self::TRANSLATION_MODE_REVIEW];
+
     public const IMAGE_COLLECTION = 'image';
 
     protected $table = 'website_announcements';
@@ -65,6 +74,7 @@ class Announcement extends Model implements HasMedia
         'cta_label',
         'cta_url',
         'cta_new_tab',
+        'translation_mode',
         'trigger_scroll',
         'dismissible',
         'priority',
@@ -86,11 +96,56 @@ class Announcement extends Model implements HasMedia
         'type' => self::TYPE_BAR,
         'trigger_scroll' => 40,
         'cta_new_tab' => false,
+        'translation_mode' => self::TRANSLATION_MODE_AUTO,
         'dismissible' => true,
         'priority' => 0,
     ];
 
     public $translatable = ['message', 'title', 'cta_label'];
+
+    /**
+     * AI-translated attributes: the message and the button text, plus the title
+     * of a modal (a bar has none).
+     *
+     * @return array<int, string>
+     */
+    public function getAiTranslatableAttributes(): array
+    {
+        return $this->type === self::TYPE_MODAL
+            ? ['message', 'cta_label', 'title']
+            : ['message', 'cta_label'];
+    }
+
+    public function getAiTranslationContext(): string
+    {
+        return 'Website announcement. The "message" attribute is HTML: translate only the text and keep every HTML tag and attribute exactly as it is.';
+    }
+
+    /**
+     * Post-write hook of TranslateModelAttributesJob. The job writes straight to the
+     * column (no model events), so do here what a human save does: re-sanitize the
+     * HTML the model returned, forget the feed cache and mark the site pending.
+     * saveQuietly() fires no events, so this cannot re-dispatch a translation.
+     *
+     * @param  array<string, array<int, string>>  $locales  attribute => locales written
+     */
+    public function afterAiTranslationsWritten(array $locales): void
+    {
+        foreach ($locales['message'] ?? [] as $locale) {
+            $html = $this->getTranslation('message', $locale, false);
+
+            if (is_string($html) && $html !== '') {
+                $this->setTranslation('message', $locale, AnnouncementHtml::sanitize($html));
+            }
+        }
+
+        if ($this->isDirty('message')) {
+            $this->saveQuietly();
+        }
+
+        self::forgetCacheFor($this->site_id);
+        app(StaticSitePublicationService::class)->markContentChanged($this->site_id);
+    }
 
     protected static function newFactory(): AnnouncementFactory
     {

@@ -256,6 +256,7 @@ return [
         'sections' => [
             'content' => 'Contenu',
             'modal' => 'Modale',
+            'translation' => 'Traduction',
             'cta' => 'Bouton d\'action',
             'schedule' => 'Planification et visibilité',
         ],
@@ -266,6 +267,7 @@ return [
             'cta_label' => 'Texte du bouton',
             'cta_url' => 'Lien du bouton',
             'cta_new_tab' => 'Ouvrir le lien du bouton dans un nouvel onglet',
+            'translation_mode' => 'Traduction de l\'annonce',
             'trigger_scroll' => 'Afficher après défilement (%)',
             'dismissible' => 'Peut être fermée',
             'priority' => 'Priorité',
@@ -281,6 +283,11 @@ return [
         'cta_url_helper' => 'https://… ou mailto:… ou un chemin du site comme /contact/. Nécessite un texte de bouton.',
         'cta_new_tab_helper' => 'Les visiteurs restent sur le site : le lien s\'ouvre dans un nouvel onglet du navigateur.',
         'cta_url_invalid' => 'Saisissez une URL http(s), une adresse mailto: ou un chemin du site commençant par un seul « / ».',
+        'translation_mode_helper' => 'L\'annonce est traduite par l\'IA dans les autres langues du site lors de l\'enregistrement. En automatique, chaque traduction est publiée dès qu\'elle est prête ; avec relecture, les visiteurs continuent de voir la langue d\'origine tant que la traduction n\'est pas approuvée.',
+        'translation_modes' => [
+            'auto' => 'Automatique : publiée immédiatement',
+            'review' => 'Relecture d\'abord : les visiteurs voient la langue d\'origine jusqu\'à votre approbation',
+        ],
         'trigger_scroll_helper' => 'Pourcentage de la page défilé avant l\'apparition de la modale (0–100).',
         'dismissible_helper' => 'Les visiteurs peuvent fermer l\'annonce.',
         'priority_helper' => 'Les nombres plus élevés passent en premier lorsque plusieurs annonces du même type sont actives.',

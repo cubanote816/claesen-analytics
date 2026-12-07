@@ -297,6 +297,18 @@ class TranslateModelAttributesJob implements ShouldQueue
             return;
         }
 
+        // Optional, additive hook: only models that define it hear about the locales this job
+        // actually wrote (attribute => locales). It runs on a fresh model, once, after the write.
+        $writtenLocales = [];
+        foreach ($result->written as $attribute => $byLocale) {
+            $writtenLocales[$attribute] = array_keys($byLocale);
+        }
+
+        if ($writtenLocales !== [] && method_exists($model, 'afterAiTranslationsWritten')) {
+            ($this->modelClass)::query()->withoutGlobalScope('site')->find($this->modelId)
+                ?->afterAiTranslationsWritten($writtenLocales);
+        }
+
         // LAST step, after persisting. A provider exception is rethrown below and the queue
         // retries this same job, which redoes the deferred attributes: a continuation would
         // duplicate them. A partial answer (empty/missing locale, no exception) is NOT retried
