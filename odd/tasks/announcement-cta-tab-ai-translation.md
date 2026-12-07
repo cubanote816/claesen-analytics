@@ -13,6 +13,8 @@ Follow-up to CLA-790 (announcements as bar or modal, deployed 2026-12-06). Two c
 - **S7** — The translation prompt context tells the model that `message` is HTML whose tags must be kept.
 - **S8** — The v2 site (`cubanote816/website-claesen-v2`, other repo) renders the bar CTA and honours `cta_new_tab` with `target="_blank" rel="noopener noreferrer"`: handed off as a prompt, not done here.
 
+- **S9** — A button URL that points at the site itself is stored as an internal path. User: "en los botones conviene usar rutas internas (/projecten/, /contact/) en lugar de la URL completa de stage. Si queda https://stage-…, el día que se pase a producción el botón sigue llevando a stage." Decision: "Convertirla sola en ruta interna". Own hosts: "www y stage de Claesen" = the announcement site's `sites.domain` with and without `www.`, plus extra hosts from configuration (the stage host, set per environment). On save, `https://<own host>/contact/?a=1#x` becomes `/contact/?a=1#x` (path, query and fragment kept; the bare host becomes `/`). External URLs, `mailto:` and existing paths are unchanged.
+
 ## Tasks
 
 | ID | Specs | Route | Commit |
@@ -21,7 +23,8 @@ Follow-up to CLA-790 (announcements as bar or modal, deployed 2026-12-06). Two c
 | T2 | S3, S4, S6, S7 | PR 2: `HasAiTranslations` on Announcement, `translation_mode`, post-write hook, prompt context | this commit |
 | T3 | S5 | PR 2: API locale gate for review mode | this commit |
 | T4 | S1–S7 | independent verify (Risk: item 3, shared translation engine) + source-switch fix | next commit |
-| T5 | S8 | prompt for the v2 site session | — |
+| T5 | S8 | prompt for the v2 site session | delivered |
+| T6 | S9 | PR 3: normalize own-site CTA URLs to internal paths | — |
 
 ## Log
 
@@ -37,3 +40,4 @@ Follow-up to CLA-790 (announcements as bar or modal, deployed 2026-12-06). Two c
   - Review gate (S5), in the API resource: in `review` mode, for each translated attribute and the requested locale, serve the locale's own value only if it is the source locale, or it has no `TranslationState` row (typed by a person), or its state is `reviewed`/`published`; otherwise serve the value of the source locale (`TranslationState.source_locale`, falling back to the app fallback locale). `auto` mode is unchanged.
 - **L7** T2/T3 (worker + parent): RED 12 failed / 15 passed before the implementation (model, hook, API gate and form tests); the hook-less model preserve test passes before and after. GREEN, parent rerun: 203 passed (723 assertions). Deviations from L6, accepted: the hook receives `attribute => written locales` from the writer result; `getAiTranslationContext()` returns a string (GeminiService expects `?string`); the hook forgets the feed cache itself (`saveQuietly` fires no events); the review gate reads `TranslationState` at serialization time, so an approval takes effect without flushing the feed cache. `Modules/Intelligence` suite: 11 failures in `AiAlertErrorCodesTest`/`AiAlertsTest`/`AiUsageCostsPageTest` (Dutch lang strings); they also fail on the T1 tree without this change (11 failed, 29 passed), so they are pre-existing and local.
 - **L8** T4 independent verify (static; its runner could not prepare an isolated baseline): S1, S2, S3, S4, S6, S7 PASS by source; `withoutGlobalScope('site')` matches `BelongsToSite`. **S5 gap found:** a human edit of a previously machine-translated locale kept state `machine`, so review mode served the old source text instead of the author's text. Fixed locally in `Announcement` (an `updated` listener records the edited locale as `reviewed` with itself as source; AI writes are quiet and never reach it). RED 1 → GREEN 209. Tests added for every unapproved state, AI write without model events + cache forgotten + exact HTML context, and the hook not called on a failed write. Advisory kept: review mode does up to 3 state queries per announcement (few announcements, accepted).
+- **L9** PR #148 merged aa7ec68 and PR #149 merged 3e2512d (2026-12-07); both deploys OK, migrations DONE. Then S9 requested; branch `feat/announcement-cta-internal-path` from 0ae661d (already in main; avoids checking out main over the user's untracked design/system.* files, which differ from main's).

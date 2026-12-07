@@ -156,6 +156,26 @@ final class AnnouncementResourceFilamentTest extends TestCase
         $this->assertSame('/contact/', $a->cta_url);
     }
 
+    public function test_creating_with_an_own_host_cta_url_persists_the_path(): void
+    {
+        $this->actingAsSuperAdmin();
+        app()->setLocale('nl');
+        config(['website.own_hosts' => ['stage.claesen.test']]);
+
+        Livewire::test(CreateAnnouncement::class)
+            ->fillForm([
+                'type' => Announcement::TYPE_BAR,
+                'message' => 'Hi',
+                'cta_label' => 'Go',
+                'cta_url' => 'https://stage.claesen.test/contact/?a=1',
+                'status' => Announcement::STATUS_DRAFT,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('/contact/?a=1', Announcement::query()->firstOrFail()->cta_url);
+    }
+
     public function test_the_new_tab_toggle_is_present_for_bar_and_modal_and_defaults_off(): void
     {
         $this->actingAsSuperAdmin();

@@ -280,7 +280,7 @@ return [
         'title_helper' => 'Wird in der aktuellen Sprache dieser Admin-Ansicht angezeigt. Pflicht für ein Modal.',
         'image_helper' => 'Optional. Ein Bild, angezeigt im Modal.',
         'cta_label_helper' => 'Wird in der aktuellen Sprache dieser Admin-Ansicht angezeigt. Erfordert einen Schaltflächenlink.',
-        'cta_url_helper' => 'https://… oder mailto:… oder ein Seitenpfad wie /contact/. Erfordert Schaltflächentext.',
+        'cta_url_helper' => 'https://… oder mailto:… oder ein Seitenpfad wie /contact/. Links auf die Website selbst werden als Pfad gespeichert. Erfordert Schaltflächentext.',
         'cta_new_tab_helper' => 'Besucher bleiben auf der Website: Der Link öffnet sich in einem neuen Browser-Tab.',
         'cta_url_invalid' => 'Geben Sie eine http(s)-URL, eine mailto:-Adresse oder einen Seitenpfad ein, der mit einem einzelnen „/“ beginnt.',
         'translation_mode_helper' => 'Die Ankündigung wird beim Speichern per KI in die anderen Website-Sprachen übersetzt. Automatisch veröffentlicht jede Übersetzung sofort; bei Prüfung sehen Besucher weiterhin die Originalsprache, bis die Übersetzung freigegeben ist.',

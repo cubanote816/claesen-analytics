@@ -368,7 +368,7 @@ return [
         'title_helper' => 'Wordt getoond in de huidige taal van deze beheerdersweergave. Verplicht voor een modal.',
         'image_helper' => 'Optioneel. Eén afbeelding, getoond in de modal.',
         'cta_label_helper' => 'Wordt getoond in de huidige taal van deze beheerdersweergave. Vereist een knoplink.',
-        'cta_url_helper' => 'https://… of mailto:… of een sitepad zoals /contact/. Vereist knoptekst.',
+        'cta_url_helper' => 'https://… of mailto:… of een sitepad zoals /contact/. Links naar de site zelf worden als pad opgeslagen. Vereist knoptekst.',
         'cta_new_tab_helper' => 'Bezoekers blijven op de site: de link opent in een nieuw browsertabblad.',
         'cta_url_invalid' => 'Geef een http(s)-URL, een mailto:-adres of een sitepad op dat met één "/" begint.',
         'translation_mode_helper' => 'De mededeling wordt bij het opslaan door AI vertaald naar de andere sitetalen. Automatisch publiceert elke vertaling zodra ze klaar is; bij nakijken blijven bezoekers de oorspronkelijke taal zien tot de vertaling van die taal is goedgekeurd.',

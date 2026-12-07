@@ -203,6 +203,10 @@ php artisan test --testsuite=Modules --filter=Mailing
 ```env
 GITHUB_TOKEN=<token con permisos repo dispatch>
 GITHUB_REPO=<owner/repo del frontend Astro>
+# Opcional: hosts extra (separados por coma, p. ej. el de stage) que se consideran "el propio sitio"
+# en los botones de los anuncios: una URL https://<host>/contact/ se guarda como ruta /contact/.
+# Además de sites.domain (con y sin www). Vacío por defecto.
+WEBSITE_OWN_HOSTS=
 ```
 
 ### Backfill de media (solo primera vez o si cambian conversiones)
