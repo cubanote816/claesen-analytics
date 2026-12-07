@@ -40,7 +40,7 @@ no evidence of use found. **Off** = deployed but switched off by a flag.
 | Guides & procedures (`app/Filament`) | ETS6 project archive guide | admin, bertels | Deployed | On `main` | Is itself a guide | — |
 | Analytics | `POST v1/events` ingest only | — | Deployed, unused | No frontend sends events (CLA-229) | Out of scope | — |
 | Knx | `v1/knx/*`, `/bertels/knx` | bertels | Off | `KNX_ENABLED` absent in production → routes 404 (`release-trunk-to-main.md` L13, L27) | Out of scope | — |
-| Opportunities | Kansen (opportunities), Commercial preferences, Works awards, Belgische markt; tender ingestion (TED, TenderNed, NRW, Germany, BOSA) and weekly digest | admin | Live | User, 2026-12-07 (real users); merged via CLA-773 PR2–PR6 | No | CLA-796 |
+| Opportunities | Kansen (opportunities), Commercial preferences, Works awards, Belgische markt; tender ingestion (TED, TenderNed, NRW, Germany, BOSA) and weekly digest | admin | Live | User, 2026-12-07 (real users); merged via CLA-773 PR2–PR6 | Yes, admin panel, super admins and admins (CLA-796); NL review pending (management) | — |
 
 ## Flags that switch features off
 

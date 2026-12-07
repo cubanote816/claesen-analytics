@@ -162,6 +162,7 @@ return [
         'lead_summary' => 'Lead-Zusammenfassung',
         'connection_test' => 'Verbindungstest',
         'docs_embedding' => 'Embeddings der Dokumentationssuche',
+        'opportunity_extraction' => 'Extraktion von Ausschreibungen (Opportunities)',
         'unattributed' => 'Nicht zugeordnet',
     ],
     'error_codes' => [

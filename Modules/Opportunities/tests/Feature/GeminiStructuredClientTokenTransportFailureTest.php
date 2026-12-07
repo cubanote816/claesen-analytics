@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Opportunities\Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -17,6 +18,9 @@ use Tests\TestCase;
  */
 class GeminiStructuredClientTokenTransportFailureTest extends TestCase
 {
+    // CLA-779: the client now records every call in ai_usage_events.
+    use RefreshDatabase;
+
     private const URL = 'https://europe-west1-aiplatform.googleapis.com/v1/projects/p/locations/europe-west1/publishers/google/models/m:generateContent';
 
     private string $credentialsPath;

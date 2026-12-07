@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Modules\Opportunities\Filament\Pages\BelgianMarketPage;
+use Modules\Opportunities\Filament\Pages\OpportunitiesDocumentation;
 use Modules\Opportunities\Filament\Resources\CommercialPreferences\Pages\CreateCommercialPreference;
 use Modules\Opportunities\Filament\Resources\CommercialPreferences\Pages\EditCommercialPreference;
 use Modules\Opportunities\Filament\Resources\CommercialPreferences\Pages\ListCommercialPreferences;
@@ -90,6 +91,9 @@ class ModuleInertnessTest extends TestCase
                 // CLA-753 (OPP-039) — the read-only management page
                 // "Belgische markt": one page, no form, no action.
                 BelgianMarketPage::class,
+                // CLA-796 — the in-app user guide: one read-only page, same
+                // access as the opportunities (super admins and admins).
+                OpportunitiesDocumentation::class,
             ],
             $opportunityRoutes->all(),
         );

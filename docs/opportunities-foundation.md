@@ -2155,6 +2155,29 @@ Dusseldorp Infra, Sloop en Milieu | Site preparation work – Bouwrijp maken
 
 Commit `015064d`. Sin push, sin PR, sin deploy.
 
+## Guía de usuario (CLA-796)
+
+La guía para usuarios (en + nl) vive junto al módulo:
+
+- `Modules/Opportunities/docs/user-guide/en.md` y `nl.md`.
+- Página: `Modules/Opportunities/Filament/Pages/OpportunitiesDocumentation.php`
+  (`/admin/documentation/opportunities`, grupo Documentación del panel admin).
+- Acceso: sigue a `OpportunityResource::canAccess()`, es decir `super_admin` y
+  `admin`. Técnicos y el resto de roles reciben 403.
+- Cobertura: una sección `{#action-<scope>-<nombre>}` por cada acción Filament
+  del módulo (`ModuleGuideCoverageTest`); los nombres de UI salen de
+  placeholders, nunca escritos a mano.
+- RAG: cada sección con ancla es un chunk. Se exportan con
+  `php artisan docs:export-chunks` y se indexan con `docs:index-chunks` (tras el
+  deploy; ver `docs/ai/module-documentation.md`).
+- Test de la página: `Modules/Opportunities/tests/Feature/OpportunitiesDocumentationPageTest.php`.
+- Revisión del neerlandés: pendiente (management).
+
+La guía describe lo que el código hace hoy: solo TED se ingiere con scheduler;
+`opportunities:evaluate` y `opportunities:send-weekly-digest` son manuales y no
+hay pantalla para los destinatarios del digest. Si cambia alguno de esos puntos,
+actualizar la guía en el mismo PR.
+
 ## Siguiente gate
 
 Lo que este documento autoriza es exactamente lo que está implementado: la
