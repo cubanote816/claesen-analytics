@@ -208,4 +208,30 @@ final class AnnouncementContentTest extends TestCase
 
         $this->assertSame([$first->id, $second->id], array_column($response->json('data'), 'id'));
     }
+
+    public function test_an_own_site_cta_url_is_stored_as_a_path_for_bar_and_modal(): void
+    {
+        config(['website.own_hosts' => ['stage.claesen.test']]);
+        Site::query()->whereKey(Site::claesenId())->update(['domain' => 'claesen.be']);
+
+        foreach ([Announcement::TYPE_BAR, Announcement::TYPE_MODAL] as $type) {
+            $own = Announcement::factory()->create(['type' => $type, 'cta_url' => 'https://www.claesen.be/contact/'])->refresh();
+            $stage = Announcement::factory()->create(['type' => $type, 'cta_url' => 'https://stage.claesen.test/contact/?a=1#x'])->refresh();
+            $external = Announcement::factory()->create(['type' => $type, 'cta_url' => 'https://example.com/contact/'])->refresh();
+
+            $this->assertSame('/contact/', $own->cta_url);
+            $this->assertSame('/contact/?a=1#x', $stage->cta_url);
+            $this->assertSame('https://example.com/contact/', $external->cta_url);
+        }
+    }
+
+    public function test_updating_a_cta_url_to_an_own_host_url_stores_the_path(): void
+    {
+        Site::query()->whereKey(Site::claesenId())->update(['domain' => 'claesen.be']);
+        $announcement = Announcement::factory()->create(['cta_url' => 'https://example.com/']);
+
+        $announcement->update(['cta_url' => 'https://claesen.be']);
+
+        $this->assertSame('/', $announcement->refresh()->cta_url);
+    }
 }

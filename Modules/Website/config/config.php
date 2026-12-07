@@ -16,6 +16,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Own hosts for announcement button links (S9)
+    |--------------------------------------------------------------------------
+    | Extra host names (e.g. the stage host) that count as "the site itself" on
+    | top of the site's `sites.domain` (with and without `www.`). A button URL
+    | on one of these hosts is stored as an internal path (/contact/). Env
+    | WEBSITE_OWN_HOSTS: comma-separated, e.g. "stage.example.be,www.example.be".
+    | Empty by default.
+    */
+    'own_hosts' => array_values(array_filter(array_map(
+        static fn (string $host): string => strtolower(trim($host)),
+        explode(',', (string) env('WEBSITE_OWN_HOSTS', '')),
+    ))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Public API locale policy (CLA-611, gap G9 — site-scoped)
     |--------------------------------------------------------------------------
     | Sites listed here serve the public API STRICTLY: a field without a

@@ -280,7 +280,7 @@ return [
         'title_helper' => 'Affiché dans la langue actuelle de cette vue d\'administration. Obligatoire pour une modale.',
         'image_helper' => 'Facultatif. Une seule image, affichée dans la modale.',
         'cta_label_helper' => 'Affiché dans la langue actuelle de cette vue d\'administration. Nécessite un lien de bouton.',
-        'cta_url_helper' => 'https://… ou mailto:… ou un chemin du site comme /contact/. Nécessite un texte de bouton.',
+        'cta_url_helper' => 'https://… ou mailto:… ou un chemin du site comme /contact/. Les liens vers le site lui-même sont enregistrés comme chemins. Nécessite un texte de bouton.',
         'cta_new_tab_helper' => 'Les visiteurs restent sur le site : le lien s\'ouvre dans un nouvel onglet du navigateur.',
         'cta_url_invalid' => 'Saisissez une URL http(s), une adresse mailto: ou un chemin du site commençant par un seul « / ».',
         'translation_mode_helper' => 'L\'annonce est traduite par l\'IA dans les autres langues du site lors de l\'enregistrement. En automatique, chaque traduction est publiée dès qu\'elle est prête ; avec relecture, les visiteurs continuent de voir la langue d\'origine tant que la traduction n\'est pas approuvée.',

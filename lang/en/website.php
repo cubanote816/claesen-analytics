@@ -363,7 +363,7 @@ return [
         'title_helper' => 'Shown in the current language of this admin view. Required for a modal.',
         'image_helper' => 'Optional. One image, shown in the modal.',
         'cta_label_helper' => 'Shown in the current language of this admin view. Requires a button link.',
-        'cta_url_helper' => 'https://… or mailto:… or a site path such as /contact/. Requires button text.',
+        'cta_url_helper' => 'https://… or mailto:… or a site path such as /contact/. Links to this site itself are stored as paths. Requires button text.',
         'cta_new_tab_helper' => 'Visitors stay on the site: the link opens in a new browser tab.',
         'cta_url_invalid' => 'Enter an http(s) URL, a mailto: address or a site path starting with a single "/".',
         'translation_mode_helper' => 'The announcement is translated by AI into the other site languages when you save. Automatic publishes each translation as soon as it is written; with review, visitors keep seeing the original language for a locale until its translation is approved.',

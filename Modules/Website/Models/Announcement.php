@@ -12,12 +12,14 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Modules\Core\Models\Concerns\BelongsToSite;
 use Modules\Core\Models\Concerns\SiteImageConversions;
+use Modules\Core\Models\Site;
 use Modules\Core\Services\OrganizationContext;
 use Modules\Intelligence\Models\TranslationState;
 use Modules\Intelligence\Services\TranslationStateService;
 use Modules\Intelligence\Traits\HasAiTranslations;
 use Modules\Website\Database\Factories\AnnouncementFactory;
 use Modules\Website\Services\StaticSitePublicationService;
+use Modules\Website\Support\AnnouncementCtaUrlNormalizer;
 use Modules\Website\Support\AnnouncementHtml;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -190,6 +192,17 @@ class Announcement extends Model implements HasMedia
                 foreach (array_keys($announcement->getTranslations('title')) as $locale) {
                     $announcement->forgetTranslation('title', $locale);
                 }
+            }
+
+            // S9: a button URL that points at the site itself is stored as a path.
+            if (is_string($announcement->cta_url) && $announcement->cta_url !== '') {
+                $announcement->cta_url = AnnouncementCtaUrlNormalizer::normalize(
+                    $announcement->cta_url,
+                    AnnouncementCtaUrlNormalizer::ownHosts(
+                        Site::query()->whereKey($announcement->site_id)->value('domain'),
+                        (array) config('website.own_hosts', []),
+                    ),
+                );
             }
         });
         // A person editing a locale that was machine-translated makes it the source text:
