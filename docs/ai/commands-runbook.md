@@ -123,7 +123,7 @@ GEMINI_API_URL=https://europe-west1-aiplatform.googleapis.com/v1/projects/<PROYE
 
 - **Producción (CLA-736, 2026-12-01):** `europe-west1` con `gemini-2.5-flash` en la URL; credencial en `shared/storage/app/private/credentials/gemini-service-account.json`. Los `artisan` que tocan IA en producción se corren como `www-data`.
 - `gemini-2.5-flash` y `gemini-2.5-pro` figuran como retirados en Vertex (2026-10-20) pero siguen respondiendo; si dejan de hacerlo, cambiar el modelo en la URL **y** `AI_DEFAULT_MODEL` a uno que exista en la región.
-- `gemini-3.5-flash-lite` no figura en `europe-west1` (Vertex lo ofrece en `global` y en las multirregiones `us` y `eu`, ficha consultada 2026-11-20). Por eso el modelo por defecto de las tareas de `TextGeneration` sigue siendo `gemini-2.5-flash`; 3.5-flash-lite queda en la lista elegible para una región que lo tenga.
+- `gemini-3.5-flash-lite` no figura en `europe-west1` (Vertex lo ofrece en `global` y en las multirregiones `us` y `eu`, ficha consultada 2026-11-20). Por eso el modelo por defecto de las tareas de `TextGeneration` sigue siendo `gemini-2.5-flash`; desde CLA-799 3.5-flash-lite ya no se ofrece en `/ai-providers`, porque la lista solo tiene modelos de `europe-west1`.
 - La autenticación es solo por cuenta de servicio (`GEMINI_SERVICE_ACCOUNT_PATH`); `GEMINI_API_KEY` no se usa.
 - Otras variables: `GEMINI_TIMEOUT` (30 s), `GEMINI_CONNECT_TIMEOUT` (10 s); para las tareas de `TextGeneration`, `AI_DEFAULT_MODEL` (por defecto `gemini-2.5-flash`) y `AI_TIMEOUT_SECONDS`.
 - Tras cambiar `.env` en producción: `infrastructure/scripts/reload-config.sh` (CLAUDE.md regla 7).

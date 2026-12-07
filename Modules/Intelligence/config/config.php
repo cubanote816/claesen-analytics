@@ -26,7 +26,7 @@ return [
         'providers' => [
             'gemini' => [
                 'label' => 'Google Gemini',
-                'models' => ['gemini-3.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-pro'],
+                'models' => ['gemini-2.5-flash', 'gemini-2.5-pro'],
             ],
             'anthropic' => [
                 'label' => 'Anthropic Claude',
