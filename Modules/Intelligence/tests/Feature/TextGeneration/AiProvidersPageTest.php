@@ -293,7 +293,8 @@ final class AiProvidersPageTest extends TestCase
 
         Http::assertSent(fn ($request): bool => str_contains($request->url(), '/models/gemini-2.5-pro:generateContent')
             && $request['contents'][0]['parts'][0]['text'] === 'Reply with the single word OK.'
-            && $request['generationConfig']['maxOutputTokens'] === 16);
+            // CLA-802: room for a thinking model (2.5) to think and still answer.
+            && $request['generationConfig']['maxOutputTokens'] === 1024);
         $this->assertSame(0, AiTaskSetting::query()->count());
     }
 

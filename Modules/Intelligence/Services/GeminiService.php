@@ -166,7 +166,11 @@ class GeminiService
         $this->recordUsage($feature, $startedAt, $response, $model, $answered ? null : new GeminiProviderException('no answer text'), 'no_answer_text');
 
         if (! is_string($text)) {
-            throw new GeminiProviderException('Gemini response had no answer text.');
+            // CLA-802: a thinking model (2.5) spends maxOutputTokens on thinking and can stop at
+            // the limit before writing any text. Say so, instead of a vague "no answer".
+            throw new GeminiProviderException($response->json('candidates.0.finishReason') === 'MAX_TOKENS'
+                ? 'Gemini stopped at the output token limit before writing an answer.'
+                : 'Gemini response had no answer text.');
         }
 
         return [

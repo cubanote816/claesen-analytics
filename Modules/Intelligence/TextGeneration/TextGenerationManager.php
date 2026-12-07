@@ -98,7 +98,9 @@ class TextGenerationManager
         return $this->run($provider, $model, new TextGenerationRequest(
             task: 'connection_test',
             prompt: 'Reply with the single word OK.',
-            maxTokens: 16,
+            // CLA-802: thinking models (Gemini 2.5) count their thinking against this cap;
+            // 16 left no room to answer. The prompt still asks for one word.
+            maxTokens: 1024,
         ));
     }
 
