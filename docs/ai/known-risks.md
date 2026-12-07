@@ -679,6 +679,8 @@ Antes de indexar en producción, alguien con acceso al servidor debe confirmar y
 
 Sin `MEILISEARCH_HOST` configurado, la app no cambia: solo los comandos `docs:index-chunks` y la búsqueda de guías avisan que falta.
 
+**Versión exacta (CLA-801, 2026-12-07).** Los datos de Meilisearch solo abren con la versión del motor que los escribió. En dev, el tag `v1.34` pasó a bajar 1.34.3 y el contenedor dejó de arrancar con datos de 1.34.1 ("Your database version (1.34.1) is incompatible with your current engine version (1.34.3)"). `compose.yaml` fija ahora `v1.34.1`. Lo mismo aplica a producción: actualizar Meilisearch exige un dump y su importación, no solo cambiar el binario.
+
 ### Embeddings de las guías en Vertex: retención de datos y retiro del modelo (CLA-788, 2026-12-05)
 
 La búsqueda híbrida de las guías (CLA-786) manda a Vertex, cuando `DOCS_SEARCH_EMBEDDINGS` está encendido, el texto de las guías al indexar y la pregunta del usuario en cada búsqueda. Hoy está **apagada en producción**. Esto es lo que dice Google, revisado el 2026-12-05 en la documentación oficial:
