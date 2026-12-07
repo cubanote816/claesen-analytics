@@ -64,6 +64,7 @@ class Announcement extends Model implements HasMedia
         'message',
         'cta_label',
         'cta_url',
+        'cta_new_tab',
         'trigger_scroll',
         'dismissible',
         'priority',
@@ -75,6 +76,7 @@ class Announcement extends Model implements HasMedia
     protected $casts = [
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
+        'cta_new_tab' => 'boolean',
         'trigger_scroll' => 'integer',
         'dismissible' => 'boolean',
         'priority' => 'integer',
@@ -83,6 +85,7 @@ class Announcement extends Model implements HasMedia
     protected $attributes = [
         'type' => self::TYPE_BAR,
         'trigger_scroll' => 40,
+        'cta_new_tab' => false,
         'dismissible' => true,
         'priority' => 0,
     ];

@@ -129,7 +129,8 @@ paths:
         Ordered by `priority` (highest first), then `id`. `title`, `message`
         and `cta_label` are resolved in the `Accept-Language` locale
         (nl, fr, en, de). Optional fields (`title`, `image`, `cta_label`,
-        `cta_url`) are omitted when empty; `trigger_scroll` is only present on
+        `cta_url`) are omitted when empty; `cta_new_tab` is only present when the
+        announcement has a button (`cta_label` and `cta_url`); `trigger_scroll` is only present on
         `modal`. Image URLs are conversions only, never the original.
       parameters:
         - name: Accept-Language
@@ -165,6 +166,7 @@ paths:
                       thumb: "https://example.test/storage/7/promo-thumb.webp"
                     cta_label: "Gratis lichtstudie"
                     cta_url: "/contact/"
+                    cta_new_tab: false
                     trigger_scroll: 40
                     dismissible: true
                     starts_at: "2027-01-05T00:00:00+01:00"
@@ -458,6 +460,9 @@ components:
         cta_url:
           type: string
           description: http/https/mailto URL or site-relative path. Only present when non-empty.
+        cta_new_tab:
+          type: boolean
+          description: Open `cta_url` in a new tab (`target="_blank" rel="noopener noreferrer"`). Only present together with `cta_label` and `cta_url`; absent means same tab.
         trigger_scroll:
           type: integer
           minimum: 0
