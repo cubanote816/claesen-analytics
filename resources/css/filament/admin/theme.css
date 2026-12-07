@@ -84,18 +84,10 @@
         color: rgb(100 116 139);
     }
 
-    .fi-sidebar-item-header > .fi-sidebar-item-btn .fi-sidebar-item-icon {
-        color: rgb(148 163 184);
-        opacity: 0.6;
-    }
-
     .dark .fi-sidebar-item-header > .fi-sidebar-item-btn .fi-sidebar-item-label {
         color: rgb(148 163 184);
     }
 
-    .dark .fi-sidebar-item-header > .fi-sidebar-item-btn .fi-sidebar-item-icon {
-        color: rgb(100 116 139);
-    }
 
     .dark .fi-topbar-ctn {
         background: #14141b;

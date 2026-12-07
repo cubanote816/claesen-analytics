@@ -60,6 +60,42 @@ class SidebarHeaderItemTest extends TestCase
         );
     }
 
+    /**
+     * CLA-797: Website › header › page. The header is a label: neither its icon (which Filament
+     * requires on a parent item) nor a dot of its own. Each page without an icon draws the dot of
+     * the tree, like the items of every other group.
+     */
+    public function test_a_header_draws_no_icon_nor_dot_and_its_pages_draw_the_dot_tree(): void
+    {
+        $header = NavigationItem::make('Publishing')->icon('heroicon-o-paper-airplane')->childItems([
+            NavigationItem::make('Page publications')->url('/website/page-publications'),
+            NavigationItem::make('Publications')->url('/website/publications')->badge('3'),
+        ]);
+
+        $html = Blade::render(
+            '<x-filament-panels::sidebar.item label="Website" url="/website" active :child-items="$children" />',
+            ['children' => [$header]],
+        );
+
+        $this->assertSame(2, substr_count($html, 'class="fi-sidebar-item-grouped-border"'), 'One dot per page, none for the header.');
+        $this->assertStringNotContainsString('fi-sidebar-item-icon', $html);
+        $this->assertStringContainsString('fi-sidebar-item-header', $html);
+        $this->assertStringContainsString('Page publications', $html);
+        $this->assertMatchesRegularExpression('/fi-sidebar-item-badge-ctn.*?>\s*.*?3/s', $html);
+    }
+
+    /** An item that keeps an icon still draws it instead of a dot (unchanged behaviour). */
+    public function test_a_nested_item_with_an_icon_draws_the_icon_and_no_dot(): void
+    {
+        $html = Blade::render(
+            '<x-filament-panels::sidebar.item label="Website" url="/website" active :child-items="$children" />',
+            ['children' => [NavigationItem::make('General')->url('/general')->icon('heroicon-o-home')]],
+        );
+
+        $this->assertStringContainsString('fi-sidebar-item-icon', $html);
+        $this->assertStringNotContainsString('class="fi-sidebar-item-grouped-border"', $html);
+    }
+
     /** @param array<NavigationItem> $children */
     private function render(?string $url, array $children): string
     {
