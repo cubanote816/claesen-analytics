@@ -121,17 +121,54 @@ paths:
                   social_links: [{ platform: "facebook", url: "https://..." }]
   /announcements:
     get:
-      summary: Currently-active announcements (published AND within their date window) — F3/CLA-469
+      summary: Announcement feed (published, not expired) — F3/CLA-469, CLA-790
+      description: >-
+        Published announcements that have not expired (`ends_at` null or in the
+        future). A future `starts_at` IS included — the browser filters by
+        `starts_at`/`ends_at`. Draft and archived announcements never appear.
+        Ordered by `priority` (highest first), then `id`. `title`, `message`
+        and `cta_label` are resolved in the `Accept-Language` locale
+        (nl, fr, en, de). Optional fields (`title`, `image`, `cta_label`,
+        `cta_url`) are omitted when empty; `trigger_scroll` is only present on
+        `modal`. Image URLs are conversions only, never the original.
+      parameters:
+        - name: Accept-Language
+          in: header
+          required: false
+          schema: { type: string, enum: [nl, fr, en, de] }
       responses:
         "200":
           content:
             application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Announcement"
               example:
                 data:
                   - id: 3
-                    message: "Closed for the holidays"
+                    type: bar
+                    message: "<p>Gesloten tijdens de feestdagen</p>"
                     starts_at: null
                     ends_at: "2026-12-31T23:59:59+00:00"
+                    dismissible: true
+                  - id: 7
+                    type: modal
+                    title: "Subsidie 2027"
+                    message: "<p>Vraag nu je lichtstudie aan…</p>"
+                    image:
+                      optimized: "https://example.test/storage/7/promo-optimized.webp"
+                      optimized_avif: "https://example.test/storage/7/promo-optimized_avif.avif"
+                      thumb: "https://example.test/storage/7/promo-thumb.webp"
+                    cta_label: "Gratis lichtstudie"
+                    cta_url: "/contact/"
+                    trigger_scroll: 40
+                    dismissible: true
+                    starts_at: "2027-01-05T00:00:00+01:00"
+                    ends_at: "2027-02-28T23:59:59+01:00"
   /publication-manifest:
     get:
       summary: What the static site's build may index, per page and locale — CLA-611
@@ -395,6 +432,40 @@ paths:
             application/json:
               example: { message: "Intake temporarily unavailable." }
 components:
+  schemas:
+    Announcement:
+      type: object
+      required: [id, type, message, starts_at, ends_at, dismissible]
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [bar, modal] }
+        title:
+          type: string
+          description: Only present when non-empty (required for modals in the CMS).
+        message:
+          type: string
+          description: Basic rich-text HTML (p, br, strong, em, b, i, ul, ol, li, a[href] with http/https/mailto or a site-relative path), sanitized by the backend; any other tag is dropped (its text kept). Plain text is returned as-is.
+        image:
+          type: object
+          description: Only present when an image is set. Conversion URLs only.
+          properties:
+            optimized: { type: string, format: uri }
+            optimized_avif: { type: string, format: uri }
+            thumb: { type: string, format: uri }
+        cta_label:
+          type: string
+          description: Only present when non-empty.
+        cta_url:
+          type: string
+          description: http/https/mailto URL or site-relative path. Only present when non-empty.
+        trigger_scroll:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Modal only. Scroll percentage at which to show the modal.
+        dismissible: { type: boolean }
+        starts_at: { type: string, format: date-time, nullable: true }
+        ends_at: { type: string, format: date-time, nullable: true }
   headers:
     ETag:
       description: >-

@@ -165,19 +165,23 @@ Rebuilds the whole site, see [Publishing](#publishing).
 
 ## Announcements {#announcements}
 
-Short messages for the website, for example a holiday closure. An announcement is draft, published or archived, and can have an optional start and end date.
+Short messages for the website, for example a holiday closure. An announcement is a **bar** (a line of text at the top of every page) or a **modal** (a window with a title, an optional image and a button, shown once the visitor has scrolled a set percentage of the page). It is draft, published or archived, and can have an optional start and end date. With several announcements, the highest priority comes first. Saving or changing the image marks the site as pending: visitors see the change after the next publication.
 
 ### [[action:filament-actions::create.single.label?label=website.announcements.label]] {#action-announcement-create}
 
-Write the announcement, choose its status and, if needed, the dates.
+Choose bar or modal, write the message and set the status and, if needed, the dates. A modal also takes a title, an image, a button text with its link (a page of the site such as `/contact/`, or a full `https://` address) and the scroll percentage at which it opens. A bar shows only the message.
 
 ### [[action:filament-actions::edit.single.label]] {#action-announcement-edit}
 
-Change the text, status or dates.
+Change the type, texts, image, status or dates.
 
 ### [[action:filament-actions::delete.single.label]] {#action-announcement-delete}
 
 Removes the announcement. To only hide it, archive it instead.
+
+### [[action:website.publication.actions.publish_now]] {#action-announcement-publish_now}
+
+On the list and on the edit page. Rebuilds the whole site so the announcements go live, see [Publishing](#publishing).
 
 ## Page publications {#page-publications}
 

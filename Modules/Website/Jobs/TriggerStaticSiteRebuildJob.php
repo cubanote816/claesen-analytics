@@ -68,7 +68,7 @@ class TriggerStaticSiteRebuildJob implements ShouldQueue
         // publicado molesta, esconder uno pendiente hace creer que la web está al día.
         $watermark = ActivityLogEntry::query()->max('id');
 
-        $result = $service->sendWebhook($this->siteId, $this->reason, $this->force, $this->keys);
+        $result = $service->deliver($this->siteId, $this->reason, $this->force, $this->keys);
 
         if ($result->success) {
             // Re-check before marking accepted: another admin save may have
