@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Clusters\Website\Pages\Concerns;
 
+use App\Filament\Clusters\Website\Actions\PublishSiteNowAction;
+use App\Filament\Clusters\Website\Concerns\ShowsSitePublicationState;
 use App\Filament\Clusters\Website\WebsiteAccess;
 use App\Filament\Clusters\Website\WebsiteCluster;
+use App\Filament\Clusters\Website\WebsiteNavigationBadges;
 use App\Filament\Clusters\Website\WebsiteNavigationGroups;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -35,6 +38,7 @@ use Modules\Website\Models\ContentEntry;
 trait BuildsContentPage
 {
     use InteractsWithForms;
+    use ShowsSitePublicationState;
 
     public ?array $data = [];
 
@@ -54,6 +58,19 @@ trait BuildsContentPage
     public static function getNavigationSort(): ?int
     {
         return 10 + (int) array_search(static::contentPage(), ContentSchema::pages(), true);
+    }
+
+    /** Cambios sin publicar de esta página, con la misma cuenta que las secciones de Ajustes. */
+    public static function getNavigationBadge(): ?string
+    {
+        $pending = WebsiteNavigationBadges::forContentPage(static::contentPage());
+
+        return $pending > 0 ? (string) $pending : null;
+    }
+
+    public static function getNavigationBadgeColor(): string|array|null
+    {
+        return 'warning';
     }
 
     /**
