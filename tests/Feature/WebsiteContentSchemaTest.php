@@ -100,6 +100,39 @@ final class WebsiteContentSchemaTest extends TestCase
         $this->assertFalse(Validator::make(['value' => ['nl' => 'company']], $enum)->fails());
     }
 
+    public function test_method_no_subcontractors_and_contact_fact_labels_are_registered(): void
+    {
+        $method = ['no_sub_figure' => [10, false], 'no_sub_label' => [60, true], 'no_sub_text' => [600, true], 'no_sub_cta' => [80, true]];
+        $contact = ['phone_label' => 40, 'email_label' => 40, 'address_label' => 40, 'hours_label' => 40];
+
+        foreach ($method as $key => [$max, $translatable]) {
+            $field = ContentSchema::field('home', 'method', $key);
+            $this->assertNotNull($field, "method.{$key} missing");
+            $this->assertSame($max, $field->maxLength);
+            $this->assertSame($translatable, $field->translatable);
+            $this->assertFalse($field->required, 'optional until the committed import JSON carries them (T6b)');
+            $this->assertTrue(ContentSchema::isValidAddress('home', 'method', $key, 0));
+            $this->assertTrue(Validator::make(['value' => ['nl' => str_repeat('a', $max + 1)]], ContentSchema::rulesFor('home', 'method', $key, 0))->fails());
+        }
+        $this->assertFalse(ContentSchema::isValidAddress('home', 'method', 'no_sub_figure', 1));
+
+        foreach ($contact as $key => $max) {
+            $field = ContentSchema::field('home', 'contact', $key);
+            $this->assertNotNull($field, "contact.{$key} missing");
+            $this->assertSame($max, $field->maxLength);
+            $this->assertTrue($field->translatable);
+            $this->assertFalse($field->required);
+            $this->assertTrue(Validator::make(['value' => ['nl' => str_repeat('a', $max + 1)]], ContentSchema::rulesFor('home', 'contact', $key, 0))->fails());
+        }
+
+        foreach (['phone', 'email', 'address', 'hours'] as $fact) {
+            foreach (['display', 'href', 'value'] as $suffix) {
+                $this->assertNull(ContentSchema::field('home', 'contact', "{$fact}_{$suffix}"), 'company values belong to Site settings');
+            }
+        }
+        $this->assertNull(ContentSchema::field('home', 'method', 'no_sub_href'));
+    }
+
     public function test_every_label_key_exists_in_every_panel_locale(): void
     {
         $keys = [];

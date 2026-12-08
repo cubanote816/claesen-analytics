@@ -46,7 +46,7 @@ final class WebsiteContentEditorTest extends TestCase
             FieldKind::Url => 'https://example.com/page',
             FieldKind::Number => '5',
             FieldKind::Enum => $field->options[0],
-            default => 'Tekst '.$field->key,
+            default => mb_substr('Tekst '.$field->key, 0, $field->maxLength),
         };
     }
 
