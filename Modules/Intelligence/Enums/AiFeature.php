@@ -72,7 +72,10 @@ enum AiFeature: string
     public static function fromTask(string $task): self
     {
         return match ($task) {
+            'translation' => self::Translation,
+            'translation_batch' => self::TranslationBatch,
             'lead_summary' => self::LeadSummary,
+            'opportunity_extraction' => self::OpportunityExtraction,
             'connection_test' => self::ConnectionTest,
             default => self::Unattributed,
         };
