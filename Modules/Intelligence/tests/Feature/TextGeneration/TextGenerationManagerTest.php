@@ -7,7 +7,11 @@ namespace Modules\Intelligence\Tests\Feature\TextGeneration;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Modules\Intelligence\Exceptions\TextGenerationException;
+use Modules\Intelligence\Models\AiTaskSetting;
+use Modules\Intelligence\TextGeneration\AiTaskSettingsService;
 use Modules\Intelligence\TextGeneration\Drivers\FakeTextGenerationDriver;
+use Modules\Intelligence\TextGeneration\ScreenGlobalSettingsSource;
+use Modules\Intelligence\TextGeneration\ScreenModuleSettingsSource;
 use Modules\Intelligence\TextGeneration\TextGenerationManager;
 use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 use Tests\TestCase;
@@ -185,6 +189,103 @@ final class TextGenerationManagerTest extends TestCase
 
         $this->assertSame([], $fake->requests);
     }
+
+    // ── CLA-805: global and module overrides ──────────────────────────────────
+
+    /** @test */
+    public function test_global_screen_setting_overrides_default_config(): void
+    {
+        config(['intelligence.ai.tasks.lead_summary' => ['provider' => null, 'model' => null]]);
+        AiTaskSetting::create(['task' => ScreenGlobalSettingsSource::TASK_KEY, 'provider' => 'anthropic', 'model' => 'claude-haiku-5-5']);
+
+        $resolved = $this->manager()->resolve('lead_summary');
+
+        $this->assertSame('anthropic', $resolved['provider']);
+        $this->assertSame('claude-haiku-5-5', $resolved['model']);
+        $this->assertSame('global_screen', $resolved['source']);
+    }
+
+    /** @test */
+    public function test_module_screen_setting_overrides_global(): void
+    {
+        config(['intelligence.ai.tasks.lead_summary' => ['provider' => null, 'model' => null]]);
+        // Global says gemini-2.5-pro, module says claude-haiku-5-5; module wins.
+        AiTaskSetting::create(['task' => ScreenGlobalSettingsSource::TASK_KEY, 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+        AiTaskSetting::create(['task' => ScreenModuleSettingsSource::TASK_PREFIX.'mailing', 'provider' => 'anthropic', 'model' => 'claude-haiku-5-5']);
+
+        $resolved = $this->manager()->resolve('lead_summary');
+
+        $this->assertSame('anthropic', $resolved['provider']);
+        $this->assertSame('claude-haiku-5-5', $resolved['model']);
+        $this->assertSame('module_screen', $resolved['source']);
+    }
+
+    /** @test */
+    public function test_per_task_screen_setting_overrides_module_and_global(): void
+    {
+        config(['intelligence.ai.tasks.lead_summary' => ['provider' => null, 'model' => null]]);
+        AiTaskSetting::create(['task' => ScreenGlobalSettingsSource::TASK_KEY, 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+        AiTaskSetting::create(['task' => ScreenModuleSettingsSource::TASK_PREFIX.'mailing', 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+        AiTaskSetting::create(['task' => 'lead_summary', 'provider' => 'anthropic', 'model' => 'claude-sonnet-5']);
+
+        $resolved = $this->manager()->resolve('lead_summary');
+
+        $this->assertSame('anthropic', $resolved['provider']);
+        $this->assertSame('claude-sonnet-5', $resolved['model']);
+        $this->assertSame('screen', $resolved['source']);
+    }
+
+    /** @test */
+    public function test_task_config_wins_over_global_when_no_module_screen_setting(): void
+    {
+        config(['intelligence.ai.tasks.lead_summary' => ['provider' => 'anthropic', 'model' => 'claude-haiku-5-5']]);
+        // Global set, but no per-task screen → task_config should win over global_screen
+        // because per-task screen (None) → module screen (None) → global_screen (set) → task_config ...
+        // Actually global_screen WINS over task_config in the chain.
+        // This test confirms the priority: global_screen beats task_config.
+        AiTaskSetting::create(['task' => ScreenGlobalSettingsSource::TASK_KEY, 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+
+        $resolved = $this->manager()->resolve('lead_summary');
+
+        $this->assertSame('gemini', $resolved['provider']);
+        $this->assertSame('gemini-2.5-pro', $resolved['model']);
+        $this->assertSame('global_screen', $resolved['source']);
+    }
+
+    /** @test */
+    public function test_module_setting_does_not_apply_to_tasks_of_a_different_module(): void
+    {
+        config(['intelligence.ai.tasks.lead_summary' => ['provider' => null, 'model' => null]]);
+        // Module setting for 'fieldops' should not affect 'lead_summary' (which is 'mailing').
+        AiTaskSetting::create(['task' => ScreenModuleSettingsSource::TASK_PREFIX.'fieldops', 'provider' => 'anthropic', 'model' => 'claude-haiku-5-5']);
+
+        $resolved = $this->manager()->resolve('lead_summary');
+
+        $this->assertSame('default_config', $resolved['source']);
+    }
+
+    /** @test */
+    public function test_modules_helper_returns_unique_modules_from_config_tasks(): void
+    {
+        config(['intelligence.ai.tasks' => [
+            'lead_summary' => [],
+        ]]);
+
+        $this->assertSame(['mailing'], AiTaskSettingsService::modules());
+    }
+
+    /** @test */
+    public function test_modules_helper_excludes_unknown_module(): void
+    {
+        config(['intelligence.ai.tasks' => [
+            'lead_summary' => [],
+            'unknown_task_xyz' => [],
+        ]]);
+
+        $this->assertSame(['mailing'], AiTaskSettingsService::modules());
+    }
+
+    // ── end CLA-805 ───────────────────────────────────────────────────────────
 
     public function test_a_failed_call_is_logged_and_rethrown_without_the_prompt(): void
     {

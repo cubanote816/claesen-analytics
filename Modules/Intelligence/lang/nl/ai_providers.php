@@ -7,6 +7,18 @@ return [
     'sections' => [
         'keys' => 'API-sleutels',
         'keys_desc' => 'De sleutels blijven in de serverconfiguratie (.env). Deze pagina toont of bewaart ze nooit.',
+        'global' => 'Globale standaard',
+        'global_desc' => 'Van toepassing op alle taken tenzij een module- of taakinstelling dit overschrijft.',
+        'module' => 'Module: :module',
+        'module_desc' => 'Van toepassing op alle taken van :module tenzij een taakinstelling dit overschrijft.',
+    ],
+    'modules' => [
+        'intelligence' => 'Intelligence',
+        'mailing' => 'Mailing',
+        'fieldops' => 'Veldoperaties',
+        'performance' => 'Prestaties',
+        'opportunities' => 'Kansen',
+        'website' => 'Website',
     ],
     'tasks' => [
         'lead_summary' => 'Leadsamenvatting (hot leads)',
@@ -26,11 +38,14 @@ return [
         'test_ok_title' => 'De provider heeft geantwoord',
         'test_ok_body' => ':provider · :model · :ms ms',
         'test_failed_title' => 'De test is mislukt',
+        'test_choose_provider' => 'Kies een provider voor het testen.',
     ],
     'effective' => 'In gebruik: :provider · :model (:source)',
     'effective_invalid' => 'De huidige instelling is ongeldig: :reason',
     'sources' => [
         'screen' => 'gekozen op dit scherm',
+        'module_screen' => 'module-overschrijving (scherm)',
+        'global_screen' => 'globale overschrijving (scherm)',
         'task_config' => 'taakconfiguratie',
         'default_config' => 'standaardconfiguratie',
     ],
