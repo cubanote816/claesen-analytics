@@ -323,6 +323,7 @@ return [
             'project'      => 'Projet',
             'mediaslot'    => 'Emplacement média',
             'announcement' => 'Annonce',
+            'contententry' => 'Texte du site',
         ],
     ],
     'publication' => [

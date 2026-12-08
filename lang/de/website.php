@@ -324,6 +324,7 @@ return [
             'project'      => 'Projekt',
             'mediaslot'    => 'Medienslot',
             'announcement' => 'Mitteilung',
+            'contententry' => 'Webseitentext',
         ],
     ],
     'publication' => [

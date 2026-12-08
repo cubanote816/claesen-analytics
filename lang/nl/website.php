@@ -183,6 +183,7 @@ return [
             'project'      => 'Project',
             'mediaslot'    => 'Mediaslot',
             'announcement' => 'Mededeling',
+            'contententry' => 'Websitetekst',
         ],
     ],
     'publication' => [
