@@ -117,6 +117,15 @@ Publiceert de opgeslagen privacy- en toestemmingsinstellingen.
 
 Bouwt de hele site opnieuw op.
 
+## Websiteteksten {#website-copy}
+
+Elke webpagina heeft een eigen editor onder **Content** (nu: de homepagina). De pagina is verdeeld in secties en lijsten zoals de FAQ of de stappen zijn herhaalbare blokken: voeg items toe, verwijder ze of wijzig de volgorde met de knoppen.
+
+- Bewerk de tekst **alleen in het Nederlands (NL)**. De AI vertaalt FR, EN en DE bij het opslaan en die vertalingen wachten in **Translation review** voordat ze live gaan. Voor de andere talen wordt hier verder niets getoond.
+- De schakelaar **Vertalingen controleren vóór publicatie** bepaalt of elke vertaling uw goedkeuring nodig heeft (aan, de standaard) of meteen gebruikt wordt zodra ze geschreven is.
+- Sla op via de balk onderaan, of maak ongedaan om terug te gaan naar wat is opgeslagen. Bij het opslaan worden alleen gewijzigde velden geschreven, dus ongewijzigde tekst wordt niet opnieuw vertaald.
+- Velden hebben een maximale lengte en accepteren alleen platte tekst (geen `<` of `>`); links beginnen met `http://` of `https://`.
+
 ## Projecten {#projects}
 
 De projectgalerij op de website. Elk project heeft een titel (het webadres wordt ervan gemaakt), een categorie, de klant, de locatie en het jaar, een beschrijving, schakelaars voor gepubliceerd en uitgelicht, en een getal voor de plaats in de volgorde. Je kunt ook rijen in de lijst slepen om de volgorde te wijzigen.

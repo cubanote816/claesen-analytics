@@ -483,6 +483,19 @@ return [
         ],
     ],
     'content' => [
+        'editor' => [
+            'translation_title' => 'Translations',
+            'source_note' => 'Edit in Dutch (NL). AI translates FR/EN/DE and the translations wait in Translation review before publishing.',
+            'review_translations' => 'Review translations before publishing',
+            'review_translations_helper' => 'When on, each translation waits for approval in Translation review. When off, translations are used as soon as the AI writes them.',
+            'description' => 'Edit the page copy in Dutch (NL), the source language.',
+            'add_item' => 'Add item',
+            'saved' => 'Content saved',
+        ],
+        'options' => [
+            'company' => 'Company statement',
+            'external' => 'External source',
+        ],
         'pages' => [
             'home' => 'Home page',
         ],

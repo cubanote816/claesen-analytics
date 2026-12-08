@@ -47,6 +47,7 @@ resource Modules\Safety\Filament\Resources\InspectionResource | model=Modules\Sa
 page App\Filament\Clusters\Website\Pages\AddressSettingsPage
 page App\Filament\Clusters\Website\Pages\ContactSettingsPage
 page App\Filament\Clusters\Website\Pages\GeneralSettingsPage
+page App\Filament\Clusters\Website\Pages\HomeContentPage
 page App\Filament\Clusters\Website\Pages\OpeningHoursSettingsPage
 page App\Filament\Clusters\Website\Pages\PagePublicationReviewPage
 page App\Filament\Clusters\Website\Pages\PrivacyConsentSettingsPage
