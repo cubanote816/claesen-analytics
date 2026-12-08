@@ -43,7 +43,7 @@ Een aanbesteding die opnieuw of gewijzigd wordt gepubliceerd, wordt een nieuwe a
 
 ## Hoe een kans wordt geëvalueerd {#evaluation}
 
-Een evaluatie wordt per aankondiging gemaakt. Niemand moet er iets voor invullen, maar ze wordt gestart door een technisch beheerder en niet door de toepassing zelf, waardoor een nieuwe kans een tijdje [[label:opportunities::resource.opportunities.no_evaluation]] kan tonen.
+Een evaluatie wordt per aankondiging gemaakt, en niemand moet er iets voor invullen. Nieuwe TED-aanbestedingen worden elke dag om 07:30 automatisch geëvalueerd, nadat ze zijn ingelezen. Aanbestedingen uit de andere bronnen worden geëvalueerd wanneer een technisch beheerder dat start, waardoor een nieuwe kans uit die bronnen een tijdje [[label:opportunities::resource.opportunities.no_evaluation]] kan tonen. Een aanbesteding waarvan de indieningstermijn al verstreken is, wordt niet geëvalueerd: ze blijft in de lijst en op [[label:opportunities::belgian_market.navigation_label]] staan, maar krijgt geen niveau of fit-score.
 
 De tekst van de aanbesteding wordt door AI gelezen, en elk scherm en elke e-mail met een evaluatie zegt dat ook: [[label:opportunities::resource.opportunities.ai_disclosure]] Beschouw het als een eerste lezing om na te kijken, niet als een beslissing.
 

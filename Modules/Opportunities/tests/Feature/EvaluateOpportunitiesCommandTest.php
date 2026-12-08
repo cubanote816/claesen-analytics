@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Opportunities\Tests\Feature;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Modules\Intelligence\Models\AiUsageEvent;
+use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
 use Modules\Opportunities\Enums\EvaluationTier;
 use Modules\Opportunities\Enums\ExtractionStatus;
 use Modules\Opportunities\Enums\ProfitabilityStatus;
@@ -99,7 +103,7 @@ class EvaluateOpportunitiesCommandTest extends TestCase
         $third = $this->opportunityWithNotice($bosa);
 
         $this->artisan('opportunities:evaluate', ['--source' => 'bosa', '--limit' => 2])
-            ->expectsOutputToContain('evaluated: 2, skipped: 0, failed: 0')
+            ->expectsOutputToContain('evaluated: 2, skipped: 0, expired: 0, failed: 0')
             ->assertSuccessful();
 
         $this->assertSame([$third->id, $second->id], $this->dispatchedOpportunityIds());
@@ -248,7 +252,7 @@ class EvaluateOpportunitiesCommandTest extends TestCase
         $this->evaluate($done->notices()->first());
 
         $this->artisan('opportunities:evaluate', ['--source' => 'bosa', '--limit' => 5])
-            ->expectsOutputToContain('evaluated: 1, skipped: 1, failed: 0')
+            ->expectsOutputToContain('evaluated: 1, skipped: 1, expired: 0, failed: 0')
             ->assertSuccessful();
 
         $this->assertSame([$pending->id], $this->dispatchedOpportunityIds());
@@ -292,7 +296,7 @@ class EvaluateOpportunitiesCommandTest extends TestCase
         $this->evaluate($done->notices()->first());
 
         $this->artisan('opportunities:evaluate', ['--source' => 'bosa', '--limit' => 5, '--force' => true])
-            ->expectsOutputToContain('evaluated: 1, skipped: 0, failed: 0')
+            ->expectsOutputToContain('evaluated: 1, skipped: 0, expired: 0, failed: 0')
             ->assertSuccessful();
 
         $this->assertSame([$done->id], $this->dispatchedOpportunityIds());
@@ -305,7 +309,7 @@ class EvaluateOpportunitiesCommandTest extends TestCase
         Opportunity::factory()->for($bosa, 'source')->create();
 
         $this->artisan('opportunities:evaluate', ['--source' => 'bosa', '--limit' => 5, '--force' => true])
-            ->expectsOutputToContain('evaluated: 0, skipped: 1, failed: 0')
+            ->expectsOutputToContain('evaluated: 0, skipped: 1, expired: 0, failed: 0')
             ->assertSuccessful();
 
         $this->assertSame([], $this->dispatchedOpportunityIds());
@@ -336,7 +340,7 @@ class EvaluateOpportunitiesCommandTest extends TestCase
         Log::spy();
 
         $this->artisan('opportunities:evaluate', ['--source' => 'bosa', '--limit' => 10])
-            ->expectsOutputToContain('evaluated: 2, skipped: 0, failed: 1')
+            ->expectsOutputToContain('evaluated: 2, skipped: 0, expired: 0, failed: 1')
             ->assertFailed();
 
         $this->assertSame([$last->id, $failing->id, $first->id], $seen);
@@ -346,5 +350,128 @@ class EvaluateOpportunitiesCommandTest extends TestCase
                 'exception' => RuntimeException::class,
             ] && ! str_contains($message, 'secret-token')
         );
+    }
+
+    /**
+     * CLA-804 (S2) — frozen at 2026-12-08 23:30 UTC = 2026-12-09 00:30 in
+     * Europe/Brussels, so "today" is 9 December in Brussels but still the 8th in UTC.
+     */
+    private function freezeBrusselsToday(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-08 23:30:00', 'UTC'));
+    }
+
+    private function opportunityWithDeadline(OpportunitySource $source, ?string $deadlineUtc): Opportunity
+    {
+        $opportunity = Opportunity::factory()->for($source, 'source')->create();
+        OpportunityNotice::factory()->for($source, 'source')->for($opportunity)->create([
+            'submission_deadline_at' => $deadlineUtc,
+        ]);
+
+        return $opportunity;
+    }
+
+    public function test_expired_opportunities_are_skipped_and_do_not_consume_the_limit(): void
+    {
+        Bus::fake();
+        $this->freezeBrusselsToday();
+        $ted = $this->source('ted');
+        $open1 = $this->opportunityWithDeadline($ted, '2026-12-20 10:00:00');
+        $open2 = $this->opportunityWithDeadline($ted, '2026-12-25 10:00:00');
+        $expired = [
+            $this->opportunityWithDeadline($ted, '2026-12-01 10:00:00'),
+            $this->opportunityWithDeadline($ted, '2026-12-05 10:00:00'),
+            $this->opportunityWithDeadline($ted, '2026-12-08 12:00:00'), // 8 Dec in Brussels too: yesterday
+        ];
+        // Newest first: put the expired ones after the open ones so they are met first.
+        $newest = $this->opportunityWithDeadline($ted, '2026-12-07 10:00:00');
+
+        $this->artisan('opportunities:evaluate', ['--source' => 'ted', '--limit' => 2])
+            ->expectsOutputToContain('Evaluation of [ted] finished — evaluated: 2, skipped: 0, expired: 4, failed: 0')
+            ->assertSuccessful();
+
+        $this->assertSame([$open2->id, $open1->id], $this->dispatchedOpportunityIds());
+        $this->assertSame(0, OpportunityEvaluation::count());
+        $this->assertSame(6, OpportunityNotice::count());
+        $this->assertNotContains($newest->id, $this->dispatchedOpportunityIds());
+        $this->assertCount(3, $expired);
+    }
+
+    public function test_null_deadline_and_deadline_today_in_brussels_are_evaluated(): void
+    {
+        Bus::fake();
+        $this->freezeBrusselsToday();
+        $ted = $this->source('ted');
+        $nullDeadline = $this->opportunityWithDeadline($ted, null);
+        // 00:10 UTC on the 9th = 01:10 Brussels on the 9th = today.
+        $today = $this->opportunityWithDeadline($ted, '2026-12-09 00:10:00');
+        $expired = $this->opportunityWithDeadline($ted, '2026-12-08 22:59:00'); // 23:59 on the 8th in Brussels
+
+        $this->artisan('opportunities:evaluate', ['--source' => 'ted', '--limit' => 10])
+            ->expectsOutputToContain('evaluated: 2, skipped: 0, expired: 1, failed: 0')
+            ->assertSuccessful();
+
+        $this->assertEqualsCanonicalizing([$nullDeadline->id, $today->id], $this->dispatchedOpportunityIds());
+        $this->assertNotContains($expired->id, $this->dispatchedOpportunityIds());
+    }
+
+    public function test_expired_opportunities_make_no_gemini_call_and_leave_no_evaluation_or_usage_row(): void
+    {
+        $this->freezeBrusselsToday();
+        $this->app->instance(GoogleServiceAccountAuthService::class, new class extends GoogleServiceAccountAuthService
+        {
+            public function getAccessToken(): ?string
+            {
+                return 'fake-access-token';
+            }
+        });
+        Http::fake();
+        $ted = $this->source('ted');
+        $this->opportunityWithDeadline($ted, '2026-11-01 10:00:00');
+        $this->opportunityWithDeadline($ted, '2026-12-08 10:00:00');
+
+        $this->artisan('opportunities:evaluate', ['--source' => 'ted', '--limit' => 5])
+            ->expectsOutputToContain('evaluated: 0, skipped: 0, expired: 2, failed: 0')
+            ->assertSuccessful();
+
+        Http::assertNothingSent();
+        $this->assertSame(0, OpportunityEvaluation::count());
+        $this->assertSame(0, AiUsageEvent::count());
+        $this->assertSame(2, OpportunityNotice::count());
+    }
+
+    public function test_force_still_skips_expired_opportunities(): void
+    {
+        Bus::fake();
+        $this->freezeBrusselsToday();
+        $ted = $this->source('ted');
+        $expired = $this->opportunityWithDeadline($ted, '2026-12-01 10:00:00');
+        $this->evaluate($expired->notices()->first());
+        $open = $this->opportunityWithDeadline($ted, '2026-12-20 10:00:00');
+        $this->evaluate($open->notices()->first());
+
+        $this->artisan('opportunities:evaluate', ['--source' => 'ted', '--limit' => 5, '--force' => true])
+            ->expectsOutputToContain('Evaluation of [ted] finished — evaluated: 1, skipped: 0, expired: 1, failed: 0')
+            ->assertSuccessful();
+
+        $this->assertSame([$open->id], $this->dispatchedOpportunityIds());
+        $this->assertSame(2, OpportunityEvaluation::count());
+    }
+
+    public function test_an_expired_and_already_evaluated_opportunity_counts_as_expired_not_skipped(): void
+    {
+        Bus::fake();
+        $this->freezeBrusselsToday();
+        $ted = $this->source('ted');
+        $expired = $this->opportunityWithDeadline($ted, '2026-12-01 10:00:00');
+        $this->evaluate($expired->notices()->first());
+        $done = $this->opportunityWithDeadline($ted, '2026-12-20 10:00:00');
+        $this->evaluate($done->notices()->first());
+
+        $this->artisan('opportunities:evaluate', ['--source' => 'ted', '--limit' => 5, '--only-pending' => true])
+            ->expectsOutputToContain('Evaluation of [ted] finished — evaluated: 0, skipped: 1, expired: 1, failed: 0')
+            ->assertSuccessful();
+
+        $this->assertSame([], $this->dispatchedOpportunityIds());
     }
 }

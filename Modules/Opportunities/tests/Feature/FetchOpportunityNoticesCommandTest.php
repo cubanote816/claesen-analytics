@@ -37,7 +37,7 @@ class FetchOpportunityNoticesCommandTest extends TestCase
         return json_decode(file_get_contents(self::FIXTURES."/{$name}.json"), true);
     }
 
-    public function test_the_two_scheduled_ingestions_are_lighting_and_works(): void
+    public function test_the_two_scheduled_ingestions_are_lighting_and_works_followed_by_the_ted_evaluation(): void
     {
         // CLA-622 (OPP-031) — there used to be exactly one scheduled ingestion,
         // and this test said so. That is why adding the second had to be a
@@ -47,7 +47,8 @@ class FetchOpportunityNoticesCommandTest extends TestCase
             ->filter(static fn ($event): bool => str_contains((string) $event->command, 'opportunities'))
             ->values();
 
-        $this->assertCount(2, $events);
+        // CLA-804: the third entry is the daily TED evaluation.
+        $this->assertCount(3, $events);
 
         // Lighting: the cheap, public, deterministic source, twice a day's work
         // ahead of the works run.
@@ -59,6 +60,9 @@ class FetchOpportunityNoticesCommandTest extends TestCase
         $this->assertStringContainsString('--source=ted-works', (string) $events[1]->command);
         $this->assertStringContainsString('--since-days=30', (string) $events[1]->command);
         $this->assertSame('30 6 * * *', $events[1]->expression);
+
+        $this->assertStringContainsString('opportunities:evaluate --source=ted --limit=100 --only-pending', (string) $events[2]->command);
+        $this->assertSame('30 7 * * *', $events[2]->expression);
     }
 
     public function test_the_default_source_ingests_ted_notices_end_to_end(): void
