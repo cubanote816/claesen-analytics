@@ -43,7 +43,7 @@ A tender that is published again or changed becomes a new notice on the same opp
 
 ## How an opportunity is evaluated {#evaluation}
 
-An evaluation is made per notice. Nobody has to fill anything in for it, but it is started by a technical administrator, not by the application on its own, so a new opportunity can show [[label:opportunities::resource.opportunities.no_evaluation]] for a while.
+An evaluation is made per notice, and nobody has to fill anything in for it. New TED tenders are evaluated automatically every day at 07:30, after they are read. Tenders from the other sources are evaluated when a technical administrator starts it, so a new opportunity from those sources can show [[label:opportunities::resource.opportunities.no_evaluation]] for a while. A tender whose submission deadline has already passed is not evaluated: it stays in the list and on [[label:opportunities::belgian_market.navigation_label]], but it gets no tier or fit score.
 
 The reading of the tender text is done by AI, and every screen and email that shows an evaluation says so: [[label:opportunities::resource.opportunities.ai_disclosure]] Treat it as a first reading to check, not as a decision.
 
