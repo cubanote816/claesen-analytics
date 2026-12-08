@@ -80,4 +80,21 @@ enum AiFeature: string
             default => self::Unattributed,
         };
     }
+
+    /**
+     * CLA-806: the TextGenerationManager task key for this feature, or null
+     * when the feature has no configured task (uses module or global settings
+     * only). Inverse of fromTask().
+     */
+    public function task(): ?string
+    {
+        return match ($this) {
+            self::Translation => 'translation',
+            self::TranslationBatch => 'translation_batch',
+            self::LeadSummary => 'lead_summary',
+            self::OpportunityExtraction => 'opportunity_extraction',
+            self::ConnectionTest => 'connection_test',
+            default => null,
+        };
+    }
 }
