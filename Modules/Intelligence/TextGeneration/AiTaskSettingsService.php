@@ -22,8 +22,10 @@ class AiTaskSettingsService
     }
 
     /**
-     * CLA-805: unique modules derived from the configured tasks.
-     * 'unknown' is excluded — unattributed tasks have no module to group under.
+     * CLA-805: unique modules that own at least one AiFeature, alphabetically.
+     * Derived from the full AiFeature enum so every AI-consuming module appears
+     * regardless of whether it has a task-level config entry yet.
+     * 'unknown' is excluded — unattributed features have no module to group under.
      *
      * @return list<string>
      */
@@ -31,13 +33,15 @@ class AiTaskSettingsService
     {
         $modules = [];
 
-        foreach (self::tasks() as $task) {
-            $module = AiFeature::fromTask($task)->module();
+        foreach (AiFeature::cases() as $feature) {
+            $module = $feature->module();
 
             if ($module !== 'unknown' && ! in_array($module, $modules, true)) {
                 $modules[] = $module;
             }
         }
+
+        sort($modules);
 
         return $modules;
     }

@@ -17,9 +17,21 @@ return [
         ],
 
         'tasks' => [
+            'translation' => [
+                'provider' => env('AI_TRANSLATION_PROVIDER'),
+                'model' => env('AI_TRANSLATION_MODEL'),
+            ],
+            'translation_batch' => [
+                'provider' => env('AI_TRANSLATION_BATCH_PROVIDER'),
+                'model' => env('AI_TRANSLATION_BATCH_MODEL'),
+            ],
             'lead_summary' => [
                 'provider' => env('AI_LEAD_SUMMARY_PROVIDER'),
                 'model' => env('AI_LEAD_SUMMARY_MODEL'),
+            ],
+            'opportunity_extraction' => [
+                'provider' => env('AI_OPPORTUNITY_EXTRACTION_PROVIDER'),
+                'model' => env('AI_OPPORTUNITY_EXTRACTION_MODEL'),
             ],
         ],
 

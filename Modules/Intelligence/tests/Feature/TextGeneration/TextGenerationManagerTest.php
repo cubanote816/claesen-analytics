@@ -265,24 +265,34 @@ final class TextGenerationManagerTest extends TestCase
     }
 
     /** @test */
-    public function test_modules_helper_returns_unique_modules_from_config_tasks(): void
+    public function test_modules_helper_returns_all_enum_modules_sorted(): void
     {
-        config(['intelligence.ai.tasks' => [
-            'lead_summary' => [],
-        ]]);
+        $modules = AiTaskSettingsService::modules();
 
-        $this->assertSame(['mailing'], AiTaskSettingsService::modules());
+        // All modules present in the AiFeature enum must appear (minus 'unknown').
+        $this->assertContains('intelligence', $modules);
+        $this->assertContains('mailing', $modules);
+        $this->assertContains('fieldops', $modules);
+        $this->assertContains('opportunities', $modules);
+        $this->assertContains('performance', $modules);
+        $this->assertContains('website', $modules);
+        $this->assertNotContains('unknown', $modules);
     }
 
     /** @test */
     public function test_modules_helper_excludes_unknown_module(): void
     {
-        config(['intelligence.ai.tasks' => [
-            'lead_summary' => [],
-            'unknown_task_xyz' => [],
-        ]]);
+        $this->assertNotContains('unknown', AiTaskSettingsService::modules());
+    }
 
-        $this->assertSame(['mailing'], AiTaskSettingsService::modules());
+    /** @test */
+    public function test_modules_helper_returns_sorted_list(): void
+    {
+        $modules = AiTaskSettingsService::modules();
+        $sorted = $modules;
+        sort($sorted);
+
+        $this->assertSame($sorted, $modules, 'modules() must return an alphabetically sorted list');
     }
 
     // ── end CLA-805 ───────────────────────────────────────────────────────────
