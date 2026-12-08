@@ -83,7 +83,7 @@ class SuppressionListPage extends Page implements HasTable
                     ->formatStateUsing(fn (SuppressionReason|string|null $state): string => $state instanceof SuppressionReason
                         ? $state->label(app()->getLocale())
                         : (string) $state),
-                TextColumn::make('sourceCampaign.template_name')
+                TextColumn::make('sourceCampaign.description')
                     ->label(__('mailing::suppression.columns.campaign'))
                     ->placeholder('—'),
                 TextColumn::make('notes')
@@ -129,7 +129,7 @@ class SuppressionListPage extends Page implements HasTable
                     ->required(),
                 Select::make('source_campaign_id')
                     ->label(__('mailing::suppression.form.campaign'))
-                    ->options(fn (): array => Campaign::query()->latest('id')->limit(200)->pluck('template_name', 'id')->all())
+                    ->options(fn (): array => Campaign::query()->latest('id')->limit(200)->pluck('description', 'id')->all())
                     ->searchable(),
                 Textarea::make('notes')
                     ->label(__('mailing::suppression.form.notes'))

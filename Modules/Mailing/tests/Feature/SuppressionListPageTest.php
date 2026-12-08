@@ -53,6 +53,24 @@ final class SuppressionListPageTest extends TestCase
             ->assertCanNotSeeTableRecords([$a]);
     }
 
+    public function test_campaign_is_shown_by_its_name_not_its_template(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $campaign = Campaign::factory()->create([
+            'description' => 'Mailing relighting 2026 - Antwerpen',
+            'template_name' => 'Overschakeling LED 2027',
+        ]);
+        SuppressionEntry::factory()->create(['email' => 'shown@example.com', 'source_campaign_id' => $campaign->id]);
+
+        Livewire::actingAs($admin)
+            ->test(SuppressionListPage::class)
+            ->assertSee('Mailing relighting 2026 - Antwerpen')
+            ->assertDontSee('Overschakeling LED 2027')
+            ->mountAction('suppress')
+            ->assertSee('Mailing relighting 2026 - Antwerpen')
+            ->assertDontSee('Overschakeling LED 2027');
+    }
+
     public function test_admin_suppresses_address_normalized(): void
     {
         $admin = $this->userWithRole('admin');
