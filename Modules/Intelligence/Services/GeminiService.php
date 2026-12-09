@@ -610,15 +610,13 @@ Source strings (JSON object keyed by position; line breaks inside a string belon
 Return JSON: {"translations": {"1": "...", "2": "..."}}
 PROMPT;
 
-        // Count real POSTs only: none when the endpoint or token is missing (fail closed),
-        // two when a transport retry resends the request.
-        $postsBefore = $this->providerPosts;
+        $providerCalls = 0;
 
         try {
-            $result = $this->requestStructuredResponse($prompt, AiFeature::TranslationBatch);
+            $result = app(TranslationService::class)->callProvider($prompt, AiFeature::TranslationBatch);
+            $providerCalls = 1;
         } finally {
-            $providerCalls = $this->providerPosts - $postsBefore; // POSTs sent by THIS call
-            Log::info('Gemini batch translation call.', ['provider_call' => true, 'source_strings' => count($pending), 'locale' => $targetLocale]);
+            Log::info('Batch translation call.', ['provider_call' => true, 'source_strings' => count($pending), 'locale' => $targetLocale]);
         }
 
         $translations = is_array($result['translations'] ?? null) ? $result['translations'] : [];
@@ -657,9 +655,9 @@ Return JSON: {"detected_locale": "ISO", "confidence": "high|medium|low", "transl
 PROMPT;
 
         try {
-            $result = $this->requestStructuredResponse($prompt, AiFeature::Translation);
+            $result = app(TranslationService::class)->callProvider($prompt, AiFeature::Translation);
         } finally {
-            Log::info('Gemini translation call.', ['provider_call' => true, 'locales' => $targetLocales]);
+            Log::info('Translation call.', ['provider_call' => true, 'locales' => $targetLocales]);
         }
 
         $detected = $result['detected_locale'] ?? null;
