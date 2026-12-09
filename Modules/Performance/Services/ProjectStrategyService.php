@@ -9,18 +9,15 @@ use Modules\Performance\Models\Mirror\MirrorRelation;
 use Modules\Performance\Models\Mirror\MirrorInvoice;
 use Modules\Performance\Models\Mirror\MirrorCost;
 use Modules\Performance\Models\Mirror\MirrorLabor;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
-use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 
 class ProjectStrategyService
 {
-    protected GeminiService $gemini;
-
-    public function __construct(GeminiService $gemini)
+    public function __construct(protected TextGenerationManager $manager)
     {
-        $this->gemini = $gemini;
     }
 
     /**
@@ -83,11 +80,14 @@ INSTRUCTIES:
 PROMPT;
 
         try {
-            $result = $this->gemini->generateStructuredResponse($prompt, AiFeature::ProjectStrategy);
-            
+            $text = $this->manager->generate(
+                new TextGenerationRequest(task: AiFeature::ProjectStrategy->task(), prompt: $prompt)
+            )->text ?? '';
+            $result = json_decode(str_replace(['```json', '```'], '', $text), true) ?? [];
+
             return [
                 'success' => true,
-                'data' => $result
+                'data' => $result,
             ];
         } catch (\Exception $e) {
             Log::error('ProjectStrategyService SWOT Error: '.class_basename($e));

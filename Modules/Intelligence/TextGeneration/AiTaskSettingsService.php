@@ -15,10 +15,28 @@ class AiTaskSettingsService
     /** Providers selectable on screen ("fake" never is). */
     public const SCREEN_PROVIDERS = ['gemini', 'anthropic'];
 
-    /** @return list<string> tasks declared in config('intelligence.ai.tasks') */
+    /** @return list<string> all tasks declared in config('intelligence.ai.tasks') */
     public static function tasks(): array
     {
         return array_keys(config('intelligence.ai.tasks', []));
+    }
+
+    /** @return list<string> tasks that can be overridden on screen (locked !== true) */
+    public static function editableTasks(): array
+    {
+        return array_keys(array_filter(
+            config('intelligence.ai.tasks', []),
+            static fn (array $t): bool => ($t['locked'] ?? false) !== true,
+        ));
+    }
+
+    /** @return list<string> tasks that are view-only on screen (locked === true) */
+    public static function readonlyTasks(): array
+    {
+        return array_keys(array_filter(
+            config('intelligence.ai.tasks', []),
+            static fn (array $t): bool => ($t['locked'] ?? false) === true,
+        ));
     }
 
     /**

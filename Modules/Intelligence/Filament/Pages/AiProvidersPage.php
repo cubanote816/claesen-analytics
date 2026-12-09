@@ -77,7 +77,7 @@ class AiProvidersPage extends Page implements HasForms
         }
 
         $tasks = [];
-        foreach (AiTaskSettingsService::tasks() as $task) {
+        foreach (AiTaskSettingsService::editableTasks() as $task) {
             $setting = AiTaskSetting::query()->where('task', $task)->first();
             $tasks[$task] = ['provider' => $setting?->provider, 'model' => $setting?->model];
         }
@@ -131,8 +131,8 @@ class AiProvidersPage extends Page implements HasForms
                 ]);
         }
 
-        // ── Per-task sections (existing) ──────────────────────────────────────
-        foreach (AiTaskSettingsService::tasks() as $task) {
+        // ── Per-task sections (editable) ──────────────────────────────────────
+        foreach (AiTaskSettingsService::editableTasks() as $task) {
             $components[] = Section::make(__("intelligence::ai_providers.tasks.{$task}"))
                 ->description(fn (): string => $this->effectiveDescription($task))
                 ->statePath("tasks.{$task}")
@@ -145,6 +145,11 @@ class AiProvidersPage extends Page implements HasForms
                         ->color('gray')
                         ->action(fn () => $this->testConnection($task)),
                 ]);
+        }
+
+        // ── Read-only tasks (locked) ───────────────────────────────────────────
+        if (AiTaskSettingsService::readonlyTasks() !== []) {
+            $components[] = $this->readonlyTasksSection();
         }
 
         return $form->schema($components)->statePath('data');
@@ -188,8 +193,8 @@ class AiProvidersPage extends Page implements HasForms
                     }
                 }
 
-                // Per-task
-                foreach (AiTaskSettingsService::tasks() as $task) {
+                // Per-task (editable only; locked tasks have no DB row)
+                foreach (AiTaskSettingsService::editableTasks() as $task) {
                     $choice = $state['tasks'][$task] ?? [];
                     if (blank($choice['provider'] ?? null)) {
                         $service->clear($task);
@@ -240,7 +245,7 @@ class AiProvidersPage extends Page implements HasForms
     public function testConnection(string $task): void
     {
         abort_unless(static::canAccess(), 403);
-        abort_unless(in_array($task, AiTaskSettingsService::tasks(), true), 404);
+        abort_unless(in_array($task, AiTaskSettingsService::editableTasks(), true), 404);
 
         $manager = app(TextGenerationManager::class);
         $choice = $this->data['tasks'][$task] ?? [];
@@ -345,6 +350,20 @@ class AiProvidersPage extends Page implements HasForms
                 ->unique()->values()->all();
 
         return array_combine($models, $models);
+    }
+
+    private function readonlyTasksSection(): Section
+    {
+        $rows = array_map(
+            fn (string $task): Text => Text::make(
+                fn (): string => __("intelligence::ai_providers.tasks.{$task}").' — '.$this->effectiveDescription($task)
+            ),
+            AiTaskSettingsService::readonlyTasks(),
+        );
+
+        return Section::make(__('intelligence::ai_providers.sections.readonly_tasks'))
+            ->description(__('intelligence::ai_providers.sections.readonly_tasks_desc'))
+            ->schema($rows);
     }
 
     private function effectiveDescription(string $task): string

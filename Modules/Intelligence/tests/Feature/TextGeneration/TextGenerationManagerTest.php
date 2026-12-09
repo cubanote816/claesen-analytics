@@ -347,8 +347,8 @@ final class TextGenerationManagerTest extends TestCase
         $this->assertSame('lead_summary', AiFeature::LeadSummary->task());
         $this->assertSame('opportunity_extraction', AiFeature::OpportunityExtraction->task());
         $this->assertSame('connection_test', AiFeature::ConnectionTest->task());
-        $this->assertNull(AiFeature::MaintenanceIntake->task());
-        $this->assertNull(AiFeature::ProjectAudit->task());
+        $this->assertSame('maintenance_intake', AiFeature::MaintenanceIntake->task());
+        $this->assertSame('project_audit', AiFeature::ProjectAudit->task());
         $this->assertNull(AiFeature::Unattributed->task());
     }
 

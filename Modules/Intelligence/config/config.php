@@ -33,6 +33,61 @@ return [
                 'provider' => env('AI_OPPORTUNITY_EXTRACTION_PROVIDER'),
                 'model' => env('AI_OPPORTUNITY_EXTRACTION_MODEL'),
             ],
+            'project_audit' => [
+                'provider' => env('AI_PROJECT_AUDIT_PROVIDER'),
+                'model' => env('AI_PROJECT_AUDIT_MODEL'),
+                'locked' => true,
+            ],
+            'project_audit_legacy' => [
+                'provider' => env('AI_PROJECT_AUDIT_LEGACY_PROVIDER'),
+                'model' => env('AI_PROJECT_AUDIT_LEGACY_MODEL'),
+                'locked' => true,
+            ],
+            'project_strategy' => [
+                'provider' => env('AI_PROJECT_STRATEGY_PROVIDER'),
+                'model' => env('AI_PROJECT_STRATEGY_MODEL'),
+                'locked' => true,
+            ],
+            'employee_analysis' => [
+                'provider' => env('AI_EMPLOYEE_ANALYSIS_PROVIDER'),
+                'model' => env('AI_EMPLOYEE_ANALYSIS_MODEL'),
+                'locked' => true,
+            ],
+            'cash_flow_watchdog' => [
+                'provider' => env('AI_CASH_FLOW_WATCHDOG_PROVIDER'),
+                'model' => env('AI_CASH_FLOW_WATCHDOG_MODEL'),
+                'locked' => true,
+            ],
+            'technician_archetype' => [
+                'provider' => env('AI_TECHNICIAN_ARCHETYPE_PROVIDER'),
+                'model' => env('AI_TECHNICIAN_ARCHETYPE_MODEL'),
+                'locked' => true,
+            ],
+            'budget_assistant' => [
+                'provider' => env('AI_BUDGET_ASSISTANT_PROVIDER'),
+                'model' => env('AI_BUDGET_ASSISTANT_MODEL'),
+                'locked' => true,
+            ],
+            'budget_simulation' => [
+                'provider' => env('AI_BUDGET_SIMULATION_PROVIDER'),
+                'model' => env('AI_BUDGET_SIMULATION_MODEL'),
+                'locked' => true,
+            ],
+            'gallery_metadata' => [
+                'provider' => env('AI_GALLERY_METADATA_PROVIDER'),
+                'model' => env('AI_GALLERY_METADATA_MODEL'),
+                'locked' => true,
+            ],
+            'maintenance_intake' => [
+                'provider' => env('AI_MAINTENANCE_INTAKE_PROVIDER'),
+                'model' => env('AI_MAINTENANCE_INTAKE_MODEL'),
+                'locked' => true,
+            ],
+            'material_brain' => [
+                'provider' => env('AI_MATERIAL_BRAIN_PROVIDER'),
+                'model' => env('AI_MATERIAL_BRAIN_MODEL'),
+                'locked' => true,
+            ],
         ],
 
         'providers' => [
