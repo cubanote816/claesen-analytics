@@ -4,12 +4,13 @@ namespace Modules\Performance\Services;
 
 use Modules\Intelligence\Enums\AiFeature;
 use Illuminate\Support\Facades\Log;
-use Modules\Intelligence\Exceptions\GeminiProviderException;
-use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\Exceptions\TextGenerationException;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 
 class AuditProjectService
 {
-    public function __construct(protected GeminiService $gemini)
+    public function __construct(protected TextGenerationManager $manager)
     {
     }
 
@@ -52,18 +53,16 @@ INSTRUCTIONS:
 PROMPT;
 
         try {
-            $result = $this->gemini->generateText($prompt, [
-                'temperature' => 0.1,
-                'responseMimeType' => 'application/json'
-            ], feature: AiFeature::ProjectAuditLegacy) ?? '{}';
+            $result = $this->manager->generate(
+                new TextGenerationRequest(task: AiFeature::ProjectAuditLegacy->task(), prompt: $prompt, temperature: 0.1)
+            )->text ?? '{}';
             $result = str_replace(['```json', '```'], '', $result);
 
             return json_decode(trim($result), true) ?? $this->fallbackJson("Ongeldig JSON formaat ontvangen.");
 
-        } catch (GeminiProviderException $e) {
-            // Transport errors keep the old "system" message; token and HTTP
-            // failures keep "API Fout." (GeminiService already logged them).
-            return $this->fallbackJson($e->getPrevious() === null ? "API Fout." : "Systeemfout tijdens de audit.");
+        } catch (TextGenerationException $e) {
+            Log::error('AuditProjectService Exception: '.class_basename($e));
+            return $this->fallbackJson("API Fout.");
         } catch (\Exception $e) {
             Log::error('AuditProjectService Exception: '.class_basename($e));
             return $this->fallbackJson("Systeemfout tijdens de audit.");

@@ -33,6 +33,50 @@ return [
                 'provider' => env('AI_OPPORTUNITY_EXTRACTION_PROVIDER'),
                 'model' => env('AI_OPPORTUNITY_EXTRACTION_MODEL'),
             ],
+            'project_audit' => [
+                'provider' => env('AI_PROJECT_AUDIT_PROVIDER'),
+                'model' => env('AI_PROJECT_AUDIT_MODEL'),
+            ],
+            'project_audit_legacy' => [
+                'provider' => env('AI_PROJECT_AUDIT_LEGACY_PROVIDER'),
+                'model' => env('AI_PROJECT_AUDIT_LEGACY_MODEL'),
+            ],
+            'project_strategy' => [
+                'provider' => env('AI_PROJECT_STRATEGY_PROVIDER'),
+                'model' => env('AI_PROJECT_STRATEGY_MODEL'),
+            ],
+            'employee_analysis' => [
+                'provider' => env('AI_EMPLOYEE_ANALYSIS_PROVIDER'),
+                'model' => env('AI_EMPLOYEE_ANALYSIS_MODEL'),
+            ],
+            'cash_flow_watchdog' => [
+                'provider' => env('AI_CASH_FLOW_WATCHDOG_PROVIDER'),
+                'model' => env('AI_CASH_FLOW_WATCHDOG_MODEL'),
+            ],
+            'technician_archetype' => [
+                'provider' => env('AI_TECHNICIAN_ARCHETYPE_PROVIDER'),
+                'model' => env('AI_TECHNICIAN_ARCHETYPE_MODEL'),
+            ],
+            'budget_assistant' => [
+                'provider' => env('AI_BUDGET_ASSISTANT_PROVIDER'),
+                'model' => env('AI_BUDGET_ASSISTANT_MODEL'),
+            ],
+            'budget_simulation' => [
+                'provider' => env('AI_BUDGET_SIMULATION_PROVIDER'),
+                'model' => env('AI_BUDGET_SIMULATION_MODEL'),
+            ],
+            'gallery_metadata' => [
+                'provider' => env('AI_GALLERY_METADATA_PROVIDER'),
+                'model' => env('AI_GALLERY_METADATA_MODEL'),
+            ],
+            'maintenance_intake' => [
+                'provider' => env('AI_MAINTENANCE_INTAKE_PROVIDER'),
+                'model' => env('AI_MAINTENANCE_INTAKE_MODEL'),
+            ],
+            'material_brain' => [
+                'provider' => env('AI_MATERIAL_BRAIN_PROVIDER'),
+                'model' => env('AI_MATERIAL_BRAIN_MODEL'),
+            ],
         ],
 
         'providers' => [

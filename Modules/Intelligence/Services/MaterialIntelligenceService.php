@@ -3,6 +3,8 @@
 namespace Modules\Intelligence\Services;
 
 use Modules\Intelligence\Enums\AiFeature;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 use Modules\Performance\Models\Mirror\MirrorMaterial;
 use Modules\Performance\Models\Mirror\MirrorCost;
 use Modules\Performance\Models\Mirror\MirrorProject;
@@ -11,7 +13,7 @@ use Illuminate\Support\Facades\Log;
 
 class MaterialIntelligenceService
 {
-    public function __construct(protected GeminiService $gemini)
+    public function __construct(protected TextGenerationManager $manager)
     {
     }
 
@@ -50,8 +52,10 @@ JSON FORMAAT:
 EOT;
 
         try {
-            $text = $this->gemini->generateText($prompt, ['response_mime_type' => 'application/json'], feature: AiFeature::MaterialBrain);
-            $result = json_decode((string) $text, true);
+            $text = $this->manager->generate(
+                new TextGenerationRequest(task: AiFeature::MaterialBrain->task(), prompt: $prompt)
+            )->text ?? '';
+            $result = json_decode(str_replace(['```json', '```'], '', $text), true);
 
             $material->category_ai = $result['category_ai'] ?? 'Onbekend';
             $material->tags = $result['tags'] ?? [];

@@ -27,7 +27,7 @@ final class GeminiCallersTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const URL = 'https://europe-west1-aiplatform.googleapis.com/v1/models/fake:generateContent';
+    private const URL = 'https://europe-west1-aiplatform.googleapis.com/v1/models/gemini-2.5-flash:generateContent';
 
     protected function setUp(): void
     {
@@ -95,7 +95,7 @@ final class GeminiCallersTest extends TestCase
         $result = app(TechnicianAnalysisService::class)->analyzeTechnician('E1', 'Jan');
 
         $this->assertSame('Workhorse', $result['archetype_label']);
-        Http::assertSent($this->generationConfigIs(['temperature' => 0.1, 'responseMimeType' => 'application/json']));
+        Http::assertSent($this->generationConfigIs(['temperature' => 0.1]));
     }
 
     public function test_technician_analysis_uses_fallback_profile_on_http_failure(): void
@@ -136,7 +136,7 @@ final class GeminiCallersTest extends TestCase
         $result = app(AuditProjectService::class)->auditProject(self::DATA, self::METRICS);
 
         $this->assertSame(['user_display' => 'ok'], $result);
-        Http::assertSent($this->generationConfigIs(['temperature' => 0.1, 'responseMimeType' => 'application/json']));
+        Http::assertSent($this->generationConfigIs(['temperature' => 0.1]));
     }
 
     public function test_audit_project_reports_api_error_on_http_failure(): void
@@ -168,7 +168,7 @@ final class GeminiCallersTest extends TestCase
 
         $result = app(AuditProjectService::class)->auditProject(self::DATA, self::METRICS);
 
-        $this->assertSame('Audit mislukt: Systeemfout tijdens de audit.', $result['user_display']);
+        $this->assertSame('Audit mislukt: API Fout.', $result['user_display']);
     }
 
     // --- CLA-703: each caller attributes its usage event to its feature ------
