@@ -8,6 +8,7 @@ use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\Facades\Log;
 use Modules\Intelligence\Contracts\TaskSettingsSource;
 use Modules\Intelligence\Contracts\TextGenerationProvider;
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Exceptions\TextGenerationException;
 use Modules\Intelligence\Models\AiProvider;
 use Modules\Intelligence\Services\GeminiService;
@@ -83,6 +84,39 @@ class TextGenerationManager
         return $this->validated($defaultProvider, $defaultModel, 'default_config');
     }
 
+    /**
+     * CLA-806: resolves the Gemini model for a feature via the full settings
+     * chain (task → module → global → config default).
+     *
+     * Returns null when no explicit override was set (source is 'default_config'),
+     * when the resolved provider is not 'gemini', or when the feature cannot
+     * be mapped. Null means "use your own default" (the URL-embedded model).
+     *
+     * Features with a task() use the full chain. Features without a task()
+     * use the module key (e.g. 'module:fieldops') which skips the per-task
+     * source but still picks up module-level and global overrides.
+     */
+    public function resolveGeminiModelForFeature(AiFeature $feature): ?string
+    {
+        $task = $feature->task();
+
+        if ($task === null) {
+            $module = $feature->module();
+            if ($module === 'unknown') {
+                return null;
+            }
+            $task = ScreenModuleSettingsSource::TASK_PREFIX.$module;
+        }
+
+        $result = $this->resolve($task);
+
+        if ($result['source'] === 'default_config') {
+            return null;
+        }
+
+        return $result['provider'] === 'gemini' ? $result['model'] : null;
+    }
+
     /** @throws TextGenerationException */
     public function generate(TextGenerationRequest $request): TextGenerationResult
     {
@@ -104,7 +138,9 @@ class TextGenerationManager
         return $this->run($provider, $model, new TextGenerationRequest(
             task: 'connection_test',
             prompt: 'Reply with the single word OK.',
-            maxTokens: 16,
+            // CLA-802: thinking models (Gemini 2.5) count their thinking against this cap;
+            // 16 left no room to answer. The prompt still asks for one word.
+            maxTokens: 1024,
         ));
     }
 

@@ -123,7 +123,7 @@ GEMINI_API_URL=https://europe-west1-aiplatform.googleapis.com/v1/projects/<PROYE
 
 - **Producción (CLA-736, 2026-12-01):** `europe-west1` con `gemini-2.5-flash` en la URL; credencial en `shared/storage/app/private/credentials/gemini-service-account.json`. Los `artisan` que tocan IA en producción se corren como `www-data`.
 - `gemini-2.5-flash` y `gemini-2.5-pro` figuran como retirados en Vertex (2026-10-20) pero siguen respondiendo; si dejan de hacerlo, cambiar el modelo en la URL **y** `AI_DEFAULT_MODEL` a uno que exista en la región.
-- `gemini-3.5-flash-lite` no figura en `europe-west1` (Vertex lo ofrece en `global` y en las multirregiones `us` y `eu`, ficha consultada 2026-11-20). Por eso el modelo por defecto de las tareas de `TextGeneration` sigue siendo `gemini-2.5-flash`; 3.5-flash-lite queda en la lista elegible para una región que lo tenga.
+- `gemini-3.5-flash-lite` no figura en `europe-west1` (Vertex lo ofrece en `global` y en las multirregiones `us` y `eu`, ficha consultada 2026-11-20). Por eso el modelo por defecto de las tareas de `TextGeneration` sigue siendo `gemini-2.5-flash`; desde CLA-799 3.5-flash-lite ya no se ofrece en `/ai-providers`, porque la lista solo tiene modelos de `europe-west1`.
 - La autenticación es solo por cuenta de servicio (`GEMINI_SERVICE_ACCOUNT_PATH`); `GEMINI_API_KEY` no se usa.
 - Otras variables: `GEMINI_TIMEOUT` (30 s), `GEMINI_CONNECT_TIMEOUT` (10 s); para las tareas de `TextGeneration`, `AI_DEFAULT_MODEL` (por defecto `gemini-2.5-flash`) y `AI_TIMEOUT_SECONDS`.
 - Tras cambiar `.env` en producción: `infrastructure/scripts/reload-config.sh` (CLAUDE.md regla 7).
@@ -365,9 +365,10 @@ php artisan opportunities:evaluate --source=bosa --limit=20 --force
 - **`--only-pending` (comportamiento por defecto):** salta las oportunidades que ya tienen al menos una `OpportunityEvaluation` para su **último** notice (orden `observed_at desc, id desc`, el mismo del job). Una revisión de notice más nueva sin evaluación vuelve a dejarla pendiente. **`--force`** re-evalúa de todos modos (el evaluador sigue siendo idempotente por `(notice, input_hash)`).
 - Orden estable: oportunidades más nuevas primero (`id desc`). Oportunidades sin notices se cuentan como saltadas.
 - Requiere los seeders del módulo (`OpportunityScoringParameterSeeder`, `OpportunityCapabilityRegistrySeeder`); sin ellos, cada evaluación falla con *"No ScoringParameter row exists"*.
-- Un fallo por oportunidad **no corta el lote**: se registra con campos seguros (`opportunity_id` y clase de la excepción, nunca el mensaje) y se continúa. Resumen final: `evaluated: N, skipped: N, failed: N`. Si `failed > 0` el comando **sale con código de error** aunque el lote se complete, para que el fallo no quede solo en el log.
+- Un fallo por oportunidad **no corta el lote**: se registra con campos seguros (`opportunity_id` y clase de la excepción, nunca el mensaje) y se continúa. Resumen final: `evaluated: N, skipped: N, expired: N, failed: N` (`skipped` = ya evaluada; `expired` = plazo estructurado vencido, CLA-804). Si `failed > 0` el comando **sale con código de error** aunque el lote se complete, para que el fallo no quede solo en el log.
 - **Guard de la regla 16 (residencia UE):** antes de despachar nada lee `config('services.gemini.url')`; si no es exactamente `https://europe-west1-aiplatform.googleapis.com` (esquema `https`, host exacto, sin userinfo ni puerto; otras regiones `europe-*` como `europe-west2`/`europe-west6` también se rechazan) o falta → `FAILURE` con mensaje claro y nada despachado. Producción pasó a `europe-west1` en CLA-736 (antes `us-central1`; histórico): confirmar el valor exacto antes de correr esto allí.
-- **Manual, nunca programado.** No está en el scheduler y el provider no despacha el job.
+- **Licitaciones vencidas (CLA-804):** si el aviso más reciente tiene `submission_deadline_at` anterior a hoy (fecha de Bruselas), no se evalúa (ni con `--force`): no llama a Gemini y no gasta `--limit`. Sin plazo estructurado, o con plazo hoy, se evalúa.
+- **Programado solo para TED (CLA-804):** el scheduler corre `opportunities:evaluate --source=ted --limit=100 --only-pending` todos los días a las 07:30 (Europe/Brussels), con un techo de ≈0,24 USD por día. Las demás fuentes se evalúan a mano; BOSA se programa en CLA-794.
 
 ### `opportunities:send-weekly-digest`
 

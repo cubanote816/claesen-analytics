@@ -86,7 +86,7 @@ class VertexGeminiConsumersTest extends TestCase
     {
         $this->assertGreaterThanOrEqual(1, $this->calls->endpoints, 'endpoint() was not used');
         $this->assertGreaterThanOrEqual(1, $this->calls->requests, 'request() was not used');
-        Http::assertSent(fn ($request): bool => $request->url() === self::FAKE_URL
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), 'europe-west1-aiplatform.googleapis.com')
             && $request->header('Authorization') === ['Bearer fake-access-token']);
     }
 

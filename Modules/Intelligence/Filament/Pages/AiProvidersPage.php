@@ -27,12 +27,17 @@ use Modules\Intelligence\Exceptions\TextGenerationException;
 use Modules\Intelligence\Models\AiProvider;
 use Modules\Intelligence\Models\AiTaskSetting;
 use Modules\Intelligence\TextGeneration\AiTaskSettingsService;
+use Modules\Intelligence\TextGeneration\ScreenGlobalSettingsSource;
+use Modules\Intelligence\TextGeneration\ScreenModuleSettingsSource;
 use Modules\Intelligence\TextGeneration\TextGenerationManager;
 
 /**
- * CLA-714: choose the AI provider and model per task without touching code.
- * Only super_admin and admin (management). API keys stay in .env: this page
- * only says whether each provider has one.
+ * CLA-714 / CLA-805: choose the AI provider and model at three levels:
+ *   1. Global default — applies to all tasks not otherwise overridden.
+ *   2. Per-module    — overrides the global for all tasks of that module.
+ *   3. Per-task      — the most specific; overrides both above.
+ *
+ * Only super_admin and admin. API keys stay in .env.
  */
 class AiProvidersPage extends Page implements HasForms, HasActions
 {
@@ -76,14 +81,25 @@ class AiProvidersPage extends Page implements HasForms, HasActions
 
     public function mount(): void
     {
-        $tasks = [];
+        $globalSetting = AiTaskSetting::query()->where('task', ScreenGlobalSettingsSource::TASK_KEY)->first();
 
-        foreach (AiTaskSettingsService::tasks() as $task) {
+        $modules = [];
+        foreach (AiTaskSettingsService::modules() as $module) {
+            $setting = AiTaskSetting::query()->where('task', ScreenModuleSettingsSource::TASK_PREFIX.$module)->first();
+            $modules[$module] = ['provider' => $setting?->provider, 'model' => $setting?->model];
+        }
+
+        $tasks = [];
+        foreach (AiTaskSettingsService::editableTasks() as $task) {
             $setting = AiTaskSetting::query()->where('task', $task)->first();
             $tasks[$task] = ['provider' => $setting?->provider, 'model' => $setting?->model];
         }
 
-        $this->form->fill(['tasks' => $tasks]);
+        $this->form->fill([
+            'global' => ['provider' => $globalSetting?->provider, 'model' => $globalSetting?->model],
+            'modules' => $modules,
+            'tasks' => $tasks,
+        ]);
     }
 
     public function form(Schema $form): Schema
@@ -92,30 +108,48 @@ class AiProvidersPage extends Page implements HasForms, HasActions
             Section::make(__('intelligence::ai_providers.sections.keys'))
                 ->description(__('intelligence::ai_providers.sections.keys_desc'))
                 ->schema([Text::make(fn (): string => $this->keysSummary())]),
+
+            // ── Global default ────────────────────────────────────────────────
+            Section::make(__('intelligence::ai_providers.sections.global'))
+                ->description(__('intelligence::ai_providers.sections.global_desc'))
+                ->statePath('global')
+                ->schema($this->providerModelFields())
+                ->columns(2)
+                ->footerActions([
+                    Action::make('test_global')
+                        ->label(__('intelligence::ai_providers.actions.test'))
+                        ->icon('heroicon-m-bolt')
+                        ->color('gray')
+                        ->action(fn () => $this->testGlobalOrModule('global', null)),
+                ]),
         ];
 
-        foreach (AiTaskSettingsService::tasks() as $task) {
+        // ── Per-module sections ───────────────────────────────────────────────
+        foreach (AiTaskSettingsService::modules() as $module) {
+            $components[] = Section::make(__('intelligence::ai_providers.sections.module', [
+                'module' => __("intelligence::ai_providers.modules.{$module}"),
+            ]))
+                ->description(__('intelligence::ai_providers.sections.module_desc', [
+                    'module' => __("intelligence::ai_providers.modules.{$module}"),
+                ]))
+                ->statePath("modules.{$module}")
+                ->schema($this->providerModelFields())
+                ->columns(2)
+                ->footerActions([
+                    Action::make("test_module_{$module}")
+                        ->label(__('intelligence::ai_providers.actions.test'))
+                        ->icon('heroicon-m-bolt')
+                        ->color('gray')
+                        ->action(fn () => $this->testGlobalOrModule('module', $module)),
+                ]);
+        }
+
+        // ── Per-task sections (editable) ──────────────────────────────────────
+        foreach (AiTaskSettingsService::editableTasks() as $task) {
             $components[] = Section::make(__("intelligence::ai_providers.tasks.{$task}"))
                 ->description(fn (): string => $this->effectiveDescription($task))
                 ->statePath("tasks.{$task}")
-                ->schema([
-                    Select::make('provider')
-                        ->label(__('intelligence::ai_providers.fields.provider'))
-                        ->placeholder(__('intelligence::ai_providers.fields.use_configuration'))
-                        ->options(AiTaskSettingsService::providerOptions())
-                        ->rule(Rule::in(array_keys(AiTaskSettingsService::providerOptions())))
-                        ->live()
-                        ->afterStateUpdated(fn (Set $set) => $set('model', null)),
-                    Select::make('model')
-                        ->label(__('intelligence::ai_providers.fields.model'))
-                        ->options(fn (Get $get): array => $this->modelOptions($get('provider')))
-                        ->required(fn (Get $get): bool => filled($get('provider')))
-                        // Without a provider the model is ignored ("Use the configuration"), so it is not validated.
-                        ->disabled(fn (Get $get): bool => blank($get('provider')))
-                        ->rules(fn (Get $get): array => filled($get('provider'))
-                            ? [Rule::in(AiTaskSettingsService::models($get('provider')))]
-                            : []),
-                ])
+                ->schema($this->providerModelFields())
                 ->columns(2)
                 ->footerActions([
                     Action::make("test_{$task}")
@@ -124,6 +158,11 @@ class AiProvidersPage extends Page implements HasForms, HasActions
                         ->color('gray')
                         ->action(fn () => $this->testConnection($task)),
                 ]);
+        }
+
+        // ── Read-only tasks (locked) ───────────────────────────────────────────
+        if (AiTaskSettingsService::readonlyTasks() !== []) {
+            $components[] = $this->readonlyTasksSection();
         }
 
         return $form->schema($components)->statePath('data');
@@ -271,9 +310,27 @@ class AiProvidersPage extends Page implements HasForms, HasActions
 
         try {
             DB::transaction(function () use ($state, $service): void {
-                foreach (AiTaskSettingsService::tasks() as $task) {
-                    $choice = $state['tasks'][$task] ?? [];
+                // Global
+                $global = $state['global'] ?? [];
+                if (blank($global['provider'] ?? null)) {
+                    $service->clearGlobal();
+                } else {
+                    $service->saveGlobal((string) $global['provider'], (string) ($global['model'] ?? ''), auth()->id());
+                }
 
+                // Per-module
+                foreach (AiTaskSettingsService::modules() as $module) {
+                    $choice = $state['modules'][$module] ?? [];
+                    if (blank($choice['provider'] ?? null)) {
+                        $service->clearModule($module);
+                    } else {
+                        $service->saveModule($module, (string) $choice['provider'], (string) ($choice['model'] ?? ''), auth()->id());
+                    }
+                }
+
+                // Per-task (editable only; locked tasks have no DB row)
+                foreach (AiTaskSettingsService::editableTasks() as $task) {
+                    $choice = $state['tasks'][$task] ?? [];
                     if (blank($choice['provider'] ?? null)) {
                         $service->clear($task);
                     } else {
@@ -297,11 +354,33 @@ class AiProvidersPage extends Page implements HasForms, HasActions
             ->send();
     }
 
+    /** Test for global or module sections — provider/model chosen on screen, never saved. */
+    public function testGlobalOrModule(string $scope, ?string $module): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $choice = $scope === 'global'
+            ? ($this->data['global'] ?? [])
+            : ($this->data['modules'][$module] ?? []);
+
+        if (blank($choice['provider'] ?? null)) {
+            Notification::make()
+                ->title(__('intelligence::ai_providers.notifications.test_failed_title'))
+                ->body(__('intelligence::ai_providers.notifications.test_choose_provider'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $this->runTest((string) $choice['provider'], (string) ($choice['model'] ?? ''));
+    }
+
     /** Sends a minimal prompt with the choice on screen (saved or not); never saves. */
     public function testConnection(string $task): void
     {
         abort_unless(static::canAccess(), 403);
-        abort_unless(in_array($task, AiTaskSettingsService::tasks(), true), 404);
+        abort_unless(in_array($task, AiTaskSettingsService::editableTasks(), true), 404);
 
         $manager = app(TextGenerationManager::class);
         $choice = $this->data['tasks'][$task] ?? [];
@@ -319,6 +398,56 @@ class AiProvidersPage extends Page implements HasForms, HasActions
             }
 
             $result = $manager->test($provider, $model);
+        } catch (TextGenerationException $e) {
+            Notification::make()
+                ->title(__('intelligence::ai_providers.notifications.test_failed_title'))
+                ->body($e->getMessage())
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title(__('intelligence::ai_providers.notifications.test_ok_title'))
+            ->body(__('intelligence::ai_providers.notifications.test_ok_body', [
+                'provider' => $result->provider,
+                'model' => $result->model,
+                'ms' => $result->durationMs,
+            ]))
+            ->success()
+            ->send();
+    }
+
+    // -------------------------------------------------------------------------
+
+    /** Reusable provider + model Select pair for every section. */
+    private function providerModelFields(): array
+    {
+        return [
+            Select::make('provider')
+                ->label(__('intelligence::ai_providers.fields.provider'))
+                ->placeholder(__('intelligence::ai_providers.fields.use_configuration'))
+                ->options(AiTaskSettingsService::providerOptions())
+                ->rule(Rule::in(array_keys(AiTaskSettingsService::providerOptions())))
+                ->live()
+                ->afterStateUpdated(fn (Set $set) => $set('model', null)),
+            Select::make('model')
+                ->label(__('intelligence::ai_providers.fields.model'))
+                ->options(fn (Get $get): array => $this->modelOptions($get('provider')))
+                ->required(fn (Get $get): bool => filled($get('provider')))
+                ->disabled(fn (Get $get): bool => blank($get('provider')))
+                ->rules(fn (Get $get): array => filled($get('provider'))
+                    ? [Rule::in(AiTaskSettingsService::models($get('provider')))]
+                    : []),
+        ];
+    }
+
+    private function runTest(string $provider, string $model): void
+    {
+        try {
+            app(AiTaskSettingsService::class)->assertProviderModel($provider, $model);
+            $result = app(TextGenerationManager::class)->test($provider, $model);
         } catch (TextGenerationException $e) {
             Notification::make()
                 ->title(__('intelligence::ai_providers.notifications.test_failed_title'))
@@ -358,6 +487,20 @@ class AiProvidersPage extends Page implements HasForms, HasActions
         return array_combine($models, $models);
     }
 
+    private function readonlyTasksSection(): Section
+    {
+        $rows = array_map(
+            fn (string $task): Text => Text::make(
+                fn (): string => __("intelligence::ai_providers.tasks.{$task}").' — '.$this->effectiveDescription($task)
+            ),
+            AiTaskSettingsService::readonlyTasks(),
+        );
+
+        return Section::make(__('intelligence::ai_providers.sections.readonly_tasks'))
+            ->description(__('intelligence::ai_providers.sections.readonly_tasks_desc'))
+            ->schema($rows);
+    }
+
     private function effectiveDescription(string $task): string
     {
         try {
@@ -380,7 +523,6 @@ class AiProvidersPage extends Page implements HasForms, HasActions
     private function keysSummary(): string
     {
         $configured = [
-            // The path has a default, so check that the credential file really exists.
             'gemini' => is_string($path = config('services.gemini.service_account_path')) && $path !== '' && is_file($path),
             'anthropic' => filled(config('services.anthropic.key')),
         ];

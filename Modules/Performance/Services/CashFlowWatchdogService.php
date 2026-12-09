@@ -17,16 +17,16 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
 use Modules\Performance\Emails\WatchdogRiskReportMail;
 use Modules\Performance\Emails\VanguardImmediateAlertMail;
-use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\Exceptions\TextGenerationException;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 
 class CashFlowWatchdogService
 {
-    protected GeminiService $gemini;
     protected float $hourlyRate = 55.0; // Standard Claesen rate fallback
 
-    public function __construct(GeminiService $gemini)
+    public function __construct(protected TextGenerationManager $manager)
     {
-        $this->gemini = $gemini;
     }
 
     /**
@@ -171,7 +171,14 @@ INSTRUCTIONS:
 }
 PROMPT;
 
-        $result = $this->gemini->generateStructuredResponse($prompt, AiFeature::CashFlowWatchdog);
+        try {
+            $text = $this->manager->generate(
+                new TextGenerationRequest(task: AiFeature::CashFlowWatchdog->task(), prompt: $prompt)
+            )->text ?? '';
+            $result = json_decode(str_replace(['```json', '```'], '', $text), true) ?? [];
+        } catch (TextGenerationException) {
+            $result = [];
+        }
 
         if (empty($result) || !isset($result['risky_projects'])) {
             return app()->getLocale() === 'nl'

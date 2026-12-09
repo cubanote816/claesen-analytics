@@ -72,9 +72,51 @@ enum AiFeature: string
     public static function fromTask(string $task): self
     {
         return match ($task) {
+            'translation' => self::Translation,
+            'translation_batch' => self::TranslationBatch,
             'lead_summary' => self::LeadSummary,
+            'opportunity_extraction' => self::OpportunityExtraction,
             'connection_test' => self::ConnectionTest,
+            'project_audit' => self::ProjectAudit,
+            'project_audit_legacy' => self::ProjectAuditLegacy,
+            'project_strategy' => self::ProjectStrategy,
+            'employee_analysis' => self::EmployeeAnalysis,
+            'cash_flow_watchdog' => self::CashFlowWatchdog,
+            'technician_archetype' => self::TechnicianArchetype,
+            'budget_assistant' => self::BudgetAssistant,
+            'budget_simulation' => self::BudgetSimulation,
+            'gallery_metadata' => self::GalleryMetadata,
+            'maintenance_intake' => self::MaintenanceIntake,
+            'material_brain' => self::MaterialBrain,
             default => self::Unattributed,
+        };
+    }
+
+    /**
+     * CLA-806: the TextGenerationManager task key for this feature, or null
+     * when the feature has no configured task (uses module or global settings
+     * only). Inverse of fromTask().
+     */
+    public function task(): ?string
+    {
+        return match ($this) {
+            self::Translation => 'translation',
+            self::TranslationBatch => 'translation_batch',
+            self::LeadSummary => 'lead_summary',
+            self::OpportunityExtraction => 'opportunity_extraction',
+            self::ConnectionTest => 'connection_test',
+            self::ProjectAudit => 'project_audit',
+            self::ProjectAuditLegacy => 'project_audit_legacy',
+            self::ProjectStrategy => 'project_strategy',
+            self::EmployeeAnalysis => 'employee_analysis',
+            self::CashFlowWatchdog => 'cash_flow_watchdog',
+            self::TechnicianArchetype => 'technician_archetype',
+            self::BudgetAssistant => 'budget_assistant',
+            self::BudgetSimulation => 'budget_simulation',
+            self::GalleryMetadata => 'gallery_metadata',
+            self::MaintenanceIntake => 'maintenance_intake',
+            self::MaterialBrain => 'material_brain',
+            default => null,
         };
     }
 }
