@@ -86,13 +86,18 @@ final class WebsiteContentApiTest extends TestCase
         ]);
     }
 
-    public function test_claesen_serves_the_requested_locale_and_falls_back_when_missing(): void
+    /**
+     * S6: "Mientras no se aprueben, la web usa su copia local (mismo texto)". A field with no
+     * text in the requested locale is omitted (never another locale's text, not even NL on the
+     * tolerant Claesen site), so the website falls back to its own local copy key by key.
+     */
+    public function test_a_missing_locale_is_omitted_so_the_website_keeps_its_local_copy(): void
     {
         $this->entry('hero', 'kicker', ['nl' => 'Licht', 'fr' => 'Lumière']);
         $this->entry('hero', 'title_lead', ['nl' => 'Veilig']);
 
         $this->content('', 'fr')->assertOk()->assertExactJson([
-            'data' => ['home' => ['hero' => ['kicker' => 'Lumière', 'title_lead' => 'Veilig']]],
+            'data' => ['home' => ['hero' => ['kicker' => 'Lumière']]],
             'locale' => 'fr',
         ]);
     }
@@ -133,10 +138,10 @@ final class WebsiteContentApiTest extends TestCase
         $this->state($published, 'fr', TranslationState::STATUS_PUBLISHED);
         $this->entry('hero', 'sub', ['nl' => 'Tekst', 'fr' => 'Texte'], 0, ['translation_mode' => 'review']); // no state row: human typed
 
-        // Tolerant site: the unreviewed locale falls back exactly like a missing one (to nl).
+        // The unreviewed locale is omitted like a missing one (no NL in its place).
         $this->content('', 'fr')->assertOk()->assertExactJson([
             'data' => ['home' => ['hero' => [
-                'kicker' => 'Licht', 'title_lead' => 'Sûr', 'title_accent' => 'Malin', 'sub' => 'Texte',
+                'title_lead' => 'Sûr', 'title_accent' => 'Malin', 'sub' => 'Texte',
             ]]],
             'locale' => 'fr',
         ]);
@@ -225,15 +230,88 @@ final class WebsiteContentApiTest extends TestCase
         $this->assertSame('{"data":{},"locale":"fr"}', $this->content('', 'fr')->assertOk()->getContent());
     }
 
-    /** S3: once that fallback locale is approved, it is served. */
-    public function test_an_approved_fallback_locale_is_served(): void
+    /** S3/S6: an approved locale is served for its own locale only, never in place of another. */
+    public function test_an_approved_locale_is_served_only_in_that_locale(): void
     {
         $entry = $this->entry('faq', 'questions.question', ['en' => 'Approved question'], 1, ['translation_mode' => 'review']);
         $this->state($entry, 'en', TranslationState::STATUS_REVIEWED);
 
-        $this->content('', 'fr')->assertOk()->assertExactJson([
+        $this->content('', 'en')->assertOk()->assertExactJson([
             'data' => ['home' => ['faq' => ['questions' => [['question' => 'Approved question']]]]],
-            'locale' => 'fr',
+            'locale' => 'en',
         ]);
+        $this->assertSame('{"data":{},"locale":"fr"}', $this->content('', 'fr')->assertOk()->getContent());
+    }
+
+    /**
+     * S1/S6: a repeater keeps item positions. The website merges items by position over its
+     * local copy, so a pending item is sent as {} (the website keeps its local item) instead
+     * of being dropped, which would shift the approved items onto the wrong local items.
+     */
+    public function test_pending_repeater_items_do_not_shift_approved_items(): void
+    {
+        $pending = $this->entry('faq', 'questions.question', [
+            'nl' => 'Bron 1', 'fr' => 'Brouillon', 'en' => 'Draft', 'de' => 'Entwurf',
+        ], 1, ['translation_mode' => 'review']);
+        $approved = $this->entry('faq', 'questions.question', [
+            'nl' => 'Bron 2', 'fr' => 'Approved 2', 'en' => 'Approved 2', 'de' => 'Approved 2',
+        ], 2, ['translation_mode' => 'review']);
+
+        foreach (['fr', 'en', 'de'] as $locale) {
+            $this->state($pending, $locale, TranslationState::STATUS_MACHINE);
+            $this->state($approved, $locale, TranslationState::STATUS_REVIEWED);
+
+            $body = $this->content('?page=home', $locale)->assertOk()->getContent();
+
+            $this->assertSame(
+                '{"data":{"home":{"faq":{"questions":[{},{"question":"Approved 2"}]}}},"locale":"'.$locale.'"}',
+                $body,
+            );
+        }
+
+    }
+
+    /** S1/S6: a hole inside the list stays as {}, a pending tail is cut. */
+    public function test_internal_holes_survive_and_a_pending_tail_is_cut(): void
+    {
+        foreach (['fr', 'en', 'de'] as $locale) {
+            foreach ([1, 3, 4] as $index) {
+                $entry = $this->entry('faq', 'questions.question',
+                    ['nl' => "Bron {$index}", $locale => "Approved {$index}"],
+                    $index, ['translation_mode' => 'review']);
+                $this->state($entry, $locale, $index === 4
+                    ? TranslationState::STATUS_MACHINE
+                    : TranslationState::STATUS_REVIEWED);
+            }
+
+            $this->assertSame(
+                '{"data":{"home":{"faq":{"questions":[{"question":"Approved 1"},{},{"question":"Approved 3"}]}}},"locale":"'.$locale.'"}',
+                $this->content('?page=home', $locale)->assertOk()->getContent(),
+            );
+
+            ContentEntry::query()->delete();
+        }
+    }
+
+    /** S6: a missing NL source is not replaced by another locale, even an approved one. */
+    public function test_a_missing_nl_does_not_use_an_approved_en(): void
+    {
+        $entry = $this->entry('hero', 'kicker', ['en' => 'Approved English'], 0, ['translation_mode' => 'review']);
+        $this->state($entry, 'en', TranslationState::STATUS_REVIEWED);
+
+        $this->assertSame('{"data":{},"locale":"nl"}', $this->content()->assertOk()->getContent());
+    }
+
+    /** A non-translatable "0" is a real value, served in every locale. */
+    public function test_a_non_translatable_zero_is_served_in_every_locale(): void
+    {
+        $this->entry('method', 'no_sub_figure', ['nl' => '0'], 0, ['translation_mode' => 'review']);
+
+        foreach (['nl', 'fr', 'en', 'de'] as $locale) {
+            $this->content('', $locale)->assertOk()->assertExactJson([
+                'data' => ['home' => ['method' => ['no_sub_figure' => '0']]],
+                'locale' => $locale,
+            ]);
+        }
     }
 }

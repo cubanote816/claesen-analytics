@@ -12,7 +12,6 @@ use Modules\Core\Services\OrganizationContext;
 use Modules\Intelligence\Models\TranslationState;
 use Modules\Website\Content\ContentSchema;
 use Modules\Website\Models\ContentEntry;
-use Modules\Website\Services\PublicLocalePolicy;
 
 /**
  * CLA-798 T2: GET /v1/website/content[?page=home] — the editable page copy of the
@@ -28,12 +27,17 @@ use Modules\Website\Services\PublicLocalePolicy;
  * BelongsToSite, inert while organizations.enforce is off). Only addresses that
  * ContentSchema still knows are served; an orphan row is skipped.
  *
+ * Locale (CLA-798 S6): a translatable field is served only in the requested
+ * locale, never in another one, on every site. A missing text is omitted so the
+ * website keeps its own local copy for that key ("Mientras no se aprueben, la web
+ * usa su copia local"). PublicLocalePolicy's fallback chain is deliberately not
+ * used here: the consumer has a complete local copy, and a nl fallback would
+ * replace its French text with Dutch.
+ *
  * Review gate (same rule as AnnouncementResource::translated): in `review` mode a
- * non-source locale whose TranslationState is not reviewed/published is not served
- * in that locale. It is treated as an absent translation, so PublicLocalePolicy
- * decides: tolerant sites (Claesen) fall back to nl, strict sites omit the key
- * (never another locale's text, CLA-611 G9). A locale without a state row was
- * typed by a person and is served. Non-translatable kinds return the stored value.
+ * non-source locale whose TranslationState is not reviewed/published is not served.
+ * A locale without a state row was typed by a person and is served.
+ * Non-translatable kinds return the stored value in every locale.
  */
 class ContentController extends Controller
 {
@@ -75,7 +79,11 @@ class ContentController extends Controller
                     }
                 }
                 foreach ($section->repeaters as $repeater) {
+                    // Positions are kept: the website merges items by position over its local
+                    // copy, so an item with nothing served (pending, missing) is sent as {}
+                    // and the website keeps its local item there. Trailing empties are cut.
                     $items = [];
+                    $last = 0;
                     for ($index = 1; $index <= $repeater->max; $index++) {
                         $item = [];
                         foreach (array_keys($repeater->fields) as $field) {
@@ -84,12 +92,13 @@ class ContentController extends Controller
                                 $item[$field] = $value;
                             }
                         }
+                        $items[] = $item === [] ? new \stdClass : $item;
                         if ($item !== []) {
-                            $items[] = $item;
+                            $last = $index;
                         }
                     }
-                    if ($items !== []) {
-                        $served[$repeater->key] = $items;
+                    if ($last > 0) {
+                        $served[$repeater->key] = array_slice($items, 0, $last);
                     }
                 }
                 if ($served !== []) {
@@ -121,15 +130,13 @@ class ContentController extends Controller
             return is_scalar($value) && trim((string) $value) !== '' ? (string) $value : null;
         }
 
-        // Every unapproved locale goes, not only the requested one: the locale
-        // policy may fall back to another locale, and that text must be approved too.
-        foreach ($blocked as $blockedLocale) {
-            unset($translations[$blockedLocale]);
+        if (in_array($locale, $blocked, true)) {
+            return null;
         }
 
-        $value = PublicLocalePolicy::resolve($translations, $locale);
+        $value = $translations[$locale] ?? null;
 
-        return $value !== null && trim($value) !== '' ? $value : null;
+        return is_string($value) && trim($value) !== '' ? $value : null;
     }
 
     /**

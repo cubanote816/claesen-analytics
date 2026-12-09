@@ -2,7 +2,7 @@
   "version": 1,
   "site": "claesen",
   "source_locale": "nl",
-  "generated_from": "d3c3bac",
+  "generated_from": "0ba15b5",
   "pages": {
     "home": {
       "nl": {
@@ -111,7 +111,11 @@
               "pill": "10 jaar garantie",
               "alt": "Stadion met nieuwe mast en verlichting aan"
             }
-          ]
+          ],
+          "no_sub_figure": "0",
+          "no_sub_label": "onderaannemers",
+          "no_sub_text": "Eén ploeg, één planning, één verantwoordelijke. VCA*-gecertificeerd op elke werf.",
+          "no_sub_cta": "Plan een terreinbezoek"
         },
         "reasons": {
           "kicker": "Waarom Claesen",
@@ -278,7 +282,11 @@
         "contact": {
           "kicker": "Contact",
           "title": "Vraag je gratis lichtstudie aan",
-          "lead": "Binnen 24 uur bellen we je terug om een terreinbezoek in te plannen."
+          "lead": "Binnen 24 uur bellen we je terug om een terreinbezoek in te plannen.",
+          "phone_label": "Telefoon",
+          "email_label": "E-mail",
+          "address_label": "Adres",
+          "hours_label": "Open"
         },
         "clients": {
           "heading": "Zij spelen en werken onder ons licht"
@@ -384,7 +392,10 @@
               "pill": "10 ans de garantie",
               "alt": "Stade avec nouveau mât et éclairage allumé"
             }
-          ]
+          ],
+          "no_sub_label": "sous-traitants",
+          "no_sub_text": "Une équipe, un planning, un responsable. Certifié VCA* sur chaque chantier.",
+          "no_sub_cta": "Planifiez une visite du terrain"
         },
         "reasons": {
           "kicker": "Pourquoi Claesen",
@@ -518,7 +529,11 @@
         "contact": {
           "kicker": "Contact",
           "title": "Demandez votre étude d’éclairage gratuite",
-          "lead": "Nous vous rappelons dans les 24 heures pour planifier une visite."
+          "lead": "Nous vous rappelons dans les 24 heures pour planifier une visite.",
+          "phone_label": "Téléphone",
+          "email_label": "E-mail",
+          "address_label": "Adresse",
+          "hours_label": "Ouvert"
         },
         "clients": {
           "heading": "Ils jouent et travaillent sous notre lumière"
@@ -624,7 +639,10 @@
               "pill": "10-year warranty",
               "alt": "Stadium with a new mast and the lights on"
             }
-          ]
+          ],
+          "no_sub_label": "subcontractors",
+          "no_sub_text": "One team, one schedule, one point of responsibility. VCA* certified on every site.",
+          "no_sub_cta": "Schedule a site visit"
         },
         "reasons": {
           "kicker": "Why Claesen",
@@ -758,7 +776,11 @@
         "contact": {
           "kicker": "Contact",
           "title": "Request your free lighting study",
-          "lead": "We call you back within 24 hours to schedule a site visit."
+          "lead": "We call you back within 24 hours to schedule a site visit.",
+          "phone_label": "Phone",
+          "email_label": "Email",
+          "address_label": "Address",
+          "hours_label": "Open"
         },
         "clients": {
           "heading": "They play and work under our light"
@@ -864,7 +886,10 @@
               "pill": "10 Jahre Garantie",
               "alt": "Stadion mit neuem Mast und eingeschaltetem Flutlicht"
             }
-          ]
+          ],
+          "no_sub_label": "Subunternehmer",
+          "no_sub_text": "Ein Team, ein Zeitplan, ein Verantwortlicher. VCA*-zertifiziert auf jeder Baustelle.",
+          "no_sub_cta": "Ortstermin vereinbaren"
         },
         "reasons": {
           "kicker": "Warum Claesen",
@@ -998,7 +1023,11 @@
         "contact": {
           "kicker": "Kontakt",
           "title": "Fordern Sie Ihre kostenlose Lichtplanung an",
-          "lead": "Wir rufen Sie innerhalb von 24 Stunden zurück, um einen Termin vor Ort zu vereinbaren."
+          "lead": "Wir rufen Sie innerhalb von 24 Stunden zurück, um einen Termin vor Ort zu vereinbaren.",
+          "phone_label": "Telefon",
+          "email_label": "E-Mail",
+          "address_label": "Adresse",
+          "hours_label": "Geöffnet"
         },
         "clients": {
           "heading": "Sie spielen und arbeiten unter unserem Licht"

@@ -125,18 +125,19 @@ paths:
       description: >-
         The copy registered in ContentSchema, for the resolved site. `data` is
         `{page: {section: {field: value, repeater: [{field: value}, ...]}}}`
-        (an object, `{}` when nothing is served). Repeater items are ordered by
-        their item index. Empty values, empty sections and empty pages are
+        (an object, `{}` when nothing is served). Repeater items keep their
+        position (item index 1 is element 0): an item with nothing served is
+        sent as `{}` so the consumer keeps its local item at that position;
+        empty items after the last served one are not sent. Empty values, empty sections and empty pages are
         omitted so the consumer falls back to its local copy key by key. Values
         are PLAIN TEXT. `locale` is the resolved request locale
-        (`Accept-Language`: nl, fr, en, de). Text resolves under
-        Modules\Website\Services\PublicLocalePolicy: tolerant sites (Claesen)
-        fall back locale→nl→en→first available, strict sites omit the key for an untranslated
-        locale (never another locale's text, CLA-611 G9). Entries in review mode
+        (`Accept-Language`: nl, fr, en, de). A translatable field is served only
+        in the requested locale, on every site: no fallback to nl or any other
+        locale (unlike the other endpoints), because the website has a complete
+        local copy and keeps it for every omitted key. Entries in review mode
         whose AI translation for the locale is not reviewed/published are NOT
-        served in that locale (same rule as announcements): they fall back like
-        a missing translation, and an unapproved translation is never used as
-        the fallback either. Non-translatable fields (url, number, enum, ids)
+        served (same rule as announcements); a locale without a review state was
+        typed by a person and is served. Non-translatable fields (url, number, enum, ids)
         are served as stored in every locale. Rows whose address is no longer in
         ContentSchema are never served. `translation_mode` is not exposed.
       parameters:

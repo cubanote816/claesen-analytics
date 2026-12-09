@@ -20,7 +20,7 @@ use Modules\Website\Models\ContentEntry;
  * written. Then, per address, a row that already exists is left untouched (never overwrite a
  * human edit); a missing one is created with NL as source, `review` mode, and FR/EN/DE stored
  * with a `machine` TranslationState (an unapproved draft: Translation review lists it and the
- * API serves NL until a person approves it). No AI translation job is queued for these rows.
+ * API does not serve that locale until a person approves it, so the website keeps its local copy). No AI translation job is queued for these rows.
  */
 class ImportContentCommand extends Command
 {
