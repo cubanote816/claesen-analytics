@@ -14,6 +14,10 @@ return [
         'guides_procedures' => 'Guides & Procedures',
         'documentation' => 'Documentation',
     ],
+    'apps' => [
+        'label' => 'Apps',
+        'demo' => 'Demo',
+    ],
     'knx' => 'KNX',
     'switch_to_bertels' => 'Switch to Electro Bertels',
     'organization_indicator_hint' => 'Company this panel is working on',

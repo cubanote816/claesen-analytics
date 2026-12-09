@@ -14,6 +14,10 @@ return [
         'guides_procedures' => 'Anleitungen & Verfahren',
         'documentation' => 'Dokumentation',
     ],
+    'apps' => [
+        'label' => 'Apps',
+        'demo' => 'Demo',
+    ],
     'knx' => 'KNX',
     'switch_to_bertels' => 'Zu Electro Bertels wechseln',
     'organization_indicator_hint' => 'Unternehmen, an dem dieses Panel gerade arbeitet',
