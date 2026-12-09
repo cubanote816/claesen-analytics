@@ -2,7 +2,7 @@
   "version": 1,
   "site": "claesen",
   "source_locale": "nl",
-  "generated_from": "sha256:7e3837750596",
+  "generated_from": "sha256:ea744487b70c",
   "pages": {
     "home": {
       "nl": {
@@ -1327,6 +1327,968 @@
         "seo": {
           "meta_title": "Wissen und häufige Fragen",
           "meta_description": "Antworten zu bestehenden Masten, dem Ende der Entladungslampen, Förderung, Lichtimmissionen und Angeboten für Platzbeleuchtung."
+        }
+      }
+    },
+    "sector-sport": {
+      "nl": {
+        "hero": {
+          "title": "Sportverlichting voor clubs en gemeenten",
+          "lead": "Voetbal, hockey, tennis, padel. Gaslampen vervangen, licentie halen, energie besparen."
+        },
+        "audience": {
+          "title": "Voor clubbesturen en gemeentelijke diensten",
+          "text": "Je beheert een voetbalveld, hockeyterrein of tennispark. Je moet budget verantwoorden en een licentie of vergunning halen. Wij werken voor clubs en gemeenten, van een training tot een competitieterrein."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Gaslampen vervangen",
+              "text": "De uitzondering die de verkoop van metaalhalogeenlampen nog toelaat, vervalt in februari 2027. Vervangstukken worden schaarser en duurder."
+            },
+            {
+              "title": "Bestaande masten hergebruiken",
+              "text": "Vaak kunnen de masten blijven staan. We controleren eerst de stabiliteit en de windbelasting. Waar nodig plaatsen we nieuwe masten met eigen kranen."
+            },
+            {
+              "title": "Lichthinder voor de buren",
+              "text": "Met asymmetrische optiek, de juiste richthoeken en dimbare sturing beperken we het strooilicht. In de lichtstudie simuleren we het licht naar de omgeving."
+            },
+            {
+              "title": "Budget en subsidie",
+              "text": "Of een subsidie mogelijk is, hangt af van het project en de oproep. We bekijken dat samen bij de lichtstudie en leveren het technisch dossier."
+            }
+          ]
+        },
+        "norms": {
+          "title": "Normen voor voetbal, tennis en hockey",
+          "lead": "Dit zijn de klassen waarmee we rekenen in de lichtstudie. Je federatie of vergunning kan strengere eisen stellen."
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "Welke norm geldt voor mijn terrein?",
+              "answer": "Dat hangt af van de sport en het niveau waarop er gespeeld wordt. In de tabel hierboven staan de klassen. Je federatie of licentie kan strengere eisen stellen. Dat bekijken we bij de lichtstudie."
+            },
+            {
+              "question": "Kunnen onze bestaande masten blijven staan?",
+              "answer": "Vaak wel. Bij de lichtstudie controleren we de stabiliteit en de windbelasting. Waar nodig plaatsen we nieuwe masten met eigen kranen."
+            },
+            {
+              "question": "Wat kost de lichtstudie?",
+              "answer": "Niets. De lichtstudie is gratis. Binnen 24 uur nemen we contact op."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Sportverlichting voor clubs en gemeenten",
+          "meta_description": "Terreinverlichting voor voetbal, hockey, tennis en padel. Gaslampen vervangen, licentie halen en energie besparen. Gratis lichtstudie."
+        }
+      },
+      "fr": {
+        "hero": {
+          "title": "Éclairage sportif pour clubs et communes",
+          "lead": "Football, hockey, tennis, padel. Remplacer les lampes à décharge, obtenir la licence, économiser l’énergie."
+        },
+        "audience": {
+          "title": "Pour les comités de clubs et les services communaux",
+          "text": "Vous gérez un terrain de football, de hockey ou un parc de tennis. Vous devez justifier un budget et obtenir une licence ou un permis. Nous travaillons pour des clubs et des communes, de l’entraînement à la compétition."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Remplacer les lampes à décharge",
+              "text": "L’exception qui autorise encore la vente de lampes aux halogénures métalliques expire en février 2027. Les pièces de rechange deviennent plus rares et plus chères."
+            },
+            {
+              "title": "Réutiliser les mâts existants",
+              "text": "Souvent, les mâts peuvent rester en place. Nous contrôlons d’abord la stabilité et la charge de vent. Si nécessaire, nous posons de nouveaux mâts avec nos propres grues."
+            },
+            {
+              "title": "Nuisance lumineuse pour les voisins",
+              "text": "Avec une optique asymétrique, les bons angles et une commande à variation, nous limitons la lumière parasite. Dans l’étude, nous simulons la lumière vers les environs."
+            },
+            {
+              "title": "Budget et subside",
+              "text": "La possibilité d’un subside dépend du projet et de l’appel. Nous l’examinons avec vous lors de l’étude et fournissons le dossier technique."
+            }
+          ]
+        },
+        "norms": {
+          "title": "Normes pour le football, le tennis et le hockey",
+          "lead": "Voici les classes que nous utilisons dans l’étude d’éclairage. Votre fédération ou votre permis peut imposer des exigences plus strictes."
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "Quelle norme s’applique à mon terrain ?",
+              "answer": "Cela dépend du sport et du niveau de jeu. Le tableau ci-dessus montre les classes. Votre fédération ou licence peut imposer des exigences plus strictes. Nous le vérifions lors de l’étude."
+            },
+            {
+              "question": "Nos mâts existants peuvent-ils rester ?",
+              "answer": "Souvent oui. Lors de l’étude, nous contrôlons la stabilité et la charge de vent. Si nécessaire, nous posons de nouveaux mâts avec nos propres grues."
+            },
+            {
+              "question": "Combien coûte l’étude d’éclairage ?",
+              "answer": "Rien. L’étude d’éclairage est gratuite. Nous vous contactons dans les 24 heures."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Éclairage sportif pour clubs et communes",
+          "meta_description": "Éclairage de terrains de football, hockey, tennis et padel. Remplacer les lampes à décharge, obtenir la licence, économiser l’énergie. Étude gratuite."
+        }
+      },
+      "en": {
+        "hero": {
+          "title": "Sports lighting for clubs and municipalities",
+          "lead": "Football, hockey, tennis, padel. Replace gas-discharge lamps, meet licence requirements, save energy."
+        },
+        "audience": {
+          "title": "For club boards and municipal departments",
+          "text": "You manage a football pitch, hockey field or tennis park. You have to justify a budget and obtain a licence or permit. We work for clubs and municipalities, from training pitches to competition fields."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Replacing gas-discharge lamps",
+              "text": "The exemption that still allows the sale of metal-halide lamps ends in February 2027. Spare parts become scarcer and more expensive."
+            },
+            {
+              "title": "Reusing existing masts",
+              "text": "Often the masts can stay. We first check stability and wind load. Where needed, we install new masts with our own cranes."
+            },
+            {
+              "title": "Light nuisance for neighbours",
+              "text": "With asymmetric optics, the right aiming angles and dimmable control we limit spill light. In the lighting study we simulate the light towards the surroundings."
+            },
+            {
+              "title": "Budget and funding",
+              "text": "Whether funding is possible depends on the project and the call. We look at it together during the lighting study and provide the technical file."
+            }
+          ]
+        },
+        "norms": {
+          "title": "Standards for football, tennis and hockey",
+          "lead": "These are the classes we use in the lighting study. Your federation or permit may set stricter requirements."
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "Which standard applies to my field?",
+              "answer": "It depends on the sport and the level played. The table above shows the classes. Your federation or licence may set stricter requirements. We check that during the lighting study."
+            },
+            {
+              "question": "Can our existing masts stay?",
+              "answer": "Often yes. During the lighting study we check stability and wind load. Where needed, we install new masts with our own cranes."
+            },
+            {
+              "question": "What does the lighting study cost?",
+              "answer": "Nothing. The lighting study is free. We contact you within 24 hours."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Sports lighting for clubs and municipalities",
+          "meta_description": "Floodlighting for football, hockey, tennis and padel. Replace gas-discharge lamps, meet licence requirements, save energy. Free lighting study."
+        }
+      },
+      "de": {
+        "hero": {
+          "title": "Sportbeleuchtung für Vereine und Gemeinden",
+          "lead": "Fußball, Hockey, Tennis, Padel. Gasentladungslampen ersetzen, Lizenz erfüllen, Energie sparen."
+        },
+        "audience": {
+          "title": "Für Vereinsvorstände und kommunale Dienste",
+          "text": "Sie verwalten einen Fußballplatz, ein Hockeyfeld oder eine Tennisanlage. Sie müssen ein Budget rechtfertigen und eine Lizenz oder Genehmigung erhalten. Wir arbeiten für Vereine und Gemeinden, vom Trainings- bis zum Wettkampffeld."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Gasentladungslampen ersetzen",
+              "text": "Die Ausnahme, die den Verkauf von Metallhalogenlampen noch erlaubt, endet im Februar 2027. Ersatzteile werden knapper und teurer."
+            },
+            {
+              "title": "Bestehende Masten weiterverwenden",
+              "text": "Oft können die Masten stehen bleiben. Wir prüfen zuerst Standsicherheit und Windlast. Wo nötig, stellen wir neue Masten mit eigenen Kränen auf."
+            },
+            {
+              "title": "Lichtstörung für Nachbarn",
+              "text": "Mit asymmetrischer Optik, den richtigen Neigungswinkeln und dimmbarer Steuerung begrenzen wir Streulicht. In der Lichtstudie simulieren wir das Licht zur Umgebung."
+            },
+            {
+              "title": "Budget und Förderung",
+              "text": "Ob eine Förderung möglich ist, hängt vom Projekt und vom Aufruf ab. Wir prüfen das gemeinsam bei der Lichtstudie und liefern die technische Akte."
+            }
+          ]
+        },
+        "norms": {
+          "title": "Normen für Fußball, Tennis und Hockey",
+          "lead": "Mit diesen Klassen rechnen wir in der Lichtstudie. Ihr Verband oder Ihre Genehmigung kann strengere Anforderungen stellen."
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "Welche Norm gilt für mein Gelände?",
+              "answer": "Das hängt von der Sportart und der Spielklasse ab. Die Tabelle oben zeigt die Klassen. Ihr Verband oder Ihre Lizenz kann strengere Anforderungen stellen. Das prüfen wir bei der Lichtstudie."
+            },
+            {
+              "question": "Können unsere bestehenden Masten stehen bleiben?",
+              "answer": "Oft ja. Bei der Lichtstudie prüfen wir Standsicherheit und Windlast. Wo nötig, stellen wir neue Masten mit eigenen Kränen auf."
+            },
+            {
+              "question": "Was kostet die Lichtstudie?",
+              "answer": "Nichts. Die Lichtstudie ist kostenlos. Wir melden uns innerhalb von 24 Stunden."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Sportbeleuchtung für Vereine und Gemeinden",
+          "meta_description": "Flutlicht für Fußball, Hockey, Tennis und Padel. Gasentladungslampen ersetzen, Lizenz erfüllen, Energie sparen. Kostenlose Lichtstudie."
+        }
+      }
+    },
+    "sector-stadions": {
+      "nl": {
+        "hero": {
+          "title": "Stadionverlichting klaar voor tv",
+          "lead": "Pro League en internationale wedstrijden. Verlichting klaar voor uitzending."
+        },
+        "audience": {
+          "title": "Voor stadionmanagers en technische diensten",
+          "text": "Je beheert een stadion waar wedstrijden live uitgezonden worden. De verlichting mag niet uitvallen en moet aan de reglementen van de competitie voldoen. Wij verlichten stadions voor competitie en tv."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Verticale lux en uniformiteit",
+              "text": "Een camera filmt het veld van opzij. Daarom telt niet alleen de horizontale lux. We maken een lichtstudie met verticale lux."
+            },
+            {
+              "title": "Flikkervrij licht",
+              "text": "Slow-motion beelden tonen flikkering die het oog niet ziet. Verlichting voor uitzendingen moet flikkervrij zijn."
+            },
+            {
+              "title": "Werken tijdens het seizoen",
+              "text": "Een verbouwing mag de wedstrijden niet blokkeren. We stemmen de werken af op de wedstrijdkalender, met eigen ploeg en eigen kranen."
+            }
+          ]
+        },
+        "norms": {
+          "title": "Tv-normen voor voetbal en hockey",
+          "lead": "Voor uitzendingen telt de verticale lux richting de camera’s, naast de horizontale lux. Dit zijn de categorieën uit de reglementen van UEFA en FIH."
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "Welke eisen stelt UEFA aan stadionverlichting?",
+              "answer": "Het reglement van UEFA legt per categorie horizontale en verticale lux vast. De waarden staan in de tabel hierboven, met een link naar de bron."
+            },
+            {
+              "question": "Kunnen jullie tijdens het seizoen werken?",
+              "answer": "Vaak wel. We stemmen de werken af op de wedstrijdkalender, met eigen ploeg en eigen kranen. We bespreken de planning bij de lichtstudie."
+            },
+            {
+              "question": "Wat is het verschil met gewone sportverlichting?",
+              "answer": "Bij uitzendingen telt ook de verticale lux richting de camera’s. Dat vraagt een andere lichtstudie en vaak andere armaturen."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Stadionverlichting klaar voor tv",
+          "meta_description": "Verlichting voor stadions en internationale wedstrijden: verticale lux, uniformiteit en flikkervrij licht voor uitzendingen. Gratis lichtstudie."
+        }
+      },
+      "fr": {
+        "hero": {
+          "title": "Éclairage de stades prêt pour la TV",
+          "lead": "Pro League et matchs internationaux. Un éclairage prêt pour la retransmission."
+        },
+        "audience": {
+          "title": "Pour les gestionnaires de stades et les services techniques",
+          "text": "Vous gérez un stade où les matchs sont retransmis en direct. L’éclairage ne peut pas tomber en panne et doit respecter les règlements de la compétition. Nous éclairons des stades pour la compétition et la télévision."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Lux vertical et uniformité",
+              "text": "Une caméra filme le terrain de côté. Le lux horizontal ne suffit donc pas. Nous réalisons une étude d’éclairage avec lux vertical."
+            },
+            {
+              "title": "Lumière sans scintillement",
+              "text": "Les images au ralenti montrent un scintillement que l’œil ne voit pas. L’éclairage pour les retransmissions doit être sans scintillement."
+            },
+            {
+              "title": "Travailler pendant la saison",
+              "text": "Une rénovation ne peut pas bloquer les matchs. Nous adaptons les travaux au calendrier des matchs, avec notre propre équipe et nos propres grues."
+            }
+          ]
+        },
+        "norms": {
+          "title": "Normes TV pour le football et le hockey",
+          "lead": "Pour les retransmissions, le lux vertical vers les caméras compte autant que le lux horizontal. Voici les catégories des règlements de l’UEFA et de la FIH."
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "Quelles exigences l’UEFA pose-t-elle à l’éclairage des stades ?",
+              "answer": "Le règlement de l’UEFA fixe le lux horizontal et vertical par catégorie. Les valeurs figurent dans le tableau ci-dessus, avec un lien vers la source."
+            },
+            {
+              "question": "Pouvez-vous travailler pendant la saison ?",
+              "answer": "Souvent oui. Nous adaptons les travaux au calendrier des matchs, avec notre propre équipe et nos propres grues. Nous discutons du planning lors de l’étude."
+            },
+            {
+              "question": "Quelle différence avec l’éclairage sportif ordinaire ?",
+              "answer": "Pour les retransmissions, le lux vertical vers les caméras compte aussi. Cela demande une autre étude et souvent d’autres projecteurs."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Éclairage de stades prêt pour la TV",
+          "meta_description": "Éclairage pour stades et matchs internationaux : lux vertical, uniformité et lumière sans scintillement pour les retransmissions. Étude gratuite."
+        }
+      },
+      "en": {
+        "hero": {
+          "title": "Stadium lighting ready for broadcast",
+          "lead": "Pro League and international matches. Lighting ready for broadcast."
+        },
+        "audience": {
+          "title": "For stadium managers and technical departments",
+          "text": "You manage a stadium where matches are broadcast live. The lighting must not fail and must meet the competition regulations. We light stadiums for competition and television."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Vertical lux and uniformity",
+              "text": "A camera films the pitch from the side, so horizontal lux alone is not enough. We make a lighting study with vertical lux."
+            },
+            {
+              "title": "Flicker-free light",
+              "text": "Slow-motion footage shows flicker the eye cannot see. Lighting for broadcasts must be flicker-free."
+            },
+            {
+              "title": "Working during the season",
+              "text": "A renovation must not block matches. We fit the work around the match calendar, with our own team and our own cranes."
+            }
+          ]
+        },
+        "norms": {
+          "title": "TV standards for football and hockey",
+          "lead": "For broadcasts, vertical lux towards the cameras counts as well as horizontal lux. These are the categories from the UEFA and FIH regulations."
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "What does UEFA require from stadium lighting?",
+              "answer": "The UEFA regulations set horizontal and vertical lux per category. The values are in the table above, with a link to the source."
+            },
+            {
+              "question": "Can you work during the season?",
+              "answer": "Often yes. We fit the work around the match calendar, with our own team and our own cranes. We discuss the schedule during the lighting study."
+            },
+            {
+              "question": "How does it differ from regular sports lighting?",
+              "answer": "For broadcasts, vertical lux towards the cameras counts too. That needs a different lighting study and often different luminaires."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Stadium lighting ready for broadcast",
+          "meta_description": "Lighting for stadiums and international matches: vertical lux, uniformity and flicker-free light for broadcasts. Free lighting study."
+        }
+      },
+      "de": {
+        "hero": {
+          "title": "Stadionbeleuchtung für Fernsehübertragungen",
+          "lead": "Pro League und internationale Spiele. Beleuchtung bereit für die Übertragung."
+        },
+        "audience": {
+          "title": "Für Stadionbetreiber und technische Dienste",
+          "text": "Sie betreiben ein Stadion, in dem Spiele live übertragen werden. Die Beleuchtung darf nicht ausfallen und muss die Reglements des Wettbewerbs erfüllen. Wir beleuchten Stadien für Wettbewerb und Fernsehen."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Vertikales Lux und Gleichmäßigkeit",
+              "text": "Eine Kamera filmt das Feld von der Seite. Das horizontale Lux allein genügt deshalb nicht. Wir erstellen eine Lichtstudie mit vertikalem Lux."
+            },
+            {
+              "title": "Flimmerfreies Licht",
+              "text": "Zeitlupenbilder zeigen ein Flimmern, das das Auge nicht sieht. Beleuchtung für Übertragungen muss flimmerfrei sein."
+            },
+            {
+              "title": "Arbeiten während der Saison",
+              "text": "Ein Umbau darf die Spiele nicht blockieren. Wir stimmen die Arbeiten auf den Spielplan ab, mit eigenem Team und eigenen Kränen."
+            }
+          ]
+        },
+        "norms": {
+          "title": "TV-Normen für Fußball und Hockey",
+          "lead": "Für Übertragungen zählt neben dem horizontalen auch das vertikale Lux in Richtung der Kameras. Das sind die Kategorien aus den Reglements von UEFA und FIH."
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "Welche Anforderungen stellt die UEFA an die Stadionbeleuchtung?",
+              "answer": "Das UEFA-Reglement legt je Kategorie horizontales und vertikales Lux fest. Die Werte stehen in der Tabelle oben, mit Link zur Quelle."
+            },
+            {
+              "question": "Können Sie während der Saison arbeiten?",
+              "answer": "Oft ja. Wir stimmen die Arbeiten auf den Spielplan ab, mit eigenem Team und eigenen Kränen. Den Zeitplan besprechen wir bei der Lichtstudie."
+            },
+            {
+              "question": "Was unterscheidet es von normaler Sportbeleuchtung?",
+              "answer": "Bei Übertragungen zählt auch das vertikale Lux in Richtung der Kameras. Das erfordert eine andere Lichtstudie und oft andere Leuchten."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Stadionbeleuchtung für Fernsehübertragungen",
+          "meta_description": "Beleuchtung für Stadien und internationale Spiele: vertikales Lux, Gleichmäßigkeit und flimmerfreies Licht für Übertragungen. Kostenlose Lichtstudie."
+        }
+      }
+    },
+    "sector-industrie": {
+      "nl": {
+        "hero": {
+          "title": "Verlichting voor industrie en infrastructuur",
+          "lead": "Terminals, spoor, havens en logistiek. 24/7 betrouwbaar, volgens VCA*."
+        },
+        "audience": {
+          "title": "Voor facility managers en infrabeheerders",
+          "text": "Je beheert een terminal, een haven, een perron of een logistieke site. De verlichting moet veilig en beschikbaar zijn, ook ’s nachts. Wij werken op zulke sites met eigen technici en eigen materieel."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Verlichting die niet uitvalt",
+              "text": "Op een terminal of aan een spoor werk je dag en nacht. We stellen de installatie per lichtpunt af en sluiten af met een eindmeting en een onderhoudscontract."
+            },
+            {
+              "title": "Veilig werken op een actieve site",
+              "text": "Op industriële sites geldt VCA*. Onze ploeg werkt volgens VCA*, zodat de site niet stilvalt tijdens de werken."
+            },
+            {
+              "title": "Hoge masten en grote oppervlakten",
+              "text": "Havens en terminals vragen hoge masten. Funderingen, masten en armaturen komen van dezelfde ploeg, met eigen graafmachines en kranen."
+            }
+          ]
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "Werken jullie volgens VCA*?",
+              "answer": "Ja. Onze ploeg werkt volgens VCA*. Vraag het bewijs bij je offerte."
+            },
+            {
+              "question": "Wie doet de grondwerken en de masten?",
+              "answer": "Wij zelf. Sleuven, funderingen, masten, installatie en eindmeting komen van één ploeg met eigen machines en kranen. Dat geeft één planning en één aanspreekpunt."
+            },
+            {
+              "question": "Wat kost de lichtstudie?",
+              "answer": "Niets. De lichtstudie is gratis. Binnen 24 uur nemen we contact op."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Verlichting voor industrie en infrastructuur",
+          "meta_description": "Verlichting voor terminals, spoor, havens en logistiek. Betrouwbaar dag en nacht, uitgevoerd volgens VCA*. Gratis lichtstudie."
+        }
+      },
+      "fr": {
+        "hero": {
+          "title": "Éclairage pour l’industrie et les infrastructures",
+          "lead": "Terminaux, rail, ports et logistique. Fiable 24 h/24, 7 j/7, selon VCA*."
+        },
+        "audience": {
+          "title": "Pour les facility managers et les gestionnaires d’infrastructure",
+          "text": "Vous gérez un terminal, un port, un quai ou un site logistique. L’éclairage doit être sûr et disponible, la nuit aussi. Nous travaillons sur de tels sites avec nos propres techniciens et notre propre matériel."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Un éclairage qui ne tombe pas en panne",
+              "text": "Sur un terminal ou le long d’une voie, on travaille jour et nuit. Nous réglons l’installation point par point et terminons par une mesure finale et un contrat d’entretien."
+            },
+            {
+              "title": "Travailler en sécurité sur un site actif",
+              "text": "Sur les sites industriels, VCA* s’applique. Notre équipe travaille selon VCA*, afin que le site ne s’arrête pas pendant les travaux."
+            },
+            {
+              "title": "Mâts hauts et grandes surfaces",
+              "text": "Les ports et terminaux demandent des mâts hauts. Fondations, mâts et projecteurs viennent de la même équipe, avec ses propres engins de terrassement et grues."
+            }
+          ]
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "Travaillez-vous selon VCA* ?",
+              "answer": "Oui. Notre équipe travaille selon VCA*. Demandez l’attestation avec votre offre."
+            },
+            {
+              "question": "Qui réalise les terrassements et les mâts ?",
+              "answer": "Nous-mêmes. Tranchées, fondations, mâts, installation et mesure finale viennent d’une seule équipe avec ses propres machines et grues. Un seul planning, un seul interlocuteur."
+            },
+            {
+              "question": "Combien coûte l’étude d’éclairage ?",
+              "answer": "Rien. L’étude d’éclairage est gratuite. Nous vous contactons dans les 24 heures."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Éclairage pour l’industrie et les infrastructures",
+          "meta_description": "Éclairage pour terminaux, rail, ports et logistique. Fiable jour et nuit, réalisé selon VCA*. Étude d’éclairage gratuite."
+        }
+      },
+      "en": {
+        "hero": {
+          "title": "Lighting for industry and infrastructure",
+          "lead": "Terminals, rail, ports and logistics. Reliable 24/7, to VCA*."
+        },
+        "audience": {
+          "title": "For facility managers and infrastructure owners",
+          "text": "You manage a terminal, a port, a platform or a logistics site. The lighting must be safe and available, at night too. We work on such sites with our own technicians and equipment."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Lighting that does not fail",
+              "text": "On a terminal or along a track, work goes on day and night. We adjust the installation per light point and finish with a final measurement and a maintenance contract."
+            },
+            {
+              "title": "Working safely on an active site",
+              "text": "VCA* applies on industrial sites. Our team works to VCA*, so the site does not stand still during the work."
+            },
+            {
+              "title": "Tall masts and large areas",
+              "text": "Ports and terminals need tall masts. Foundations, masts and luminaires come from the same team, with its own excavators and cranes."
+            }
+          ]
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "Do you work to VCA*?",
+              "answer": "Yes. Our team works to VCA*. Ask for the certificate with your quote."
+            },
+            {
+              "question": "Who does the groundwork and the masts?",
+              "answer": "We do. Trenches, foundations, masts, installation and final measurement come from one team with its own machines and cranes. That means one schedule and one point of contact."
+            },
+            {
+              "question": "What does the lighting study cost?",
+              "answer": "Nothing. The lighting study is free. We contact you within 24 hours."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Lighting for industry and infrastructure",
+          "meta_description": "Lighting for terminals, rail, ports and logistics. Reliable day and night, carried out to VCA*. Free lighting study."
+        }
+      },
+      "de": {
+        "hero": {
+          "title": "Beleuchtung für Industrie und Infrastruktur",
+          "lead": "Terminals, Bahn, Häfen und Logistik. Rund um die Uhr zuverlässig, nach VCA*."
+        },
+        "audience": {
+          "title": "Für Facility Manager und Infrastruktur-Betreiber",
+          "text": "Sie betreiben ein Terminal, einen Hafen, einen Bahnsteig oder einen Logistikstandort. Die Beleuchtung muss sicher und verfügbar sein, auch nachts. Auf solchen Standorten arbeiten wir mit eigenen Technikern und eigenem Gerät."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Beleuchtung ohne Ausfall",
+              "text": "Auf einem Terminal oder an einer Gleisanlage wird Tag und Nacht gearbeitet. Wir stellen die Anlage pro Lichtpunkt ein und schließen mit einer Endmessung und einem Wartungsvertrag ab."
+            },
+            {
+              "title": "Sicher arbeiten auf einem laufenden Standort",
+              "text": "Auf Industriestandorten gilt VCA*. Unser Team arbeitet nach VCA*, damit der Standort während der Arbeiten nicht stillsteht."
+            },
+            {
+              "title": "Hohe Masten und große Flächen",
+              "text": "Häfen und Terminals brauchen hohe Masten. Fundamente, Masten und Leuchten kommen vom selben Team, mit eigenen Baggern und Kränen."
+            }
+          ]
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "Arbeiten Sie nach VCA*?",
+              "answer": "Ja. Unser Team arbeitet nach VCA*. Fragen Sie bei Ihrem Angebot nach dem Nachweis."
+            },
+            {
+              "question": "Wer macht die Erdarbeiten und die Masten?",
+              "answer": "Wir selbst. Gräben, Fundamente, Masten, Installation und Endmessung kommen von einem Team mit eigenen Maschinen und Kränen. Das bedeutet einen Zeitplan und einen Ansprechpartner."
+            },
+            {
+              "question": "Was kostet die Lichtstudie?",
+              "answer": "Nichts. Die Lichtstudie ist kostenlos. Wir melden uns innerhalb von 24 Stunden."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Beleuchtung für Industrie und Infrastruktur",
+          "meta_description": "Beleuchtung für Terminals, Bahn, Häfen und Logistik. Zuverlässig Tag und Nacht, ausgeführt nach VCA*. Kostenlose Lichtstudie."
+        }
+      }
+    },
+    "sector-publiek": {
+      "nl": {
+        "hero": {
+          "title": "Verlichting voor publieke ruimtes",
+          "lead": "Pleinen, parken, erfgoed en gevels. Sfeervol, veilig en zonder lichtvervuiling."
+        },
+        "audience": {
+          "title": "Voor steden, gemeenten en eigenaars van gebouwen",
+          "text": "Je beheert een plein, een wandelpad, een beschermd gebouw of een gevel. De verlichting moet veilig voelen, het gebouw of de plek tot zijn recht laten komen en de omgeving niet storen."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Veilig én sfeervol",
+              "text": "Een plein of pad moet ’s avonds veilig voelen zonder hard te zijn. We kiezen lichtpunten, kleur en sterkte per plek."
+            },
+            {
+              "title": "Lichtvervuiling beperken",
+              "text": "Met de juiste optiek, richthoeken en dimbare sturing beperken we het licht naar de lucht en de buren. In de lichtstudie simuleren we het resultaat."
+            },
+            {
+              "title": "Erfgoed en gevels",
+              "text": "Een gevel of beschermd gebouw vraagt licht dat de structuur toont zonder de bouwdelen te beschadigen. We bespreken de mogelijkheden ter plaatse."
+            }
+          ]
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "Hoe vermijden jullie lichthinder?",
+              "answer": "Met asymmetrische optiek, de juiste richthoeken en dimbare sturing. In de lichtstudie simuleren we het strooilicht naar de buren."
+            },
+            {
+              "question": "Verlichten jullie ook gevels en erfgoed?",
+              "answer": "Ja. Pleinen, parken, erfgoed en gevels horen bij onze projecten. Bekijk de projecten voor voorbeelden. Voor een gevel of beschermd gebouw bespreken we de mogelijkheden ter plaatse."
+            },
+            {
+              "question": "Wat kost de lichtstudie?",
+              "answer": "Niets. De lichtstudie is gratis. Binnen 24 uur nemen we contact op."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Verlichting voor publieke ruimtes",
+          "meta_description": "Verlichting voor pleinen, parken, erfgoed en gevels. Sfeervol, veilig en met aandacht voor lichtvervuiling. Gratis lichtstudie."
+        }
+      },
+      "fr": {
+        "hero": {
+          "title": "Éclairage pour espaces publics",
+          "lead": "Places, parcs, patrimoine et façades. Chaleureux, sûr et sans pollution lumineuse."
+        },
+        "audience": {
+          "title": "Pour les villes, communes et propriétaires de bâtiments",
+          "text": "Vous gérez une place, un sentier, un bâtiment protégé ou une façade. L’éclairage doit donner un sentiment de sécurité, mettre le lieu en valeur et ne pas gêner les environs."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Sûr et chaleureux",
+              "text": "Une place ou un chemin doit sembler sûr le soir sans être agressif. Nous choisissons points lumineux, couleur et intensité pour chaque lieu."
+            },
+            {
+              "title": "Limiter la pollution lumineuse",
+              "text": "Avec la bonne optique, les bons angles et une commande à variation, nous limitons la lumière vers le ciel et les voisins. Dans l’étude, nous simulons le résultat."
+            },
+            {
+              "title": "Patrimoine et façades",
+              "text": "Une façade ou un bâtiment protégé demande une lumière qui montre la structure sans abîmer le bâti. Nous discutons des possibilités sur place."
+            }
+          ]
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "Comment évitez-vous la nuisance lumineuse ?",
+              "answer": "Avec une optique asymétrique, les bons angles et une commande à variation. Dans l’étude, nous simulons la lumière parasite vers les voisins."
+            },
+            {
+              "question": "Éclairez-vous aussi les façades et le patrimoine ?",
+              "answer": "Oui. Places, parcs, patrimoine et façades font partie de nos projets. Voyez les projets pour des exemples. Pour une façade ou un bâtiment protégé, nous discutons des possibilités sur place."
+            },
+            {
+              "question": "Combien coûte l’étude d’éclairage ?",
+              "answer": "Rien. L’étude d’éclairage est gratuite. Nous vous contactons dans les 24 heures."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Éclairage pour espaces publics",
+          "meta_description": "Éclairage pour places, parcs, patrimoine et façades. Chaleureux, sûr et attentif à la pollution lumineuse. Étude d’éclairage gratuite."
+        }
+      },
+      "en": {
+        "hero": {
+          "title": "Lighting for public spaces",
+          "lead": "Squares, parks, heritage and façades. Atmospheric, safe and without light pollution."
+        },
+        "audience": {
+          "title": "For cities, municipalities and building owners",
+          "text": "You manage a square, a footpath, a listed building or a façade. The lighting must feel safe, show the place at its best and not disturb the surroundings."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Safe and atmospheric",
+              "text": "A square or path must feel safe in the evening without being harsh. We choose light points, colour and level for each place."
+            },
+            {
+              "title": "Limiting light pollution",
+              "text": "With the right optics, aiming angles and dimmable control we limit light towards the sky and the neighbours. In the lighting study we simulate the result."
+            },
+            {
+              "title": "Heritage and façades",
+              "text": "A façade or listed building needs light that shows the structure without damaging the fabric. We discuss the options on site."
+            }
+          ]
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "How do you avoid light nuisance?",
+              "answer": "With asymmetric optics, the right aiming angles and dimmable control. In the lighting study we simulate spill light towards the neighbours."
+            },
+            {
+              "question": "Do you also light façades and heritage?",
+              "answer": "Yes. Squares, parks, heritage and façades are part of our projects. See the projects for examples. For a façade or listed building we discuss the options on site."
+            },
+            {
+              "question": "What does the lighting study cost?",
+              "answer": "Nothing. The lighting study is free. We contact you within 24 hours."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Lighting for public spaces",
+          "meta_description": "Lighting for squares, parks, heritage and façades. Atmospheric, safe and mindful of light pollution. Free lighting study."
+        }
+      },
+      "de": {
+        "hero": {
+          "title": "Beleuchtung für öffentliche Räume",
+          "lead": "Plätze, Parks, Denkmäler und Fassaden. Stimmungsvoll, sicher und ohne Lichtverschmutzung."
+        },
+        "audience": {
+          "title": "Für Städte, Gemeinden und Gebäudeeigentümer",
+          "text": "Sie betreuen einen Platz, einen Fußweg, ein denkmalgeschütztes Gebäude oder eine Fassade. Die Beleuchtung soll sich sicher anfühlen, den Ort zur Geltung bringen und die Umgebung nicht stören."
+        },
+        "challenges": {
+          "challenges": [
+            {
+              "title": "Sicher und stimmungsvoll",
+              "text": "Ein Platz oder Weg soll sich abends sicher anfühlen, ohne grell zu sein. Wir wählen Lichtpunkte, Farbe und Stärke für jeden Ort."
+            },
+            {
+              "title": "Lichtverschmutzung begrenzen",
+              "text": "Mit der richtigen Optik, den richtigen Winkeln und dimmbarer Steuerung begrenzen wir Licht zum Himmel und zu den Nachbarn. In der Lichtstudie simulieren wir das Ergebnis."
+            },
+            {
+              "title": "Denkmäler und Fassaden",
+              "text": "Eine Fassade oder ein geschütztes Gebäude braucht Licht, das die Struktur zeigt, ohne die Bausubstanz zu beschädigen. Wir besprechen die Möglichkeiten vor Ort."
+            }
+          ]
+        },
+        "faq": {
+          "questions": [
+            {
+              "question": "Wie vermeiden Sie Lichtstörungen?",
+              "answer": "Mit asymmetrischer Optik, den richtigen Neigungswinkeln und dimmbarer Steuerung. In der Lichtstudie simulieren wir das Streulicht zu den Nachbarn."
+            },
+            {
+              "question": "Beleuchten Sie auch Fassaden und Denkmäler?",
+              "answer": "Ja. Plätze, Parks, Denkmäler und Fassaden gehören zu unseren Projekten. Beispiele finden Sie bei den Projekten. Für eine Fassade oder ein geschütztes Gebäude besprechen wir die Möglichkeiten vor Ort."
+            },
+            {
+              "question": "Was kostet die Lichtstudie?",
+              "answer": "Nichts. Die Lichtstudie ist kostenlos. Wir melden uns innerhalb von 24 Stunden."
+            }
+          ]
+        },
+        "seo": {
+          "meta_title": "Beleuchtung für öffentliche Räume",
+          "meta_description": "Beleuchtung für Plätze, Parks, Denkmäler und Fassaden. Stimmungsvoll, sicher und mit Blick auf Lichtverschmutzung. Kostenlose Lichtstudie."
+        }
+      }
+    },
+    "sectoren": {
+      "nl": {
+        "head": {
+          "breadcrumb_label": "Kruimelpad",
+          "breadcrumb_home": "Home",
+          "breadcrumb_sectors": "Sectoren"
+        },
+        "audience": {
+          "kicker": "Voor wie"
+        },
+        "approach": {
+          "kicker": "Werkwijze",
+          "title": "Zo werken we",
+          "lead": "Eén ploeg van studie tot eindmeting. In vijf stappen.",
+          "link": "Bekijk de volledige werkwijze →"
+        },
+        "norms": {
+          "kicker": "Normen",
+          "level_word": "Klasse",
+          "col_level": "Niveau",
+          "col_value": "Lux (horizontaal gemiddeld)",
+          "col_source": "Bron",
+          "col_tv": "Tv-categorie",
+          "table_caption": "Normwaarden",
+          "unverified_badge": "Niet geverifieerd",
+          "no_source": "Geen bron beschikbaar",
+          "more_link": "Alle sporten en niveaus in de Normenwijzer →"
+        },
+        "projects": {
+          "kicker": "Projecten",
+          "title": "Gerealiseerd in deze sector",
+          "empty_text": "Voor deze sector tonen we hier binnenkort projecten. Bekijk ondertussen alle projecten.",
+          "all_link": "Alle projecten →"
+        },
+        "faq": {
+          "kicker": "Kennis",
+          "title": "Vragen over deze sector"
+        },
+        "cta": {
+          "title": "Laat ons je terrein bekijken",
+          "text": "Beschrijf je project in enkele regels. We nemen binnen 24 uur contact op. De lichtstudie is gratis."
+        }
+      },
+      "fr": {
+        "head": {
+          "breadcrumb_label": "Fil d’Ariane",
+          "breadcrumb_home": "Accueil",
+          "breadcrumb_sectors": "Secteurs"
+        },
+        "audience": {
+          "kicker": "Pour qui"
+        },
+        "approach": {
+          "kicker": "Méthode",
+          "title": "Notre façon de travailler",
+          "lead": "Une seule équipe, de l’étude à la mesure finale. En cinq étapes.",
+          "link": "Voir la méthode complète →"
+        },
+        "norms": {
+          "kicker": "Normes",
+          "level_word": "Classe",
+          "col_level": "Niveau",
+          "col_value": "Lux (moyenne horizontale)",
+          "col_source": "Source",
+          "col_tv": "Catégorie TV",
+          "table_caption": "Valeurs normatives",
+          "unverified_badge": "Non vérifié",
+          "no_source": "Aucune source disponible",
+          "more_link": "Tous les sports et niveaux dans le guide des normes →"
+        },
+        "projects": {
+          "kicker": "Projets",
+          "title": "Réalisés dans ce secteur",
+          "empty_text": "Les projets de ce secteur seront affichés ici prochainement. Voyez en attendant tous les projets.",
+          "all_link": "Tous les projets →"
+        },
+        "faq": {
+          "kicker": "Savoir",
+          "title": "Questions sur ce secteur"
+        },
+        "cta": {
+          "title": "Faites évaluer votre site",
+          "text": "Décrivez votre projet en quelques lignes. Nous vous contactons dans les 24 heures. L’étude d’éclairage est gratuite."
+        }
+      },
+      "en": {
+        "head": {
+          "breadcrumb_label": "Breadcrumb",
+          "breadcrumb_home": "Home",
+          "breadcrumb_sectors": "Sectors"
+        },
+        "audience": {
+          "kicker": "Who it is for"
+        },
+        "approach": {
+          "kicker": "Our method",
+          "title": "How we work",
+          "lead": "One team from study to final measurement. In five steps.",
+          "link": "See the full method →"
+        },
+        "norms": {
+          "kicker": "Standards",
+          "level_word": "Class",
+          "col_level": "Level",
+          "col_value": "Lux (horizontal average)",
+          "col_source": "Source",
+          "col_tv": "TV category",
+          "table_caption": "Standard values",
+          "unverified_badge": "Not verified",
+          "no_source": "No source available",
+          "more_link": "All sports and levels in the standards guide →"
+        },
+        "projects": {
+          "kicker": "Projects",
+          "title": "Delivered in this sector",
+          "empty_text": "Projects for this sector will appear here soon. In the meantime, see all projects.",
+          "all_link": "All projects →"
+        },
+        "faq": {
+          "kicker": "Knowledge",
+          "title": "Questions about this sector"
+        },
+        "cta": {
+          "title": "Let us look at your site",
+          "text": "Describe your project in a few lines. We contact you within 24 hours. The lighting study is free."
+        }
+      },
+      "de": {
+        "head": {
+          "breadcrumb_label": "Brotkrumenpfad",
+          "breadcrumb_home": "Start",
+          "breadcrumb_sectors": "Sektoren"
+        },
+        "audience": {
+          "kicker": "Für wen"
+        },
+        "approach": {
+          "kicker": "Arbeitsweise",
+          "title": "So arbeiten wir",
+          "lead": "Ein Team von der Studie bis zur Endmessung. In fünf Schritten.",
+          "link": "Ganze Arbeitsweise ansehen →"
+        },
+        "norms": {
+          "kicker": "Normen",
+          "level_word": "Klasse",
+          "col_level": "Stufe",
+          "col_value": "Lux (horizontaler Mittelwert)",
+          "col_source": "Quelle",
+          "col_tv": "TV-Kategorie",
+          "table_caption": "Normwerte",
+          "unverified_badge": "Nicht verifiziert",
+          "no_source": "Keine Quelle verfügbar",
+          "more_link": "Alle Sportarten und Stufen im Normen-Ratgeber →"
+        },
+        "projects": {
+          "kicker": "Projekte",
+          "title": "In diesem Sektor umgesetzt",
+          "empty_text": "Projekte für diesen Sektor erscheinen hier in Kürze. Sehen Sie sich in der Zwischenzeit alle Projekte an.",
+          "all_link": "Alle Projekte →"
+        },
+        "faq": {
+          "kicker": "Wissen",
+          "title": "Fragen zu diesem Sektor"
+        },
+        "cta": {
+          "title": "Lassen Sie uns Ihr Gelände ansehen",
+          "text": "Beschreiben Sie Ihr Projekt in wenigen Zeilen. Wir melden uns innerhalb von 24 Stunden. Die Lichtstudie ist kostenlos."
         }
       }
     }
