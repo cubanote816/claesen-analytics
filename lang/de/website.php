@@ -2,8 +2,6 @@
 
 return [
     'cluster_label' => 'Website',
-    'v1_demo_link' => 'Website V1 ansehen (Demo)',
-    'safety_pwa_link' => 'Claesen Sicherheit',
     'projects' => [
         'label' => 'Projekt',
         'plural_label' => 'Projekte',

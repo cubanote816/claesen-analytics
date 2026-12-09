@@ -84,30 +84,31 @@ final class WebsiteNavigationTest extends TestCase
     }
 
     /**
-     * El submenú cuelga del ítem Website **dentro del sidebar**, con sus cuatro grupos y sus
-     * ítems, en el orden del prototipo.
+     * CLA-808: los cuatro grupos cuelgan **directo** de «Content & Website», sin el ítem
+     * «Website» de por medio, cada uno con su icono y sus páginas, en el orden del prototipo.
      *
      * Es lo que Filament no hace solo: corta el registro de las páginas de un clúster a propósito
      * (`Page::registerNavigationItems()` sale temprano), así que sus ítems no llegan al sidebar y
      * el submenú terminaba renderizándose al costado del contenido. Acá se comprueba la forma
-     * anidada que sí es alcanzable: ítem del clúster -> grupos -> ítems.
+     * anidada que sí es alcanzable: grupo del panel -> grupos del clúster -> páginas.
      */
-    public function test_the_cluster_item_carries_the_groups_and_their_items(): void
+    public function test_the_four_groups_are_top_level_items_of_content_and_website(): void
     {
         $items = \App\Filament\Clusters\Website\WebsiteCluster::getNavigationItems();
 
-        $this->assertCount(1, $items, 'El clúster publica un ítem: el suyo.');
-
-        $clusterItem = $items[0];
-        $this->assertSame(__('navigation.groups.content_website'), $clusterItem->getGroup());
-
-        $children = $clusterItem->getChildItems();
-
         $this->assertSame(
             array_map(fn (string $g): string => WebsiteNavigationGroups::label($g), WebsiteNavigationGroups::all()),
-            array_map(fn ($item): string => (string) $item->getLabel(), $children),
-            'Los cuatro grupos, en el orden del prototipo (Publicación primero, Ajustes tercero).',
+            array_map(fn ($item): string => (string) $item->getLabel(), $items),
+            'Los cuatro grupos, en el orden del prototipo, y ningún ítem «Website» por encima.',
         );
+
+        foreach ($items as $item) {
+            $this->assertSame(__('navigation.groups.content_website'), $item->getGroup());
+            $this->assertNotEmpty($item->getIcon(), "{$item->getLabel()} tiene hijos: Filament exige un icono.");
+            $this->assertNotEmpty($item->getChildItems(), "{$item->getLabel()} quedó sin páginas.");
+        }
+
+        $children = $items;
 
         $settingsGroup = collect($children)
             ->first(fn ($item): bool => $item->getLabel() === WebsiteNavigationGroups::label(WebsiteNavigationGroups::SITE_SETTINGS));
@@ -128,7 +129,7 @@ final class WebsiteNavigationTest extends TestCase
 
         $items = \App\Filament\Clusters\Website\WebsiteCluster::getNavigationItems();
 
-        $contact = collect($items[0]->getChildItems())
+        $contact = collect($items)
             ->flatMap(fn ($group) => $group->getChildItems())
             ->first(fn ($item): bool => $item->getLabel() === __('website.settings_sections.contact.label'));
 

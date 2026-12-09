@@ -461,6 +461,7 @@ Detalle completo de cada cierre técnico (CLA-266 en adelante, incluidos FO-009/
 - **Imágenes:** `spatie/laravel-medialibrary` → disco `public`, conversiones WebP (thumb, optimized, gallery)
 - **Webhook:** `NotifyAstroFrontendJob` → GitHub repository_dispatch `backend_update` → `deploy.yml` rebuild
 - **Sync:** `npm run sync:prod` en CI descarga imágenes de la API al directorio `public/v1-media/`
+- **Sidebar Claesen (CLA-808):** dentro de «Content & Website» los cuatro grupos del clúster (Publishing, Content, Site settings, Inbox) son ítems de primer nivel —sin ítem «Website»; su portada sólo por URL— y debajo va «Apps» (FIELDOPS, Safety Hub con badge Demo, Client; `AdminPanelProvider::navigationItems()`). Las hojas anidadas dibujan punto + icono (override `resources/views/vendor/filament-panels/components/sidebar/item.blade.php`). Bertels no cambia.
 
 ### Mapa WEB — Estado
 
