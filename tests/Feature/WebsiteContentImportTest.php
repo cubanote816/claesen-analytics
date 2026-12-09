@@ -23,7 +23,7 @@ final class WebsiteContentImportTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const SEED_FILE = 'Modules/Website/database/data/content/claesen-home.json';
+    private const SEED_FILE = 'Modules/Website/database/data/content/claesen.json';
 
     /** @var list<string> */
     private array $scratch = [];
@@ -85,9 +85,11 @@ final class WebsiteContentImportTest extends TestCase
         [$code, $out] = $this->run_($this->seedFile());
 
         $this->assertSame(0, $code, $out);
-        $this->assertSame(179, ContentEntry::query()->count());
+        $this->assertSame(218, ContentEntry::query()->count());
         $this->assertStringContainsString('home: created 179, skipped 0', $out);
-        $this->assertStringContainsString('Total: created 179, skipped 0', $out);
+        $this->assertStringContainsString('over-ons: created 20, skipped 0', $out);
+        $this->assertStringContainsString('kennis: created 19, skipped 0', $out);
+        $this->assertStringContainsString('Total: created 218, skipped 0', $out);
 
         // CLA-798 T6a: the no-subcontractors band and the contact labels come with the export.
         $this->assertSame('0', $this->entry('method', 'no_sub_figure')?->getTranslation('value', 'nl', false));
@@ -146,13 +148,13 @@ final class WebsiteContentImportTest extends TestCase
         [$code, $out] = $this->run_($this->seedFile());
 
         $this->assertSame(0, $code, $out);
-        $this->assertStringContainsString('Total: created 1, skipped 178', $out);
-        $this->assertSame(179, ContentEntry::query()->count());
+        $this->assertStringContainsString('Total: created 1, skipped 217', $out);
+        $this->assertSame(218, ContentEntry::query()->count());
         $this->assertSame('Aangepast door een mens', $this->entry('hero', 'kicker')->getTranslation('value', 'nl'));
         $this->assertSame(1, TranslationState::query()->where('translatable_id', $this->entry('hero', 'kicker')->getKey())->where('locale', 'fr')->count());
 
         [, $again] = $this->run_($this->seedFile());
-        $this->assertStringContainsString('Total: created 0, skipped 179', $again);
+        $this->assertStringContainsString('Total: created 0, skipped 218', $again);
     }
 
     public function test_an_invalid_file_reports_each_violation_and_writes_nothing(): void
@@ -217,7 +219,7 @@ final class WebsiteContentImportTest extends TestCase
         [$code, $out] = $this->run_($this->seedFile(), ['--dry-run' => true]);
 
         $this->assertSame(0, $code, $out);
-        $this->assertStringContainsString('Total: created 179, skipped 0', $out);
+        $this->assertStringContainsString('Total: created 218, skipped 0', $out);
         $this->assertStringContainsString('Dry run', $out);
         $this->assertSame(0, ContentEntry::query()->count());
         $this->assertSame(0, TranslationState::query()->count());
@@ -245,7 +247,7 @@ final class WebsiteContentImportTest extends TestCase
     {
         Queue::fake();
         $this->seed(WebsiteContentSeeder::class);
-        $this->assertSame(179, ContentEntry::query()->count());
+        $this->assertSame(218, ContentEntry::query()->count());
 
         ContentEntry::query()->delete();
         Site::query()->where('key', Site::CLAESEN_KEY)->update(['key' => 'renamed']);

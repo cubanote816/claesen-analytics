@@ -2,7 +2,7 @@
   "version": 1,
   "site": "claesen",
   "source_locale": "nl",
-  "generated_from": "0ba15b5",
+  "generated_from": "sha256:7e3837750596",
   "pages": {
     "home": {
       "nl": {
@@ -1031,6 +1031,302 @@
         },
         "clients": {
           "heading": "Sie spielen und arbeiten unter unserem Licht"
+        }
+      }
+    },
+    "over-ons": {
+      "nl": {
+        "head": {
+          "kicker": "Over ons",
+          "title": "Terreinverlichting uit Mopertingen en Balen",
+          "lead": "Claesen Verlichting plaatst terrein- en mastverlichting voor clubs, stadions, industrie en gemeenten. Het bedrijf zegt sinds 1936 actief te zijn. Sinds 2007 maakt het deel uit van de Bertels-groep in Balen.",
+          "breadcrumb_label": "Kruimelpad",
+          "breadcrumb_home": "Home"
+        },
+        "history": {
+          "kicker": "Geschiedenis",
+          "title": "Tijdlijn",
+          "lead": "Bij elk jaar staat de bron. 1936 en 1964 zijn verklaringen van het bedrijf zelf. De andere feiten komen uit gepubliceerde bronnen.",
+          "source_heading": "Bron"
+        },
+        "inhouse": {
+          "kicker": "Zelf in huis",
+          "title": "Wat we zelf doen",
+          "lead": "Van lichtstudie tot eindmeting werken we met eigen mensen en eigen materieel. Je hebt één aanspreekpunt."
+        },
+        "team": {
+          "kicker": "Team",
+          "title": "Op het terrein",
+          "text": "Onze technici staan op de werf, naast de kraan. Zij plaatsen de masten en sluiten de verlichting aan."
+        },
+        "cta": {
+          "title": "Een terrein dat nieuw licht nodig heeft?",
+          "text": "Binnen 24 uur nemen we contact op. De lichtstudie is gratis.",
+          "button": "Gratis lichtstudie"
+        },
+        "seo": {
+          "meta_title": "Over ons",
+          "meta_description": "Claesen Verlichting uit Mopertingen en Balen: terrein- en mastverlichting, eigen ploegen en eigen materieel. Met de geschiedenis en de bron bij elk jaar."
+        }
+      },
+      "fr": {
+        "head": {
+          "kicker": "À propos",
+          "title": "Éclairage de terrains, de Mopertingen et Balen",
+          "lead": "Claesen Verlichting installe l’éclairage de terrains et de mâts pour les clubs, les stades, l’industrie et les communes. L’entreprise se dit active depuis 1936. Depuis 2007, elle fait partie du groupe Bertels à Balen.",
+          "breadcrumb_label": "Fil d’Ariane",
+          "breadcrumb_home": "Accueil"
+        },
+        "history": {
+          "kicker": "Histoire",
+          "title": "Chronologie",
+          "lead": "Chaque année indique sa source. 1936 et 1964 sont des déclarations de l’entreprise elle-même. Les autres faits viennent de sources publiées.",
+          "source_heading": "Source"
+        },
+        "inhouse": {
+          "kicker": "En interne",
+          "title": "Ce que nous faisons nous-mêmes",
+          "lead": "De l’étude d’éclairage à la mesure finale, nous travaillons avec nos propres équipes et notre propre matériel. Vous avez un seul interlocuteur."
+        },
+        "team": {
+          "kicker": "Équipe",
+          "title": "Sur le terrain",
+          "text": "Nos techniciens sont sur le chantier, à côté de la grue. Ce sont eux qui posent les mâts et raccordent l’éclairage."
+        },
+        "cta": {
+          "title": "Un terrain qui a besoin d’un nouvel éclairage?",
+          "text": "Nous vous contactons dans les 24 heures. L’étude d’éclairage est gratuite.",
+          "button": "Étude d’éclairage gratuite"
+        },
+        "seo": {
+          "meta_title": "À propos",
+          "meta_description": "Claesen Verlichting, de Mopertingen et Balen: éclairage de terrains et de mâts, équipes et matériel propres. Avec l’histoire et la source pour chaque année."
+        }
+      },
+      "en": {
+        "head": {
+          "kicker": "About us",
+          "title": "Field lighting from Mopertingen and Balen",
+          "lead": "Claesen Verlichting installs field and mast lighting for clubs, stadiums, industry and municipalities. The company says it has been active since 1936. Since 2007 it has been part of the Bertels group in Balen.",
+          "breadcrumb_label": "Breadcrumb",
+          "breadcrumb_home": "Home"
+        },
+        "history": {
+          "kicker": "History",
+          "title": "Timeline",
+          "lead": "Every year shows its source. 1936 and 1964 are statements by the company itself. The other facts come from published sources.",
+          "source_heading": "Source"
+        },
+        "inhouse": {
+          "kicker": "In-house",
+          "title": "What we do ourselves",
+          "lead": "From lighting study to final measurement we work with our own people and equipment. You have one point of contact."
+        },
+        "team": {
+          "kicker": "Team",
+          "title": "On site",
+          "text": "Our technicians are on site, next to the crane. They erect the masts and connect the lighting."
+        },
+        "cta": {
+          "title": "A site that needs new lighting?",
+          "text": "We contact you within 24 hours. The lighting study is free.",
+          "button": "Free lighting study"
+        },
+        "seo": {
+          "meta_title": "About us",
+          "meta_description": "Claesen Verlichting from Mopertingen and Balen: field and mast lighting, own crews and own equipment. With the history and the source for each year."
+        }
+      },
+      "de": {
+        "head": {
+          "kicker": "Über uns",
+          "title": "Platzbeleuchtung aus Mopertingen und Balen",
+          "lead": "Claesen Verlichting installiert Platz- und Mastbeleuchtung für Vereine, Stadien, Industrie und Gemeinden. Der Betrieb gibt an, seit 1936 aktiv zu sein. Seit 2007 gehört er zur Bertels-Gruppe in Balen.",
+          "breadcrumb_label": "Brotkrumenpfad",
+          "breadcrumb_home": "Startseite"
+        },
+        "history": {
+          "kicker": "Geschichte",
+          "title": "Zeitleiste",
+          "lead": "Zu jedem Jahr steht die Quelle. 1936 und 1964 sind Angaben des Unternehmens selbst. Die übrigen Fakten stammen aus veröffentlichten Quellen.",
+          "source_heading": "Quelle"
+        },
+        "inhouse": {
+          "kicker": "Im Haus",
+          "title": "Was wir selbst machen",
+          "lead": "Von der Lichtplanung bis zur Abschlussmessung arbeiten wir mit eigenem Personal und eigenem Gerät. Sie haben einen Ansprechpartner."
+        },
+        "team": {
+          "kicker": "Team",
+          "title": "Vor Ort",
+          "text": "Unsere Techniker stehen auf der Baustelle, neben dem Kran. Sie stellen die Masten auf und schließen die Beleuchtung an."
+        },
+        "cta": {
+          "title": "Ein Gelände, das neues Licht braucht?",
+          "text": "Wir melden uns innerhalb von 24 Stunden. Die Lichtplanung ist kostenlos.",
+          "button": "Kostenlose Lichtplanung"
+        },
+        "seo": {
+          "meta_title": "Über uns",
+          "meta_description": "Claesen Verlichting aus Mopertingen und Balen: Platz- und Mastbeleuchtung, eigene Teams und eigenes Gerät. Mit Geschichte und Quelle zu jedem Jahr."
+        }
+      }
+    },
+    "kennis": {
+      "nl": {
+        "head": {
+          "kicker": "Kennis",
+          "title": "Veelgestelde vragen over terreinverlichting",
+          "lead": "Normen, subsidies en lichthinder, uitgelegd door onze ingenieurs. Staat jouw vraag er niet bij? Dan bellen we je binnen 24 uur terug.",
+          "breadcrumb_label": "Kruimelpad",
+          "breadcrumb_home": "Home"
+        },
+        "groups": {
+          "other_title": "Overige vragen",
+          "groups": [
+            {
+              "title": "Installatie en offerte"
+            },
+            {
+              "title": "Normen en regels"
+            },
+            {
+              "title": "Subsidie"
+            }
+          ]
+        },
+        "normen": {
+          "kicker": "Normen",
+          "title": "Welke norm geldt voor jouw terrein?",
+          "text": "De normenwijzer toont per sport en niveau de verlichtingssterkte die we aanraden. Elke waarde heeft een bron. Per sector lees je welke normen daar gelden.",
+          "tool_link": "Open de normenwijzer →",
+          "sectors_label": "Normen per sector"
+        },
+        "cta": {
+          "title": "Nog een vraag?",
+          "text": "Stel ze bij je aanvraag. We antwoorden binnen 24 uur. De lichtstudie is gratis.",
+          "button": "Gratis lichtstudie"
+        },
+        "seo": {
+          "meta_title": "Kennis en veelgestelde vragen",
+          "meta_description": "Antwoorden over bestaande masten, het einde van gaslampen, subsidie, lichthinder en offertes voor terreinverlichting."
+        }
+      },
+      "fr": {
+        "head": {
+          "kicker": "Savoir",
+          "title": "Questions fréquentes sur l’éclairage de terrains",
+          "lead": "Normes, subsides et nuisances lumineuses, expliqués par nos ingénieurs. Votre question n’y figure pas? Nous vous rappelons dans les 24 heures.",
+          "breadcrumb_label": "Fil d’Ariane",
+          "breadcrumb_home": "Accueil"
+        },
+        "groups": {
+          "other_title": "Autres questions",
+          "groups": [
+            {
+              "title": "Installation et offre"
+            },
+            {
+              "title": "Normes et règles"
+            },
+            {
+              "title": "Subsides"
+            }
+          ]
+        },
+        "normen": {
+          "kicker": "Normes",
+          "title": "Quelle norme s’applique à votre terrain?",
+          "text": "Le guide des normes indique, par sport et par niveau, l’éclairement que nous recommandons. Chaque valeur a une source. Par secteur, vous voyez les normes applicables.",
+          "tool_link": "Ouvrir le guide des normes →",
+          "sectors_label": "Normes par secteur"
+        },
+        "cta": {
+          "title": "Une autre question?",
+          "text": "Posez-la lors de votre demande. Nous répondons dans les 24 heures. L’étude d’éclairage est gratuite.",
+          "button": "Étude d’éclairage gratuite"
+        },
+        "seo": {
+          "meta_title": "Savoir et questions fréquentes",
+          "meta_description": "Réponses sur les mâts existants, la fin des lampes à décharge, les subsides, les nuisances lumineuses et les offres pour l’éclairage de terrains."
+        }
+      },
+      "en": {
+        "head": {
+          "kicker": "Knowledge",
+          "title": "Frequently asked questions about field lighting",
+          "lead": "Standards, subsidies and light nuisance, explained by our engineers. Is your question missing? We call you back within 24 hours.",
+          "breadcrumb_label": "Breadcrumb",
+          "breadcrumb_home": "Home"
+        },
+        "groups": {
+          "other_title": "Other questions",
+          "groups": [
+            {
+              "title": "Installation and quote"
+            },
+            {
+              "title": "Standards and rules"
+            },
+            {
+              "title": "Subsidies"
+            }
+          ]
+        },
+        "normen": {
+          "kicker": "Standards",
+          "title": "Which standard applies to your site?",
+          "text": "The standards guide shows the illuminance we recommend per sport and level. Every value has a source. Per sector you can read which standards apply.",
+          "tool_link": "Open the standards guide →",
+          "sectors_label": "Standards by sector"
+        },
+        "cta": {
+          "title": "Another question?",
+          "text": "Ask it with your request. We answer within 24 hours. The lighting study is free.",
+          "button": "Free lighting study"
+        },
+        "seo": {
+          "meta_title": "Knowledge and frequently asked questions",
+          "meta_description": "Answers on existing masts, the end of discharge lamps, subsidies, light nuisance and quotes for field lighting."
+        }
+      },
+      "de": {
+        "head": {
+          "kicker": "Wissen",
+          "title": "Häufige Fragen zur Platzbeleuchtung",
+          "lead": "Normen, Fördermittel und Lichtimmissionen, erklärt von unseren Ingenieuren. Ihre Frage fehlt? Wir rufen Sie innerhalb von 24 Stunden zurück.",
+          "breadcrumb_label": "Brotkrumenpfad",
+          "breadcrumb_home": "Startseite"
+        },
+        "groups": {
+          "other_title": "Weitere Fragen",
+          "groups": [
+            {
+              "title": "Installation und Angebot"
+            },
+            {
+              "title": "Normen und Regeln"
+            },
+            {
+              "title": "Förderung"
+            }
+          ]
+        },
+        "normen": {
+          "kicker": "Normen",
+          "title": "Welche Norm gilt für Ihr Gelände?",
+          "text": "Der Normenführer zeigt je Sportart und Niveau die empfohlene Beleuchtungsstärke. Jeder Wert hat eine Quelle. Je Sektor sehen Sie, welche Normen gelten.",
+          "tool_link": "Normenführer öffnen →",
+          "sectors_label": "Normen je Sektor"
+        },
+        "cta": {
+          "title": "Noch eine Frage?",
+          "text": "Stellen Sie sie bei Ihrer Anfrage. Wir antworten innerhalb von 24 Stunden. Die Lichtplanung ist kostenlos.",
+          "button": "Kostenlose Lichtplanung"
+        },
+        "seo": {
+          "meta_title": "Wissen und häufige Fragen",
+          "meta_description": "Antworten zu bestehenden Masten, dem Ende der Entladungslampen, Förderung, Lichtimmissionen und Angeboten für Platzbeleuchtung."
         }
       }
     }
