@@ -11,6 +11,8 @@ return [
         'global_desc' => 'Applies to all tasks unless a module or task override is configured.',
         'module' => 'Module: :module',
         'module_desc' => 'Applies to all :module tasks unless a task override is configured.',
+        'readonly_tasks' => 'AI features — view only',
+        'readonly_tasks_desc' => 'These tasks always follow the global or module configuration. To change their provider, set the corresponding environment variable.',
     ],
     'modules' => [
         'intelligence' => 'Intelligence',
@@ -22,6 +24,17 @@ return [
     ],
     'tasks' => [
         'lead_summary' => 'Lead summary (hot leads)',
+        'project_audit' => 'Project audit',
+        'project_audit_legacy' => 'Project audit (legacy)',
+        'project_strategy' => 'Project strategy',
+        'employee_analysis' => 'Employee analysis',
+        'cash_flow_watchdog' => 'Cash flow watchdog',
+        'technician_archetype' => 'Technician archetype',
+        'budget_assistant' => 'Budget assistant',
+        'budget_simulation' => 'Budget simulation',
+        'gallery_metadata' => 'Gallery metadata',
+        'maintenance_intake' => 'Maintenance intake',
+        'material_brain' => 'Material brain',
     ],
     'fields' => [
         'provider' => 'Provider',

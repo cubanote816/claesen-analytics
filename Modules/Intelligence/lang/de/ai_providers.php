@@ -11,6 +11,8 @@ return [
         'global_desc' => 'Gilt für alle Aufgaben, sofern keine Modul- oder Aufgabeneinstellung dies überschreibt.',
         'module' => 'Modul: :module',
         'module_desc' => 'Gilt für alle Aufgaben von :module, sofern keine Aufgabeneinstellung dies überschreibt.',
+        'readonly_tasks' => 'KI-Funktionen — nur anzeigen',
+        'readonly_tasks_desc' => 'Diese Aufgaben folgen immer der globalen oder Modulkonfiguration. Um den Anbieter zu ändern, setzen Sie die entsprechende Umgebungsvariable.',
     ],
     'modules' => [
         'intelligence' => 'Intelligence',
@@ -22,6 +24,17 @@ return [
     ],
     'tasks' => [
         'lead_summary' => 'Lead-Zusammenfassung (Hot Leads)',
+        'project_audit' => 'Projektprüfung',
+        'project_audit_legacy' => 'Projektprüfung (Legacy)',
+        'project_strategy' => 'Projektstrategie',
+        'employee_analysis' => 'Mitarbeiteranalyse',
+        'cash_flow_watchdog' => 'Cashflow-Wächter',
+        'technician_archetype' => 'Technikerarchetyp',
+        'budget_assistant' => 'Budgetassistent',
+        'budget_simulation' => 'Budgetsimulation',
+        'gallery_metadata' => 'Galerie-Metadaten',
+        'maintenance_intake' => 'Wartungserfassung',
+        'material_brain' => 'Materialgehirn',
     ],
     'fields' => [
         'provider' => 'Anbieter',
