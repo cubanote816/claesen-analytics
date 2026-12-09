@@ -7,6 +7,11 @@ namespace Tests\Feature;
 use App\Filament\Clusters\Website\Pages\AboutContentPage;
 use App\Filament\Clusters\Website\Pages\HomeContentPage;
 use App\Filament\Clusters\Website\Pages\KennisContentPage;
+use App\Filament\Clusters\Website\Pages\SectorenContentPage;
+use App\Filament\Clusters\Website\Pages\SectorIndustrieContentPage;
+use App\Filament\Clusters\Website\Pages\SectorPubliekContentPage;
+use App\Filament\Clusters\Website\Pages\SectorSportContentPage;
+use App\Filament\Clusters\Website\Pages\SectorStadionsContentPage;
 use App\Filament\Clusters\Website\WebsiteNavigationGroups;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -285,6 +290,8 @@ final class WebsiteContentEditorTest extends TestCase
         return [
             'over-ons' => [AboutContentPage::class, 'over-ons', 'content-over-ons'],
             'kennis' => [KennisContentPage::class, 'kennis', 'content-kennis'],
+            'sector-sport' => [SectorSportContentPage::class, 'sector-sport', 'content-sector-sport'],
+            'sectoren' => [SectorenContentPage::class, 'sectoren', 'content-sectoren'],
         ];
     }
 
@@ -317,11 +324,28 @@ final class WebsiteContentEditorTest extends TestCase
 
         $this->assertSame($page, ContentEntry::query()->distinct()->value('page'));
         $this->assertSame(1, ContentEntry::query()->distinct()->count('page'));
-        Livewire::test($class)->assertFormSet(['seo.meta_title' => $state['seo']['meta_title']]);
+        // The first field of the first section stands for the page (sectoren has no seo section).
+        $section = array_key_first(ContentSchema::sections($page));
+        $field = array_key_first(ContentSchema::section($page, $section)->fields);
+        $max = ContentSchema::field($page, $section, $field)->maxLength;
+        Livewire::test($class)->assertFormSet(["{$section}.{$field}" => $state[$section][$field]]);
 
         $long = $state;
-        $long['seo']['meta_title'] = str_repeat('a', 71);
-        Livewire::test($class)->fillForm($long)->call('save')->assertHasFormErrors(['seo.meta_title']);
+        $long[$section][$field] = str_repeat('a', $max + 1);
+        Livewire::test($class)->fillForm($long)->call('save')->assertHasFormErrors(["{$section}.{$field}"]);
+    }
+
+    /** The other three sector editors are the same one-line subclasses: slug, page and admin-only access. */
+    public function test_the_remaining_sector_pages_render_for_an_admin_only(): void
+    {
+        $this->actingAsRole('super_admin');
+        foreach (['stadions' => SectorStadionsContentPage::class, 'industrie' => SectorIndustrieContentPage::class, 'publiek' => SectorPubliekContentPage::class] as $sector => $class) {
+            $this->assertSame("sector-{$sector}", $class::contentPage());
+            $this->get($class::getUrl(panel: 'admin'))->assertOk();
+            $this->assertStringEndsWith("/website/content-sector-{$sector}", $class::getUrl(panel: 'admin'));
+        }
+        $this->assertGreaterThan(KennisContentPage::getNavigationSort(), SectorSportContentPage::getNavigationSort());
+        $this->assertGreaterThan(SectorPubliekContentPage::getNavigationSort(), SectorenContentPage::getNavigationSort());
     }
 
     /** A positional list can be edited but not reordered or emptied item by item; a free list can. */

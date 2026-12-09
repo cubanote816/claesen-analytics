@@ -16,7 +16,10 @@ final class WebsiteContentSchemaTest extends TestCase
 {
     public function test_home_is_registered_with_its_sections(): void
     {
-        $this->assertSame(['home', 'over-ons', 'kennis'], ContentSchema::pages());
+        $this->assertSame(
+            ['home', 'over-ons', 'kennis', 'sector-sport', 'sector-stadions', 'sector-industrie', 'sector-publiek', 'sectoren'],
+            ContentSchema::pages(),
+        );
         $this->assertSame(
             ['hero', 'hero_stats', 'sectors', 'method', 'reasons', 'faq', 'about', 'timeline', 'quote', 'funding', 'tool', 'featured', 'contact', 'clients'],
             array_keys(ContentSchema::sections('home')),
@@ -40,6 +43,54 @@ final class WebsiteContentSchemaTest extends TestCase
             $this->assertSame([70, 160], [$seo['meta_title']->maxLength, $seo['meta_description']->maxLength]);
             $this->assertSame([FieldKind::Text, FieldKind::Text], [$seo['meta_title']->kind, $seo['meta_description']->kind]);
         }
+    }
+
+    /** T7b: the four sector pages share one structure; the website keeps slug, draft flag, project filters and norm rows. */
+    public function test_the_four_sector_pages_share_one_structure_of_copy_only(): void
+    {
+        $shape = null;
+        foreach (['sport', 'stadions', 'industrie', 'publiek'] as $sector) {
+            $page = "sector-{$sector}";
+            $sections = ContentSchema::sections($page);
+            $this->assertSame(['hero', 'audience', 'challenges', 'norms', 'faq', 'seo'], array_keys($sections));
+            $shape ??= $this->shape($sections);
+            $this->assertSame($shape, $this->shape($sections), $page);
+
+            $this->assertSame([FieldKind::Paragraph, 300], [$sections['hero']->fields['lead']->kind, $sections['hero']->fields['lead']->maxLength]);
+            $this->assertFalse($sections['norms']->fields['title']->required, 'industrie and publiek have no norms block');
+            $this->assertTrue($sections['hero']->fields['title']->required);
+            foreach (['challenges' => [1, 6], 'faq' => [1, 10]] as $key => [$min, $max]) {
+                $repeater = array_values($sections[$key]->repeaters)[0];
+                $this->assertSame([$min, $max, false], [$repeater->min, $repeater->max, $repeater->positional], "{$page}.{$key}");
+            }
+            $seo = $sections['seo']->fields;
+            $this->assertSame([70, 160], [$seo['meta_title']->maxLength, $seo['meta_description']->maxLength]);
+            foreach (['slug', 'draft', 'projectCategory', 'projectSlugs', 'rows'] as $key) {
+                $this->assertNull(ContentSchema::field($page, 'norms', $key), "{$key} stays in the website");
+            }
+        }
+    }
+
+    public function test_sectoren_registers_the_shared_chrome(): void
+    {
+        $this->assertSame(['head', 'audience', 'approach', 'norms', 'projects', 'faq', 'cta'], array_keys(ContentSchema::sections('sectoren')));
+        $this->assertTrue(ContentSchema::isValidAddress('sectoren', 'norms', 'level_word', 0));
+        $this->assertNull(ContentSchema::section('sectoren', 'seo'), 'the chrome has no meta of its own');
+        $this->assertNull(ContentSchema::field('sectoren', 'head', 'draft_mark'), 'the dev-only draft mark is not copy');
+    }
+
+    /** @return array<string, array<int, string>> */
+    private function shape(array $sections): array
+    {
+        $shape = [];
+        foreach ($sections as $key => $section) {
+            $shape[$key] = array_map(fn ($f): string => "{$f->key}:{$f->kind->name}:{$f->maxLength}:".(int) $f->required, $section->fields);
+            foreach ($section->repeaters as $repeater) {
+                $shape[$key] = [...$shape[$key], ...array_map(fn ($f): string => "{$repeater->key}.{$f->key}:{$f->maxLength}", $repeater->fields)];
+            }
+        }
+
+        return $shape;
     }
 
     public function test_kennis_groups_are_three_fixed_titles_and_keep_ids_and_tags_out(): void

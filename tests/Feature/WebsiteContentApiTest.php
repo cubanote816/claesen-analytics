@@ -192,8 +192,29 @@ final class WebsiteContentApiTest extends TestCase
             'data' => ['kennis' => ['groups' => ['groups' => [['title' => 'Eerste'], ['title' => 'Tweede']]]]],
             'locale' => 'nl',
         ]);
-        $this->assertSame(['home', 'over-ons', 'kennis'], array_keys($this->content()->assertOk()->json('data')));
+        $this->assertSame(['home', 'over-ons', 'kennis'], array_keys($this->content()->assertOk()->json('data')), 'only pages with values appear');
         $this->content('?page=about')->assertNotFound();
+    }
+
+    public function test_a_sector_page_and_sectoren_return_the_nested_shape(): void
+    {
+        $this->entry('hero', 'title', ['nl' => 'Sportverlichting'], 0, ['page' => 'sector-sport']);
+        $this->entry('challenges', 'challenges.title', ['nl' => 'Tweede'], 2, ['page' => 'sector-sport']);
+        $this->entry('challenges', 'challenges.title', ['nl' => 'Eerste'], 1, ['page' => 'sector-sport']);
+        $this->entry('norms', 'level_word', ['nl' => 'Klasse'], 0, ['page' => 'sectoren']);
+
+        $this->content('?page=sector-sport')->assertOk()->assertExactJson([
+            'data' => ['sector-sport' => [
+                'hero' => ['title' => 'Sportverlichting'],
+                'challenges' => ['challenges' => [['title' => 'Eerste'], ['title' => 'Tweede']]],
+            ]],
+            'locale' => 'nl',
+        ]);
+        $this->content('?page=sectoren')->assertOk()->assertExactJson([
+            'data' => ['sectoren' => ['norms' => ['level_word' => 'Klasse']]],
+            'locale' => 'nl',
+        ]);
+        $this->content('?page=sector-nope')->assertNotFound();
     }
 
     public function test_empty_values_sections_and_pages_are_omitted(): void

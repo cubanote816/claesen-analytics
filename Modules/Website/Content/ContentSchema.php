@@ -20,6 +20,9 @@ use Modules\Website\Models\ContentEntry;
  */
 final class ContentSchema
 {
+    /** T7b: the four sector pages (/sectoren/[sector]) share one structure. */
+    private const SECTOR_PAGES = ['sector-sport', 'sector-stadions', 'sector-industrie', 'sector-publiek'];
+
     /** @var array<string, array<string, Section>>|null */
     private static ?array $pages = null;
 
@@ -101,7 +104,11 @@ final class ContentSchema
     /** @return array<string, array<string, Section>> */
     private static function registry(): array
     {
-        return self::$pages ??= ['home' => self::home(), 'over-ons' => self::overOns(), 'kennis' => self::kennis()];
+        return self::$pages ??= [
+            'home' => self::home(), 'over-ons' => self::overOns(), 'kennis' => self::kennis(),
+            ...array_combine(self::SECTOR_PAGES, array_map(self::sector(...), self::SECTOR_PAGES)),
+            'sectoren' => self::sectoren(),
+        ];
     }
 
     /** @return array<string, Section> */
@@ -225,6 +232,55 @@ final class ContentSchema
             ]),
             Section::make($p, 'cta', [Field::text('title', 120), Field::paragraph('text'), Field::text('button', 80)]),
             self::seo($p),
+        ]);
+    }
+
+    /**
+     * T7b: the copy of one sector page. The website keeps slug, draft flag, project
+     * filters and the norm rows (technical lux data, like the Normenwijzer). The norms
+     * block exists only for sport and stadions, so it is optional. Challenges and FAQ
+     * carry no image or icon per item: free lists.
+     *
+     * @return array<string, Section>
+     */
+    private static function sector(string $p): array
+    {
+        return self::keyed([
+            Section::make($p, 'hero', [Field::text('title', 120), Field::paragraph('lead', 300)]),
+            Section::make($p, 'audience', [Field::text('title', 120), Field::paragraph('text')]),
+            Section::make($p, 'challenges', [], [Repeater::make('challenges', 1, 6, [Field::text('title', 100), Field::paragraph('text', 400)])]),
+            Section::make($p, 'norms', [Field::text('title', 120, true, false), Field::paragraph('lead', 400, false)]),
+            Section::make($p, 'faq', [], [Repeater::make('questions', 1, 10, [Field::text('question', 160), Field::paragraph('answer', 800)])]),
+            self::seo($p),
+        ]);
+    }
+
+    /**
+     * T7b: page chrome shared by the four sector pages (data/sectors/strings.ts). The
+     * dev-only draft mark and the unused strings are not registered.
+     *
+     * @return array<string, Section>
+     */
+    private static function sectoren(): array
+    {
+        $p = 'sectoren';
+
+        return self::keyed([
+            Section::make($p, 'head', [Field::text('breadcrumb_label', 40), Field::text('breadcrumb_home', 40), Field::text('breadcrumb_sectors', 40)]),
+            Section::make($p, 'audience', [Field::text('kicker', 60)]),
+            Section::make($p, 'approach', [
+                Field::text('kicker', 60), Field::text('title', 120), Field::paragraph('lead', 300), Field::text('link', 80),
+            ]),
+            Section::make($p, 'norms', [
+                Field::text('kicker', 60), Field::text('level_word', 40), Field::text('col_level', 40), Field::text('col_value', 80),
+                Field::text('col_source', 40), Field::text('col_tv', 40), Field::text('table_caption', 80),
+                Field::text('unverified_badge', 60), Field::text('no_source', 80), Field::text('more_link', 120),
+            ]),
+            Section::make($p, 'projects', [
+                Field::text('kicker', 60), Field::text('title', 120), Field::paragraph('empty_text', 300), Field::text('all_link', 80),
+            ]),
+            Section::make($p, 'faq', [Field::text('kicker', 60), Field::text('title', 120)]),
+            Section::make($p, 'cta', [Field::text('title', 120), Field::paragraph('text', 300)]),
         ]);
     }
 
