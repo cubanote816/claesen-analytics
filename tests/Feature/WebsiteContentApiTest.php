@@ -176,6 +176,26 @@ final class WebsiteContentApiTest extends TestCase
         $this->content('?page[]=home')->assertNotFound();
     }
 
+    public function test_over_ons_and_kennis_return_the_nested_shape(): void
+    {
+        $this->entry('head', 'kicker', ['nl' => 'Over ons'], 0, ['page' => 'over-ons']);
+        $this->entry('seo', 'meta_title', ['nl' => 'Meta'], 0, ['page' => 'over-ons']);
+        $this->entry('groups', 'groups.title', ['nl' => 'Tweede'], 2, ['page' => 'kennis']);
+        $this->entry('groups', 'groups.title', ['nl' => 'Eerste'], 1, ['page' => 'kennis']);
+        $this->entry('hero', 'kicker', ['nl' => 'Licht']);
+
+        $this->content('?page=over-ons')->assertOk()->assertExactJson([
+            'data' => ['over-ons' => ['head' => ['kicker' => 'Over ons'], 'seo' => ['meta_title' => 'Meta']]],
+            'locale' => 'nl',
+        ]);
+        $this->content('?page=kennis')->assertOk()->assertExactJson([
+            'data' => ['kennis' => ['groups' => ['groups' => [['title' => 'Eerste'], ['title' => 'Tweede']]]]],
+            'locale' => 'nl',
+        ]);
+        $this->assertSame(['home', 'over-ons', 'kennis'], array_keys($this->content()->assertOk()->json('data')));
+        $this->content('?page=about')->assertNotFound();
+    }
+
     public function test_empty_values_sections_and_pages_are_omitted(): void
     {
         $this->entry('hero', 'kicker', ['nl' => '  ']);

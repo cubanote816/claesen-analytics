@@ -482,6 +482,8 @@ return [
         ],
         'pages' => [
             'home' => 'Page d’accueil',
+            'over-ons' => 'À propos',
+            'kennis' => 'Savoir',
         ],
         'sections' => [
             'home' => [
@@ -500,6 +502,21 @@ return [
                 'contact' => 'Contact',
                 'clients' => 'Clients',
             ],
+            'over-ons' => [
+                'head' => 'Titre et fil d\'Ariane',
+                'history' => 'Histoire',
+                'inhouse' => 'En interne',
+                'team' => 'Équipe',
+                'cta' => 'Appel à l\'action',
+                'seo' => 'Moteurs de recherche (SEO)',
+            ],
+            'kennis' => [
+                'head' => 'Titre et fil d\'Ariane',
+                'groups' => 'Groupes de questions fréquentes',
+                'normen' => 'Normes',
+                'cta' => 'Appel à l\'action',
+                'seo' => 'Moteurs de recherche (SEO)',
+            ],
         ],
         'repeaters' => [
             'stats' => 'Chiffres',
@@ -509,6 +526,7 @@ return [
             'questions' => 'Questions',
             'entries' => 'Étapes de la chronologie',
             'dates' => 'Dates',
+            'groups' => 'Groupes',
         ],
         'fields' => [
             'kicker' => 'Sur-titre',
@@ -563,6 +581,15 @@ return [
             'email_label' => 'Libellé e-mail',
             'address_label' => 'Libellé adresse',
             'hours_label' => 'Libellé horaires',
+            'breadcrumb_label' => 'Fil d\'Ariane : libellé',
+            'breadcrumb_home' => 'Fil d\'Ariane : accueil',
+            'source_heading' => 'Libellé de la source',
+            'other_title' => 'Titre des autres questions',
+            'tool_link' => 'Lien vers le guide des normes',
+            'sectors_label' => 'Titre normes par secteur',
+            'button' => 'Texte du bouton',
+            'meta_title' => 'Titre SEO',
+            'meta_description' => 'Description SEO',
         ],
     ],
 ];

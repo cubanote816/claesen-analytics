@@ -483,6 +483,8 @@ return [
         ],
         'pages' => [
             'home' => 'Startseite',
+            'over-ons' => 'Über uns',
+            'kennis' => 'Wissen',
         ],
         'sections' => [
             'home' => [
@@ -501,6 +503,21 @@ return [
                 'contact' => 'Kontakt',
                 'clients' => 'Kunden',
             ],
+            'over-ons' => [
+                'head' => 'Überschrift und Brotkrumenpfad',
+                'history' => 'Geschichte',
+                'inhouse' => 'Im Haus',
+                'team' => 'Team',
+                'cta' => 'Handlungsaufforderung',
+                'seo' => 'Suchmaschinen (SEO)',
+            ],
+            'kennis' => [
+                'head' => 'Überschrift und Brotkrumenpfad',
+                'groups' => 'Gruppen der häufigen Fragen',
+                'normen' => 'Normen',
+                'cta' => 'Handlungsaufforderung',
+                'seo' => 'Suchmaschinen (SEO)',
+            ],
         ],
         'repeaters' => [
             'stats' => 'Kennzahlen',
@@ -510,6 +527,7 @@ return [
             'questions' => 'Fragen',
             'entries' => 'Zeitleisten-Einträge',
             'dates' => 'Termine',
+            'groups' => 'Gruppen',
         ],
         'fields' => [
             'kicker' => 'Überzeile',
@@ -564,6 +582,15 @@ return [
             'email_label' => 'Bezeichnung E-Mail',
             'address_label' => 'Bezeichnung Adresse',
             'hours_label' => 'Bezeichnung Öffnungszeiten',
+            'breadcrumb_label' => 'Brotkrumenpfad: Label',
+            'breadcrumb_home' => 'Brotkrumenpfad: Startseite',
+            'source_heading' => 'Beschriftung der Quelle',
+            'other_title' => 'Titel der weiteren Fragen',
+            'tool_link' => 'Link zum Normenführer',
+            'sectors_label' => 'Überschrift Normen je Sektor',
+            'button' => 'Schaltflächentext',
+            'meta_title' => 'SEO-Titel',
+            'meta_description' => 'SEO-Beschreibung',
         ],
     ],
 ];

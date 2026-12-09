@@ -507,6 +507,8 @@ return [
         ],
         'pages' => [
             'home' => 'Startpagina',
+            'over-ons' => 'Over ons',
+            'kennis' => 'Kennis',
         ],
         'sections' => [
             'home' => [
@@ -525,6 +527,21 @@ return [
                 'contact' => 'Contact',
                 'clients' => 'Klanten',
             ],
+            'over-ons' => [
+                'head' => 'Kop en broodkruimel',
+                'history' => 'Geschiedenis',
+                'inhouse' => 'Zelf in huis',
+                'team' => 'Team',
+                'cta' => 'Oproep tot actie',
+                'seo' => 'Zoekmachines (SEO)',
+            ],
+            'kennis' => [
+                'head' => 'Kop en broodkruimel',
+                'groups' => 'Groepen veelgestelde vragen',
+                'normen' => 'Normen',
+                'cta' => 'Oproep tot actie',
+                'seo' => 'Zoekmachines (SEO)',
+            ],
         ],
         'repeaters' => [
             'stats' => 'Cijfers',
@@ -534,6 +551,7 @@ return [
             'questions' => 'Vragen',
             'entries' => 'Tijdlijnitems',
             'dates' => 'Data',
+            'groups' => 'Groepen',
         ],
         'fields' => [
             'kicker' => 'Bovenkopje',
@@ -588,6 +606,15 @@ return [
             'email_label' => 'Label e-mail',
             'address_label' => 'Label adres',
             'hours_label' => 'Label openingsuren',
+            'breadcrumb_label' => 'Broodkruimel: label',
+            'breadcrumb_home' => 'Broodkruimel: startpagina',
+            'source_heading' => 'Kolomkop bron',
+            'other_title' => 'Titel overige vragen',
+            'tool_link' => 'Link naar de normenwijzer',
+            'sectors_label' => 'Kop normen per sector',
+            'button' => 'Knoptekst',
+            'meta_title' => 'SEO-titel',
+            'meta_description' => 'SEO-omschrijving',
         ],
     ],
 ];

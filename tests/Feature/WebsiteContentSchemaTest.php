@@ -16,12 +16,58 @@ final class WebsiteContentSchemaTest extends TestCase
 {
     public function test_home_is_registered_with_its_sections(): void
     {
-        $this->assertSame(['home'], ContentSchema::pages());
+        $this->assertSame(['home', 'over-ons', 'kennis'], ContentSchema::pages());
         $this->assertSame(
             ['hero', 'hero_stats', 'sectors', 'method', 'reasons', 'faq', 'about', 'timeline', 'quote', 'funding', 'tool', 'featured', 'contact', 'clients'],
             array_keys(ContentSchema::sections('home')),
         );
         $this->assertSame([], ContentSchema::sections('unknown'));
+    }
+
+    public function test_over_ons_and_kennis_register_their_own_copy_only(): void
+    {
+        $this->assertSame(['head', 'history', 'inhouse', 'team', 'cta', 'seo'], array_keys(ContentSchema::sections('over-ons')));
+        $this->assertSame(['head', 'groups', 'normen', 'cta', 'seo'], array_keys(ContentSchema::sections('kennis')));
+
+        // The timeline, the method steps and the FAQ stay on the home page.
+        $this->assertNull(ContentSchema::section('over-ons', 'timeline'));
+        $this->assertNull(ContentSchema::section('over-ons', 'method'));
+        $this->assertNull(ContentSchema::section('kennis', 'faq'));
+
+        foreach (['over-ons', 'kennis'] as $page) {
+            $seo = ContentSchema::section($page, 'seo')->fields;
+            $this->assertSame(['meta_title', 'meta_description'], array_keys($seo));
+            $this->assertSame([70, 160], [$seo['meta_title']->maxLength, $seo['meta_description']->maxLength]);
+            $this->assertSame([FieldKind::Text, FieldKind::Text], [$seo['meta_title']->kind, $seo['meta_description']->kind]);
+        }
+    }
+
+    public function test_kennis_groups_are_three_fixed_titles_and_keep_ids_and_tags_out(): void
+    {
+        $groups = ContentSchema::section('kennis', 'groups');
+        $this->assertSame(['title'], array_keys($groups->repeaters['groups']->fields));
+        $this->assertSame([3, 3], [$groups->repeaters['groups']->min, $groups->repeaters['groups']->max]);
+        $this->assertTrue(ContentSchema::isValidAddress('kennis', 'groups', 'groups.title', 3));
+        $this->assertFalse(ContentSchema::isValidAddress('kennis', 'groups', 'groups.title', 4));
+        foreach (['id', 'tags', 'groups.id', 'groups.tags'] as $key) {
+            $this->assertNull(ContentSchema::field('kennis', 'groups', $key), "{$key} is a grouping key, not copy");
+        }
+    }
+
+    public function test_new_pages_are_all_translatable_text_and_required(): void
+    {
+        foreach (['over-ons', 'kennis'] as $page) {
+            foreach (ContentSchema::sections($page) as $section) {
+                $fields = $section->fields;
+                foreach ($section->repeaters as $repeater) {
+                    $fields += $repeater->fields;
+                }
+                foreach ($fields as $field) {
+                    $this->assertContains($field->kind, [FieldKind::Text, FieldKind::Paragraph]);
+                    $this->assertTrue($field->translatable && $field->required, "{$page}.{$section->key}.{$field->key}");
+                }
+            }
+        }
     }
 
     public function test_every_home_section_has_at_least_one_field(): void
@@ -158,4 +204,27 @@ final class WebsiteContentSchemaTest extends TestCase
             }
         }
     }
+
+    /**
+     * Repeaters whose positions are tied to data the website keeps locally (sector card slug,
+     * image and link; method step number, colour and image; kennis group id) are positional:
+     * reordering or deleting an item in the editor would move a text onto another item.
+     */
+    public function test_only_lists_tied_to_local_data_are_positional(): void
+    {
+        $positional = [];
+        foreach (\Modules\Website\Content\ContentSchema::pages() as $page) {
+            foreach (\Modules\Website\Content\ContentSchema::sections($page) as $section) {
+                foreach ($section->repeaters as $repeater) {
+                    if ($repeater->positional) {
+                        $positional[] = "{$page}.{$section->key}.{$repeater->key}";
+                    }
+                }
+            }
+        }
+        sort($positional);
+
+        $this->assertSame(['home.method.steps', 'home.sectors.cards', 'kennis.groups.groups'], $positional);
+    }
 }
+

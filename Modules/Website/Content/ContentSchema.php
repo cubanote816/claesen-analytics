@@ -15,7 +15,7 @@ use Modules\Website\Models\ContentEntry;
  * Address = (page, section, key, item_index). A top-level field has item_index
  * ContentEntry::NO_ITEM (0). A repeater field has key "{repeater}.{field}" and
  * an item_index from 1 to the repeater's max. Home is the only page so far
- * (T1); the data mirrors claesen-website-v2 src/data/home. Images are not
+ * (T1); the data mirrors claesen-website-v2 src/data/home, about and kennis. Images are not
  * content (MediaSlot); only their `alt` texts are.
  */
 final class ContentSchema
@@ -101,7 +101,7 @@ final class ContentSchema
     /** @return array<string, array<string, Section>> */
     private static function registry(): array
     {
-        return self::$pages ??= ['home' => self::home()];
+        return self::$pages ??= ['home' => self::home(), 'over-ons' => self::overOns(), 'kennis' => self::kennis()];
     }
 
     /** @return array<string, Section> */
@@ -123,7 +123,7 @@ final class ContentSchema
                 Repeater::make('cards', 1, 8, [
                     Field::text('badge', 40), Field::text('title', 120), Field::paragraph('text'),
                     Field::text('link', 80), Field::text('alt', 200),
-                ]),
+                ])->positional(),
             ]),
             Section::make($p, 'method', [
                 ...$head(),
@@ -131,7 +131,7 @@ final class ContentSchema
                 Field::paragraph('no_sub_text', 600, false), Field::text('no_sub_cta', 80, true, false),
             ], [Repeater::make('steps', 1, 10, [
                 Field::text('title', 120), Field::paragraph('text'), Field::text('pill', 40), Field::text('alt', 200),
-            ])]),
+            ])->positional()]),
             Section::make($p, 'reasons', [
                 Field::text('kicker', 60), Field::text('title', 120),
                 Field::text('statement_lead', 160), Field::text('statement_accent', 200),
@@ -171,6 +171,74 @@ final class ContentSchema
             Section::make($p, 'clients', [Field::text('heading', 160)]),
         ];
 
+        $keyed = [];
+        foreach ($sections as $section) {
+            $keyed[$section->key] = $section;
+        }
+
+        return $keyed;
+    }
+
+    /**
+     * T7a: over-ons' own copy. Its timeline and method steps are the home page's
+     * (home.timeline, home.method), so they are not registered twice.
+     *
+     * @return array<string, Section>
+     */
+    private static function overOns(): array
+    {
+        $p = 'over-ons';
+        $block = fn (string $body = 'lead'): array => [Field::text('kicker', 60), Field::text('title', 120), Field::paragraph($body)];
+
+        return self::keyed([
+            Section::make($p, 'head', [
+                ...$block(), Field::text('breadcrumb_label', 40), Field::text('breadcrumb_home', 40),
+            ]),
+            Section::make($p, 'history', [...$block(), Field::text('source_heading', 40)]),
+            Section::make($p, 'inhouse', $block()),
+            Section::make($p, 'team', $block('text')),
+            Section::make($p, 'cta', [Field::text('title', 120), Field::paragraph('text'), Field::text('button', 80)]),
+            self::seo($p),
+        ]);
+    }
+
+    /**
+     * T7a: kennis' own copy. The questions are home.faq. The group `id` and `tags` are
+     * grouping keys tied to the FAQ tags and stay in the website; only the group title
+     * is copy, at the group's fixed position (1 installatie, 2 normen, 3 subsidie).
+     *
+     * @return array<string, Section>
+     */
+    private static function kennis(): array
+    {
+        $p = 'kennis';
+
+        return self::keyed([
+            Section::make($p, 'head', [
+                Field::text('kicker', 60), Field::text('title', 120), Field::paragraph('lead'),
+                Field::text('breadcrumb_label', 40), Field::text('breadcrumb_home', 40),
+            ]),
+            Section::make($p, 'groups', [Field::text('other_title', 80)], [Repeater::make('groups', 3, 3, [Field::text('title', 80)])->positional()]),
+            Section::make($p, 'normen', [
+                Field::text('kicker', 60), Field::text('title', 120), Field::paragraph('text'),
+                Field::text('tool_link', 80), Field::text('sectors_label', 80),
+            ]),
+            Section::make($p, 'cta', [Field::text('title', 120), Field::paragraph('text'), Field::text('button', 80)]),
+            self::seo($p),
+        ]);
+    }
+
+    private static function seo(string $page): Section
+    {
+        return Section::make($page, 'seo', [Field::text('meta_title', 70), Field::text('meta_description', 160)]);
+    }
+
+    /**
+     * @param  array<int, Section>  $sections
+     * @return array<string, Section>
+     */
+    private static function keyed(array $sections): array
+    {
         $keyed = [];
         foreach ($sections as $section) {
             $keyed[$section->key] = $section;

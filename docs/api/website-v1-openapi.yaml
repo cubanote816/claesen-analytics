@@ -145,7 +145,7 @@ paths:
           in: query
           required: false
           description: Only this page. Omitted = every page.
-          schema: { type: string, enum: [home] }
+          schema: { type: string, enum: [home, over-ons, kennis] }
         - name: Accept-Language
           in: header
           required: false

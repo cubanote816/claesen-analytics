@@ -499,6 +499,8 @@ return [
         ],
         'pages' => [
             'home' => 'Home page',
+            'over-ons' => 'About us',
+            'kennis' => 'Knowledge',
         ],
         'sections' => [
             'home' => [
@@ -517,6 +519,21 @@ return [
                 'contact' => 'Contact',
                 'clients' => 'Clients',
             ],
+            'over-ons' => [
+                'head' => 'Heading and breadcrumb',
+                'history' => 'History',
+                'inhouse' => 'In-house',
+                'team' => 'Team',
+                'cta' => 'Call to action',
+                'seo' => 'Search engines (SEO)',
+            ],
+            'kennis' => [
+                'head' => 'Heading and breadcrumb',
+                'groups' => 'FAQ groups',
+                'normen' => 'Standards',
+                'cta' => 'Call to action',
+                'seo' => 'Search engines (SEO)',
+            ],
         ],
         'repeaters' => [
             'stats' => 'Stats',
@@ -526,6 +543,7 @@ return [
             'questions' => 'Questions',
             'entries' => 'Timeline entries',
             'dates' => 'Dates',
+            'groups' => 'Groups',
         ],
         'fields' => [
             'kicker' => 'Kicker',
@@ -580,6 +598,15 @@ return [
             'email_label' => 'Email label',
             'address_label' => 'Address label',
             'hours_label' => 'Opening hours label',
+            'breadcrumb_label' => 'Breadcrumb: label',
+            'breadcrumb_home' => 'Breadcrumb: home',
+            'source_heading' => 'Source label',
+            'other_title' => 'Title of the other questions',
+            'tool_link' => 'Link to the standards guide',
+            'sectors_label' => 'Heading standards by sector',
+            'button' => 'Button text',
+            'meta_title' => 'SEO title',
+            'meta_description' => 'SEO description',
         ],
     ],
 ];
