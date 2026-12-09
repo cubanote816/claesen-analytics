@@ -251,9 +251,10 @@ HTML
                 // item shows its own icon instead of a group dropdown.
                 NavigationGroup::make('Content & Website')
                     ->label(fn () => __('navigation.groups.content_website')),
+                // CLA-810: no group icon, like Content & Website (CLA-808): with one, Filament strips
+                // the item icons and the AI Management parent would lose its own.
                 NavigationGroup::make('Intelligence Hub')
-                    ->label(fn () => __('navigation.groups.intelligence_hub'))
-                    ->icon('heroicon-o-sparkles'),
+                    ->label(fn () => __('navigation.groups.intelligence_hub')),
                 NavigationGroup::make('Field Operations')
                     ->label(fn () => __('navigation.groups.field_operations'))
                     ->icon('heroicon-o-wrench-screwdriver'),
@@ -396,6 +397,8 @@ HTML
                             ->icon('heroicon-o-building-office-2')
                             ->sort(3),
                     ]),
+                // CLA-810: Intelligence Hub › AI Management › AI Providers, AI Usage & Costs.
+                \Modules\Intelligence\Filament\Navigation\AiManagementNavigation::item(),
                 // CLA-644: switching panels lives in the company selector in the topbar,
                 // not among navigation items. The audited route and guard are unchanged.
             ]);

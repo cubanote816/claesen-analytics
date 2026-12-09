@@ -14,7 +14,7 @@ Je vindt de schermen bij [[label:navigation.groups.intelligence_hub]]:
 - [[nav:navigation.groups.intelligence_hub > intelligence::billing.navigation_label]]: de maandelijkse facturatiecontrole.
 - [[nav:navigation.groups.intelligence_hub > intelligence::mirror_sync.navigation_label]]: de kopie van de Cafca-gegevens.
 - [[nav:navigation.groups.intelligence_hub > intelligence::bi_config.navigation_label]]: namen en drempelwaarden.
-- [[nav:navigation.groups.intelligence_hub > intelligence::ai_providers.navigation_label]] en [[nav:navigation.groups.intelligence_hub > intelligence::ai_usage.navigation_label]]: de AI-providers die het platform gebruikt, en wat ze kosten.
+- [[nav:navigation.groups.intelligence_hub > navigation.ai_management > intelligence::ai_providers.navigation_label]] en [[nav:navigation.groups.intelligence_hub > navigation.ai_management > intelligence::ai_usage.navigation_label]]: de AI-providers die het platform gebruikt, en wat ze kosten.
 
 Kort samengevat: elke maand zoekt de [facturatiecontrole](#billing-guardian) projecten die nog een factuur of een betaling nodig hebben, je [behandelt elke melding](#alert-workflow), en de maand [kan worden afgesloten](#month-close) als er niets belangrijks meer openstaat.
 
