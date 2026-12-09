@@ -23,6 +23,9 @@ return [
         'website' => 'Website',
     ],
     'tasks' => [
+        'translation' => 'Übersetzung',
+        'translation_batch' => 'Übersetzung (Stapel)',
+        'opportunity_extraction' => 'Chancenextraktion',
         'lead_summary' => 'Lead-Zusammenfassung (Hot Leads)',
         'project_audit' => 'Projektprüfung',
         'project_audit_legacy' => 'Projektprüfung (Legacy)',

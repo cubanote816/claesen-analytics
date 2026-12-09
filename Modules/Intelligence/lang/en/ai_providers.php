@@ -23,6 +23,9 @@ return [
         'website' => 'Website',
     ],
     'tasks' => [
+        'translation' => 'Translation',
+        'translation_batch' => 'Translation (batch)',
+        'opportunity_extraction' => 'Opportunity extraction',
         'lead_summary' => 'Lead summary (hot leads)',
         'project_audit' => 'Project audit',
         'project_audit_legacy' => 'Project audit (legacy)',
