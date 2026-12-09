@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace Modules\Intelligence\Filament\Pages;
 
 use Filament\Actions\Action;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
@@ -15,9 +20,11 @@ use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Modules\Intelligence\Exceptions\TextGenerationException;
+use Modules\Intelligence\Models\AiProvider;
 use Modules\Intelligence\Models\AiTaskSetting;
 use Modules\Intelligence\TextGeneration\AiTaskSettingsService;
 use Modules\Intelligence\TextGeneration\TextGenerationManager;
@@ -27,8 +34,9 @@ use Modules\Intelligence\TextGeneration\TextGenerationManager;
  * Only super_admin and admin (management). API keys stay in .env: this page
  * only says whether each provider has one.
  */
-class AiProvidersPage extends Page implements HasForms
+class AiProvidersPage extends Page implements HasForms, HasActions
 {
+    use InteractsWithActions;
     use InteractsWithForms;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-cpu-chip';
@@ -43,6 +51,8 @@ class AiProvidersPage extends Page implements HasForms
     protected string $view = 'intelligence::filament.pages.ai-providers';
 
     public ?array $data = [];
+
+    public string $providerViewMode = 'grid';
 
     public static function canAccess(): bool
     {
@@ -127,6 +137,128 @@ class AiProvidersPage extends Page implements HasForms
                 ->submit('save')
                 ->color('primary')
                 ->icon('heroicon-m-check'),
+        ];
+    }
+
+    public function toggleProviderViewAction(): Action
+    {
+        return Action::make('toggleProviderView')
+            ->label(fn (): string => $this->providerViewMode === 'grid'
+                ? __('intelligence::ai_providers.actions.view_list')
+                : __('intelligence::ai_providers.actions.view_grid'))
+            ->icon(fn (): string => $this->providerViewMode === 'grid'
+                ? 'heroicon-o-list-bullet'
+                : 'heroicon-o-squares-2x2')
+            ->color('gray')
+            ->action(function (): void {
+                $this->providerViewMode = $this->providerViewMode === 'grid' ? 'list' : 'grid';
+            });
+    }
+
+    public function addProviderAction(): Action
+    {
+        return Action::make('addProvider')
+            ->label(__('intelligence::ai_providers.actions.add_provider'))
+            ->icon('heroicon-m-plus')
+            ->color('primary')
+            ->form($this->providerFormSchema())
+            ->action(function (array $data): void {
+                abort_unless(static::canAccess(), 403);
+                AiProvider::create([...$data, 'created_by_user_id' => auth()->id()]);
+                Notification::make()
+                    ->title(__('intelligence::ai_providers.notifications.provider_created_title'))
+                    ->success()->send();
+            });
+    }
+
+    public function editProviderAction(): Action
+    {
+        return Action::make('editProvider')
+            ->label(__('intelligence::ai_providers.actions.edit_provider'))
+            ->icon('heroicon-m-pencil-square')
+            ->color('gray')
+            ->form($this->providerFormSchema(editMode: true))
+            ->fillForm(fn (array $arguments): array => AiProvider::findOrFail($arguments['id'])
+                ->only(['label', 'base_url', 'api_key_env_var', 'models', 'is_active']))
+            ->action(function (array $data, array $arguments): void {
+                abort_unless(static::canAccess(), 403);
+                AiProvider::findOrFail($arguments['id'])->update($data);
+                Notification::make()
+                    ->title(__('intelligence::ai_providers.notifications.provider_updated_title'))
+                    ->success()->send();
+            });
+    }
+
+    public function deleteProviderAction(): Action
+    {
+        return Action::make('deleteProvider')
+            ->label(__('intelligence::ai_providers.actions.delete_provider'))
+            ->icon('heroicon-m-trash')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading(fn (array $arguments): string => __(
+                'intelligence::ai_providers.delete_confirm',
+                ['label' => AiProvider::find($arguments['id'])?->label ?? '']
+            ))
+            ->modalDescription(__('intelligence::ai_providers.delete_confirm_description'))
+            ->action(function (array $arguments): void {
+                abort_unless(static::canAccess(), 403);
+                AiProvider::findOrFail($arguments['id'])->delete();
+                Notification::make()
+                    ->title(__('intelligence::ai_providers.notifications.provider_deleted_title'))
+                    ->success()->send();
+            });
+    }
+
+    public function getDbProviders(): Collection
+    {
+        return AiProvider::query()->orderBy('label')->get();
+    }
+
+    /** @return list<mixed> */
+    private function providerFormSchema(bool $editMode = false): array
+    {
+        return [
+            TextInput::make('key')
+                ->label(__('intelligence::ai_providers.fields.key'))
+                ->helperText(__('intelligence::ai_providers.fields.key_help'))
+                ->required()
+                ->maxLength(64)
+                ->rules(['alpha_dash', 'lowercase'])
+                ->disabled($editMode)
+                ->unique('intelligence_ai_providers', 'key', ignoreRecord: true)
+                ->dehydrated(! $editMode),
+            TextInput::make('label')
+                ->label(__('intelligence::ai_providers.fields.label'))
+                ->required()
+                ->maxLength(100),
+            Select::make('driver')
+                ->label(__('intelligence::ai_providers.fields.driver'))
+                ->required()
+                ->options(['openai_compat' => __('intelligence::ai_providers.drivers.openai_compat')])
+                ->default('openai_compat')
+                ->disabled($editMode)
+                ->dehydrated(! $editMode),
+            TextInput::make('base_url')
+                ->label(__('intelligence::ai_providers.fields.base_url'))
+                ->helperText(__('intelligence::ai_providers.fields.base_url_help'))
+                ->required()
+                ->url()
+                ->maxLength(255),
+            TextInput::make('api_key_env_var')
+                ->label(__('intelligence::ai_providers.fields.api_key_env_var'))
+                ->helperText(__('intelligence::ai_providers.fields.api_key_env_var_help'))
+                ->required()
+                ->maxLength(100)
+                ->regex('/^[A-Z][A-Z0-9_]*$/'),
+            TagsInput::make('models')
+                ->label(__('intelligence::ai_providers.fields.models'))
+                ->helperText(__('intelligence::ai_providers.fields.models_help'))
+                ->required()
+                ->rules(['min:1']),
+            Toggle::make('is_active')
+                ->label(__('intelligence::ai_providers.fields.is_active'))
+                ->default(true),
         ];
     }
 
@@ -234,8 +366,12 @@ class AiProvidersPage extends Page implements HasForms
             return __('intelligence::ai_providers.effective_invalid', ['reason' => $e->getMessage()]);
         }
 
+        $providerLabel = config("intelligence.ai.providers.{$resolved['provider']}.label")
+            ?? AiProvider::query()->where('key', $resolved['provider'])->value('label')
+            ?? $resolved['provider'];
+
         return __('intelligence::ai_providers.effective', [
-            'provider' => config("intelligence.ai.providers.{$resolved['provider']}.label", $resolved['provider']),
+            'provider' => $providerLabel,
             'model' => $resolved['model'],
             'source' => __("intelligence::ai_providers.sources.{$resolved['source']}"),
         ]);
@@ -248,6 +384,11 @@ class AiProvidersPage extends Page implements HasForms
             'gemini' => is_string($path = config('services.gemini.service_account_path')) && $path !== '' && is_file($path),
             'anthropic' => filled(config('services.anthropic.key')),
         ];
+
+        // DB providers: check that env var is set.
+        AiProvider::query()->get()->each(function (AiProvider $p) use (&$configured): void {
+            $configured[$p->key] = filled(env($p->api_key_env_var));
+        });
 
         return collect(AiTaskSettingsService::providerOptions())
             ->map(fn (string $label, string $provider): string => $label.': '.__(
