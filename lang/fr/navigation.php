@@ -14,6 +14,7 @@ return [
         'guides_procedures' => 'Guides & procédures',
         'documentation' => 'Documentation',
     ],
+    'ai_management' => 'Gestion de l\'IA',
     'apps' => [
         'label' => 'Applications',
         'demo' => 'Démo',

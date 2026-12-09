@@ -14,6 +14,7 @@ return [
         'guides_procedures' => 'Anleitungen & Verfahren',
         'documentation' => 'Dokumentation',
     ],
+    'ai_management' => 'KI-Verwaltung',
     'apps' => [
         'label' => 'Apps',
         'demo' => 'Demo',
