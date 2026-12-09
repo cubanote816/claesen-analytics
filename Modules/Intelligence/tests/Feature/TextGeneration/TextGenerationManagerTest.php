@@ -6,6 +6,7 @@ namespace Modules\Intelligence\Tests\Feature\TextGeneration;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Exceptions\TextGenerationException;
 use Modules\Intelligence\Models\AiTaskSetting;
 use Modules\Intelligence\TextGeneration\AiTaskSettingsService;
@@ -296,6 +297,62 @@ final class TextGenerationManagerTest extends TestCase
     }
 
     // ── end CLA-805 ───────────────────────────────────────────────────────────
+
+    // ── CLA-806: resolveGeminiModelForFeature ─────────────────────────────────
+
+    public function test_resolve_gemini_model_returns_null_when_no_override_is_set(): void
+    {
+        $this->assertNull($this->manager()->resolveGeminiModelForFeature(AiFeature::Translation));
+    }
+
+    public function test_resolve_gemini_model_returns_model_from_per_task_db_row(): void
+    {
+        AiTaskSetting::create(['task' => 'translation', 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+
+        $this->assertSame('gemini-2.5-pro', $this->manager()->resolveGeminiModelForFeature(AiFeature::Translation));
+    }
+
+    public function test_resolve_gemini_model_returns_null_when_provider_is_not_gemini(): void
+    {
+        AiTaskSetting::create(['task' => 'lead_summary', 'provider' => 'anthropic', 'model' => 'claude-sonnet-5']);
+
+        $this->assertNull($this->manager()->resolveGeminiModelForFeature(AiFeature::LeadSummary));
+    }
+
+    public function test_resolve_gemini_model_returns_model_from_module_db_row_for_task_less_feature(): void
+    {
+        AiTaskSetting::create(['task' => 'module:fieldops', 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+
+        $this->assertSame('gemini-2.5-pro', $this->manager()->resolveGeminiModelForFeature(AiFeature::MaintenanceIntake));
+    }
+
+    public function test_resolve_gemini_model_falls_back_to_global_when_no_task_or_module_row(): void
+    {
+        AiTaskSetting::create(['task' => ScreenGlobalSettingsSource::TASK_KEY, 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+
+        $this->assertSame('gemini-2.5-pro', $this->manager()->resolveGeminiModelForFeature(AiFeature::LuminaireIdentification));
+    }
+
+    public function test_resolve_gemini_model_returns_null_for_unattributed_feature(): void
+    {
+        AiTaskSetting::create(['task' => ScreenGlobalSettingsSource::TASK_KEY, 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+
+        $this->assertNull($this->manager()->resolveGeminiModelForFeature(AiFeature::Unattributed));
+    }
+
+    public function test_ai_feature_task_method_returns_expected_keys(): void
+    {
+        $this->assertSame('translation', AiFeature::Translation->task());
+        $this->assertSame('translation_batch', AiFeature::TranslationBatch->task());
+        $this->assertSame('lead_summary', AiFeature::LeadSummary->task());
+        $this->assertSame('opportunity_extraction', AiFeature::OpportunityExtraction->task());
+        $this->assertSame('connection_test', AiFeature::ConnectionTest->task());
+        $this->assertNull(AiFeature::MaintenanceIntake->task());
+        $this->assertNull(AiFeature::ProjectAudit->task());
+        $this->assertNull(AiFeature::Unattributed->task());
+    }
+
+    // ── end CLA-806 ───────────────────────────────────────────────────────────
 
     public function test_a_failed_call_is_logged_and_rethrown_without_the_prompt(): void
     {

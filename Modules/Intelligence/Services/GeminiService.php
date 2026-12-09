@@ -65,6 +65,12 @@ class GeminiService
         $feature ??= AiFeature::Unattributed;
         $startedAt = hrtime(true);
 
+        // CLA-806: consult the per-task / per-module / global resolution chain so a
+        // model override set on the AI providers screen takes effect immediately.
+        // Falls back to the URL-embedded model when no explicit override is set.
+        $overrideModel = $this->resolveModelOverride($feature);
+        $model = $overrideModel ?? $this->modelFromUrl();
+
         $payload = [
             'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
             'generationConfig' => $generationConfig,
@@ -74,12 +80,17 @@ class GeminiService
             $payload['system_instruction'] = ['parts' => [['text' => $systemInstruction]]];
         }
 
-        $url = $this->safeEndpoint($feature, $startedAt, $this->modelFromUrl());
+        $baseUrl = $this->safeEndpoint($feature, $startedAt, $model);
+
+        // Substitute the model in the URL path when an override was resolved.
+        $url = $overrideModel !== null
+            ? ($this->urlWithModel($baseUrl, $overrideModel) ?? $baseUrl)
+            : $baseUrl;
 
         $response = $this->sendRequest(
             $url,
             $payload,
-            $this->modelFromUrl(),
+            $model,
             (int) config('services.gemini.timeout', 30),
             $feature,
             $startedAt,
@@ -90,7 +101,7 @@ class GeminiService
 
         // A 200 without answer text (safety block) is a failure that still bills tokens.
         $answered = is_string($text) && $text !== '';
-        $this->recordUsage($feature, $startedAt, $response, $this->modelFromUrl(), $answered ? null : new GeminiProviderException('no answer text'), 'no_answer_text');
+        $this->recordUsage($feature, $startedAt, $response, $model, $answered ? null : new GeminiProviderException('no answer text'), 'no_answer_text');
 
         return is_string($text) ? $text : null;
     }
@@ -125,21 +136,15 @@ class GeminiService
         // would otherwise hide an unsafe configured URL.
         $base = $this->safeEndpoint($feature, $startedAt, $model);
 
-        // Only the path is called, so only the path may name the model (a fragment
-        // or query mentioning /models/ must not satisfy the check).
-        $parts = parse_url($base) ?: [];
-        $path = preg_replace('#/models/[^/:]+:#', '/models/'.rawurlencode($model).':', $parts['path'] ?? '', 1, $replaced);
+        $url = $this->urlWithModel($base, $model);
 
-        if ($replaced !== 1 || ! isset($parts['scheme'], $parts['host'])) {
+        if ($url === null) {
             // e.g. a deployed endpoint URL: the chosen model would not be the one called.
             $exception = new GeminiProviderException('The configured Gemini URL does not name a model, so the model cannot be chosen.');
             $this->recordFailure($feature, $startedAt, $exception, 'missing_endpoint', $model);
 
             throw $exception;
         }
-
-        $url = $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '')
-            .$path.(isset($parts['query']) ? '?'.$parts['query'] : '');
 
         $payload = ['contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]]];
 
@@ -391,6 +396,42 @@ class GeminiService
         $url = $this->vertex->configuredUrl();
 
         return $url !== '' && preg_match('#models/([^/:?]+):#', $url, $matches) === 1 ? $matches[1] : null;
+    }
+
+    /**
+     * CLA-806: consults TextGenerationManager lazily to avoid a circular DI
+     * dependency (Manager → GeminiDriver → GeminiService → Manager).
+     * Returns null when no explicit override is configured (source is
+     * 'default_config') or when the resolved provider is not 'gemini'.
+     */
+    private function resolveModelOverride(AiFeature $feature): ?string
+    {
+        try {
+            return app(\Modules\Intelligence\TextGeneration\TextGenerationManager::class)
+                ->resolveGeminiModelForFeature($feature);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * CLA-806 / CLA-714: replaces the model segment in a Vertex AI URL path.
+     * Returns null when the URL does not follow the expected /models/<name>:
+     * pattern, so callers fall back to the original URL.
+     */
+    private function urlWithModel(string $url, string $model): ?string
+    {
+        $parts = parse_url($url) ?: [];
+        $path = preg_replace('#/models/[^/:]+:#', '/models/'.rawurlencode($model).':', $parts['path'] ?? '', 1, $replaced);
+
+        if ($replaced !== 1 || ! isset($parts['scheme'], $parts['host'])) {
+            return null;
+        }
+
+        return $parts['scheme'].'://'.$parts['host']
+            .(isset($parts['port']) ? ':'.$parts['port'] : '')
+            .$path
+            .(isset($parts['query']) ? '?'.$parts['query'] : '');
     }
 
     private function tokenCount(mixed $value): ?int

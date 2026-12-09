@@ -12,6 +12,7 @@ use Modules\Intelligence\Services\AiUsageRecorder;
 use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
 use Modules\Intelligence\Services\UnsafeVertexEndpointException;
 use Modules\Intelligence\Services\VertexGeminiHttp;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
 use Throwable;
 
 /**
@@ -56,7 +57,15 @@ class GeminiStructuredClient
             return ExtractionResult::failed('Model endpoint refused: '.$exception::class);
         }
 
-        $model = $this->modelIdentifierFrom($endpoint);
+        // CLA-806: apply any model override from the per-task settings screen.
+        $urlModel = $this->modelIdentifierFrom($endpoint);
+        $overrideModel = $this->resolveModelOverride();
+        $model = $overrideModel ?? $urlModel;
+
+        if ($overrideModel !== null && $overrideModel !== $urlModel) {
+            $endpoint = $this->substituteModel($endpoint, $overrideModel) ?? $endpoint;
+        }
+
         $token = $this->auth->getAccessToken();
 
         if ($token === null) {
@@ -173,5 +182,34 @@ class GeminiStructuredClient
         }
 
         return 'unknown';
+    }
+
+    /**
+     * CLA-806: consults TextGenerationManager lazily (avoids circular DI).
+     * Returns null when no explicit override is set for opportunity_extraction.
+     */
+    private function resolveModelOverride(): ?string
+    {
+        try {
+            return app(TextGenerationManager::class)
+                ->resolveGeminiModelForFeature(AiFeature::OpportunityExtraction);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    private function substituteModel(string $url, string $model): ?string
+    {
+        $parts = parse_url($url) ?: [];
+        $path = preg_replace('#/models/[^/:]+:#', '/models/'.rawurlencode($model).':', $parts['path'] ?? '', 1, $replaced);
+
+        if ($replaced !== 1 || ! isset($parts['scheme'], $parts['host'])) {
+            return null;
+        }
+
+        return $parts['scheme'].'://'.$parts['host']
+            .(isset($parts['port']) ? ':'.$parts['port'] : '')
+            .$path
+            .(isset($parts['query']) ? '?'.$parts['query'] : '');
     }
 }
