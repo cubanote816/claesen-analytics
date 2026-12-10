@@ -168,7 +168,8 @@ final class ModuleActionInventory
 
         foreach (['form', 'infolist'] as $schema) {
             if ($this->declares($page::class, $schema) && ! (new ReflectionMethod($page, $schema))->isStatic()) {
-                $this->add($scope, $this->schemaActions($page->{$schema}($this->schemaFor($page))), $where.' '.$schema);
+                $built = $page->{$schema}($this->schemaFor($page));
+                $this->add($scope, $this->schemaActions($built), $where.' '.$schema);
             }
         }
         if ($this->declares($page::class, 'table') && ! (new ReflectionMethod($page, 'table'))->isStatic()) {

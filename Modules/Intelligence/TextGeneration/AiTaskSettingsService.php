@@ -200,22 +200,4 @@ class AiTaskSettingsService
     {
         DB::transaction(fn () => AiTaskSetting::query()->where('task', $key)->lockForUpdate()->get()->each->delete());
     }
-
-    /** @throws TextGenerationException */
-    public function assertAllowed(string $task, string $provider, string $model): void
-    {
-        if (! in_array($task, self::tasks(), true)) {
-            throw new TextGenerationException("Unknown AI task \"{$task}\".");
-        }
-
-        if (! array_key_exists($provider, self::providerOptions())) {
-            throw new TextGenerationException("Provider \"{$provider}\" cannot be chosen on screen.");
-        }
-
-        $allowed = self::models($provider);
-
-        if (! in_array($model, $allowed, true)) {
-            throw new TextGenerationException("Model \"{$model}\" is not allowed for provider \"{$provider}\".");
-        }
-    }
 }

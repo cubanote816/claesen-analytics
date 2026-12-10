@@ -159,7 +159,6 @@ class AiProvidersPage extends Page implements HasForms, HasActions
                         ->action(fn () => $this->testConnection($task)),
                 ]);
         }
-
         // ── Read-only tasks (locked) ───────────────────────────────────────────
         if (AiTaskSettingsService::readonlyTasks() !== []) {
             $components[] = $this->readonlyTasksSection();
@@ -428,8 +427,8 @@ class AiProvidersPage extends Page implements HasForms, HasActions
             Select::make('provider')
                 ->label(__('intelligence::ai_providers.fields.provider'))
                 ->placeholder(__('intelligence::ai_providers.fields.use_configuration'))
-                ->options(AiTaskSettingsService::providerOptions())
-                ->rule(Rule::in(array_keys(AiTaskSettingsService::providerOptions())))
+                ->options(fn () => AiTaskSettingsService::providerOptions())
+                ->rule(fn () => Rule::in(array_keys(AiTaskSettingsService::providerOptions())))
                 ->live()
                 ->afterStateUpdated(fn (Set $set) => $set('model', null)),
             Select::make('model')
