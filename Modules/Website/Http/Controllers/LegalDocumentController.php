@@ -52,6 +52,23 @@ class LegalDocumentController extends Controller
 
         $locale = app()->getLocale();
 
+        // CLA-798 T7c (S5): a row that only carries version/date (the Claesen privacy text is CMS
+        // content) has no text in any locale. Serve it as an empty, never-publishable document:
+        // "" (not null) keeps the website decoder's string contract; rows with text are untouched.
+        if ($this->hasNoText($document)) {
+            return response()->json([
+                'data' => [
+                    'doc_id' => $document->doc_id,
+                    'version' => $document->version,
+                    'effective_date' => $document->effective_date->toDateString(),
+                    'locale' => $locale,
+                    'title' => '',
+                    'body' => '',
+                    'translation_status' => 'missing',
+                ],
+            ]);
+        }
+
         return response()->json([
             'data' => [
                 'doc_id' => $document->doc_id,
@@ -63,5 +80,20 @@ class LegalDocumentController extends Controller
                 'translation_status' => $document->translationStatusFor($locale),
             ],
         ]);
+    }
+
+    private function hasNoText(LegalDocument $document): bool
+    {
+        // Each map on its own: spreading both into one array would let a blank body
+        // overwrite the title of the same locale (string keys) and hide real text.
+        foreach (['title', 'body'] as $attribute) {
+            foreach ($document->getTranslations($attribute) as $text) {
+                if (is_string($text) && trim($text) !== '') {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 }

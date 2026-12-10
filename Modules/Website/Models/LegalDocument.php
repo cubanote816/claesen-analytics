@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Modules\Core\Models\Concerns\BelongsToSite;
 use Modules\Intelligence\Services\TranslationStateService;
 use Modules\Intelligence\Traits\HasAiTranslations;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Translatable\HasTranslations;
 
 /**
@@ -32,9 +34,12 @@ use Spatie\Translatable\HasTranslations;
 class LegalDocument extends Model
 {
     use BelongsToSite;
-    use HasAiTranslations;
+    use HasAiTranslations {
+        scheduleTranslationJob as protected scheduleAiTranslationJob;
+    }
     use HasFactory;
     use HasTranslations;
+    use LogsActivity;
 
     /** Stable public identifiers — slugs are copy and live in the frontend. */
     public const DOC_IDS = ['privacy', 'cookies', 'terms'];
@@ -55,6 +60,27 @@ class LegalDocument extends Model
     protected $casts = [
         'effective_date' => 'date',
     ];
+
+    /**
+     * CLA-798 T7c: the version and the effective date are edited from the privacy editor and
+     * count as an unpublished change (LegalDocumentObserver, WebsiteNavigationBadges). The text
+     * is CMS content now (S5), so it is not logged here.
+     */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['doc_id', 'version', 'effective_date'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges();
+    }
+
+    /** A row without any source text (the privacy row that only carries version and date, T7c) has nothing to translate. */
+    protected static function scheduleTranslationJob(object $model): void
+    {
+        if ($model->getTranslations('title') !== [] || $model->getTranslations('body') !== []) {
+            static::scheduleAiTranslationJob($model);
+        }
+    }
 
     public function getAiTranslatableAttributes(): array
     {

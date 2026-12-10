@@ -477,6 +477,14 @@ return [
             'add_item' => 'Eintrag hinzufügen',
             'saved' => 'Inhalt gespeichert',
         ],
+        'privacy' => [
+            'version_action' => 'Version und Datum',
+            'version' => 'Version',
+            'effective_date' => 'Gültig ab',
+            'helper' => 'Nur Version und Datum des Datenschutzdokuments. Den Text bearbeiten Sie unten.',
+            'helper_missing' => 'Diese Website hat noch kein Datenschutzdokument: Beim Speichern wird es angelegt (ohne Text; der Text steht auf dieser Seite).',
+            'saved' => 'Version und Datum gespeichert',
+        ],
         'options' => [
             'company' => 'Aussage des Unternehmens',
             'external' => 'Externe Quelle',
@@ -490,6 +498,7 @@ return [
             'sector-industrie' => 'Sektor Industrie',
             'sector-publiek' => 'Sektor Öffentlichkeit',
             'sectoren' => 'Sektoren (gemeinsamer Text)',
+            'privacy' => 'Datenschutz',
         ],
         'sections' => [
             'home' => [
@@ -564,6 +573,12 @@ return [
                 'faq' => 'Häufige Fragen',
                 'cta' => 'Handlungsaufforderung',
             ],
+            'privacy' => [
+                'head' => 'Titel',
+                'body' => 'Text',
+                'chrome' => 'Seitenrahmen',
+                'seo' => 'Suchmaschinen (SEO)',
+            ],
         ],
         'repeaters' => [
             'stats' => 'Kennzahlen',
@@ -575,6 +590,7 @@ return [
             'dates' => 'Termine',
             'groups' => 'Gruppen',
             'challenges' => 'Herausforderungen',
+            'sections' => 'Abschnitte',
         ],
         'fields' => [
             'kicker' => 'Überzeile',
@@ -621,6 +637,14 @@ return [
             'cta_case' => 'Schaltfläche: Projekt ansehen',
             'cta_all' => 'Schaltfläche: alle Projekte',
             'heading' => 'Überschrift',
+            'toc' => 'Inhalt: Titel',
+            'toc_aria' => 'Inhalt: zugänglicher Name',
+            'version_label' => 'Beschriftung „Version“',
+            'effective_label' => 'Beschriftung „Gültig ab“',
+            'draft_title' => 'Entwurfshinweis: Titel',
+            'draft_text' => 'Entwurfshinweis: Text',
+            'paragraphs' => 'Absätze (durch eine Leerzeile trennen)',
+            'items' => 'Liste (ein Punkt pro Zeile)',
             'no_sub_figure' => 'Ohne Subunternehmer: Zahl',
             'no_sub_label' => 'Ohne Subunternehmer: Bezeichnung',
             'no_sub_text' => 'Ohne Subunternehmer: Text',

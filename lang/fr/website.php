@@ -476,6 +476,14 @@ return [
             'add_item' => 'Ajouter un élément',
             'saved' => 'Contenu enregistré',
         ],
+        'privacy' => [
+            'version_action' => 'Version et date',
+            'version' => 'Version',
+            'effective_date' => 'En vigueur depuis',
+            'helper' => 'Uniquement la version et la date du document de confidentialité. Modifiez le texte ci-dessous.',
+            'helper_missing' => 'Ce site n’a pas encore de document de confidentialité : l’enregistrement le crée (sans texte ; le texte est dans cette page).',
+            'saved' => 'Version et date enregistrées',
+        ],
         'options' => [
             'company' => 'Déclaration de l\'entreprise',
             'external' => 'Source externe',
@@ -489,6 +497,7 @@ return [
             'sector-industrie' => 'Secteur Industrie',
             'sector-publiek' => 'Secteur Public',
             'sectoren' => 'Secteurs (texte partagé)',
+            'privacy' => 'Confidentialité',
         ],
         'sections' => [
             'home' => [
@@ -563,6 +572,12 @@ return [
                 'faq' => 'Questions fréquentes',
                 'cta' => 'Appel à l’action',
             ],
+            'privacy' => [
+                'head' => 'Titre',
+                'body' => 'Texte',
+                'chrome' => 'Éléments de page',
+                'seo' => 'Moteurs de recherche (SEO)',
+            ],
         ],
         'repeaters' => [
             'stats' => 'Chiffres',
@@ -574,6 +589,7 @@ return [
             'dates' => 'Dates',
             'groups' => 'Groupes',
             'challenges' => 'Défis',
+            'sections' => 'Sections',
         ],
         'fields' => [
             'kicker' => 'Sur-titre',
@@ -620,6 +636,14 @@ return [
             'cta_case' => 'Bouton : voir le projet',
             'cta_all' => 'Bouton : tous les projets',
             'heading' => 'Titre',
+            'toc' => 'Sommaire : titre',
+            'toc_aria' => 'Sommaire : nom accessible',
+            'version_label' => 'Libellé « Version »',
+            'effective_label' => 'Libellé « En vigueur depuis »',
+            'draft_title' => 'Avis de brouillon : titre',
+            'draft_text' => 'Avis de brouillon : texte',
+            'paragraphs' => 'Paragraphes (séparés par une ligne vide)',
+            'items' => 'Liste (un point par ligne)',
             'no_sub_figure' => 'Sans sous-traitants : chiffre',
             'no_sub_label' => 'Sans sous-traitants : libellé',
             'no_sub_text' => 'Sans sous-traitants : texte',

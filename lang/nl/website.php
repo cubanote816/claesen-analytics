@@ -501,6 +501,14 @@ return [
             'add_item' => 'Item toevoegen',
             'saved' => 'Inhoud opgeslagen',
         ],
+        'privacy' => [
+            'version_action' => 'Versie en datum',
+            'version' => 'Versie',
+            'effective_date' => 'In werking vanaf',
+            'helper' => 'Alleen de versie en de datum van het privacydocument. De tekst bewerk je hieronder.',
+            'helper_missing' => 'Er is nog geen privacydocument voor deze site: bij het opslaan wordt het aangemaakt (zonder tekst; de tekst staat in deze pagina).',
+            'saved' => 'Versie en datum opgeslagen',
+        ],
         'options' => [
             'company' => 'Verklaring van het bedrijf',
             'external' => 'Externe bron',
@@ -514,6 +522,7 @@ return [
             'sector-industrie' => 'Sector Industrie',
             'sector-publiek' => 'Sector Publiek',
             'sectoren' => 'Sectoren (gedeelde tekst)',
+            'privacy' => 'Privacy',
         ],
         'sections' => [
             'home' => [
@@ -588,6 +597,12 @@ return [
                 'faq' => 'Veelgestelde vragen',
                 'cta' => 'Oproep tot actie',
             ],
+            'privacy' => [
+                'head' => 'Titel',
+                'body' => 'Tekst',
+                'chrome' => 'Paginakader',
+                'seo' => 'Zoekmachines (SEO)',
+            ],
         ],
         'repeaters' => [
             'stats' => 'Cijfers',
@@ -599,6 +614,7 @@ return [
             'dates' => 'Data',
             'groups' => 'Groepen',
             'challenges' => 'Uitdagingen',
+            'sections' => 'Secties',
         ],
         'fields' => [
             'kicker' => 'Bovenkopje',
@@ -645,6 +661,14 @@ return [
             'cta_case' => 'Knop: bekijk de case',
             'cta_all' => 'Knop: alle projecten',
             'heading' => 'Kop',
+            'toc' => 'Inhoudsopgave: titel',
+            'toc_aria' => 'Inhoudsopgave: toegankelijke naam',
+            'version_label' => 'Label «Versie»',
+            'effective_label' => 'Label «In werking vanaf»',
+            'draft_title' => 'Conceptmelding: titel',
+            'draft_text' => 'Conceptmelding: tekst',
+            'paragraphs' => 'Alinea\'s (scheid met een lege regel)',
+            'items' => 'Opsomming (één punt per regel)',
             'no_sub_figure' => 'Zonder onderaannemers: cijfer',
             'no_sub_label' => 'Zonder onderaannemers: label',
             'no_sub_text' => 'Zonder onderaannemers: tekst',

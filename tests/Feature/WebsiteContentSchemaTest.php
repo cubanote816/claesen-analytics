@@ -17,7 +17,7 @@ final class WebsiteContentSchemaTest extends TestCase
     public function test_home_is_registered_with_its_sections(): void
     {
         $this->assertSame(
-            ['home', 'over-ons', 'kennis', 'sector-sport', 'sector-stadions', 'sector-industrie', 'sector-publiek', 'sectoren'],
+            ['home', 'over-ons', 'kennis', 'sector-sport', 'sector-stadions', 'sector-industrie', 'sector-publiek', 'sectoren', 'privacy'],
             ContentSchema::pages(),
         );
         $this->assertSame(
@@ -69,6 +69,43 @@ final class WebsiteContentSchemaTest extends TestCase
                 $this->assertNull(ContentSchema::field($page, 'norms', $key), "{$key} stays in the website");
             }
         }
+    }
+
+    /** T7c / S5: the privacy text is a free list of sections; the anchor id is not copy, the version stays in LegalDocument. */
+    public function test_privacy_registers_a_free_section_list_and_its_chrome(): void
+    {
+        $this->assertSame(['head', 'body', 'chrome', 'seo'], array_keys(ContentSchema::sections('privacy')));
+
+        $sections = ContentSchema::section('privacy', 'body')->repeaters['sections'];
+        $this->assertSame([1, 30, false], [$sections->min, $sections->max, $sections->positional]);
+        $this->assertSame(['heading', 'paragraphs', 'items'], array_keys($sections->fields));
+        $this->assertSame(
+            ['heading:Text:120:1', 'paragraphs:Paragraph:4000:1', 'items:Paragraph:4000:0'],
+            array_map(fn ($f): string => "{$f->key}:{$f->kind->name}:{$f->maxLength}:".(int) $f->required, array_values($sections->fields)),
+        );
+        foreach ($sections->fields as $field) {
+            $this->assertTrue($field->translatable, $field->key);
+        }
+        foreach (['id', 'anchor', 'version', 'effective_date'] as $key) {
+            $this->assertNull(ContentSchema::field('privacy', 'body', "sections.{$key}"), "{$key} is not copy");
+        }
+
+        $this->assertTrue(ContentSchema::isValidAddress('privacy', 'body', 'sections.items', 30));
+        $this->assertFalse(ContentSchema::isValidAddress('privacy', 'body', 'sections.items', 31));
+        $this->assertFalse(ContentSchema::isValidAddress('privacy', 'body', 'sections.items', 0));
+
+        $this->assertSame(80, ContentSchema::field('privacy', 'head', 'title')->maxLength);
+        $this->assertSame(
+            ['breadcrumb_home' => 40, 'breadcrumb_label' => 40, 'kicker' => 60, 'toc' => 40, 'toc_aria' => 80, 'version_label' => 40, 'effective_label' => 40, 'draft_title' => 80, 'draft_text' => 300],
+            array_map(fn ($f): int => $f->maxLength, ContentSchema::section('privacy', 'chrome')->fields),
+        );
+        $this->assertSame(['meta_description'], array_keys(ContentSchema::section('privacy', 'seo')->fields));
+        $this->assertSame(160, ContentSchema::field('privacy', 'seo', 'meta_description')->maxLength);
+
+        $rules = ContentSchema::rulesFor('privacy', 'body', 'sections.paragraphs', 1);
+        $this->assertFalse(Validator::make(['value' => ['nl' => str_repeat('a', 4000)]], $rules)->fails());
+        $this->assertTrue(Validator::make(['value' => ['nl' => str_repeat('a', 4001)]], $rules)->fails());
+        $this->assertTrue(Validator::make(['value' => ['nl' => '<b>x</b>']], $rules)->fails());
     }
 
     public function test_sectoren_registers_the_shared_chrome(): void

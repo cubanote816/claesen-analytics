@@ -107,7 +107,7 @@ final class ContentSchema
         return self::$pages ??= [
             'home' => self::home(), 'over-ons' => self::overOns(), 'kennis' => self::kennis(),
             ...array_combine(self::SECTOR_PAGES, array_map(self::sector(...), self::SECTOR_PAGES)),
-            'sectoren' => self::sectoren(),
+            'sectoren' => self::sectoren(), 'privacy' => self::privacy(),
         ];
     }
 
@@ -281,6 +281,35 @@ final class ContentSchema
             ]),
             Section::make($p, 'faq', [Field::text('kicker', 60), Field::text('title', 120)]),
             Section::make($p, 'cta', [Field::text('title', 120), Field::paragraph('text', 300)]),
+        ]);
+    }
+
+    /**
+     * T7c / S5: the privacy statement. The sections are a free list; their anchor `id` is not copy
+     * (the website derives it by position), `paragraphs` and `items` are plain text split on blank
+     * lines / lines by the website. Version and effective date stay in LegalDocument. The page
+     * title also feeds the meta title (the website appends the site name), so only the
+     * description is registered. Longest current values (NL/FR/EN/DE): title 36 -> 80, heading 36
+     * -> 120, joined paragraphs 522 and items 438 -> 4000, meta description 133 -> 160. The chrome
+     * (data/legal/strings.ts) is shared with the future cookies/terms pages and kept here until they exist.
+     *
+     * @return array<string, Section>
+     */
+    private static function privacy(): array
+    {
+        $p = 'privacy';
+
+        return self::keyed([
+            Section::make($p, 'head', [Field::text('title', 80)]),
+            Section::make($p, 'body', [], [Repeater::make('sections', 1, 30, [
+                Field::text('heading', 120), Field::paragraph('paragraphs', 4000), Field::paragraph('items', 4000, false),
+            ])]),
+            Section::make($p, 'chrome', [
+                Field::text('breadcrumb_home', 40), Field::text('breadcrumb_label', 40), Field::text('kicker', 60),
+                Field::text('toc', 40), Field::text('toc_aria', 80), Field::text('version_label', 40),
+                Field::text('effective_label', 40), Field::text('draft_title', 80), Field::paragraph('draft_text', 300),
+            ]),
+            Section::make($p, 'seo', [Field::text('meta_description', 160)]),
         ]);
     }
 

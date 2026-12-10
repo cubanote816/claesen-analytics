@@ -132,6 +132,8 @@ final class PanelRegistrySnapshotTest extends TestCase
                 \App\Filament\Clusters\Website\Pages\SectorPubliekContentPage::class,
                 // CLA-798: discovered with the cluster, but canAccess() closes it on this panel (D-F).
                 \App\Filament\Clusters\Website\Pages\SectorenContentPage::class,
+                // CLA-798: discovered with the cluster, but canAccess() closes it on this panel (D-F).
+                \App\Filament\Clusters\Website\Pages\PrivacyContentPage::class,
                 \App\Filament\Clusters\Website\Pages\OpeningHoursSettingsPage::class,
                 \App\Filament\Clusters\Website\Pages\PagePublicationReviewPage::class,
                 \App\Filament\Clusters\Website\Pages\PrivacyConsentSettingsPage::class,

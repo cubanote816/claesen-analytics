@@ -334,6 +334,23 @@ final class WebsiteContentApiTest extends TestCase
         }
     }
 
+    /** T7c / S5: ?page=privacy serves the sections list in order, a pending section as {} and omits items when empty. */
+    public function test_privacy_sections_keep_their_positions_with_holes(): void
+    {
+        $row = fn (string $key, int $index, array $value, string $mode = 'review') => $this->entry('body', "sections.{$key}", $value, $index, ['page' => 'privacy', 'translation_mode' => $mode]);
+
+        $this->entry('head', 'title', ['nl' => 'Privacyverklaring'], 0, ['page' => 'privacy']);
+        $row('heading', 1, ['nl' => 'Wie zijn we', 'fr' => 'Qui sommes-nous']);
+        $row('paragraphs', 1, ['nl' => "Eerste.\n\nTweede.", 'fr' => "Premier.\n\nDeuxième."]);
+        $row('heading', 3, ['nl' => 'Bewaring', 'fr' => 'Conservation']);
+        $row('items', 3, ['nl' => "Een\nTwee", 'fr' => "Un\nDeux"]);
+
+        $this->assertSame(
+            '{"data":{"privacy":{"head":{"title":"Privacyverklaring"},"body":{"sections":[{"heading":"Wie zijn we","paragraphs":"Eerste.\n\nTweede."},{},{"heading":"Bewaring","items":"Een\nTwee"}]}}},"locale":"nl"}',
+            $this->content('?page=privacy')->assertOk()->getContent(),
+        );
+    }
+
     /** S6: a missing NL source is not replaced by another locale, even an approved one. */
     public function test_a_missing_nl_does_not_use_an_approved_en(): void
     {

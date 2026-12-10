@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Filament\Clusters\Website\Pages\AboutContentPage;
 use App\Filament\Clusters\Website\Pages\HomeContentPage;
 use App\Filament\Clusters\Website\Pages\KennisContentPage;
+use App\Filament\Clusters\Website\Pages\PrivacyContentPage;
 use App\Filament\Clusters\Website\Pages\SectorenContentPage;
 use App\Filament\Clusters\Website\Pages\SectorIndustrieContentPage;
 use App\Filament\Clusters\Website\Pages\SectorPubliekContentPage;
@@ -292,6 +293,7 @@ final class WebsiteContentEditorTest extends TestCase
             'kennis' => [KennisContentPage::class, 'kennis', 'content-kennis'],
             'sector-sport' => [SectorSportContentPage::class, 'sector-sport', 'content-sector-sport'],
             'sectoren' => [SectorenContentPage::class, 'sectoren', 'content-sectoren'],
+            'privacy' => [PrivacyContentPage::class, 'privacy', 'content-privacy'],
         ];
     }
 

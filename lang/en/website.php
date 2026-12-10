@@ -493,6 +493,14 @@ return [
             'add_item' => 'Add item',
             'saved' => 'Content saved',
         ],
+        'privacy' => [
+            'version_action' => 'Version and date',
+            'version' => 'Version',
+            'effective_date' => 'Effective from',
+            'helper' => 'Only the version and date of the privacy document. Edit the text below.',
+            'helper_missing' => 'This site has no privacy document yet: saving creates it (without text; the text lives in this page).',
+            'saved' => 'Version and date saved',
+        ],
         'options' => [
             'company' => 'Company statement',
             'external' => 'External source',
@@ -506,6 +514,7 @@ return [
             'sector-industrie' => 'Sector Industry',
             'sector-publiek' => 'Sector Public',
             'sectoren' => 'Sectors (shared text)',
+            'privacy' => 'Privacy',
         ],
         'sections' => [
             'home' => [
@@ -580,6 +589,12 @@ return [
                 'faq' => 'FAQ',
                 'cta' => 'Call to action',
             ],
+            'privacy' => [
+                'head' => 'Title',
+                'body' => 'Text',
+                'chrome' => 'Page chrome',
+                'seo' => 'Search engines (SEO)',
+            ],
         ],
         'repeaters' => [
             'stats' => 'Stats',
@@ -591,6 +606,7 @@ return [
             'dates' => 'Dates',
             'groups' => 'Groups',
             'challenges' => 'Challenges',
+            'sections' => 'Sections',
         ],
         'fields' => [
             'kicker' => 'Kicker',
@@ -637,6 +653,14 @@ return [
             'cta_case' => 'Button: view the case',
             'cta_all' => 'Button: all projects',
             'heading' => 'Heading',
+            'toc' => 'Contents: title',
+            'toc_aria' => 'Contents: accessible name',
+            'version_label' => 'Label “Version”',
+            'effective_label' => 'Label “Effective from”',
+            'draft_title' => 'Draft notice: title',
+            'draft_text' => 'Draft notice: text',
+            'paragraphs' => 'Paragraphs (separate with a blank line)',
+            'items' => 'List (one item per line)',
             'no_sub_figure' => 'No subcontractors: figure',
             'no_sub_label' => 'No subcontractors: label',
             'no_sub_text' => 'No subcontractors: text',

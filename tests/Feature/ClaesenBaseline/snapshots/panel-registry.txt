@@ -53,6 +53,7 @@ page App\Filament\Clusters\Website\Pages\KennisContentPage
 page App\Filament\Clusters\Website\Pages\OpeningHoursSettingsPage
 page App\Filament\Clusters\Website\Pages\PagePublicationReviewPage
 page App\Filament\Clusters\Website\Pages\PrivacyConsentSettingsPage
+page App\Filament\Clusters\Website\Pages\PrivacyContentPage
 page App\Filament\Clusters\Website\Pages\PublicationHistoryPage
 page App\Filament\Clusters\Website\Pages\SectorIndustrieContentPage
 page App\Filament\Clusters\Website\Pages\SectorPubliekContentPage
