@@ -127,6 +127,18 @@ Each web page has its own editor under **Content** (today: the home page). The p
 - The first copy comes from the website itself: it was imported in Dutch (NL), and its French, English and German versions start in **Translation review** until you approve them. Until then the website keeps using its own copy (the same text).
 - Fields have a maximum length and accept plain text only (no `<` or `>`); links must start with `http://` or `https://`.
 
+### Home page: [[action:website.publication.actions.publish_now]] {#action-home-content-page-publish_now}
+
+Rebuilds the whole site, see [Publishing](#publishing).
+
+### About page: [[action:website.publication.actions.publish_now]] {#action-about-content-page-publish_now}
+
+Rebuilds the whole site, see [Publishing](#publishing).
+
+### Kennis page: [[action:website.publication.actions.publish_now]] {#action-kennis-content-page-publish_now}
+
+Rebuilds the whole site, see [Publishing](#publishing).
+
 ## Projects {#projects}
 
 The project gallery on the website. Each project has a title (the web address is made from it), a category, the client, location and year, a description, switches for published and featured, and a number for its place in the order. You can also drag rows in the list to change the order.

@@ -127,6 +127,18 @@ Elke webpagina heeft een eigen editor onder **Content** (nu: de homepagina). De 
 - De eerste tekst komt van de website zelf: ze is in het Nederlands (NL) geïmporteerd en de Franse, Engelse en Duitse versies staan eerst in **Translation review** tot u ze goedkeurt. Tot dan gebruikt de website haar eigen tekst (dezelfde tekst).
 - Velden hebben een maximale lengte en accepteren alleen platte tekst (geen `<` of `>`); links beginnen met `http://` of `https://`.
 
+### Homepagina: [[action:website.publication.actions.publish_now]] {#action-home-content-page-publish_now}
+
+Bouwt de hele site opnieuw op. Zie [Publiceren](#publishing).
+
+### Over-pagina: [[action:website.publication.actions.publish_now]] {#action-about-content-page-publish_now}
+
+Bouwt de hele site opnieuw op. Zie [Publiceren](#publishing).
+
+### Kennis-pagina: [[action:website.publication.actions.publish_now]] {#action-kennis-content-page-publish_now}
+
+Bouwt de hele site opnieuw op. Zie [Publiceren](#publishing).
+
 ## Projecten {#projects}
 
 De projectgalerij op de website. Elk project heeft een titel (het webadres wordt ervan gemaakt), een categorie, de klant, de locatie en het jaar, een beschrijving, schakelaars voor gepubliceerd en uitgelicht, en een getal voor de plaats in de volgorde. Je kunt ook rijen in de lijst slepen om de volgorde te wijzigen.
