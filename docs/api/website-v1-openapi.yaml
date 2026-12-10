@@ -119,6 +119,55 @@ paths:
                   phone: "+32 123 45 67"
                   hours: "Mon-Fri: 9am-5pm"
                   social_links: [{ platform: "facebook", url: "https://..." }]
+  /content:
+    get:
+      summary: Editable page copy (page > section > field) in the request locale — CLA-798
+      description: >-
+        The copy registered in ContentSchema, for the resolved site. `data` is
+        `{page: {section: {field: value, repeater: [{field: value}, ...]}}}`
+        (an object, `{}` when nothing is served). Repeater items keep their
+        position (item index 1 is element 0): an item with nothing served is
+        sent as `{}` so the consumer keeps its local item at that position;
+        empty items after the last served one are not sent. Empty values, empty sections and empty pages are
+        omitted so the consumer falls back to its local copy key by key. Values
+        are PLAIN TEXT. `locale` is the resolved request locale
+        (`Accept-Language`: nl, fr, en, de). A translatable field is served only
+        in the requested locale, on every site: no fallback to nl or any other
+        locale (unlike the other endpoints), because the website has a complete
+        local copy and keeps it for every omitted key. Entries in review mode
+        whose AI translation for the locale is not reviewed/published are NOT
+        served (same rule as announcements); a locale without a review state was
+        typed by a person and is served. Non-translatable fields (url, number, enum, ids)
+        are served as stored in every locale. Rows whose address is no longer in
+        ContentSchema are never served. `translation_mode` is not exposed.
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Only this page. Omitted = every page.
+          schema: { type: string, enum: [home, over-ons, kennis] }
+        - name: Accept-Language
+          in: header
+          required: false
+          schema: { type: string, enum: [nl, fr, en, de] }
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  home:
+                    hero: { kicker: "Veilige buitenverlichting" }
+                    faq:
+                      title: "Veelgestelde vragen"
+                      questions:
+                        - { question: "Hoe lang duurt een project?", answer: "Meestal enkele weken." }
+                locale: nl
+        "404":
+          description: Unknown `page`.
+          content:
+            application/json:
+              example: { message: "Not found." }
   /announcements:
     get:
       summary: Announcement feed (published, not expired) — F3/CLA-469, CLA-790

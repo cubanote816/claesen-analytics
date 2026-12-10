@@ -10,10 +10,12 @@ use Modules\Intelligence\Contracts\TaskSettingsSource;
 use Modules\Intelligence\Contracts\TextGenerationProvider;
 use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Exceptions\TextGenerationException;
+use Modules\Intelligence\Models\AiProvider;
 use Modules\Intelligence\Services\GeminiService;
 use Modules\Intelligence\TextGeneration\Drivers\AnthropicTextGenerationDriver;
 use Modules\Intelligence\TextGeneration\Drivers\FakeTextGenerationDriver;
 use Modules\Intelligence\TextGeneration\Drivers\GeminiTextGenerationDriver;
+use Modules\Intelligence\TextGeneration\Drivers\OpenAiCompatibleDriver;
 
 /**
  * CLA-714: picks the AI provider and model for a task, so changing them
@@ -67,9 +69,13 @@ class TextGenerationManager
             $provider = filled($provider) ? $provider : $defaultProvider;
 
             if (blank($model)) {
-                $model = $provider === $defaultProvider
-                    ? $defaultModel
-                    : (config("intelligence.ai.providers.{$provider}.models")[0] ?? '');
+                if ($provider === $defaultProvider) {
+                    $model = $defaultModel;
+                } elseif (is_array(config("intelligence.ai.providers.{$provider}.models"))) {
+                    $model = config("intelligence.ai.providers.{$provider}.models")[0] ?? '';
+                } else {
+                    $model = AiProvider::query()->where('key', $provider)->active()->first()?->models[0] ?? '';
+                }
             }
 
             return $this->validated((string) $provider, (string) $model, $source->name());
@@ -184,7 +190,18 @@ class TextGenerationManager
     private function validated(string $provider, string $model, string $source): array
     {
         if (! in_array($provider, self::PROVIDERS, true)) {
-            throw new TextGenerationException("Unknown AI provider \"{$provider}\".");
+            // Check DB-registered providers before rejecting.
+            $dbProvider = AiProvider::query()->where('key', $provider)->active()->first();
+
+            if ($dbProvider === null) {
+                throw new TextGenerationException("Unknown AI provider \"{$provider}\".");
+            }
+
+            if (! in_array($model, $dbProvider->models ?? [], true)) {
+                throw new TextGenerationException("Model \"{$model}\" is not allowed for provider \"{$provider}\".");
+            }
+
+            return ['provider' => $provider, 'model' => $model, 'source' => $source];
         }
 
         if ($provider === 'fake') {
@@ -202,10 +219,31 @@ class TextGenerationManager
     {
         $timeout = (int) config('intelligence.ai.timeout', 30);
 
+        if (! in_array($provider, self::PROVIDERS, true)) {
+            return $this->openAiCompatDriver($provider, $model, $timeout);
+        }
+
         return match ($provider) {
             'gemini' => new GeminiTextGenerationDriver($this->container->make(GeminiService::class), $model, $timeout),
             'anthropic' => new AnthropicTextGenerationDriver($this->container->make(AnthropicMessageClient::class), $model, $timeout),
             'fake' => $this->container->make(FakeTextGenerationDriver::class)->usingModel($model),
         };
+    }
+
+    private function openAiCompatDriver(string $providerKey, string $model, int $timeout): OpenAiCompatibleDriver
+    {
+        $dbProvider = AiProvider::query()->where('key', $providerKey)->active()->first();
+
+        if ($dbProvider === null) {
+            throw new TextGenerationException("Provider \"{$providerKey}\" is no longer available.");
+        }
+
+        return new OpenAiCompatibleDriver(
+            providerKey: $dbProvider->key,
+            baseUrl: $dbProvider->base_url,
+            apiKeyEnvVar: $dbProvider->api_key_env_var,
+            model: $model,
+            timeoutSeconds: $timeout,
+        );
     }
 }

@@ -7,6 +7,7 @@ namespace Modules\Intelligence\TextGeneration;
 use Illuminate\Support\Facades\DB;
 use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Exceptions\TextGenerationException;
+use Modules\Intelligence\Models\AiProvider;
 use Modules\Intelligence\Models\AiTaskSetting;
 
 /** CLA-714 / CLA-805: writes the screen settings, validated against the allowlist. */
@@ -64,7 +65,7 @@ class AiTaskSettingsService
         return $modules;
     }
 
-    /** @return array<string, string> provider => label */
+    /** @return array<string, string> provider => label (config providers + active DB providers) */
     public static function providerOptions(): array
     {
         $options = [];
@@ -73,6 +74,11 @@ class AiTaskSettingsService
             if (is_array(config("intelligence.ai.providers.{$provider}"))) {
                 $options[$provider] = (string) config("intelligence.ai.providers.{$provider}.label", $provider);
             }
+        }
+
+        // DB-registered providers (CLA-811).
+        foreach (AiProvider::query()->active()->orderBy('label')->get() as $p) {
+            $options[$p->key] = $p->label;
         }
 
         return $options;
@@ -85,7 +91,14 @@ class AiTaskSettingsService
             return [];
         }
 
-        return array_values(config("intelligence.ai.providers.{$provider}.models", []));
+        // Config provider.
+        $configModels = config("intelligence.ai.providers.{$provider}.models");
+        if (is_array($configModels)) {
+            return array_values($configModels);
+        }
+
+        // DB provider (CLA-811).
+        return AiProvider::query()->where('key', $provider)->active()->first()?->models ?? [];
     }
 
     /** @throws TextGenerationException */
