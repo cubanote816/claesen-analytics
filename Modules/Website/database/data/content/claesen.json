@@ -2,7 +2,7 @@
   "version": 1,
   "site": "claesen",
   "source_locale": "nl",
-  "generated_from": "sha256:ea744487b70c",
+  "generated_from": "sha256:ccb25c1f643e",
   "pages": {
     "home": {
       "nl": {
@@ -2289,6 +2289,224 @@
         "cta": {
           "title": "Lassen Sie uns Ihr Gelände ansehen",
           "text": "Beschreiben Sie Ihr Projekt in wenigen Zeilen. Wir melden uns innerhalb von 24 Stunden. Die Lichtstudie ist kostenlos."
+        }
+      }
+    },
+    "privacy": {
+      "nl": {
+        "head": {
+          "title": "Privacyverklaring"
+        },
+        "body": {
+          "sections": [
+            {
+              "heading": "Wie zijn we",
+              "paragraphs": "Claesen Verlichting verwerkt je gegevens als je ons via deze website contacteert. Wij zijn de verwerkingsverantwoordelijke.",
+              "items": "Handelsnaam: Claesen Verlichting\nJuridische entiteit en ondernemingsnummer: [TE BEVESTIGEN]\nBTW-nummer: [TE BEVESTIGEN]\nAdres: Benoit Jansenstraat 4, 2490 Balen\nTelefoon: 089 41 32 40\nE-mail: info@claesen-verlichting.be\nFunctionaris voor gegevensbescherming: [TE BEVESTIGEN]"
+            },
+            {
+              "heading": "Welke gegevens",
+              "paragraphs": "Je geeft ze zelf in via het offerteformulier of het formulier voor de gids. Dit zijn de gegevens:",
+              "items": "Offerteformulier: naam, club, gemeente of bedrijf, e-mailadres, telefoonnummer (optioneel), het type project, de timing en je bericht.\nFormulier voor de gids: je e-mailadres.\nBij beide formulieren: de taal van de pagina, je toestemming en het tijdstip van je aanvraag.\nJe IP-adres. Onze server gebruikt het om misbruik te beperken (maximaal 10 aanvragen per minuut per IP-adres)."
+            },
+            {
+              "heading": "Waarom we ze gebruiken",
+              "paragraphs": "We gebruiken je gegevens voor deze doelen:",
+              "items": "Je aanvraag beantwoorden en je terugbellen voor een terreinbezoek of lichtstudie.\nJe de gids Sportverlichting 2027 bezorgen. Een medewerker stuurt de gids handmatig.\nJe een bevestigingsmail sturen, in de taal van de pagina.\nElke aanvraag wordt ook als prospect in onze commerciële opvolging geregistreerd, zodat we je kunnen opvolgen. Rechtsgrond en gebruik voor marketing: [TE BEVESTIGEN]"
+            },
+            {
+              "heading": "Met wie we ze delen",
+              "paragraphs": "Je gegevens komen terecht in ons eigen backoffice (een Laravel-toepassing) en in onze mailbox. Dat backoffice draait op onze servers of bij onze hostingpartner.\n\nHostingpartner en locatie van de servers: [TE BEVESTIGEN]\n\nWe verkopen je gegevens niet. Buiten onze hostingpartner delen we ze met niemand, tenzij de wet het vraagt."
+            },
+            {
+              "heading": "Hoe lang we ze bewaren",
+              "paragraphs": "Bewaartermijn van aanvragen, prospecten en e-mails: [TE BEVESTIGEN]"
+            },
+            {
+              "heading": "Cookies",
+              "paragraphs": "Deze website plaatst geen cookies en gebruikt geen localStorage of sessionStorage. Er zijn geen analyse-, advertentie- of trackingtools.\n\nDe lettertypes staan op onze eigen server. Je browser laadt dus niets van Google Fonts of andere externe partijen.\n\nDe taalkeuze is een gewone link, geen cookie. Daarom is er geen cookiebanner.\n\nAls dit verandert, bijvoorbeeld door een analysetool, passen we deze tekst aan en vragen we eerst je toestemming."
+            },
+            {
+              "heading": "Jouw rechten",
+              "paragraphs": "Op basis van de AVG (GDPR) heb je recht op inzage, correctie, verwijdering, beperking van de verwerking, overdraagbaarheid en bezwaar. Je kan je toestemming ook altijd intrekken. Mail ons op info@claesen-verlichting.be of bel 089 41 32 40.\n\nBen je niet tevreden met ons antwoord? Dan kan je een klacht indienen bij de Gegevensbeschermingsautoriteit (GBA), Drukpersstraat 35, 1000 Brussel, www.gegevensbeschermingsautoriteit.be, contact@apd-gba.be."
+            }
+          ]
+        },
+        "chrome": {
+          "breadcrumb_home": "Home",
+          "breadcrumb_label": "Kruimelpad",
+          "kicker": "Juridisch",
+          "toc": "Inhoud",
+          "toc_aria": "Inhoud van deze pagina",
+          "version_label": "Versie",
+          "effective_label": "In werking vanaf",
+          "draft_title": "Concept — nog niet juridisch nagekeken",
+          "draft_text": "Deze tekst is gebaseerd op wat de website vandaag doet. Teksten tussen [TE BEVESTIGEN] zijn nog niet bevestigd."
+        },
+        "seo": {
+          "meta_description": "Welke gegevens Claesen Verlichting verwerkt via deze website, waarom en hoe lang. Ook je rechten en hoe je ons bereikt."
+        }
+      },
+      "fr": {
+        "head": {
+          "title": "Déclaration de confidentialité"
+        },
+        "body": {
+          "sections": [
+            {
+              "heading": "Qui sommes-nous",
+              "paragraphs": "Claesen Verlichting traite vos données lorsque vous nous contactez via ce site. Nous sommes le responsable du traitement.",
+              "items": "Nom commercial : Claesen Verlichting\nEntité juridique et numéro d’entreprise : [À CONFIRMER]\nNuméro de TVA : [À CONFIRMER]\nAdresse : Benoit Jansenstraat 4, 2490 Balen\nTéléphone : 089 41 32 40\nE-mail : info@claesen-verlichting.be\nDélégué à la protection des données : [À CONFIRMER]"
+            },
+            {
+              "heading": "Quelles données",
+              "paragraphs": "Vous les saisissez vous-même dans le formulaire de devis ou dans celui du guide. Voici les données :",
+              "items": "Formulaire de devis : nom, club, commune ou entreprise, adresse e-mail, téléphone (facultatif), type de projet, délai et votre message.\nFormulaire du guide : votre adresse e-mail.\nPour les deux formulaires : la langue de la page, votre consentement et la date de votre demande.\nVotre adresse IP. Notre serveur l’utilise pour limiter les abus (10 demandes par minute et par adresse IP au maximum)."
+            },
+            {
+              "heading": "Pourquoi nous les utilisons",
+              "paragraphs": "Nous utilisons vos données pour ces finalités :",
+              "items": "Répondre à votre demande et vous rappeler pour une visite sur site ou une étude d’éclairage.\nVous envoyer le guide Éclairage sportif 2027. Un collaborateur envoie le guide manuellement.\nVous envoyer un e-mail de confirmation, dans la langue de la page.\nChaque demande est aussi enregistrée comme prospect dans notre suivi commercial, afin de vous recontacter. Base juridique et usage marketing : [À CONFIRMER]"
+            },
+            {
+              "heading": "Avec qui nous les partageons",
+              "paragraphs": "Vos données arrivent dans notre back-office (une application Laravel) et dans notre messagerie. Ce back-office tourne sur nos serveurs ou chez notre hébergeur.\n\nHébergeur et lieu des serveurs : [À CONFIRMER]\n\nNous ne vendons pas vos données. En dehors de notre hébergeur, nous ne les partageons avec personne, sauf obligation légale."
+            },
+            {
+              "heading": "Combien de temps nous les conservons",
+              "paragraphs": "Durée de conservation des demandes, prospects et e-mails : [À CONFIRMER]"
+            },
+            {
+              "heading": "Cookies",
+              "paragraphs": "Ce site ne dépose aucun cookie et n’utilise ni localStorage ni sessionStorage. Il n’y a aucun outil d’analyse, de publicité ou de suivi.\n\nLes polices sont hébergées sur notre propre serveur. Votre navigateur ne charge rien depuis Google Fonts ou d’autres tiers.\n\nLe choix de la langue est un simple lien, pas un cookie. C’est pourquoi il n’y a pas de bandeau de cookies.\n\nSi cela change, par exemple avec un outil d’analyse, nous adapterons ce texte et demanderons d’abord votre consentement."
+            },
+            {
+              "heading": "Vos droits",
+              "paragraphs": "Sur la base du RGPD, vous avez le droit d’accès, de rectification, d’effacement, de limitation du traitement, de portabilité et d’opposition. Vous pouvez aussi retirer votre consentement à tout moment. Écrivez-nous à info@claesen-verlichting.be ou appelez le 089 41 32 40.\n\nNotre réponse ne vous satisfait pas ? Vous pouvez introduire une plainte auprès de l’Autorité de protection des données (APD), rue de la Presse 35, 1000 Bruxelles, www.autoriteprotectiondonnees.be, contact@apd-gba.be."
+            }
+          ]
+        },
+        "chrome": {
+          "breadcrumb_home": "Accueil",
+          "breadcrumb_label": "Fil d’Ariane",
+          "kicker": "Juridique",
+          "toc": "Sommaire",
+          "toc_aria": "Sommaire de cette page",
+          "version_label": "Version",
+          "effective_label": "En vigueur depuis",
+          "draft_title": "Brouillon — pas encore relu juridiquement",
+          "draft_text": "Ce texte décrit ce que fait le site aujourd’hui. Les passages entre crochets [À CONFIRMER] ne sont pas encore confirmés."
+        },
+        "seo": {
+          "meta_description": "Quelles données Claesen Verlichting traite via ce site, pourquoi et combien de temps. Vos droits et comment nous joindre."
+        }
+      },
+      "en": {
+        "head": {
+          "title": "Privacy statement"
+        },
+        "body": {
+          "sections": [
+            {
+              "heading": "Who we are",
+              "paragraphs": "Claesen Verlichting processes your data when you contact us through this website. We are the data controller.",
+              "items": "Trading name: Claesen Verlichting\nLegal entity and company number: [TO CONFIRM]\nVAT number: [TO CONFIRM]\nAddress: Benoit Jansenstraat 4, 2490 Balen\nPhone: 089 41 32 40\nE-mail: info@claesen-verlichting.be\nData protection officer: [TO CONFIRM]"
+            },
+            {
+              "heading": "Which data",
+              "paragraphs": "You enter it yourself in the quote form or the guide form. This is the data:",
+              "items": "Quote form: name, club, municipality or company, e-mail address, phone number (optional), project type, timing and your message.\nGuide form: your e-mail address.\nFor both forms: the page language, your consent and the time of your request.\nYour IP address. Our server uses it to limit abuse (at most 10 requests per minute per IP address)."
+            },
+            {
+              "heading": "Why we use it",
+              "paragraphs": "We use your data for these purposes:",
+              "items": "To answer your request and call you back for a site visit or lighting study.\nTo send you the Sports Lighting Guide 2027. A team member sends the guide by hand.\nTo send you a confirmation e-mail, in the language of the page.\nEvery request is also recorded as a prospect in our sales follow-up, so we can get back to you. Legal basis and use for marketing: [TO CONFIRM]"
+            },
+            {
+              "heading": "Who we share it with",
+              "paragraphs": "Your data ends up in our own back office (a Laravel application) and in our mailbox. This back office runs on our servers or with our hosting partner.\n\nHosting partner and server location: [TO CONFIRM]\n\nWe do not sell your data. Apart from our hosting partner, we share it with no one unless the law requires it."
+            },
+            {
+              "heading": "How long we keep it",
+              "paragraphs": "Retention period for requests, prospects and e-mails: [TO CONFIRM]"
+            },
+            {
+              "heading": "Cookies",
+              "paragraphs": "This website sets no cookies and uses no localStorage or sessionStorage. There are no analytics, advertising or tracking tools.\n\nThe fonts are hosted on our own server. Your browser loads nothing from Google Fonts or other third parties.\n\nThe language choice is a plain link, not a cookie. That is why there is no cookie banner.\n\nIf this changes, for example with an analytics tool, we will update this text and ask for your consent first."
+            },
+            {
+              "heading": "Your rights",
+              "paragraphs": "Under the GDPR you have the right of access, rectification, erasure, restriction of processing, data portability and objection. You can also withdraw your consent at any time. E-mail us at info@claesen-verlichting.be or call 089 41 32 40.\n\nNot happy with our answer? You can lodge a complaint with the Belgian Data Protection Authority (Gegevensbeschermingsautoriteit, GBA), Drukpersstraat 35, 1000 Brussels, www.dataprotectionauthority.be, contact@apd-gba.be."
+            }
+          ]
+        },
+        "chrome": {
+          "breadcrumb_home": "Home",
+          "breadcrumb_label": "Breadcrumb",
+          "kicker": "Legal",
+          "toc": "Contents",
+          "toc_aria": "Contents of this page",
+          "version_label": "Version",
+          "effective_label": "Effective from",
+          "draft_title": "Draft — not yet reviewed by a lawyer",
+          "draft_text": "This text describes what the website does today. Passages marked [TO CONFIRM] are not confirmed yet."
+        },
+        "seo": {
+          "meta_description": "Which data Claesen Verlichting processes through this website, why and for how long. Also your rights and how to reach us."
+        }
+      },
+      "de": {
+        "head": {
+          "title": "Datenschutzerklärung"
+        },
+        "body": {
+          "sections": [
+            {
+              "heading": "Wer wir sind",
+              "paragraphs": "Claesen Verlichting verarbeitet Ihre Daten, wenn Sie uns über diese Website kontaktieren. Wir sind der Verantwortliche.",
+              "items": "Handelsname: Claesen Verlichting\nRechtsträger und Unternehmensnummer: [ZU BESTÄTIGEN]\nUSt-IdNr.: [ZU BESTÄTIGEN]\nAdresse: Benoit Jansenstraat 4, 2490 Balen\nTelefon: 089 41 32 40\nE-Mail: info@claesen-verlichting.be\nDatenschutzbeauftragter: [ZU BESTÄTIGEN]"
+            },
+            {
+              "heading": "Welche Daten",
+              "paragraphs": "Sie geben sie selbst im Angebotsformular oder im Formular für den Leitfaden ein. Das sind die Daten:",
+              "items": "Angebotsformular: Name, Verein, Gemeinde oder Unternehmen, E-Mail-Adresse, Telefonnummer (optional), Projektart, Zeitplan und Ihre Nachricht.\nFormular für den Leitfaden: Ihre E-Mail-Adresse.\nBei beiden Formularen: die Sprache der Seite, Ihre Einwilligung und der Zeitpunkt Ihrer Anfrage.\nIhre IP-Adresse. Unser Server nutzt sie, um Missbrauch zu begrenzen (höchstens 10 Anfragen pro Minute und IP-Adresse)."
+            },
+            {
+              "heading": "Wofür wir sie nutzen",
+              "paragraphs": "Wir nutzen Ihre Daten für diese Zwecke:",
+              "items": "Ihre Anfrage beantworten und Sie für einen Termin vor Ort oder eine Lichtplanung zurückrufen.\nIhnen den Leitfaden Sportbeleuchtung 2027 schicken. Ein Mitarbeiter versendet ihn von Hand.\nIhnen eine Bestätigungs-E-Mail in der Sprache der Seite schicken.\nJede Anfrage wird zusätzlich als Interessent in unserer Vertriebsnachverfolgung erfasst, damit wir uns bei Ihnen melden können. Rechtsgrundlage und Nutzung für Marketing: [ZU BESTÄTIGEN]"
+            },
+            {
+              "heading": "An wen wir sie weitergeben",
+              "paragraphs": "Ihre Daten landen in unserem eigenen Backoffice (eine Laravel-Anwendung) und in unserem Postfach. Das Backoffice läuft auf unseren Servern oder bei unserem Hosting-Partner.\n\nHosting-Partner und Serverstandort: [ZU BESTÄTIGEN]\n\nWir verkaufen Ihre Daten nicht. Außer an unseren Hosting-Partner geben wir sie an niemanden weiter, es sei denn, das Gesetz verlangt es."
+            },
+            {
+              "heading": "Wie lange wir sie speichern",
+              "paragraphs": "Speicherdauer von Anfragen, Interessenten und E-Mails: [ZU BESTÄTIGEN]"
+            },
+            {
+              "heading": "Cookies",
+              "paragraphs": "Diese Website setzt keine Cookies und nutzt weder localStorage noch sessionStorage. Es gibt keine Analyse-, Werbe- oder Tracking-Tools.\n\nDie Schriftarten liegen auf unserem eigenen Server. Ihr Browser lädt nichts von Google Fonts oder anderen Dritten.\n\nDie Sprachwahl ist ein einfacher Link, kein Cookie. Deshalb gibt es kein Cookie-Banner.\n\nWenn sich das ändert, zum Beispiel durch ein Analyse-Tool, passen wir diesen Text an und fragen zuerst nach Ihrer Einwilligung."
+            },
+            {
+              "heading": "Ihre Rechte",
+              "paragraphs": "Nach der DSGVO haben Sie das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Ihre Einwilligung können Sie jederzeit widerrufen. Schreiben Sie uns an info@claesen-verlichting.be oder rufen Sie 089 41 32 40 an.\n\nSind Sie mit unserer Antwort nicht zufrieden? Dann können Sie sich bei der belgischen Datenschutzbehörde (Gegevensbeschermingsautoriteit, GBA) beschweren: Drukpersstraat 35, 1000 Brüssel, www.gegevensbeschermingsautoriteit.be, contact@apd-gba.be."
+            }
+          ]
+        },
+        "chrome": {
+          "breadcrumb_home": "Startseite",
+          "breadcrumb_label": "Brotkrümelnavigation",
+          "kicker": "Rechtliches",
+          "toc": "Inhalt",
+          "toc_aria": "Inhalt dieser Seite",
+          "version_label": "Version",
+          "effective_label": "Gültig ab",
+          "draft_title": "Entwurf — noch nicht juristisch geprüft",
+          "draft_text": "Dieser Text beschreibt, was die Website heute tut. Mit [ZU BESTÄTIGEN] markierte Stellen sind noch nicht bestätigt."
+        },
+        "seo": {
+          "meta_description": "Welche Daten Claesen Verlichting über diese Website verarbeitet, warum und wie lange. Außerdem Ihre Rechte und wie Sie uns erreichen."
         }
       }
     }
