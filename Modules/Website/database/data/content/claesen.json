@@ -2,7 +2,7 @@
   "version": 1,
   "site": "claesen",
   "source_locale": "nl",
-  "generated_from": "sha256:59fbcfc2b90d",
+  "generated_from": "sha256:7737de7ea70e",
   "pages": {
     "home": {
       "nl": {
@@ -12,7 +12,7 @@
           "kicker": "Terreinverlichting · sinds 1936",
           "title_lead": "Licht dat de norm haalt.",
           "title_accent": "Van clubveld tot Pro League.",
-          "sub": "We ontwerpen, bouwen en onderhouden terreinverlichting volledig in eigen beheer: van lichtstudie en sleuf tot mast en eindmeting. Eén ploeg, één aanspreekpunt.",
+          "sub": "We ontwerpen, bouwen en onderhouden verlichting voor sportterreinen, stadions en industriële sites, volledig in eigen beheer: van lichtstudie en sleuf tot mast en eindmeting. Eén ploeg, één aanspreekpunt.",
           "cta_primary": "Vraag een gratis lichtstudie aan",
           "cta_secondary": "Bekijk projecten"
         },
@@ -36,7 +36,8 @@
               "stat_label": "garantie · VCA*-gecertificeerd"
             },
             {
-              "stat_value": "24 u",
+              "stat_value": "24",
+              "stat_unit": "u",
               "stat_label": "antwoord op je aanvraag"
             }
           ]
@@ -274,7 +275,7 @@
         "featured": {
           "kicker": "Projecten",
           "title": "Gemeten, niet beloofd",
-          "lead": "Elk project met de cijfers die een bestuur of ingenieur wil zien: norm, lux, armaturen, doorlooptijd en wat het opleverde.",
+          "lead": "Onze projecten per sector, met locatie, jaartal en foto’s van de werf.",
           "badge_suffix": "uitgelicht",
           "cta_case": "Bekijk de case →",
           "cta_all": "Alle projecten →"
@@ -298,7 +299,7 @@
           "kicker": "Éclairage de terrains · depuis 1936",
           "title_lead": "Une lumière conforme à la norme.",
           "title_accent": "Du terrain de club à la Pro League.",
-          "sub": "Nous concevons, construisons et entretenons l’éclairage de terrains entièrement en interne : de l’étude d’éclairage et des tranchées jusqu’au mât et à la mesure finale. Une équipe, un seul interlocuteur.",
+          "sub": "Nous concevons, installons et entretenons l’éclairage de terrains de sport, de stades et de sites industriels, entièrement en interne : de l’étude d’éclairage et des tranchées jusqu’au mât et à la mesure finale. Une équipe, un seul interlocuteur.",
           "cta_primary": "Demandez une étude d’éclairage gratuite",
           "cta_secondary": "Voir les projets"
         },
@@ -318,6 +319,7 @@
               "stat_label": "de garantie · certifié VCA*"
             },
             {
+              "stat_unit": "h",
               "stat_label": "réponse à votre demande"
             }
           ]
@@ -521,7 +523,7 @@
         "featured": {
           "kicker": "Projets",
           "title": "Mesuré, pas promis",
-          "lead": "Chaque projet avec les chiffres qu’un comité ou un ingénieur veut voir : norme, lux, projecteurs, délai et résultat.",
+          "lead": "Nos projets par secteur, avec le lieu, l’année et des photos du chantier.",
           "badge_suffix": "à la une",
           "cta_case": "Voir le projet →",
           "cta_all": "Tous les projets →"
@@ -544,8 +546,8 @@
           "alt": "Aerial view of the Ghelamco Arena at night",
           "kicker": "Outdoor lighting · since 1936",
           "title_lead": "Light that meets the standard.",
-          "title_accent": "From club pitch to Pro League.",
-          "sub": "We design, build and maintain outdoor lighting entirely in-house: from lighting study and trenching to mast and final measurement. One team, one point of contact.",
+          "title_accent": "From club pitches to pro stadiums.",
+          "sub": "We design, install and maintain lighting for sports grounds, stadiums and industrial sites, entirely in-house: from lighting study and trenching to mast and final measurement. One team, one point of contact.",
           "cta_primary": "Request a free lighting study",
           "cta_secondary": "View projects"
         },
@@ -565,6 +567,7 @@
               "stat_label": "warranty · VCA* certified"
             },
             {
+              "stat_unit": "h",
               "stat_label": "response to your request"
             }
           ]
@@ -768,7 +771,7 @@
         "featured": {
           "kicker": "Projects",
           "title": "Measured, not promised",
-          "lead": "Every project with the figures a board or engineer wants to see: standard, lux, fixtures, lead time and outcome.",
+          "lead": "Our projects by sector, with location, year and photos from site.",
           "badge_suffix": "featured",
           "cta_case": "View the case →",
           "cta_all": "All projects →"
@@ -792,7 +795,7 @@
           "kicker": "Flutlicht und Außenbeleuchtung · seit 1936",
           "title_lead": "Licht, das die Norm erfüllt.",
           "title_accent": "Vom Vereinsplatz bis zur Pro League.",
-          "sub": "Wir planen, bauen und warten Außenbeleuchtung komplett in Eigenregie: von der Lichtplanung und dem Graben bis zum Mast und zur Endmessung. Ein Team, ein Ansprechpartner.",
+          "sub": "Wir planen, installieren und warten Beleuchtung für Sportplätze, Stadien und Industrieanlagen – komplett in Eigenregie: von der Lichtplanung und dem Graben bis zum Mast und zur Endmessung. Ein Team, ein Ansprechpartner.",
           "cta_primary": "Kostenlose Lichtplanung anfragen",
           "cta_secondary": "Projekte ansehen"
         },
@@ -812,6 +815,7 @@
               "stat_label": "Garantie · VCA*-zertifiziert"
             },
             {
+              "stat_unit": "Std.",
               "stat_label": "Antwort auf Ihre Anfrage"
             }
           ]
@@ -1015,7 +1019,7 @@
         "featured": {
           "kicker": "Projekte",
           "title": "Gemessen, nicht versprochen",
-          "lead": "Jedes Projekt mit den Zahlen, die ein Vorstand oder Ingenieur sehen will: Norm, Lux, Leuchten, Bauzeit und Ergebnis.",
+          "lead": "Unsere Projekte nach Sektor, mit Ort, Jahr und Baustellenfotos.",
           "badge_suffix": "ausgewählt",
           "cta_case": "Projekt ansehen →",
           "cta_all": "Alle Projekte →"
