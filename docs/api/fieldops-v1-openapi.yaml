@@ -1,0 +1,4856 @@
+# Claesen FieldOps API v1 — LightAtlas contract (CLA-812 / B0).
+# Generated once from the real code (Modules/FieldOps, Modules/Core) and plan §1; edit by hand from now on.
+# x-status: implemented | planned (+ x-ticket B1..B8). See info.description.
+openapi: 3.1.0
+info:
+  title: Claesen FieldOps API (v1) — LightAtlas contract
+  version: 1.0.0
+  license: {name: Proprietary}
+  summary: Shared contract between the FieldOps backend and the LightAtlas iPad app.
+  description: |-
+    Single source for generating TypeScript types (openapi-typescript). Linear CLA-812 (B0). Plan: docs/FieldOps/lightatlas-backend-plan.md.
+
+    **Status markers.** Every operation carries `x-status: implemented | planned`; planned ones also carry `x-ticket: B1..B8`. Planned fields on implemented schemas carry the same two keys on the property. `x-planned-changes` documents a behaviour change of an implemented route/field. `x-permissions` is the TARGET matrix of plan §1.4; where the code differs today, `x-permissions-current` and the description say so.
+
+    **Envelope.** Most endpoints answer `{ "success": true, "data": … }`. Exceptions (documented per route): `/me`, `/auth/login/sport`, `/pin-catalog`, `/notifications*` and `/maintenance-requests/{id}/convert`.
+
+    **Auth.** Cookie session: GET /sanctum/csrf-cookie, POST /auth/login/sport (X-XSRF-TOKEN header), then send the session cookie. A Bearer token (POST /auth/login, not modelled) also works. Client-portal users are limited to GET plus the maintenance-request actions.
+
+    **Errors.** 401 `{message}`, 403 `{message}`, 404 `{message}`, 409 `{message[, current_position_version]}`, 422 `{message, errors}`, 429 as 422. Send `Accept: application/json` or the API still renders JSON for /api/* only.
+
+    **Pagination as implemented.** Plain lists use `paginate(50)` but serialise only `data` (no meta, no links; use `?page=`). `GET /luminaires` and `GET /maintenance-work-orders/history` return Laravel links+meta (default 25, max 100). `GET /notifications` returns the raw paginator. B6 adds `meta {current_page,last_page,per_page,total}` to the plain lists without changing `data`.
+
+    **Units.** `structure.height` = legacy integer METRES (Sport). `structure.height_cm` = official centimetres, 300–8000 (B3); the server keeps both in sync. `outline.rotation_deg` is 0 ≤ x < 180. Coordinates are WGS84 decimal degrees.
+
+    **Locale.** Header `Accept-Language` (SetLocaleFromHeader) selects server messages; translatable fields are returned as full {nl,en,fr,de} maps.
+servers:
+- {url: /api/v1/fieldops, description: FieldOps API. Auth/CSRF operations override this server per operation.}
+security:
+- {sessionCookie: []}
+- {bearerToken: []}
+tags:
+- name: Auth
+  description: Cookie-session login (CSRF + session), logout, /me. Paths here carry an operation-level server override.
+- {name: Clients, description: CAFCA-sourced clients (read-only).}
+- {name: Complexes, description: Installations; the app only sets their location.}
+- {name: Terrains, description: 'Terrains, outlines and archive.'}
+- {name: Structures, description: Poles.}
+- {name: Luminaire frames, description: Frames hanging on poles.}
+- {name: Luminaires, description: Luminaires and replacement.}
+- {name: Electrical boards, description: Electrical boards.}
+- {name: Catalogs, description: Dropdown catalogs and pin catalog.}
+- {name: Media, description: 'Photos, videos and documents.'}
+- {name: Maintenance requests, description: Faults (averías).}
+- {name: Work orders, description: Maintenance work orders.}
+- {name: Maintenance records, description: Read-only maintenance history.}
+- {name: Notifications, description: FieldOps notifications of the caller.}
+paths:
+  /sanctum/csrf-cookie:
+    get:
+      operationId: getCsrfCookie
+      summary: Obtain the CSRF cookie (XSRF-TOKEN)
+      tags: [Auth]
+      x-status: implemented
+      description: >-
+        Call before the first state-changing request of a cookie session. Sets the `XSRF-TOKEN` cookie; echo its value in the `X-XSRF-TOKEN` header
+        on every POST/PUT/PATCH/DELETE (Laravel Sanctum stateful flow).
+      servers:
+      - {url: /}
+      security: []
+      responses:
+        '204': {description: Empty body; cookies are set.}
+        '429':
+          description: Throttled.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+  /auth/login/sport:
+    post:
+      operationId: loginSport
+      summary: Session-cookie login for the field app (Sport / LightAtlas)
+      tags: [Auth]
+      x-status: implemented
+      description: >-
+        Only roles technician, project_manager, admin, super_admin. Any rejection (unknown user, inactive, password not set, wrong password, role
+        not allowed, organisation not allowed) answers the same 422 `email: auth.failed`. Rate limited per ip+email (5 attempts / 300 s) and per
+        email (20 / 3600 s): the throttled answer is **429** with the same `{message, errors.email}` shape. Requires the CSRF cookie flow above.
+      servers:
+      - {url: /api/v1}
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LoginSportRequest'}
+      responses:
+        '200':
+          description: Session established (HttpOnly cookie).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LoginSessionResponse'}
+        '429':
+          description: Too many attempts; same shape as a validation error.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidationError'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Log out (invalidate session / revoke token)
+      tags: [Auth]
+      x-status: implemented
+      servers:
+      - {url: /api/v1}
+      responses:
+        '200':
+          description: Logged out.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LogoutResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /me:
+    get:
+      operationId: getMe
+      summary: Current user, roles and permissions
+      tags: [Auth]
+      x-status: implemented
+      description: >-
+        Requires a completed password setup (EnsurePasswordIsSet). `permissions` includes fieldops.* capabilities (create, update, delete-infrastructure,
+        media, ai, view-all-clients).
+      servers:
+      - {url: /api/v1}
+      responses:
+        '200':
+          description: Profile of the session user.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Me'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /clients:
+    get:
+      operationId: listClients
+      summary: List clients
+      tags: [Clients]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-pagination: paginate(50); data only, no meta/links (meta planned B6)
+      parameters:
+      - {$ref: '#/components/parameters/page'}
+      responses:
+        '200':
+          description: Clients (50 per page), ordered by name.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FoClientListResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /clients/{clientId}:
+    get:
+      operationId: getClient
+      summary: Get a client
+      tags: [Clients]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/clientId'}
+      responses:
+        '200':
+          description: Client.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FoClientResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /complexes/map:
+    get:
+      operationId: listComplexMap
+      summary: All visible complexes, light, unpaginated (map pins)
+      tags: [Complexes]
+      x-status: planned
+      x-ticket: B6
+      description: Must be registered before `/complexes/{complexId}`. Complexes without a location arrive with lat/lng null.
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      responses:
+        '200':
+          description: Light rows.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ComplexMapListResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /complexes:
+    get:
+      operationId: listComplexes
+      summary: List complexes
+      tags: [Complexes]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-pagination: paginate(50); data only, no meta/links (meta planned B6)
+      parameters:
+      - name: search
+        in: query
+        required: false
+        description: Matches name, city, street, zipcode or client name (LIKE).
+        schema: {type: string}
+      - name: client_id
+        in: query
+        required: false
+        description: Only complexes of this client.
+        schema: {type: integer}
+      - {$ref: '#/components/parameters/page'}
+      responses:
+        '200':
+          description: Complexes (50 per page), ordered by name, each with `counts`, `client`, `created_by`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ComplexListResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /complexes/{complexId}/map:
+    get:
+      operationId: getComplexMap
+      summary: Everything of one complex in one call
+      tags: [Complexes]
+      x-status: planned
+      x-ticket: B6
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/complexId'}
+      responses:
+        '200':
+          description: Complex map payload.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ComplexMapResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /complexes/{complexId}:
+    get:
+      operationId: getComplex
+      summary: Get a complex
+      tags: [Complexes]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/complexId'}
+      responses:
+        '200':
+          description: Complex with counts.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ComplexResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: replaceComplex
+      summary: Update a complex (PUT)
+      tags: [Complexes]
+      x-status: implemented
+      description: >-
+        Used by Sport. Clients and complexes come from CAFCA: the app only sets the location. Today name/street/city/zipcode ARE validated and
+        saved; B6 accepts and ignores them without error, and only lat/lng/zoom are stored. PUT fills location_confirmed_at only when lat/lng
+        change (B6).
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      x-planned-changes:
+      - ticket: B6
+        change: >-
+          ignore name/street/city/zipcode; set location_confirmed_at when coordinates are saved (PATCH always, PUT only on change)
+      parameters:
+      - {$ref: '#/components/parameters/complexId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ComplexUpdateRequest'}
+      responses:
+        '200':
+          description: Updated complex.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ComplexResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    patch:
+      operationId: updateComplex
+      summary: Update a complex (PATCH)
+      tags: [Complexes]
+      x-status: implemented
+      description: >-
+        Used by LightAtlas to locate a complex. Clients and complexes come from CAFCA: the app only sets the location. Today name/street/city/zipcode
+        ARE validated and saved; B6 accepts and ignores them without error, and only lat/lng/zoom are stored. PATCH with lat/lng fills location_confirmed_at
+        (B6).
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      x-planned-changes:
+      - ticket: B6
+        change: >-
+          ignore name/street/city/zipcode; set location_confirmed_at when coordinates are saved (PATCH always, PUT only on change)
+      parameters:
+      - {$ref: '#/components/parameters/complexId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ComplexUpdateRequest'}
+      responses:
+        '200':
+          description: Updated complex.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ComplexResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    delete:
+      operationId: deleteComplex
+      summary: Soft-delete a complex
+      tags: [Complexes]
+      x-status: implemented
+      x-permissions: {technician: 'no', project_manager: 'no', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/complexId'}
+      responses:
+        '204': {description: Deleted (terrains are not deleted).}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /terrain-types:
+    get:
+      operationId: listTerrainTypes
+      summary: Terrain type catalog
+      tags: [Terrains]
+      x-status: implemented
+      description: 'Planned B5: each type carries default_length_m / default_width_m.'
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      responses:
+        '200':
+          description: All terrain types.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TerrainTypeListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /terrains/count:
+    get:
+      operationId: countTerrains
+      summary: Count visible terrains
+      tags: [Terrains]
+      x-status: implemented
+      description: Archived terrains are excluded from the count (B5).
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - name: include_archived
+        in: query
+        required: false
+        description: Include archived terrains (default false).
+        schema: {type: boolean}
+        x-status: planned
+        x-ticket: B5
+      responses:
+        '200':
+          description: Total.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TerrainCountResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /terrains:
+    get:
+      operationId: listTerrains
+      summary: List terrains
+      tags: [Terrains]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-pagination: paginate(50); data only (meta planned B6)
+      parameters:
+      - name: complex_id
+        in: query
+        required: false
+        description: Only terrains of this complex.
+        schema: {type: integer}
+      - name: include_archived
+        in: query
+        required: false
+        description: Include archived terrains (default false).
+        schema: {type: boolean}
+        x-status: planned
+        x-ticket: B5
+      - {$ref: '#/components/parameters/page'}
+      responses:
+        '200':
+          description: Terrains (50 per page) ordered by id.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TerrainListResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: createTerrain
+      summary: Create a terrain
+      tags: [Terrains]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TerrainCreateRequest'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TerrainResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '200':
+          description: 'Replay of the same client_uuid: returns the Terrain already created, no duplicate.'
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TerrainResponse'}
+        '409':
+          description: client_uuid already used by a record that belongs to someone else / another entity.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+      x-planned-changes:
+      - {ticket: B7, change: 'client_uuid idempotency: 200 replay, 409 foreign uuid'}
+  /terrains/{terrainId}:
+    get:
+      operationId: getTerrain
+      summary: Get a terrain
+      tags: [Terrains]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/terrainId'}
+      responses:
+        '200':
+          description: Terrain (also when archived).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TerrainResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: replaceTerrain
+      summary: Update a terrain (PUT)
+      tags: [Terrains]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/terrainId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TerrainUpdateRequest'}
+      responses:
+        '200':
+          description: Updated terrain.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TerrainResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    patch:
+      operationId: updateTerrain
+      summary: Update a terrain (PATCH)
+      tags: [Terrains]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/terrainId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TerrainUpdateRequest'}
+      responses:
+        '200':
+          description: Updated terrain.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TerrainResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    delete:
+      operationId: deleteTerrain
+      summary: Soft-delete a terrain
+      tags: [Terrains]
+      x-status: implemented
+      description: 'Soft delete only. Note: the soft-delete middleware ability is `fieldops.delete-infrastructure` (admin).'
+      x-permissions: {technician: 'no', project_manager: 'no', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/terrainId'}
+      responses:
+        '204': {description: Deleted.}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /terrains/{terrainId}/outline:
+    put:
+      operationId: putTerrainOutline
+      summary: Save a new outline version
+      tags: [Terrains]
+      x-status: planned
+      x-ticket: B5
+      description: Creates version N+1 and syncs terrain.lat/lng with the outline centre. Never moves structures.
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/terrainId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TerrainOutlineInput'}
+      responses:
+        '200':
+          description: Terrain with the new current outline.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TerrainResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /terrains/{terrainId}/outlines:
+    get:
+      operationId: listTerrainOutlines
+      summary: Outline version history
+      tags: [Terrains]
+      x-status: planned
+      x-ticket: B5
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/terrainId'}
+      responses:
+        '200':
+          description: All versions, newest first.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TerrainOutlineListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /terrains/{terrainId}/archive:
+    post:
+      operationId: archiveTerrain
+      summary: Archive a terrain
+      tags: [Terrains]
+      x-status: planned
+      x-ticket: B5
+      description: >-
+        Archiving is not deleting: history is kept and the terrain can be restored. A pole left without terrains stays in the complex.
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/terrainId'}
+      responses:
+        '200':
+          description: Terrain with archived_at set.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TerrainResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /terrains/{terrainId}/restore:
+    post:
+      operationId: restoreTerrain
+      summary: Restore an archived terrain
+      tags: [Terrains]
+      x-status: planned
+      x-ticket: B5
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/terrainId'}
+      responses:
+        '200':
+          description: Terrain with archived_at null.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TerrainResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /structures:
+    get:
+      operationId: listStructures
+      summary: List structures (poles)
+      tags: [Structures]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-pagination: paginate(50); data only (meta planned B6)
+      parameters:
+      - name: terrain_id
+        in: query
+        required: false
+        description: Only poles lighting this terrain.
+        schema: {type: integer}
+      - {$ref: '#/components/parameters/page'}
+      responses:
+        '200':
+          description: Structures (50 per page).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StructureListResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: createStructure
+      summary: Create a structure
+      tags: [Structures]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StructureCreateRequest'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StructureResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '200':
+          description: 'Replay of the same client_uuid: returns the Structure already created, no duplicate.'
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StructureResponse'}
+        '409':
+          description: client_uuid already used by a record that belongs to someone else / another entity.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+      x-planned-changes:
+      - {ticket: B7, change: 'client_uuid idempotency: 200 replay, 409 foreign uuid'}
+  /structures/{structureId}:
+    get:
+      operationId: getStructure
+      summary: Get a structure with frames and luminaires
+      tags: [Structures]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/structureId'}
+      responses:
+        '200':
+          description: Structure including `luminaire_frames`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StructureResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: replaceStructure
+      summary: Update a structure (PUT)
+      tags: [Structures]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/structureId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StructureUpdateRequest'}
+      responses:
+        '200':
+          description: Updated structure.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StructureResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    patch:
+      operationId: updateStructure
+      summary: Update a structure (PATCH)
+      tags: [Structures]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/structureId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StructureUpdateRequest'}
+      responses:
+        '200':
+          description: Updated structure.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StructureResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    delete:
+      operationId: deleteStructure
+      summary: Soft-delete a structure
+      tags: [Structures]
+      x-status: implemented
+      x-permissions: {technician: 'no', project_manager: 'no', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/structureId'}
+      responses:
+        '204': {description: Deleted.}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /structures/{structureId}/terrains/{terrainId}:
+    put:
+      operationId: addStructureTerrain
+      summary: Add a terrain to a pole (idempotent)
+      tags: [Structures]
+      x-status: planned
+      x-ticket: B3
+      description: >-
+        The terrain must belong to the pole's complex. Repeating the call is a no-op. Response shape (the updated Structure) is a B0 proposal.
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/structureId'}
+      - {$ref: '#/components/parameters/terrainId'}
+      responses:
+        '200':
+          description: Structure with the updated terrain_ids.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StructureResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      operationId: removeStructureTerrain
+      summary: Remove a terrain from a pole
+      tags: [Structures]
+      x-status: planned
+      x-ticket: B3
+      description: >-
+        Frames that used this terrain are left with terrain_id null. The pole stays in its complex even with no terrains. Response shape is a
+        B0 proposal.
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/structureId'}
+      - {$ref: '#/components/parameters/terrainId'}
+      responses:
+        '200':
+          description: Structure with the updated terrain_ids.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StructureResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /luminaire-frames:
+    get:
+      operationId: listLuminaireFrames
+      summary: List luminaire frames
+      tags: [Luminaire frames]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-pagination: paginate(50); data only (meta planned B6)
+      parameters:
+      - {$ref: '#/components/parameters/page'}
+      responses:
+        '200':
+          description: Frames (50 per page) without luminaires.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireFrameListResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: createLuminaireFrame
+      summary: Create a luminaire frame
+      tags: [Luminaire frames]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LuminaireFrameCreateRequest'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireFrameResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '200':
+          description: 'Replay of the same client_uuid: returns the LuminaireFrame already created, no duplicate.'
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireFrameResponse'}
+        '409':
+          description: client_uuid already used by a record that belongs to someone else / another entity.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+      x-planned-changes:
+      - {ticket: B7, change: 'client_uuid idempotency: 200 replay, 409 foreign uuid'}
+  /luminaire-frames/{frameId}:
+    get:
+      operationId: getLuminaireFrame
+      summary: Get a frame with luminaires
+      tags: [Luminaire frames]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/frameId'}
+      responses:
+        '200':
+          description: Frame including `luminaires`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireFrameResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: replaceLuminaireFrame
+      summary: Update a frame (PUT)
+      tags: [Luminaire frames]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/frameId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LuminaireFrameUpdateRequest'}
+      responses:
+        '200':
+          description: Updated frame.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireFrameResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    patch:
+      operationId: updateLuminaireFrame
+      summary: Update a frame (PATCH)
+      tags: [Luminaire frames]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/frameId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LuminaireFrameUpdateRequest'}
+      responses:
+        '200':
+          description: Updated frame.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireFrameResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    delete:
+      operationId: deleteLuminaireFrame
+      summary: Soft-delete a frame
+      tags: [Luminaire frames]
+      x-status: implemented
+      x-permissions: {technician: 'no', project_manager: 'no', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/frameId'}
+      responses:
+        '204': {description: Deleted.}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /luminaire-frames/{frameId}/luminaires:
+    get:
+      operationId: listFrameLuminaires
+      summary: Luminaires of a frame
+      tags: [Luminaire frames]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/frameId'}
+      responses:
+        '200':
+          description: Luminaires of the frame.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /luminaires:
+    get:
+      operationId: listLuminaires
+      summary: List luminaires
+      tags: [Luminaires]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-pagination: paginate(per_page default 25, max 100); data + links + meta (Laravel resource pagination)
+      parameters:
+      - name: search
+        in: query
+        required: false
+        description: LIKE on serial_number (max 100 chars).
+        schema: {type: string}
+      - name: complex_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: terrain_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: structure_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: luminaire_frame_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: luminaire_type_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: serviced_by_me
+        in: query
+        required: false
+        description: Only luminaires with a work order assigned to the caller's employee.
+        schema: {type: boolean}
+      - name: is_current
+        in: query
+        required: false
+        description: Current (not replaced) or historical.
+        schema: {type: boolean}
+      - name: per_page
+        in: query
+        required: false
+        description: Page size.
+        schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+      - {$ref: '#/components/parameters/page'}
+      responses:
+        '200':
+          description: Standard Laravel resource pagination plus `success`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminairePageResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: createLuminaire
+      summary: Create a luminaire
+      tags: [Luminaires]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LuminaireCreateRequest'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '200':
+          description: 'Replay of the same client_uuid: returns the Luminaire already created, no duplicate.'
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireResponse'}
+        '409':
+          description: client_uuid already used by a record that belongs to someone else / another entity.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+      x-planned-changes:
+      - {ticket: B7, change: 'client_uuid idempotency: 200 replay, 409 foreign uuid'}
+  /luminaires/{luminaireId}:
+    get:
+      operationId: getLuminaire
+      summary: Get a luminaire
+      tags: [Luminaires]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/luminaireId'}
+      responses:
+        '200':
+          description: Luminaire.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: replaceLuminaire
+      summary: Update a luminaire (PUT)
+      tags: [Luminaires]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/luminaireId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LuminaireUpdateRequest'}
+      responses:
+        '200':
+          description: Updated luminaire.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireResponse'}
+        '409':
+          description: Stale `position_version` while changing frame_x/frame_y (optimistic concurrency).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PositionConflict'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    patch:
+      operationId: updateLuminaire
+      summary: Update a luminaire (PATCH)
+      tags: [Luminaires]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/luminaireId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LuminaireUpdateRequest'}
+      responses:
+        '200':
+          description: Updated luminaire.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireResponse'}
+        '409':
+          description: Stale `position_version` while changing frame_x/frame_y (optimistic concurrency).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PositionConflict'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    delete:
+      operationId: deleteLuminaire
+      summary: Soft-delete a luminaire
+      tags: [Luminaires]
+      x-status: implemented
+      x-permissions: {technician: 'no', project_manager: 'no', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/luminaireId'}
+      responses:
+        '204': {description: Deleted.}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /luminaires/{luminaireId}/replacement:
+    post:
+      operationId: replaceLuminaireUnit
+      summary: Replace a luminaire (new unit, same position)
+      tags: [Luminaires]
+      x-status: implemented
+      description: >-
+        Plan §1.4: technician, PM and admin may replace. Today ReplaceLuminaireRequest::authorize() returns true (any authenticated tenant-visible
+        caller; B1a). terrain_override_id lives on the position and survives the replacement.
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/luminaireId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LuminaireReplaceRequest'}
+      responses:
+        '201':
+          description: Previous and current luminaire plus the maintenance record.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireReplaceResultResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /electrical-boards:
+    get:
+      operationId: listElectricalBoards
+      summary: List electrical boards
+      tags: [Electrical boards]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-pagination: paginate(50); data only (meta planned B6)
+      parameters:
+      - {$ref: '#/components/parameters/page'}
+      responses:
+        '200':
+          description: Boards (50 per page).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ElectricalBoardListResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: createElectricalBoard
+      summary: Create an electrical board
+      tags: [Electrical boards]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ElectricalBoardCreateRequest'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ElectricalBoardResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /electrical-boards/{boardId}:
+    get:
+      operationId: getElectricalBoard
+      summary: Get an electrical board
+      tags: [Electrical boards]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/boardId'}
+      responses:
+        '200':
+          description: Board.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ElectricalBoardResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      operationId: replaceElectricalBoard
+      summary: Update an electrical board (PUT)
+      tags: [Electrical boards]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/boardId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ElectricalBoardUpdateRequest'}
+      responses:
+        '200':
+          description: Updated board.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ElectricalBoardResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    patch:
+      operationId: updateElectricalBoard
+      summary: Update an electrical board (PATCH)
+      tags: [Electrical boards]
+      x-status: implemented
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/boardId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ElectricalBoardUpdateRequest'}
+      responses:
+        '200':
+          description: Updated board.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ElectricalBoardResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+    delete:
+      operationId: deleteElectricalBoard
+      summary: Soft-delete a board
+      tags: [Electrical boards]
+      x-status: implemented
+      x-permissions: {technician: 'no', project_manager: 'no', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/boardId'}
+      responses:
+        '204': {description: Deleted.}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /structure-types:
+    get:
+      operationId: listStructureTypes
+      summary: Structure types
+      tags: [Catalogs]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      responses:
+        '200':
+          description: Structure types. Not paginated, ordered by id.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StructureTypeListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /access-types:
+    get:
+      operationId: listAccessTypes
+      summary: Access types
+      tags: [Catalogs]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      responses:
+        '200':
+          description: Access types. Not paginated, ordered by id.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AccessTypeListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /safety-types:
+    get:
+      operationId: listSafetyTypes
+      summary: Safety types
+      tags: [Catalogs]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      responses:
+        '200':
+          description: Safety types. Not paginated, ordered by id.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SafetyTypeListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /electrical-board-types:
+    get:
+      operationId: listElectricalBoardTypes
+      summary: Electrical board types
+      tags: [Catalogs]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      responses:
+        '200':
+          description: Electrical board types. Not paginated, ordered by id.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ElectricalBoardTypeListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /luminaire-frame-types:
+    get:
+      operationId: listLuminaireFrameTypes
+      summary: Luminaire frame types
+      tags: [Catalogs]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      responses:
+        '200':
+          description: Luminaire frame types. Not paginated, ordered by id.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireFrameTypeListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /luminaire-types:
+    get:
+      operationId: listLuminaireTypes
+      summary: Luminaire types
+      tags: [Catalogs]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      responses:
+        '200':
+          description: Luminaire types. Not paginated, ordered by id.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireTypeListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /luminaire-subgroups:
+    get:
+      operationId: listLuminaireSubgroups
+      summary: Luminaire subgroups
+      tags: [Catalogs]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      responses:
+        '200':
+          description: Luminaire subgroups. Not paginated, ordered by id.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireSubgroupListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /maintenance-types:
+    get:
+      operationId: listMaintenanceTypes
+      summary: Maintenance types
+      tags: [Catalogs]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      responses:
+        '200':
+          description: Maintenance types. Not paginated, ordered by id.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceTypeListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /luminaire-frame-types/custom:
+    post:
+      operationId: createCustomLuminaireFrameType
+      summary: Create a custom frame type from a photo
+      tags: [Catalogs]
+      x-status: implemented
+      description: Any authenticated FieldOps user today (no fieldops.* permission is checked; B1f).
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: yes (no permission is checked today; B1f)}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/FrameTypeCustomRequest'}
+      responses:
+        '201':
+          description: Created; `image` is a relative /storage path.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireFrameTypeResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /pin-catalog:
+    get:
+      operationId: getPinCatalog
+      summary: Map pin catalogs
+      tags: [Catalogs]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      responses:
+        '200':
+          description: Static pin catalogs.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PinCatalogResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /{modelType}/{modelId}/media:
+    post:
+      operationId: uploadMedia
+      summary: Upload a photo, video or document
+      tags: [Media]
+      x-status: implemented
+      description: >-
+        Requires `fieldops.media` and visibility of the target. modelType is one of complexes|terrains|structures|electrical-boards|luminaires.
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/modelType'}
+      - {$ref: '#/components/parameters/modelId'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/MediaUploadRequest'}
+      responses:
+        '201':
+          description: Uploaded.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaUploadedResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /media/{mediaId}:
+    get:
+      operationId: getMedia
+      summary: Download a media file
+      tags: [Media]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/mediaId'}
+      - name: conversion
+        in: query
+        required: false
+        description: e.g. `thumb` for the thumbnail conversion when generated.
+        schema: {type: string}
+      responses:
+        '200':
+          description: File bytes.
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      operationId: deleteMedia
+      summary: Delete a media file
+      tags: [Media]
+      x-status: implemented
+      description: Today only visibility of the owner is checked (no fieldops.media check; B1b).
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/mediaId'}
+      responses:
+        '204': {description: Deleted.}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /maintenance-requests:
+    get:
+      operationId: listMaintenanceRequests
+      summary: List maintenance requests (averías)
+      tags: [Maintenance requests]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-pagination: paginate(50); data only (meta planned B6)
+      parameters:
+      - {$ref: '#/components/parameters/page'}
+      responses:
+        '200':
+          description: Requests (50 per page), newest first.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRequestListResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: createMaintenanceRequest
+      summary: Report a fault on equipment
+      tags: [Maintenance requests]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-planned-changes:
+      - {ticket: B8, change: maintainable_type also accepts aliases luminaire|electrical_board|structure|terrain}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MaintenanceRequestCreateRequest'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRequestResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /maintenance-requests/intake/suggest:
+    post:
+      operationId: suggestMaintenanceRequestIntake
+      summary: AI suggestion of category/impact
+      tags: [Maintenance requests]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/IntakeSuggestRequest'}
+      responses:
+        '200':
+          description: Suggestion; nothing is persisted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IntakeSuggestionResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /maintenance-requests/{requestId}:
+    get:
+      operationId: getMaintenanceRequest
+      summary: Get a maintenance request
+      tags: [Maintenance requests]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/requestId'}
+      responses:
+        '200':
+          description: Request.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRequestResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /maintenance-requests/{requestId}/convert:
+    post:
+      operationId: convertMaintenanceRequest
+      summary: Convert a request into a work order
+      tags: [Maintenance requests]
+      x-status: implemented
+      description: >-
+        Code today: only admin/super_admin (MaintenanceRequestController::convert). Plan §1.4/§1.5: the project manager accepts faults from the
+        app too — B8.
+      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      x-permissions-current: {admin: 'yes (admin, super_admin)', project_manager: no (403)}
+      x-planned-changes:
+      - {ticket: B8, change: allow project_manager}
+      parameters:
+      - {$ref: '#/components/parameters/requestId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MaintenanceRequestConvertRequest'}
+      responses:
+        '200':
+          description: Work order created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRequestConvertResult'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /maintenance-requests/{requestId}/respond:
+    patch:
+      operationId: respondMaintenanceRequest
+      summary: Acknowledge / respond / change status
+      tags: [Maintenance requests]
+      x-status: implemented
+      description: 'Code today: assertBackoffice() = admin/super_admin only. Plan: PM too (B8).'
+      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      x-permissions-current: {admin: 'yes (admin, super_admin)', project_manager: no (403)}
+      x-planned-changes:
+      - {ticket: B8, change: allow project_manager}
+      parameters:
+      - {$ref: '#/components/parameters/requestId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MaintenanceRequestRespondRequest'}
+      responses:
+        '200':
+          description: Updated request.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRequestResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /maintenance-requests/{requestId}/messages:
+    post:
+      operationId: addMaintenanceRequestMessage
+      summary: Add a message
+      tags: [Maintenance requests]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/requestId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MaintenanceRequestMessageRequest'}
+      responses:
+        '201':
+          description: Created message.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRequestMessageResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /maintenance-requests/{requestId}/attachments:
+    post:
+      operationId: addMaintenanceRequestAttachment
+      summary: Attach a file
+      tags: [Maintenance requests]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/requestId'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/MaintenanceRequestAttachmentRequest'}
+      responses:
+        '201':
+          description: Attachment.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRequestAttachmentResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /maintenance-request-attachments/{mediaId}:
+    get:
+      operationId: getMaintenanceRequestAttachment
+      summary: Download an attachment
+      tags: [Maintenance requests]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/mediaId'}
+      responses:
+        '200':
+          description: File bytes.
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /maintenance-work-orders:
+    get:
+      operationId: listMaintenanceWorkOrders
+      summary: List work orders with filters
+      tags: [Work orders]
+      x-status: planned
+      x-ticket: B8
+      description: Planner view for the project manager and admin. Registered before `/maintenance-work-orders/{workOrderId}`.
+      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - name: status
+        in: query
+        required: false
+        description: Filter by status.
+        schema: {$ref: '#/components/schemas/WorkOrderStatus'}
+      - name: complex_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: assigned_employee_id
+        in: query
+        required: false
+        description: employees.id.
+        schema: {type: string}
+      - name: per_page
+        in: query
+        required: false
+        description: Page size.
+        schema: {type: integer, minimum: 1, maximum: 100}
+      - {$ref: '#/components/parameters/page'}
+      responses:
+        '200':
+          description: Paginated list with `meta`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderListResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /maintenance-work-orders/assigned:
+    get:
+      operationId: listAssignedWorkOrders
+      summary: Open work orders visible to the caller
+      tags: [Work orders]
+      x-status: implemented
+      description: Admins see all; others only orders assigned to their employee.
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - name: from
+        in: query
+        required: false
+        description: Range start.
+        schema: {type: string, format: date-time}
+      - name: to
+        in: query
+        required: false
+        description: Range end, >= from.
+        schema: {type: string, format: date-time}
+      - name: client_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: complex_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: employee_id
+        in: query
+        required: false
+        description: Validated as `integer|exists:employees,id` today although employees.id is a string elsewhere.
+        schema: {type: integer}
+      - name: maintenance_type_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: status
+        in: query
+        required: false
+        description: 'Repeatable status filter; PHP array syntax on the wire: `status[]=planned&status[]=assigned`.'
+        schema:
+          type: array
+          items: {$ref: '#/components/schemas/WorkOrderStatus'}
+      responses:
+        '200':
+          description: Open (not completed/cancelled) orders, newest scheduled first; unpaginated.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /maintenance-work-orders/history:
+    get:
+      operationId: listWorkOrderHistory
+      summary: Closed work orders (paginated)
+      tags: [Work orders]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-pagination: paginate(per_page default 25, max 100); data + links + meta
+      parameters:
+      - name: from
+        in: query
+        required: false
+        description: Range start.
+        schema: {type: string, format: date-time}
+      - name: to
+        in: query
+        required: false
+        description: Range end, >= from.
+        schema: {type: string, format: date-time}
+      - name: client_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: complex_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: employee_id
+        in: query
+        required: false
+        description: Validated as `integer|exists:employees,id` today although employees.id is a string elsewhere.
+        schema: {type: integer}
+      - name: maintenance_type_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: status
+        in: query
+        required: false
+        description: 'Repeatable status filter; PHP array syntax on the wire: `status[]=planned&status[]=assigned`.'
+        schema:
+          type: array
+          items: {$ref: '#/components/schemas/WorkOrderStatus'}
+      - name: per_page
+        in: query
+        required: false
+        description: Page size.
+        schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+      - {$ref: '#/components/parameters/page'}
+      responses:
+        '200':
+          description: Closed orders with Laravel links+meta.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderPageResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /maintenance-work-orders/stats:
+    get:
+      operationId: getWorkOrderStats
+      summary: Aggregates for reports
+      tags: [Work orders]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - name: from
+        in: query
+        required: false
+        description: Range start.
+        schema: {type: string, format: date-time}
+      - name: to
+        in: query
+        required: false
+        description: Range end, >= from.
+        schema: {type: string, format: date-time}
+      - name: client_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: complex_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: employee_id
+        in: query
+        required: false
+        description: Validated as `integer|exists:employees,id` today although employees.id is a string elsewhere.
+        schema: {type: integer}
+      - name: maintenance_type_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: status
+        in: query
+        required: false
+        description: 'Repeatable status filter; PHP array syntax on the wire: `status[]=planned&status[]=assigned`.'
+        schema:
+          type: array
+          items: {$ref: '#/components/schemas/WorkOrderStatus'}
+      responses:
+        '200':
+          description: Stats.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderStatsResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /maintenance-work-orders/export:
+    get:
+      operationId: exportWorkOrders
+      summary: CSV export of closed work orders
+      tags: [Work orders]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - name: from
+        in: query
+        required: false
+        description: Range start.
+        schema: {type: string, format: date-time}
+      - name: to
+        in: query
+        required: false
+        description: Range end, >= from.
+        schema: {type: string, format: date-time}
+      - name: client_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: complex_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: employee_id
+        in: query
+        required: false
+        description: Validated as `integer|exists:employees,id` today although employees.id is a string elsewhere.
+        schema: {type: integer}
+      - name: maintenance_type_id
+        in: query
+        required: false
+        description: ''
+        schema: {type: integer}
+      - name: status
+        in: query
+        required: false
+        description: 'Repeatable status filter; PHP array syntax on the wire: `status[]=planned&status[]=assigned`.'
+        schema:
+          type: array
+          items: {$ref: '#/components/schemas/WorkOrderStatus'}
+      responses:
+        '200':
+          description: text/csv; charset=UTF-8, header `work_order_id,status,maintenance_type,…`.
+          content:
+            text/csv:
+              schema: {type: string, format: binary}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /maintenance-work-orders/{workOrderId}:
+    get:
+      operationId: getWorkOrder
+      summary: Get a work order
+      tags: [Work orders]
+      x-status: implemented
+      description: >-
+        Code today: admin/super_admin or the assigned employee only (403 otherwise; project manager who is not the assignee is denied). Plan:
+        PM can view (B8).
+      x-permissions: {technician: own order, project_manager: own order, admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/workOrderId'}
+      responses:
+        '200':
+          description: Work order with events.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /maintenance-work-orders/{workOrderId}/planning:
+    patch:
+      operationId: planWorkOrder
+      summary: Assign technician, date and priority
+      tags: [Work orders]
+      x-status: planned
+      x-ticket: B8
+      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/workOrderId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderPlanningRequest'}
+      responses:
+        '200':
+          description: Updated work order.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /maintenance-work-orders/{workOrderId}/start:
+    post:
+      operationId: startWorkOrder
+      summary: Start a work order
+      tags: [Work orders]
+      x-status: implemented
+      description: Admin/super_admin or the assigned employee.
+      x-permissions: {technician: own order, project_manager: own order, admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/workOrderId'}
+      responses:
+        '200':
+          description: Order now in_progress.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /maintenance-work-orders/{workOrderId}/submit:
+    post:
+      operationId: submitWorkOrder
+      summary: Submit executed work for validation
+      tags: [Work orders]
+      x-status: implemented
+      description: Admin/super_admin or the assigned employee.
+      x-permissions: {technician: own order, project_manager: own order, admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/workOrderId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderSubmitRequest'}
+      responses:
+        '200':
+          description: Order now awaiting_validation.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /maintenance-work-orders/{workOrderId}/return:
+    post:
+      operationId: returnWorkOrder
+      summary: Return a submitted order for correction
+      tags: [Work orders]
+      x-status: implemented
+      description: 'Code today: admin/super_admin only. Plan: PM too (B8).'
+      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      x-permissions-current: {admin: 'yes (admin, super_admin)', project_manager: no (403)}
+      x-planned-changes:
+      - {ticket: B8, change: allow project_manager}
+      parameters:
+      - {$ref: '#/components/parameters/workOrderId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderReturnRequest'}
+      responses:
+        '200':
+          description: Order returned to the technician.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /maintenance-work-orders/{workOrderId}/validate:
+    post:
+      operationId: validateWorkOrder
+      summary: Validate and close
+      tags: [Work orders]
+      x-status: implemented
+      description: Allowed today for super_admin, admin and project_manager.
+      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/workOrderId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderCloseRequest'}
+      responses:
+        '200':
+          description: Order completed; a maintenance record is produced.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /maintenance-work-orders/{workOrderId}/override:
+    post:
+      operationId: overrideWorkOrder
+      summary: Close overriding validation
+      tags: [Work orders]
+      x-status: implemented
+      description: Allowed today for super_admin, admin and project_manager.
+      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/workOrderId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderCloseRequest'}
+      responses:
+        '200':
+          description: Order completed with override_reason.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /luminaires/{luminaireId}/maintenance-work-orders:
+    post:
+      operationId: createLuminaireWorkOrder
+      summary: Create a work order on a luminaire
+      tags: [Work orders]
+      x-status: implemented
+      description: >-
+        Code today: super_admin, admin or project_manager (403 for a technician, StoreMaintenanceWorkOrderRequest::authorize).
+      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/luminaireId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderCreateRequest'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /electrical-boards/{boardId}/maintenance-work-orders:
+    post:
+      operationId: createBoardWorkOrder
+      summary: Create a work order on an electrical board
+      tags: [Work orders]
+      x-status: implemented
+      description: >-
+        Code today: super_admin, admin or project_manager (403 for a technician, StoreMaintenanceWorkOrderRequest::authorize).
+      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/boardId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderCreateRequest'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /structures/{structureId}/maintenance-work-orders:
+    post:
+      operationId: createStructureWorkOrder
+      summary: Create a work order on a pole
+      tags: [Work orders]
+      x-status: planned
+      x-ticket: B8
+      description: >-
+        maintainable_type of the result is the full class name Modules\FieldOps\Models\Structure. The pole must resolve to exactly one client.
+      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/structureId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderCreateRequest'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /terrains/{terrainId}/maintenance-work-orders:
+    post:
+      operationId: createTerrainWorkOrder
+      summary: Create a work order on a whole terrain
+      tags: [Work orders]
+      x-status: planned
+      x-ticket: B8
+      description: maintainable_type of the result is the full class name Modules\FieldOps\Models\Terrain.
+      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/terrainId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderCreateRequest'}
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /luminaires/{luminaireId}/maintenance-work-orders/execute:
+    post:
+      operationId: executeLuminaireWorkOrder
+      summary: Execute maintenance on a luminaire in one step
+      tags: [Work orders]
+      x-status: implemented
+      description: >-
+        Self-service: created already executed and closed, self-assigned to the caller. Code today: super_admin, admin or project_manager; a technician
+        gets 403.
+      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/luminaireId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderExecuteRequest'}
+      responses:
+        '201':
+          description: Created and closed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /electrical-boards/{boardId}/maintenance-work-orders/execute:
+    post:
+      operationId: executeBoardWorkOrder
+      summary: Execute maintenance on a board in one step
+      tags: [Work orders]
+      x-status: implemented
+      description: >-
+        Self-service: created already executed and closed, self-assigned to the caller. Code today: super_admin, admin or project_manager; a technician
+        gets 403.
+      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/boardId'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderExecuteRequest'}
+      responses:
+        '201':
+          description: Created and closed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /assignable-employees:
+    get:
+      operationId: listAssignableEmployees
+      summary: Employees that can receive a work order
+      tags: [Work orders]
+      x-status: planned
+      x-ticket: B8
+      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      responses:
+        '200':
+          description: 'Employees: id, name.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AssignableEmployeeListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /luminaires/{luminaireId}/maintenance-records:
+    get:
+      operationId: listLuminaireMaintenanceRecords
+      summary: Maintenance history of a luminaire
+      tags: [Maintenance records]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/luminaireId'}
+      responses:
+        '200':
+          description: Newest first; follows the position when the luminaire has one.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRecordListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /electrical-boards/{boardId}/maintenance-records:
+    get:
+      operationId: listBoardMaintenanceRecords
+      summary: Maintenance history of a board
+      tags: [Maintenance records]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/boardId'}
+      responses:
+        '200':
+          description: Newest first.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRecordListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /maintenance-records/stats/corrective:
+    get:
+      operationId: getCorrectiveStats
+      summary: Corrective maintenance statistics
+      tags: [Maintenance records]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      responses:
+        '200':
+          description: Stats.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CorrectiveStatsResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /maintenance-records/client-reported/pending:
+    get:
+      operationId: listPendingClientReported
+      summary: Client-reported faults not yet solved
+      tags: [Maintenance records]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      responses:
+        '200':
+          description: Pending records.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRecordListAllResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /maintenance-records/client-reported/statistics:
+    get:
+      operationId: getClientReportedStats
+      summary: Client-reported fault statistics
+      tags: [Maintenance records]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      responses:
+        '200':
+          description: Stats.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClientReportedStatsResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /maintenance-records/{recordId}:
+    get:
+      operationId: getMaintenanceRecord
+      summary: Get a maintenance record
+      tags: [Maintenance records]
+      x-status: implemented
+      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      parameters:
+      - {$ref: '#/components/parameters/recordId'}
+      responses:
+        '200':
+          description: Record.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MaintenanceRecordResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /notifications:
+    get:
+      operationId: listNotifications
+      summary: FieldOps notifications of the caller
+      tags: [Notifications]
+      x-status: implemented
+      x-pagination: paginate(per_page default 20, max 100); raw paginator JSON
+      parameters:
+      - name: per_page
+        in: query
+        required: false
+        description: Page size.
+        schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+      - {$ref: '#/components/parameters/page'}
+      responses:
+        '200':
+          description: Raw Laravel paginator (not wrapped in {success}).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NotificationPage'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /notifications/unread-count:
+    get:
+      operationId: getNotificationUnreadCount
+      summary: Unread notification count
+      tags: [Notifications]
+      x-status: implemented
+      responses:
+        '200':
+          description: Count.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UnreadCount'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      summary: Mark all FieldOps notifications read
+      tags: [Notifications]
+      x-status: implemented
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MessageOnly'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+  /notifications/{notificationId}/read:
+    post:
+      operationId: markNotificationRead
+      summary: Mark one notification read
+      tags: [Notifications]
+      x-status: implemented
+      parameters:
+      - {$ref: '#/components/parameters/notificationId'}
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MessageOnly'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: laravel_session
+      description: >-
+        HttpOnly Sanctum session cookie set by POST /auth/login/sport (cookie name = SESSION_COOKIE of the deployment). State-changing calls also
+        need header X-XSRF-TOKEN from GET /sanctum/csrf-cookie.
+    bearerToken: {type: http, scheme: bearer, description: Sanctum personal access token (POST /auth/login). Not used by LightAtlas.}
+  parameters:
+    complexId:
+      name: complexId
+      in: path
+      required: true
+      description: Complex id.
+      schema: {type: integer}
+    clientId:
+      name: clientId
+      in: path
+      required: true
+      description: FoClient id.
+      schema: {type: integer}
+    terrainId:
+      name: terrainId
+      in: path
+      required: true
+      description: Terrain id.
+      schema: {type: integer}
+    structureId:
+      name: structureId
+      in: path
+      required: true
+      description: Structure id.
+      schema: {type: integer}
+    frameId:
+      name: frameId
+      in: path
+      required: true
+      description: Luminaire frame id.
+      schema: {type: integer}
+    luminaireId:
+      name: luminaireId
+      in: path
+      required: true
+      description: Luminaire id.
+      schema: {type: integer}
+    boardId:
+      name: boardId
+      in: path
+      required: true
+      description: Electrical board id.
+      schema: {type: integer}
+    workOrderId:
+      name: workOrderId
+      in: path
+      required: true
+      description: Maintenance work order id.
+      schema: {type: integer}
+    requestId:
+      name: requestId
+      in: path
+      required: true
+      description: Maintenance request id.
+      schema: {type: integer}
+    recordId:
+      name: recordId
+      in: path
+      required: true
+      description: Maintenance record id.
+      schema: {type: integer}
+    mediaId:
+      name: mediaId
+      in: path
+      required: true
+      description: Media id.
+      schema: {type: integer}
+    notificationId:
+      name: notificationId
+      in: path
+      required: true
+      description: Notification uuid.
+      schema: {type: string}
+    modelType:
+      name: modelType
+      in: path
+      required: true
+      description: Model collection the media attaches to.
+      schema: {type: string, enum: [complexes, terrains, structures, electrical-boards, luminaires]}
+    modelId:
+      name: modelId
+      in: path
+      required: true
+      description: Id of the model.
+      schema: {type: integer}
+    page:
+      name: page
+      in: query
+      required: false
+      description: 1-based page number.
+      schema: {type: integer, minimum: 1, default: 1}
+  responses:
+    Unauthenticated:
+      description: 401 — no valid session cookie / token. Body `{"message":"Unauthenticated."}`.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorMessage'}
+    Forbidden:
+      description: >-
+        403 — policy/permission/tenant-scope denial. Body `{"message":"This action is unauthorized."}` (or an empty message when raised with abort(403)).
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorMessage'}
+    NotFound:
+      description: >-
+        404 — route-model binding miss (soft-deleted records are not found). Body `{"message":"No query results for model [...]"}`.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorMessage'}
+    ValidationFailed:
+      description: 422 — FormRequest/validate() failure.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ValidationError'}
+  schemas:
+    ErrorMessage:
+      type: object
+      description: >-
+        Laravel JSON error body for 401, 403, 404, 409 and non-validation failures. Under APP_DEBUG the server may add exception/file/line/trace
+        keys; they are not part of the contract.
+      properties:
+        message: {type: string}
+      required: [message]
+    ValidationError:
+      type: object
+      description: >-
+        Laravel 422 body: first error message plus a map field -> list of messages. Nested fields use dot paths (e.g. `terrain_ids.0`).
+      properties:
+        message: {type: string}
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: {type: string}
+      required: [message, errors]
+    Translations:
+      type: object
+      description: >-
+        spatie/laravel-translatable map. Only locales that have a value are present. KNOWN QUIRK: when no locale has a value the server serialises
+        an empty PHP array, i.e. `[]` instead of `{}`; clients must tolerate both.
+      properties:
+        nl: {type: [string, 'null']}
+        en: {type: [string, 'null']}
+        fr: {type: [string, 'null']}
+        de: {type: [string, 'null']}
+      x-quirk: empty value serialises as []
+    UserRef:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+      required: [id, name]
+    PageMeta:
+      type: object
+      description: Slim pagination meta added to the plain paginated lists (see x-pagination on each route).
+      properties:
+        current_page: {type: integer}
+        last_page: {type: integer}
+        per_page: {type: integer}
+        total: {type: integer}
+      required: [current_page, last_page, per_page, total]
+    LaravelPaginationLinks:
+      type: object
+      properties:
+        first: {type: [string, 'null']}
+        last: {type: [string, 'null']}
+        prev: {type: [string, 'null']}
+        next: {type: [string, 'null']}
+      required: [first, last, prev, next]
+    LaravelPaginationMeta:
+      type: object
+      description: >-
+        Standard Laravel resource-collection pagination meta (implemented today only on GET /luminaires and GET /maintenance-work-orders/history).
+      properties:
+        current_page: {type: integer}
+        from: {type: [integer, 'null']}
+        last_page: {type: integer}
+        links:
+          type: array
+          items:
+            type: object
+            properties:
+              url: {type: [string, 'null']}
+              label: {type: string}
+              active: {type: boolean}
+            required: [url, label, active]
+        path: {type: string}
+        per_page: {type: integer}
+        to: {type: [integer, 'null']}
+        total: {type: integer}
+      required: [current_page, from, last_page, links, path, per_page, to, total]
+    MediaPhoto:
+      type: object
+      description: '`url` is a path relative to the API origin (CLA-503), never absolute.'
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        url: {type: string}
+        thumb_url: {type: [string, 'null']}
+      required: [id, name, url, thumb_url]
+    MediaDocument:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        url: {type: string}
+      required: [id, name, url]
+    MediaVideo:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        mime_type: {type: [string, 'null']}
+        url: {type: string}
+      required: [id, name, mime_type, url]
+    MediaUploaded:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        mime_type: {type: [string, 'null']}
+        size: {type: integer}
+        url: {type: string}
+        thumb_url: {type: [string, 'null']}
+      required: [id, name, mime_type, size, url, thumb_url]
+    WorkOrderStatus: {type: string, enum: [planned, assigned, in_progress, awaiting_validation, completed, cancelled]}
+    WorkOrderPriority: {type: string, enum: [low, medium, high, urgent]}
+    MaintenanceRequestStatus:
+      type: string
+      enum:
+      - received
+      - in_review
+      - planned
+      - in_progress
+      - resolved
+      - reopened
+      - closed
+      - rejected
+      - duplicate
+      - cancelled
+    MaintainableClass:
+      type: string
+      enum:
+      - Modules\FieldOps\Models\Luminaire
+      - Modules\FieldOps\Models\ElectricalBoard
+      - Modules\FieldOps\Models\Structure
+      - Modules\FieldOps\Models\Terrain
+      description: >-
+        OUTPUT form of maintainable_type: the full PHP class name (no morph map). Output keeps full class names, never aliases. Implemented today:
+        Luminaire, ElectricalBoard. Structure and Terrain are added by B8.
+      x-status: implemented
+      x-planned-values: {ticket: B8, values: [Modules\FieldOps\Models\Structure, Modules\FieldOps\Models\Terrain]}
+    MaintainableTypeInput:
+      description: >-
+        INPUT form of maintainable_type. Full class names are implemented today (Luminaire, ElectricalBoard). B8 additionally accepts the aliases
+        luminaire | electrical_board | structure | terrain; the response still returns full class names.
+      oneOf:
+      - {$ref: '#/components/schemas/MaintainableClass'}
+      - type: string
+        enum: [luminaire, electrical_board, structure, terrain]
+        x-status: planned
+        x-ticket: B8
+        description: Alias accepted on input only.
+      x-status: implemented
+      x-planned-changes:
+      - {ticket: B8, change: accept aliases luminaire|electrical_board|structure|terrain on input; output unchanged}
+    FoClient:
+      type: object
+      description: '`complexes_count` is present only when the controller loaded the count (index and show do).'
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        street: {type: [string, 'null']}
+        city: {type: [string, 'null']}
+        phone: {type: [string, 'null']}
+        email: {type: [string, 'null']}
+        language: {type: [string, 'null']}
+        complexes_count: {type: integer}
+        can_manage_contacts: {type: boolean}
+      required: [id, name, street, city, phone, email, language, can_manage_contacts]
+    ComplexCounts:
+      type: object
+      description: Counts visible to the caller. `structures` counts a structure once per complex.
+      properties:
+        terrains: {type: integer}
+        structures: {type: integer}
+        luminaires: {type: integer}
+        open_work_orders: {type: integer}
+      required: [terrains, structures, luminaires, open_work_orders]
+    Complex:
+      type: object
+      description: >-
+        `client`, `counts` and `created_by` are present only when loaded (index/show/update load client+created_by; counts on index/show). `show`
+        also loads terrains but the resource does not serialise them.
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        city: {type: [string, 'null']}
+        street: {type: [string, 'null']}
+        zipcode: {type: [string, 'null']}
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        zoom: {type: number, description: Defaults to 17.0 when unset.}
+        client: {$ref: '#/components/schemas/FoClient'}
+        counts: {$ref: '#/components/schemas/ComplexCounts'}
+        photos:
+          type: array
+          items: {$ref: '#/components/schemas/MediaPhoto'}
+        documents:
+          type: array
+          items: {$ref: '#/components/schemas/MediaDocument'}
+        created_by: {$ref: '#/components/schemas/UserRef'}
+        country_code:
+          type: [string, 'null']
+          minLength: 2
+          maxLength: 2
+          description: ISO 3166-1 alpha-2. Always null until the meaning of the CAFCA numeric code is known (D6).
+          x-status: planned
+          x-ticket: B6
+        location_confirmed_at:
+          type: [string, 'null']
+          format: date-time
+          description: >-
+            null = not located, or approximate automatic geocoding. Set by PATCH with lat/lng or by saving coordinates in the backoffice; by the
+            Sport PUT only when the coordinates change. The CAFCA sync never sets or overwrites it. Existing rows start as null.
+          x-status: planned
+          x-ticket: B6
+      required:
+      - id
+      - name
+      - city
+      - street
+      - zipcode
+      - lat
+      - lng
+      - zoom
+      - photos
+      - documents
+    ComplexUpdateRequest:
+      type: object
+      description: >-
+        All keys optional (`sometimes`). client_id is not accepted: unknown keys are silently dropped. From B6 only lat, lng and zoom are stored.
+      properties:
+        name:
+          type: string
+          maxLength: 255
+          x-status: implemented
+          description: Validated and saved today; from B6 accepted and ignored without error.
+          x-planned-changes:
+          - {ticket: B6, change: accepted and ignored}
+        street:
+          type: [string, 'null']
+          maxLength: 255
+          x-status: implemented
+          description: Validated and saved today; from B6 accepted and ignored without error.
+          x-planned-changes:
+          - {ticket: B6, change: accepted and ignored}
+        city:
+          type: [string, 'null']
+          maxLength: 255
+          x-status: implemented
+          description: Validated and saved today; from B6 accepted and ignored without error.
+          x-planned-changes:
+          - {ticket: B6, change: accepted and ignored}
+        zipcode:
+          type: [string, 'null']
+          maxLength: 20
+          x-status: implemented
+          description: Validated and saved today; from B6 accepted and ignored without error.
+          x-planned-changes:
+          - {ticket: B6, change: accepted and ignored}
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        zoom: {type: [number, 'null'], minimum: 1, maximum: 22}
+      x-planned-changes:
+      - ticket: B6
+        change: >-
+          name/street/city/zipcode accepted and ignored; PATCH with lat/lng sets location_confirmed_at; PUT sets it only if coordinates change
+    TerrainType:
+      type: object
+      properties:
+        id: {type: integer}
+        type: {$ref: '#/components/schemas/Translations'}
+        code: {type: [string, 'null']}
+        pin_color: {type: [string, 'null']}
+        default_length_m: {type: [number, 'null'], x-status: planned, x-ticket: B5, description: Default outline length in metres for a new terrain
+            of this type.}
+        default_width_m: {type: [number, 'null'], x-status: planned, x-ticket: B5, description: Default outline width in metres.}
+      required: [id, type, code, pin_color]
+    OutlineSource: {type: string, enum: [survey, as_built, imagery, gps, manual], x-status: planned, x-ticket: B5}
+    TerrainOutline:
+      type: object
+      description: >-
+        Current outline version. Our outline is the official one; satellite photo and OpenStreetMap are visual reference only. terrain.lat/lng
+        stay in sync with outline.lat/lng. Correcting an outline never moves structures.
+      properties:
+        version: {type: integer}
+        lat: {type: number, minimum: -90, maximum: 90, description: Centre of the outline.}
+        lng: {type: number, minimum: -180, maximum: 180}
+        length_m: {type: number, exclusiveMinimum: 0}
+        width_m: {type: number, exclusiveMinimum: 0}
+        rotation_deg: {type: number, minimum: 0, exclusiveMaximum: 180, description: 'Bearing of the long side, from north, clockwise. 0 <= x
+            < 180.'}
+        visible_on_imagery: {type: boolean, description: false = the terrain cannot be told apart on the satellite photo; the app draws it dashed.}
+        source: {$ref: '#/components/schemas/OutlineSource'}
+        created_at: {type: string, format: date-time}
+        created_by: {$ref: '#/components/schemas/UserRef'}
+      required:
+      - version
+      - lat
+      - lng
+      - length_m
+      - width_m
+      - rotation_deg
+      - visible_on_imagery
+      - source
+      - created_at
+      - created_by
+      x-status: planned
+      x-ticket: B5
+    TerrainOutlineInput:
+      type: object
+      description: >-
+        Body of PUT /terrains/{terrainId}/outline; creates a new version. version, created_at and created_by are server-assigned.
+      properties:
+        lat: {type: number, minimum: -90, maximum: 90}
+        lng: {type: number, minimum: -180, maximum: 180}
+        length_m: {type: number, exclusiveMinimum: 0}
+        width_m: {type: number, exclusiveMinimum: 0}
+        rotation_deg: {type: number, minimum: 0, exclusiveMaximum: 180}
+        visible_on_imagery: {type: boolean, default: true}
+        source: {$ref: '#/components/schemas/OutlineSource'}
+      required: [lat, lng, length_m, width_m, rotation_deg, source]
+      x-status: planned
+      x-ticket: B5
+    Terrain:
+      type: object
+      description: '`terrain_type` and `created_by` are present only when loaded (all terrain endpoints load them).'
+      properties:
+        id: {type: integer}
+        complex_id: {type: integer}
+        name: {$ref: '#/components/schemas/Translations'}
+        terrain_type: {$ref: '#/components/schemas/TerrainType'}
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        photos:
+          type: array
+          items: {$ref: '#/components/schemas/MediaPhoto'}
+        documents:
+          type: array
+          items: {$ref: '#/components/schemas/MediaDocument'}
+        created_by: {$ref: '#/components/schemas/UserRef'}
+        translation_status: {type: string, description: AI translation state; `pending` when unset.}
+        outline:
+          oneOf:
+          - {$ref: '#/components/schemas/TerrainOutline'}
+          - {type: 'null'}
+          x-status: planned
+          x-ticket: B5
+          description: null until a first outline is saved.
+        archived_at:
+          type: [string, 'null']
+          format: date-time
+          x-status: planned
+          x-ticket: B5
+          description: Archived terrains are hidden from lists and counts but GET /terrains/{id} still answers.
+        client_uuid:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
+            that belongs to another record/user answers 409.
+          x-status: planned
+          x-ticket: B7
+      required: [id, complex_id, name, lat, lng, photos, documents, translation_status]
+    TerrainCreateRequest:
+      type: object
+      description: >-
+        `name` is nullable; keys are limited to nl/en/fr/de, each max 255. complex_id must be visible to the caller (tenant scope).
+      properties:
+        complex_id: {type: integer}
+        terrain_type_id: {type: integer}
+        name:
+          type: object
+          properties:
+            nl: {type: [string, 'null']}
+            en: {type: [string, 'null']}
+            fr: {type: [string, 'null']}
+            de: {type: [string, 'null']}
+          additionalProperties: false
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        client_uuid:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
+            that belongs to another record/user answers 409.
+          x-status: planned
+          x-ticket: B7
+      required: [complex_id, terrain_type_id]
+    TerrainUpdateRequest:
+      type: object
+      description: All keys optional. complex_id cannot be changed.
+      properties:
+        terrain_type_id: {type: integer}
+        name:
+          type: object
+          properties:
+            nl: {type: [string, 'null']}
+            en: {type: [string, 'null']}
+            fr: {type: [string, 'null']}
+            de: {type: [string, 'null']}
+          additionalProperties: false
+          description: 'Merged locale by locale: omitted locales keep their value.'
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+    TerrainCount:
+      type: object
+      properties:
+        total: {type: integer}
+      required: [total]
+    StructureType:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {$ref: '#/components/schemas/Translations'}
+      required: [id, name]
+    StructureTypeRef:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {$ref: '#/components/schemas/Translations'}
+        code: {type: [string, 'null']}
+        pin_color: {type: [string, 'null']}
+      required: [id, name, code, pin_color]
+    AccessType:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {$ref: '#/components/schemas/Translations'}
+      required: [id, name]
+    SafetyType:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {$ref: '#/components/schemas/Translations'}
+      required: [id, name]
+    ElectricalBoardType:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {$ref: '#/components/schemas/Translations'}
+      required: [id, name]
+    TerrainRef:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {$ref: '#/components/schemas/Translations'}
+      required: [id, name]
+    Structure:
+      type: object
+      description: >-
+        `structure_type`, `access_type`, `safety_type`, `terrains`, `created_by` appear when loaded (all structure endpoints load them). Units:
+        `height` = legacy integer metres (Sport); `height_cm` = official centimetres.
+      properties:
+        id: {type: integer}
+        structure_type: {$ref: '#/components/schemas/StructureTypeRef'}
+        height:
+          type: [integer, 'null']
+          minimum: 0
+          description: >-
+            LEGACY height in whole METRES (what Claesen Sport sends). Kept for Sport; the server keeps it in sync with height_cm.
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        info: {$ref: '#/components/schemas/Translations'}
+        access_type:
+          oneOf:
+          - {$ref: '#/components/schemas/AccessType'}
+          - {type: 'null'}
+        access_active: {type: boolean}
+        safety_type:
+          oneOf:
+          - {$ref: '#/components/schemas/SafetyType'}
+          - {type: 'null'}
+        safety_certified: {type: boolean}
+        cafca_material_id: {type: [integer, 'null']}
+        photos:
+          type: array
+          items: {$ref: '#/components/schemas/MediaPhoto'}
+        documents:
+          type: array
+          items: {$ref: '#/components/schemas/MediaDocument'}
+        terrains:
+          type: array
+          items: {$ref: '#/components/schemas/TerrainRef'}
+        created_by: {$ref: '#/components/schemas/UserRef'}
+        luminaire_frames:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: integer}
+              luminaires:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: {type: integer}
+                    type: {type: [string, 'null']}
+                  required: [id, type]
+            required: [id, luminaires]
+          description: Present on GET /structures/{id} only.
+        translation_status: {type: string}
+        complex_id: {type: integer, x-status: planned, x-ticket: B3, description: Instalación that owns the pole. Counts once per complex.}
+        code:
+          type: string
+          readOnly: true
+          description: 'Server-generated, unique per complex: P1, P2, P3… Never reused, even after delete. Not editable.'
+          x-status: planned
+          x-ticket: B3
+        terrain_ids:
+          type: array
+          items: {type: integer}
+          description: Terrains of the same complex the pole lights. May be empty.
+          x-status: planned
+          x-ticket: B3
+        height_cm:
+          type: [integer, 'null']
+          minimum: 300
+          maximum: 8000
+          description: >-
+            OFFICIAL height in centimetres (300–8000). The server keeps height (metres) and height_cm in sync whoever changes them (Sport, backoffice,
+            LightAtlas).
+          x-status: planned
+          x-ticket: B3
+        client_uuid:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
+            that belongs to another record/user answers 409.
+          x-status: planned
+          x-ticket: B7
+      required:
+      - id
+      - height
+      - lat
+      - lng
+      - info
+      - access_active
+      - safety_certified
+      - cafca_material_id
+      - photos
+      - documents
+      - translation_status
+    StructureCreateRequest:
+      type: object
+      properties:
+        structure_type_id: {type: integer}
+        height:
+          type: [integer, 'null']
+          minimum: 0
+          description: LEGACY whole metres (Sport). From B3 the server derives height_cm = height × 100 when only height is sent.
+        height_cm:
+          type: [integer, 'null']
+          minimum: 300
+          maximum: 8000
+          x-status: planned
+          x-ticket: B3
+          description: Official height in centimetres. Sending it makes the server update height (metres) too.
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        info:
+          type: object
+          properties:
+            nl: {type: [string, 'null']}
+            en: {type: [string, 'null']}
+            fr: {type: [string, 'null']}
+            de: {type: [string, 'null']}
+          additionalProperties: false
+        access_type_id: {type: [integer, 'null']}
+        access_active: {type: [boolean, 'null']}
+        safety_type_id: {type: [integer, 'null']}
+        safety_certified: {type: [boolean, 'null']}
+        cafca_material_id: {type: [integer, 'null']}
+        complex_id:
+          type: integer
+          x-status: planned
+          x-ticket: B3
+          description: Required on create from B3. If an old client omits it, the server deduces it from terrain_ids.
+        terrain_ids:
+          type: array
+          items: {type: integer}
+          minItems: 1
+          uniqueItems: true
+          description: 'Today: required, at least 1, all of the same complex.'
+          x-planned-changes:
+          - {ticket: B3, change: empty array allowed when complex_id is present}
+        client_uuid:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
+            that belongs to another record/user answers 409.
+          x-status: planned
+          x-ticket: B7
+      required: [structure_type_id, terrain_ids]
+      x-planned-changes:
+      - ticket: B3
+        change: >-
+          complex_id required (deduced from terrain_ids for old clients); terrain_ids may be empty when complex_id is sent; height_cm accepted
+    StructureUpdateRequest:
+      type: object
+      description: All keys optional. `info` is merged locale by locale. Poles cannot move complex through this endpoint.
+      properties:
+        structure_type_id: {type: integer}
+        height:
+          type: [integer, 'null']
+          minimum: 0
+          description: LEGACY whole metres (Sport). From B3 the server derives height_cm = height × 100 when only height is sent.
+        height_cm:
+          type: [integer, 'null']
+          minimum: 300
+          maximum: 8000
+          x-status: planned
+          x-ticket: B3
+          description: Official height in centimetres. Sending it makes the server update height (metres) too.
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        info:
+          type: object
+          properties:
+            nl: {type: [string, 'null']}
+            en: {type: [string, 'null']}
+            fr: {type: [string, 'null']}
+            de: {type: [string, 'null']}
+          additionalProperties: false
+        access_type_id: {type: [integer, 'null']}
+        access_active: {type: [boolean, 'null']}
+        safety_type_id: {type: [integer, 'null']}
+        safety_certified: {type: [boolean, 'null']}
+        cafca_material_id: {type: [integer, 'null']}
+        terrain_ids:
+          type: array
+          items: {type: integer}
+          minItems: 1
+          uniqueItems: true
+          description: absent = untouched; array = sync. Must have at least 1 today and all of one complex.
+          x-planned-changes:
+          - {ticket: B3, change: empty array allowed}
+      x-planned-changes:
+      - ticket: B3
+        change: >-
+          terrain_ids may be empty; height_cm accepted; use PUT/DELETE /structures/{id}/terrains/{terrainId} to add/remove one terrain
+    LuminaireFrameType:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        image: {type: [string, 'null']}
+      required: [id, name, image]
+    LuminaireType:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        product_family: {type: [string, 'null']}
+        model_reference: {type: [string, 'null']}
+        typical_application: {type: [string, 'null']}
+        image: {type: [string, 'null']}
+        image_source_url: {type: [string, 'null']}
+        luminaire_subgroup_id: {type: [integer, 'null']}
+      required:
+      - id
+      - name
+      - product_family
+      - model_reference
+      - typical_application
+      - image
+      - image_source_url
+      - luminaire_subgroup_id
+    LuminaireSubgroup:
+      type: object
+      properties:
+        id: {type: integer}
+        group_name: {type: string}
+        brand: {type: string}
+      required: [id, group_name, brand]
+    Luminaire:
+      type: object
+      description: >-
+        `luminaire_type`, `subgroup`, `created_by` appear when loaded. Position fields come from the luminaire position row when loaded.
+      properties:
+        id: {type: integer}
+        luminaire_position_id: {type: [integer, 'null']}
+        luminaire_frame_id: {type: [integer, 'null']}
+        serial_number: {type: string}
+        frame_position: {type: [integer, 'null']}
+        frame_x: {type: [number, 'null']}
+        frame_y: {type: [number, 'null']}
+        scale_x: {type: [number, 'null']}
+        scale_y: {type: [number, 'null']}
+        position_version: {type: [integer, 'null']}
+        position_source: {type: [string, 'null'], enum: [frontend, backoffice, null]}
+        position_verified_at: {type: [string, 'null'], format: date-time}
+        installed_at: {type: [string, 'null'], format: date-time}
+        removed_at: {type: [string, 'null'], format: date-time}
+        is_current: {type: boolean}
+        replaced_by_luminaire_id: {type: [integer, 'null']}
+        info: {$ref: '#/components/schemas/Translations'}
+        cafca_material_id: {type: [integer, 'null']}
+        photos:
+          type: array
+          items: {$ref: '#/components/schemas/MediaPhoto'}
+        videos:
+          type: array
+          items: {$ref: '#/components/schemas/MediaVideo'}
+        documents:
+          type: array
+          items: {$ref: '#/components/schemas/MediaDocument'}
+        luminaire_type:
+          type: object
+          properties:
+            id: {type: integer}
+            name: {type: string}
+            image: {type: [string, 'null']}
+          required: [id, name, image]
+        subgroup:
+          type: object
+          properties:
+            id: {type: integer}
+            brand: {type: string}
+            group_name: {type: string}
+          required: [id, brand, group_name]
+        created_by: {$ref: '#/components/schemas/UserRef'}
+        translation_status: {type: string}
+        terrain_id:
+          type: [integer, 'null']
+          readOnly: true
+          description: 'Effective terrain: terrain_override_id of the position, else the frame terrain_id.'
+          x-status: planned
+          x-ticket: B4
+        terrain_override_id: {type: [integer, 'null'], description: Writable. Stored on the POSITION (not the luminaire) so it survives a replacement.,
+          x-status: planned, x-ticket: B4}
+        client_uuid:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
+            that belongs to another record/user answers 409.
+          x-status: planned
+          x-ticket: B7
+      required:
+      - id
+      - luminaire_position_id
+      - luminaire_frame_id
+      - serial_number
+      - frame_position
+      - frame_x
+      - frame_y
+      - scale_x
+      - scale_y
+      - position_version
+      - position_source
+      - position_verified_at
+      - installed_at
+      - removed_at
+      - is_current
+      - replaced_by_luminaire_id
+      - info
+      - cafca_material_id
+      - photos
+      - videos
+      - documents
+      - translation_status
+    LuminaireFrame:
+      type: object
+      description: >-
+        `frame_type`, `structures`, `created_by` appear when loaded (all frame endpoints load them). No maximum number of frames per pole (decision
+        D1 revokes the old 2-frame rule; the rule still exists in code until B4).
+      properties:
+        id: {type: integer}
+        frame_type: {$ref: '#/components/schemas/LuminaireFrameType'}
+        structures:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: integer}
+            required: [id]
+        created_by: {$ref: '#/components/schemas/UserRef'}
+        luminaires:
+          type: array
+          items: {$ref: '#/components/schemas/Luminaire'}
+          description: Present on GET /luminaire-frames/{id} only.
+        terrain_id: {type: [integer, 'null'], x-status: planned, x-ticket: B4, description: Default terrain the frame lights. Must be a terrain
+            of its pole.}
+        sort_order: {type: integer, x-status: planned, x-ticket: B4, description: Order top to bottom on the pole.}
+        client_uuid:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
+            that belongs to another record/user answers 409.
+          x-status: planned
+          x-ticket: B7
+      required: [id]
+    LuminaireFrameCreateRequest:
+      type: object
+      properties:
+        luminaire_frame_type_id: {type: integer}
+        structure_ids:
+          type: array
+          items: {type: integer}
+          minItems: 1
+          uniqueItems: true
+          description: >-
+            Structures the frame hangs on; each must pass StructureHasFrameCapacity today (max 2 frames per pole) — removed by B4.
+        terrain_id: {type: [integer, 'null'], x-status: planned, x-ticket: B4}
+        sort_order: {type: integer, x-status: planned, x-ticket: B4}
+        client_uuid:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
+            that belongs to another record/user answers 409.
+          x-status: planned
+          x-ticket: B7
+      required: [luminaire_frame_type_id, structure_ids]
+    LuminaireFrameUpdateRequest:
+      type: object
+      properties:
+        luminaire_frame_type_id: {type: integer}
+        structure_ids:
+          type: [array, 'null']
+          items: {type: integer}
+          uniqueItems: true
+          description: absent = untouched; null = detach all; array = sync.
+        terrain_id: {type: [integer, 'null'], x-status: planned, x-ticket: B4}
+        sort_order: {type: integer, x-status: planned, x-ticket: B4}
+    LuminaireCreateRequest:
+      type: object
+      properties:
+        frame_position: {type: [integer, 'null'], minimum: 1}
+        frame_x: {type: [number, 'null']}
+        frame_y: {type: [number, 'null']}
+        scale_x: {type: [number, 'null'], minimum: 0}
+        scale_y: {type: [number, 'null'], minimum: 0}
+        position_version:
+          type: [integer, 'null']
+          minimum: 1
+          description: >-
+            Optimistic-concurrency token. Required semantics on PUT/PATCH when frame_x/frame_y change: must equal the current version or the call
+            answers 409.
+        info:
+          type: object
+          properties:
+            nl: {type: [string, 'null']}
+            en: {type: [string, 'null']}
+            fr: {type: [string, 'null']}
+            de: {type: [string, 'null']}
+          additionalProperties: false
+        cafca_material_id: {type: [integer, 'null']}
+        terrain_override_id: {type: [integer, 'null'], x-status: planned, x-ticket: B4, description: Terrain exception stored on the position.}
+        luminaire_frame_id: {type: integer}
+        luminaire_position_id: {type: [integer, 'null'], description: Existing vacant position of the same frame.}
+        luminaire_type_id: {type: integer}
+        luminaire_subgroup_id: {type: integer, description: Must be the subgroup of luminaire_type_id.}
+        serial_number: {type: [string, 'null'], maxLength: 50, description: Unique. Auto-generated (AUTO-YYYYMMDDHHMMSS-XXXXXX) when empty.}
+        client_uuid:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
+            that belongs to another record/user answers 409.
+          x-status: planned
+          x-ticket: B7
+      required: [luminaire_frame_id, luminaire_type_id, luminaire_subgroup_id]
+    LuminaireUpdateRequest:
+      type: object
+      description: All keys optional. Moving to another frame without frame_position auto-assigns max+1 in the destination.
+      properties:
+        frame_position: {type: [integer, 'null'], minimum: 1}
+        frame_x: {type: [number, 'null']}
+        frame_y: {type: [number, 'null']}
+        scale_x: {type: [number, 'null'], minimum: 0}
+        scale_y: {type: [number, 'null'], minimum: 0}
+        position_version:
+          type: [integer, 'null']
+          minimum: 1
+          description: >-
+            Optimistic-concurrency token. Required semantics on PUT/PATCH when frame_x/frame_y change: must equal the current version or the call
+            answers 409.
+        info:
+          type: object
+          properties:
+            nl: {type: [string, 'null']}
+            en: {type: [string, 'null']}
+            fr: {type: [string, 'null']}
+            de: {type: [string, 'null']}
+          additionalProperties: false
+        cafca_material_id: {type: [integer, 'null']}
+        terrain_override_id: {type: [integer, 'null'], x-status: planned, x-ticket: B4, description: Terrain exception stored on the position.}
+        luminaire_frame_id: {type: integer}
+        luminaire_type_id: {type: integer}
+        luminaire_subgroup_id: {type: integer}
+        serial_number: {type: string, maxLength: 50, description: Unique except for itself.}
+    LuminaireReplaceRequest:
+      type: object
+      properties:
+        luminaire_type_id: {type: integer}
+        luminaire_subgroup_id: {type: integer}
+        serial_number: {type: string, maxLength: 50}
+        replacement_reason: {type: string, maxLength: 2000}
+        maintenance_at: {type: [string, 'null'], format: date-time}
+        employee_id: {type: [string, 'null'], description: employees.id (string).}
+        notes: {type: [string, 'null'], maxLength: 2000}
+        root_cause: {type: [string, 'null'], maxLength: 1000}
+        solution_applied: {type: [string, 'null'], maxLength: 1000}
+        position_version: {type: integer, minimum: 1}
+      required: [luminaire_type_id, luminaire_subgroup_id, serial_number, replacement_reason, position_version]
+    LuminaireReplaceResult:
+      type: object
+      properties:
+        previous_luminaire: {$ref: '#/components/schemas/Luminaire'}
+        current_luminaire: {$ref: '#/components/schemas/Luminaire'}
+        maintenance_record: {$ref: '#/components/schemas/MaintenanceRecord'}
+      required: [previous_luminaire, current_luminaire, maintenance_record]
+    PositionConflict:
+      type: object
+      description: 409 body of PUT/PATCH /luminaires/{id} when position_version is stale.
+      properties:
+        message: {type: string}
+        current_position_version: {type: integer}
+      required: [message, current_position_version]
+    ElectricalBoard:
+      type: object
+      properties:
+        id: {type: integer}
+        electrical_board_type: {$ref: '#/components/schemas/ElectricalBoardType'}
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        location_description: {$ref: '#/components/schemas/Translations'}
+        photos:
+          type: array
+          items: {$ref: '#/components/schemas/MediaPhoto'}
+        documents:
+          type: array
+          items: {$ref: '#/components/schemas/MediaDocument'}
+        complexes:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: integer}
+              name: {type: string}
+            required: [id, name]
+        terrains:
+          type: array
+          items: {$ref: '#/components/schemas/TerrainRef'}
+        structures:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: integer}
+            required: [id]
+        created_by: {$ref: '#/components/schemas/UserRef'}
+        translation_status: {type: string}
+      required: [id, lat, lng, location_description, photos, documents, translation_status]
+    ElectricalBoardCreateRequest:
+      type: object
+      properties:
+        electrical_board_type_id: {type: integer}
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        location_description:
+          type: object
+          properties:
+            nl: {type: [string, 'null']}
+            en: {type: [string, 'null']}
+            fr: {type: [string, 'null']}
+            de: {type: [string, 'null']}
+          additionalProperties: false
+        complex_ids:
+          type: [array, 'null']
+          items: {type: integer}
+          uniqueItems: true
+        terrain_ids:
+          type: [array, 'null']
+          items: {type: integer}
+          uniqueItems: true
+        structure_ids:
+          type: [array, 'null']
+          items: {type: integer}
+          uniqueItems: true
+      required: [electrical_board_type_id]
+    ElectricalBoardUpdateRequest:
+      type: object
+      properties:
+        electrical_board_type_id: {type: integer}
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        location_description:
+          type: object
+          properties:
+            nl: {type: [string, 'null']}
+            en: {type: [string, 'null']}
+            fr: {type: [string, 'null']}
+            de: {type: [string, 'null']}
+          additionalProperties: false
+        complex_ids:
+          type: [array, 'null']
+          items: {type: integer}
+          uniqueItems: true
+          description: absent = untouched; null = detach all; array = sync.
+        terrain_ids:
+          type: [array, 'null']
+          items: {type: integer}
+          uniqueItems: true
+          description: same semantics
+        structure_ids:
+          type: [array, 'null']
+          items: {type: integer}
+          uniqueItems: true
+          description: same semantics
+    MediaUploadRequest:
+      type: object
+      properties:
+        collection: {type: string, enum: [photos, documents, videos]}
+        file:
+          type: string
+          format: binary
+          description: 'photos: jpeg/jpg/png/webp ≤ 10 MB; documents: pdf ≤ 20 MB; videos: mp4/webm/mov/qt ≤ 100 MB.'
+      required: [collection, file]
+    FrameTypeCustomRequest:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        photo: {type: string, format: binary, description: Image ≤ 10 MB.}
+      required: [name, photo]
+    PinCatalog:
+      type: object
+      description: 'Static map-pin catalogs. Not wrapped in {success}: the body is `{ data: {...} }`.'
+      properties:
+        terrain:
+          type: array
+          items:
+            type: object
+            description: '`svg` keeps the `${fill}` placeholder un-substituted so the client can tint per terrain_type.pin_color.'
+            properties:
+              code: {type: string}
+              labelKey: {type: string}
+              defaultColor: {type: string}
+              svg: {type: string}
+            required: [code, labelKey, defaultColor, svg]
+        structure:
+          type: array
+          items: {type: object, additionalProperties: true}
+        structure_fallback_svg: {type: string}
+        electrical_board_svg: {type: string}
+      required: [terrain, structure, structure_fallback_svg, electrical_board_svg]
+    MaintenanceType:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {$ref: '#/components/schemas/Translations'}
+        code: {type: [string, 'null']}
+      required: [id, name, code]
+    EquipmentSummary:
+      type: object
+      description: >-
+        Location ids are resolved for luminaires only (null for boards). B8 adds kind values `structure` and `terrain` for work orders on a pole
+        or a whole terrain.
+      properties:
+        kind: {type: string, enum: [luminaire, electrical_board, equipment]}
+        id: {type: string, description: Stringified primary key.}
+        label: {type: string}
+        site_label: {type: [string, 'null']}
+        image_url: {type: [string, 'null']}
+        serial_number: {type: [string, 'null']}
+        frame_position: {type: [integer, 'null']}
+        luminaire_frame_id: {type: [integer, 'null']}
+        structure_id: {type: [integer, 'null']}
+        terrain_id: {type: [integer, 'null']}
+        complex_id: {type: [integer, 'null']}
+        lat: {type: [number, 'null']}
+        lng: {type: [number, 'null']}
+      required:
+      - kind
+      - id
+      - label
+      - site_label
+      - image_url
+      - serial_number
+      - frame_position
+      - luminaire_frame_id
+      - structure_id
+      - terrain_id
+      - complex_id
+      - lat
+      - lng
+      x-planned-changes:
+      - {ticket: B8, change: kind also 'structure' | 'terrain'}
+    WorkOrderEvent:
+      type: object
+      properties:
+        id: {type: integer}
+        type:
+          type: string
+          enum:
+          - created
+          - assigned
+          - reassigned
+          - unassigned
+          - started
+          - submitted
+          - returned
+          - validated
+          - overridden
+          - reviewed
+          - cancelled
+        actor:
+          oneOf:
+          - {$ref: '#/components/schemas/UserRef'}
+          - {type: 'null'}
+        from_status: {type: [string, 'null']}
+        to_status: {type: [string, 'null']}
+        from_assigned_employee_id: {type: [string, 'null']}
+        to_assigned_employee_id: {type: [string, 'null']}
+        data: {type: [object, array, 'null'], description: Free-form event payload.}
+        occurred_at: {type: [string, 'null'], format: date-time}
+      required:
+      - id
+      - type
+      - actor
+      - from_status
+      - to_status
+      - from_assigned_employee_id
+      - to_assigned_employee_id
+      - data
+      - occurred_at
+    EmployeeRef:
+      type: object
+      properties:
+        id: {type: string, description: employees.id (string).}
+        name: {type: [string, 'null']}
+      required: [id, name]
+    WorkOrder:
+      type: object
+      description: >-
+        `maintenance_type`, `client`, `assigned_employee`, `assigned_by`, `returned_by`, `events` appear when loaded (every work-order endpoint
+        loads them).
+      properties:
+        id: {type: integer}
+        status: {$ref: '#/components/schemas/WorkOrderStatus'}
+        priority: {$ref: '#/components/schemas/WorkOrderPriority', description: Stored as a string; one of low|medium|high|urgent.}
+        source: {type: [string, 'null']}
+        maintainable_type: {$ref: '#/components/schemas/MaintainableClass'}
+        maintainable_id: {type: integer}
+        equipment:
+          oneOf:
+          - {$ref: '#/components/schemas/EquipmentSummary'}
+          - {type: 'null'}
+          description: null when the maintainable relation is not loaded.
+        luminaire_position_id: {type: [integer, 'null']}
+        maintenance_plan_id: {type: [integer, 'null']}
+        maintenance_record_id: {type: [integer, 'null']}
+        maintenance_type:
+          type: object
+          properties:
+            id: {type: integer}
+            code: {type: [string, 'null']}
+            name: {$ref: '#/components/schemas/Translations'}
+          required: [id, code, name]
+        client:
+          oneOf:
+          - {$ref: '#/components/schemas/UserRef'}
+          - {type: 'null'}
+        assigned_employee:
+          oneOf:
+          - {$ref: '#/components/schemas/EmployeeRef'}
+          - {type: 'null'}
+        assigned_by:
+          oneOf:
+          - {$ref: '#/components/schemas/UserRef'}
+          - {type: 'null'}
+        assigned_at: {type: [string, 'null'], format: date-time}
+        scheduled_for: {type: [string, 'null'], format: date-time}
+        due_at: {type: [string, 'null'], format: date-time}
+        problem_description: {type: [string, 'null']}
+        instructions: {type: [string, 'null']}
+        started_at: {type: [string, 'null'], format: date-time}
+        submitted_at: {type: [string, 'null'], format: date-time}
+        returned_at: {type: [string, 'null'], format: date-time}
+        returned_by:
+          oneOf:
+          - {$ref: '#/components/schemas/UserRef'}
+          - {type: 'null'}
+        return_reason: {type: [string, 'null']}
+        completed_at: {type: [string, 'null'], format: date-time}
+        completion_details: {type: [object, array, 'null']}
+        root_cause: {type: [string, 'null']}
+        solution_applied: {type: [string, 'null']}
+        completion_notes: {type: [string, 'null']}
+        validated_at: {type: [string, 'null'], format: date-time}
+        override_reason: {type: [string, 'null']}
+        events:
+          type: array
+          items: {$ref: '#/components/schemas/WorkOrderEvent'}
+        created_at: {type: [string, 'null'], format: date-time}
+      required:
+      - id
+      - status
+      - priority
+      - source
+      - maintainable_type
+      - maintainable_id
+      - equipment
+      - luminaire_position_id
+      - maintenance_plan_id
+      - maintenance_record_id
+      - assigned_at
+      - scheduled_for
+      - due_at
+      - problem_description
+      - instructions
+      - started_at
+      - submitted_at
+      - returned_at
+      - return_reason
+      - completed_at
+      - completion_details
+      - root_cause
+      - solution_applied
+      - completion_notes
+      - validated_at
+      - override_reason
+      - created_at
+    WorkOrderCreateRequest:
+      type: object
+      properties:
+        fo_maintenance_type_id: {type: integer}
+        priority: {$ref: '#/components/schemas/WorkOrderPriority'}
+        problem_description: {type: [string, 'null'], maxLength: 2000}
+        assigned_employee_id: {type: [string, 'null'], description: employees.id (string).}
+        scheduled_for: {type: string, format: date-time}
+        due_at: {type: [string, 'null'], format: date-time, description: '>= scheduled_for.'}
+        instructions: {type: [string, 'null'], maxLength: 4000}
+        recurrence_unit: {type: [string, 'null'], enum: [days, weeks, months, years, null]}
+        recurrence_interval: {type: [integer, 'null'], minimum: 1, maximum: 365, description: Required when recurrence_unit is sent.}
+      required: [fo_maintenance_type_id, scheduled_for, priority]
+    WorkOrderExecuteRequest:
+      type: object
+      description: >-
+        Self-service: the order is created already executed, self-assigned to the caller's employee and closed in one transaction. The caller
+        must have users.employee_id or the call answers 422 on `employee_id`.
+      properties:
+        fo_maintenance_type_id: {type: integer}
+        priority: {$ref: '#/components/schemas/WorkOrderPriority'}
+        problem_description: {type: [string, 'null'], maxLength: 2000}
+        root_cause: {type: [string, 'null'], maxLength: 2000}
+        solution_applied: {type: string, maxLength: 4000}
+        completion_notes: {type: [string, 'null'], maxLength: 4000}
+        completion_details: {type: [object, array, 'null']}
+      required: [fo_maintenance_type_id, priority, solution_applied]
+    WorkOrderSubmitRequest:
+      type: object
+      properties:
+        completed_at: {type: [string, 'null'], format: date-time}
+        completion_details: {type: [object, array, 'null']}
+        root_cause: {type: [string, 'null'], maxLength: 2000}
+        solution_applied: {type: string, maxLength: 4000}
+        completion_notes: {type: [string, 'null'], maxLength: 4000}
+      required: [solution_applied]
+    WorkOrderReturnRequest:
+      type: object
+      properties:
+        return_reason: {type: string, maxLength: 4000}
+      required: [return_reason]
+    WorkOrderCloseRequest:
+      type: object
+      properties:
+        override_reason: {type: [string, 'null'], maxLength: 2000, description: Sent to /override; ignored by /validate.}
+    WorkOrderPlanningRequest:
+      type: object
+      description: Assign technician, date and priority. At least one key must be present. Shape proposed by B0, confirm in B8.
+      properties:
+        assigned_employee_id: {type: [string, 'null'], description: employees.id of an assignable employee; null unassigns.}
+        scheduled_for: {type: [string, 'null'], format: date-time}
+        due_at: {type: [string, 'null'], format: date-time}
+        priority: {$ref: '#/components/schemas/WorkOrderPriority'}
+      x-status: planned
+      x-ticket: B8
+    AssignableEmployee:
+      type: object
+      properties:
+        id: {type: string, description: employees.id (string).}
+        name: {type: string}
+      required: [id, name]
+      x-status: planned
+      x-ticket: B8
+    WorkOrderStats:
+      type: object
+      properties:
+        range:
+          type: object
+          properties:
+            from: {type: string, format: date-time}
+            to: {type: string, format: date-time}
+          required: [from, to]
+        totals:
+          type: object
+          properties:
+            completed: {type: integer}
+            cancelled: {type: integer}
+            open: {type: integer}
+            overdue: {type: integer}
+          required: [completed, cancelled, open, overdue]
+        by_status:
+          type: object
+          additionalProperties: {type: integer}
+          description: Keys are the six work-order statuses.
+        by_type:
+          type: array
+          items:
+            type: object
+            properties:
+              maintenance_type_id: {type: [integer, 'null']}
+              name: {type: [string, 'null']}
+              count: {type: integer}
+            required: [maintenance_type_id, name, count]
+        completed_per_week:
+          type: array
+          items:
+            type: object
+            properties:
+              week: {type: string}
+              starts_on: {type: string, format: date}
+              count: {type: integer}
+            required: [week, starts_on, count]
+        avg_lead_time_hours: {type: [number, 'null']}
+        first_time_right_rate: {type: [number, 'null']}
+      required:
+      - range
+      - totals
+      - by_status
+      - by_type
+      - completed_per_week
+      - avg_lead_time_hours
+      - first_time_right_rate
+    MaintenanceRecord:
+      type: object
+      description: For client-portal users `employee`, `created_by`, `notes` and `root_cause` are null (CLA-561).
+      properties:
+        id: {type: integer}
+        maintainable_type: {type: string}
+        maintainable_id: {type: integer}
+        luminaire_position_id: {type: [integer, 'null']}
+        maintenance_type:
+          type: object
+          properties:
+            id: {type: integer}
+            name: {$ref: '#/components/schemas/Translations'}
+            code: {type: [string, 'null']}
+          required: [id, name, code]
+        employee:
+          oneOf:
+          - {$ref: '#/components/schemas/EmployeeRef'}
+          - {type: 'null'}
+        client:
+          oneOf:
+          - {$ref: '#/components/schemas/UserRef'}
+          - {type: 'null'}
+        created_by:
+          oneOf:
+          - {$ref: '#/components/schemas/UserRef'}
+          - {type: 'null'}
+        maintenance_at: {type: [string, 'null'], format: date-time}
+        details: {type: [object, array, string, 'null']}
+        notes: {type: [string, 'null']}
+        problem_description: {type: [string, 'null']}
+        root_cause: {type: [string, 'null']}
+        solution_applied: {type: [string, 'null']}
+        is_emergency: {type: [boolean, 'null']}
+        problem_reported_at: {type: [string, 'null'], format: date-time}
+        problem_solved_at: {type: [string, 'null'], format: date-time}
+        downtime_hours: {type: [number, 'null']}
+        resolution_time_hours: {type: [number, 'null']}
+        problem_status: {type: [string, 'null']}
+        reported_by_client: {type: [boolean, 'null']}
+        priority: {type: [string, 'null']}
+        contact_person: {type: [string, 'null']}
+        contact_phone: {type: [string, 'null']}
+        location_details: {type: [string, 'null']}
+        replacement:
+          type: [object, 'null']
+          description: null when the record is not a replacement.
+          properties:
+            from_luminaire_id: {type: integer}
+            to_luminaire_id: {type: [integer, 'null']}
+            reason: {type: [string, 'null']}
+          required: [from_luminaire_id, to_luminaire_id, reason]
+        created_at: {type: [string, 'null'], format: date-time}
+        updated_at: {type: [string, 'null'], format: date-time}
+      required:
+      - id
+      - maintainable_type
+      - maintainable_id
+      - luminaire_position_id
+      - maintenance_at
+      - details
+      - notes
+      - problem_description
+      - root_cause
+      - solution_applied
+      - is_emergency
+      - problem_reported_at
+      - problem_solved_at
+      - downtime_hours
+      - resolution_time_hours
+      - problem_status
+      - reported_by_client
+      - priority
+      - contact_person
+      - contact_phone
+      - location_details
+      - replacement
+      - created_at
+      - updated_at
+    CorrectiveStats:
+      type: object
+      properties:
+        total_corrective: {type: integer}
+        emergency_count: {type: integer}
+        avg_resolution_time: {type: [number, 'null']}
+        total_downtime: {type: number}
+        unresolved_problems: {type: integer}
+      required: [total_corrective, emergency_count, avg_resolution_time, total_downtime, unresolved_problems]
+    ClientReportedStats:
+      type: object
+      properties:
+        total_reported: {type: integer}
+        pending_count: {type: integer}
+        resolved_count: {type: integer}
+        resolution_percentage: {type: number}
+        avg_resolution_time_hours: {type: number}
+        by_equipment_type:
+          type: object
+          additionalProperties: {type: integer}
+        by_client:
+          type: object
+          additionalProperties: {type: integer}
+        by_priority:
+          type: object
+          additionalProperties: {type: integer}
+      required:
+      - total_reported
+      - pending_count
+      - resolved_count
+      - resolution_percentage
+      - avg_resolution_time_hours
+      - by_equipment_type
+      - by_client
+      - by_priority
+    RequestCategory: {type: string, enum: [light_out, flickering, physical_damage, electrical_issue, control_issue, other]}
+    RequestImpact: {type: string, enum: [low, medium, high, emergency, unknown]}
+    RequestVisibility: {type: string, enum: [public, internal]}
+    MaintenanceRequestMessage:
+      type: object
+      properties:
+        id: {type: integer}
+        visibility: {$ref: '#/components/schemas/RequestVisibility'}
+        type: {type: [string, 'null']}
+        body: {type: string}
+        user:
+          oneOf:
+          - {$ref: '#/components/schemas/UserRef'}
+          - {type: 'null'}
+        created_at: {type: [string, 'null'], format: date-time}
+      required: [id, visibility, type, body, user, created_at]
+    MaintenanceRequestAttachment:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        mime_type: {type: [string, 'null']}
+        size: {type: integer}
+        visibility: {$ref: '#/components/schemas/RequestVisibility'}
+        message_id: {type: [integer, 'null']}
+        url: {type: string}
+      required: [id, name, mime_type, size, visibility, message_id, url]
+    MaintenanceRequest:
+      type: object
+      description: >-
+        `client`, `messages`, `attachments`, `work_order_ids` appear when loaded (index/show load them). Client-portal users never see internal
+        messages/attachments.
+      properties:
+        id: {type: integer}
+        client:
+          oneOf:
+          - {$ref: '#/components/schemas/UserRef'}
+          - {type: 'null'}
+        status: {$ref: '#/components/schemas/MaintenanceRequestStatus'}
+        category: {type: [string, 'null']}
+        impact: {type: [string, 'null']}
+        description: {type: string}
+        public_response: {type: [string, 'null']}
+        source: {type: [string, 'null']}
+        maintainable_type: {$ref: '#/components/schemas/MaintainableClass'}
+        maintainable_id: {type: integer}
+        luminaire_position_id: {type: [integer, 'null']}
+        installation_snapshot: {type: [object, array, 'null']}
+        intake_data: {type: [object, array, 'null']}
+        messages:
+          type: array
+          items: {$ref: '#/components/schemas/MaintenanceRequestMessage'}
+        attachments:
+          type: array
+          items: {$ref: '#/components/schemas/MaintenanceRequestAttachment'}
+        work_order_id: {type: [integer, 'null']}
+        work_order_ids:
+          type: array
+          items: {type: integer}
+        acknowledged_at: {type: [string, 'null'], format: date-time}
+        resolved_at: {type: [string, 'null'], format: date-time}
+        confirmed_at: {type: [string, 'null'], format: date-time}
+        reopened_at: {type: [string, 'null'], format: date-time}
+        closed_at: {type: [string, 'null'], format: date-time}
+        cancelled_at: {type: [string, 'null'], format: date-time}
+        cancellation_reason: {type: [string, 'null']}
+        created_at: {type: [string, 'null'], format: date-time}
+      required:
+      - id
+      - status
+      - category
+      - impact
+      - description
+      - public_response
+      - source
+      - maintainable_type
+      - maintainable_id
+      - luminaire_position_id
+      - installation_snapshot
+      - intake_data
+      - work_order_id
+      - acknowledged_at
+      - resolved_at
+      - confirmed_at
+      - reopened_at
+      - closed_at
+      - cancelled_at
+      - cancellation_reason
+      - created_at
+    MaintenanceRequestCreateRequest:
+      type: object
+      properties:
+        maintainable_type: {$ref: '#/components/schemas/MaintainableTypeInput'}
+        maintainable_id: {type: integer}
+        category: {type: [string, 'null'], enum: [light_out, flickering, physical_damage, electrical_issue, control_issue, other, null]}
+        impact: {type: [string, 'null'], enum: [low, medium, high, emergency, unknown, null]}
+        description: {type: string, maxLength: 5000}
+        intake_data: {type: [object, array, 'null']}
+      required: [maintainable_type, maintainable_id, description]
+    IntakeSuggestRequest:
+      type: object
+      properties:
+        maintainable_type: {$ref: '#/components/schemas/MaintainableTypeInput'}
+        maintainable_id: {type: integer}
+        description: {type: string, maxLength: 5000}
+      required: [maintainable_type, maintainable_id, description]
+    IntakeSuggestion:
+      type: object
+      properties:
+        category: {$ref: '#/components/schemas/RequestCategory'}
+        impact: {$ref: '#/components/schemas/RequestImpact'}
+        summary: {type: string, maxLength: 240}
+        clarification_questions:
+          type: array
+          items: {type: string}
+          maxItems: 3
+      required: [category, impact, summary, clarification_questions]
+    MaintenanceRequestConvertRequest:
+      type: object
+      properties:
+        assigned_employee_id: {type: [string, 'null']}
+        priority: {type: [string, 'null']}
+        instructions: {type: [string, 'null']}
+        scheduled_for: {type: [string, 'null'], format: date-time}
+        due_at: {type: [string, 'null'], format: date-time}
+    MaintenanceRequestConvertResult:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        work_order_id: {type: integer}
+      required: [success, work_order_id]
+    MaintenanceRequestRespondRequest:
+      type: object
+      description: >-
+        At least one of status, public_response, internal_notes is required (`required_without_all`). Invalid manual status transitions answer
+        422.
+      properties:
+        status:
+          type: [string, 'null']
+          enum:
+          - received
+          - in_review
+          - planned
+          - in_progress
+          - resolved
+          - reopened
+          - closed
+          - rejected
+          - duplicate
+          - cancelled
+          - null
+        public_response: {type: [string, 'null'], maxLength: 5000}
+        internal_notes: {type: [string, 'null'], maxLength: 5000}
+    MaintenanceRequestMessageRequest:
+      type: object
+      properties:
+        body: {type: string, maxLength: 5000}
+        visibility: {type: [string, 'null'], enum: [public, internal, null]}
+      required: [body]
+    MaintenanceRequestAttachmentRequest:
+      type: object
+      properties:
+        file: {type: string, format: binary, description: jpeg/jpg/png/webp/pdf ≤ 20 MB.}
+        visibility: {type: [string, 'null'], enum: [public, internal, null]}
+        message_id: {type: [integer, 'null']}
+      required: [file]
+    FieldOpsNotification:
+      type: object
+      description: Raw Laravel database notification row (only those whose data.viewData.module = fieldops).
+      properties:
+        id: {type: string}
+        type: {type: string}
+        notifiable_type: {type: string}
+        notifiable_id: {type: integer}
+        data: {type: object, additionalProperties: true}
+        read_at: {type: [string, 'null'], format: date-time}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+      required: [id, type, notifiable_type, notifiable_id, data, read_at, created_at, updated_at]
+    NotificationPage:
+      type: object
+      description: Raw Laravel paginator JSON. NOT wrapped in {success}.
+      properties:
+        current_page: {type: integer}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/FieldOpsNotification'}
+        first_page_url: {type: [string, 'null']}
+        from: {type: [integer, 'null']}
+        last_page: {type: integer}
+        last_page_url: {type: [string, 'null']}
+        links:
+          type: array
+          items:
+            type: object
+            properties:
+              url: {type: [string, 'null']}
+              label: {type: string}
+              active: {type: boolean}
+            required: [url, label, active]
+        next_page_url: {type: [string, 'null']}
+        path: {type: string}
+        per_page: {type: integer}
+        prev_page_url: {type: [string, 'null']}
+        to: {type: [integer, 'null']}
+        total: {type: integer}
+      required:
+      - current_page
+      - data
+      - first_page_url
+      - from
+      - last_page
+      - last_page_url
+      - links
+      - next_page_url
+      - path
+      - per_page
+      - prev_page_url
+      - to
+      - total
+    UnreadCount:
+      type: object
+      properties:
+        unread_count: {type: integer}
+      required: [unread_count]
+    MessageOnly:
+      type: object
+      properties:
+        message: {type: string}
+      required: [message]
+    LoginSportRequest:
+      type: object
+      properties:
+        email: {type: string, format: email}
+        password: {type: string}
+        app_source: {type: string, description: Optional analytics label; defaults to `sport`.}
+      required: [email, password]
+    SessionUser:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        email: {type: string}
+        roles:
+          type: array
+          items: {type: string}
+      required: [id, name, email, roles]
+    LoginSessionResponse:
+      type: object
+      description: Not wrapped in {success, data}.
+      properties:
+        user: {$ref: '#/components/schemas/SessionUser'}
+      required: [user]
+    LogoutResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        message: {type: string}
+      required: [success, message]
+    Me:
+      type: object
+      description: GET /api/v1/me. Not wrapped in {success, data}.
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        email: {type: string}
+        auth_provider: {type: string, enum: [microsoft, local]}
+        roles:
+          type: array
+          items: {type: string}
+        permissions:
+          type: array
+          items: {type: string}
+      required: [id, name, email, auth_provider, roles, permissions]
+    ComplexMapItem:
+      type: object
+      description: >-
+        Light row of GET /complexes/map. Complexes without a location arrive with lat/lng null. `open_requests` = open maintenance requests (averías
+        abiertas).
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        city: {type: [string, 'null']}
+        country_code: {type: [string, 'null'], minLength: 2, maxLength: 2}
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        location_confirmed_at: {type: [string, 'null'], format: date-time}
+        counts: {$ref: '#/components/schemas/ComplexCounts'}
+        open_requests: {type: integer}
+      required:
+      - id
+      - name
+      - city
+      - country_code
+      - lat
+      - lng
+      - location_confirmed_at
+      - counts
+      - open_requests
+      x-status: planned
+      x-ticket: B6
+    TerrainMapItem:
+      type: object
+      description: Terrain with its current outline; photos only as a count.
+      properties:
+        id: {type: integer}
+        complex_id: {type: integer}
+        name: {$ref: '#/components/schemas/Translations'}
+        terrain_type_id: {type: integer}
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        outline:
+          oneOf:
+          - {$ref: '#/components/schemas/TerrainOutline'}
+          - {type: 'null'}
+        archived_at: {type: [string, 'null'], format: date-time}
+        photos_count: {type: integer}
+      required:
+      - id
+      - complex_id
+      - name
+      - terrain_type_id
+      - lat
+      - lng
+      - outline
+      - archived_at
+      - photos_count
+      x-status: planned
+      x-ticket: B6
+    LuminaireMapItem:
+      type: object
+      description: Luminaire inside a map frame.
+      properties:
+        id: {type: integer}
+        luminaire_position_id: {type: [integer, 'null']}
+        serial_number: {type: string}
+        luminaire_type_id: {type: integer}
+        terrain_id: {type: [integer, 'null']}
+        terrain_override_id: {type: [integer, 'null']}
+        frame_position: {type: [integer, 'null']}
+        frame_x: {type: [number, 'null']}
+        frame_y: {type: [number, 'null']}
+        position_version: {type: [integer, 'null']}
+        is_current: {type: boolean}
+        photos_count: {type: integer}
+      required:
+      - id
+      - luminaire_position_id
+      - serial_number
+      - luminaire_type_id
+      - terrain_id
+      - terrain_override_id
+      - frame_position
+      - frame_x
+      - frame_y
+      - position_version
+      - is_current
+      - photos_count
+      x-status: planned
+      x-ticket: B6
+    FrameMapItem:
+      type: object
+      description: Frame inside a map structure, ordered by sort_order.
+      properties:
+        id: {type: integer}
+        luminaire_frame_type_id: {type: integer}
+        terrain_id: {type: [integer, 'null']}
+        sort_order: {type: integer}
+        photos_count: {type: integer}
+        luminaires:
+          type: array
+          items: {$ref: '#/components/schemas/LuminaireMapItem'}
+      required: [id, luminaire_frame_type_id, terrain_id, sort_order, photos_count, luminaires]
+      x-status: planned
+      x-ticket: B6
+    StructureMapItem:
+      type: object
+      description: Structure with its terrain_ids, frames and luminaires.
+      properties:
+        id: {type: integer}
+        code: {type: [string, 'null']}
+        complex_id: {type: integer}
+        structure_type_id: {type: integer}
+        height: {type: [integer, 'null']}
+        height_cm: {type: [integer, 'null']}
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        terrain_ids:
+          type: array
+          items: {type: integer}
+        photos_count: {type: integer}
+        frames:
+          type: array
+          items: {$ref: '#/components/schemas/FrameMapItem'}
+      required:
+      - id
+      - code
+      - complex_id
+      - structure_type_id
+      - height
+      - height_cm
+      - lat
+      - lng
+      - terrain_ids
+      - photos_count
+      - frames
+      x-status: planned
+      x-ticket: B6
+    ElectricalBoardMapItem:
+      type: object
+      description: Electrical board of the complex.
+      properties:
+        id: {type: integer}
+        electrical_board_type_id: {type: integer}
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        structure_ids:
+          type: array
+          items: {type: integer}
+        terrain_ids:
+          type: array
+          items: {type: integer}
+        photos_count: {type: integer}
+      required: [id, electrical_board_type_id, lat, lng, structure_ids, terrain_ids, photos_count]
+      x-status: planned
+      x-ticket: B6
+    OpenRequestMapItem:
+      type: object
+      description: Open maintenance request (avería abierta) of the complex.
+      properties:
+        id: {type: integer}
+        status: {$ref: '#/components/schemas/MaintenanceRequestStatus'}
+        maintainable_type: {$ref: '#/components/schemas/MaintainableClass'}
+        maintainable_id: {type: integer}
+        category: {type: [string, 'null']}
+        impact: {type: [string, 'null']}
+        created_at: {type: [string, 'null'], format: date-time}
+      required: [id, status, maintainable_type, maintainable_id, category, impact, created_at]
+      x-status: planned
+      x-ticket: B6
+    ComplexMap:
+      type: object
+      description: >-
+        Everything of one complex in one call, without photos (only counts). The property names beyond the §1.3 list are a B0 proposal to confirm
+        in B6.
+      properties:
+        complex: {$ref: '#/components/schemas/ComplexMapItem'}
+        terrains:
+          type: array
+          items: {$ref: '#/components/schemas/TerrainMapItem'}
+        structures:
+          type: array
+          items: {$ref: '#/components/schemas/StructureMapItem'}
+        electrical_boards:
+          type: array
+          items: {$ref: '#/components/schemas/ElectricalBoardMapItem'}
+        open_requests:
+          type: array
+          items: {$ref: '#/components/schemas/OpenRequestMapItem'}
+      required: [complex, terrains, structures, electrical_boards, open_requests]
+      x-status: planned
+      x-ticket: B6
+    FoClientListResponse:
+      type: object
+      description: 'Paginated 50 per page (`?page=`) but today only `data` is returned: no meta, no links.'
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/FoClient'}
+        meta: {$ref: '#/components/schemas/PageMeta', x-status: planned, x-ticket: B6, description: Added to the paginated lists without changing
+            `data`.}
+      required: [success, data]
+    FoClientResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/FoClient'}
+      required: [success, data]
+    ComplexMapListResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/ComplexMapItem'}
+      required: [success, data]
+      x-status: planned
+      x-ticket: B6
+    ComplexListResponse:
+      type: object
+      description: 'Paginated 50 per page (`?page=`) but today only `data` is returned: no meta, no links.'
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/Complex'}
+        meta: {$ref: '#/components/schemas/PageMeta', x-status: planned, x-ticket: B6, description: Added to the paginated lists without changing
+            `data`.}
+      required: [success, data]
+    ComplexMapResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/ComplexMap'}
+      required: [success, data]
+    ComplexResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/Complex'}
+      required: [success, data]
+    TerrainTypeListAllResponse:
+      type: object
+      description: Not paginated.
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/TerrainType'}
+      required: [success, data]
+    TerrainCountResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/TerrainCount'}
+        message: {type: string}
+      required: [success, data, message]
+    TerrainListResponse:
+      type: object
+      description: 'Paginated 50 per page (`?page=`) but today only `data` is returned: no meta, no links.'
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/Terrain'}
+        meta: {$ref: '#/components/schemas/PageMeta', x-status: planned, x-ticket: B6, description: Added to the paginated lists without changing
+            `data`.}
+      required: [success, data]
+    TerrainResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/Terrain'}
+      required: [success, data]
+    TerrainOutlineListAllResponse:
+      type: object
+      description: Not paginated.
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/TerrainOutline'}
+      required: [success, data]
+    StructureListResponse:
+      type: object
+      description: 'Paginated 50 per page (`?page=`) but today only `data` is returned: no meta, no links.'
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/Structure'}
+        meta: {$ref: '#/components/schemas/PageMeta', x-status: planned, x-ticket: B6, description: Added to the paginated lists without changing
+            `data`.}
+      required: [success, data]
+    StructureResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/Structure'}
+      required: [success, data]
+    LuminaireFrameListResponse:
+      type: object
+      description: 'Paginated 50 per page (`?page=`) but today only `data` is returned: no meta, no links.'
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/LuminaireFrame'}
+        meta: {$ref: '#/components/schemas/PageMeta', x-status: planned, x-ticket: B6, description: Added to the paginated lists without changing
+            `data`.}
+      required: [success, data]
+    LuminaireFrameResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/LuminaireFrame'}
+      required: [success, data]
+    LuminaireListAllResponse:
+      type: object
+      description: Not paginated.
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/Luminaire'}
+      required: [success, data]
+    LuminairePageResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/Luminaire'}
+        links: {$ref: '#/components/schemas/LaravelPaginationLinks'}
+        meta: {$ref: '#/components/schemas/LaravelPaginationMeta'}
+      required: [success, data, links, meta]
+    LuminaireResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/Luminaire'}
+      required: [success, data]
+    LuminaireReplaceResultResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/LuminaireReplaceResult'}
+      required: [success, data]
+    ElectricalBoardListResponse:
+      type: object
+      description: 'Paginated 50 per page (`?page=`) but today only `data` is returned: no meta, no links.'
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/ElectricalBoard'}
+        meta: {$ref: '#/components/schemas/PageMeta', x-status: planned, x-ticket: B6, description: Added to the paginated lists without changing
+            `data`.}
+      required: [success, data]
+    ElectricalBoardResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/ElectricalBoard'}
+      required: [success, data]
+    StructureTypeListAllResponse:
+      type: object
+      description: Not paginated.
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/StructureType'}
+      required: [success, data]
+    AccessTypeListAllResponse:
+      type: object
+      description: Not paginated.
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/AccessType'}
+      required: [success, data]
+    SafetyTypeListAllResponse:
+      type: object
+      description: Not paginated.
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/SafetyType'}
+      required: [success, data]
+    ElectricalBoardTypeListAllResponse:
+      type: object
+      description: Not paginated.
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/ElectricalBoardType'}
+      required: [success, data]
+    LuminaireFrameTypeListAllResponse:
+      type: object
+      description: Not paginated.
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/LuminaireFrameType'}
+      required: [success, data]
+    LuminaireTypeListAllResponse:
+      type: object
+      description: Not paginated.
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/LuminaireType'}
+      required: [success, data]
+    LuminaireSubgroupListAllResponse:
+      type: object
+      description: Not paginated.
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/LuminaireSubgroup'}
+      required: [success, data]
+    MaintenanceTypeListAllResponse:
+      type: object
+      description: Not paginated.
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/MaintenanceType'}
+      required: [success, data]
+    LuminaireFrameTypeResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/LuminaireFrameType'}
+      required: [success, data]
+    PinCatalogResponse:
+      type: object
+      properties:
+        data: {$ref: '#/components/schemas/PinCatalog'}
+      required: [data]
+    MediaUploadedResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/MediaUploaded'}
+      required: [success, data]
+    MaintenanceRequestListResponse:
+      type: object
+      description: 'Paginated 50 per page (`?page=`) but today only `data` is returned: no meta, no links.'
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/MaintenanceRequest'}
+        meta: {$ref: '#/components/schemas/PageMeta', x-status: planned, x-ticket: B6, description: Added to the paginated lists without changing
+            `data`.}
+      required: [success, data]
+    MaintenanceRequestResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/MaintenanceRequest'}
+      required: [success, data]
+    IntakeSuggestionResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/IntakeSuggestion'}
+      required: [success, data]
+    MaintenanceRequestMessageResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/MaintenanceRequestMessage'}
+      required: [success, data]
+    MaintenanceRequestAttachmentResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/MaintenanceRequestAttachment'}
+      required: [success, data]
+    WorkOrderListResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/WorkOrder'}
+        meta: {$ref: '#/components/schemas/PageMeta'}
+      required: [success, data, meta]
+      x-status: planned
+      x-ticket: B8
+    WorkOrderListAllResponse:
+      type: object
+      description: Not paginated.
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/WorkOrder'}
+      required: [success, data]
+    WorkOrderPageResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/WorkOrder'}
+        links: {$ref: '#/components/schemas/LaravelPaginationLinks'}
+        meta: {$ref: '#/components/schemas/LaravelPaginationMeta'}
+      required: [success, data, links, meta]
+    WorkOrderStatsResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/WorkOrderStats'}
+      required: [success, data]
+    WorkOrderResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/WorkOrder'}
+      required: [success, data]
+    AssignableEmployeeListAllResponse:
+      type: object
+      description: Not paginated.
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/AssignableEmployee'}
+      required: [success, data]
+    MaintenanceRecordListAllResponse:
+      type: object
+      description: Not paginated.
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/MaintenanceRecord'}
+      required: [success, data]
+    CorrectiveStatsResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/CorrectiveStats'}
+      required: [success, data]
+    ClientReportedStatsResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/ClientReportedStats'}
+      required: [success, data]
+    MaintenanceRecordResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/MaintenanceRecord'}
+      required: [success, data]
