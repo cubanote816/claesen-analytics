@@ -498,6 +498,8 @@ return [
             'review_translations' => 'Vertalingen controleren vóór publicatie',
             'review_translations_helper' => 'Aan: elke vertaling wacht op goedkeuring in Translation review. Uit: vertalingen worden gebruikt zodra de AI ze schrijft.',
             'description' => 'Bewerk de teksten van de pagina in het Nederlands (NL), de brontaal.',
+            'placeholders' => 'Gebruik exact dezelfde plaatshouders: :expected.',
+            'placeholders_none' => 'Gebruik geen plaatshouders tussen accolades.',
             'add_item' => 'Item toevoegen',
             'saved' => 'Inhoud opgeslagen',
         ],
@@ -523,6 +525,8 @@ return [
             'sector-publiek' => 'Sector Publiek',
             'sectoren' => 'Sectoren (gedeelde tekst)',
             'privacy' => 'Privacy',
+            'ui' => 'Website-interface (menu, footer, formulieren)',
+            'notfound' => '404-pagina',
         ],
         'sections' => [
             'home' => [
@@ -602,6 +606,22 @@ return [
                 'body' => 'Tekst',
                 'chrome' => 'Paginakader',
                 'seo' => 'Zoekmachines (SEO)',
+            ],
+            'ui' => [
+                'nav' => 'Menu en knoppen',
+                'footer' => 'Footer',
+                'a11y' => 'Toegankelijkheid',
+                'projects' => 'Projecten en lightbox',
+                'case' => 'Projectpagina',
+                'form_quote' => 'Offerteformulier',
+                'form_errors' => 'Formulierfouten',
+                'form_guide' => 'Gids-formulier',
+                'tool' => 'Normenwijzer',
+                'meta' => 'SEO (startpagina, projecten, contact)',
+            ],
+            'notfound' => [
+                'head' => 'Titel en SEO',
+                'message' => 'Boodschap en links',
             ],
         ],
         'repeaters' => [
@@ -698,6 +718,8 @@ return [
             'more_link' => 'Link alle normen',
             'empty_text' => 'Tekst zonder projecten',
             'all_link' => 'Link alle projecten',
+            'link_home' => 'Link naar de startpagina',
+            'link_projects' => 'Link naar de projecten',
         ],
     ],
 ];

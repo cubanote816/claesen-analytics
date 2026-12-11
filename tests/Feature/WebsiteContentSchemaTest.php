@@ -17,7 +17,7 @@ final class WebsiteContentSchemaTest extends TestCase
     public function test_home_is_registered_with_its_sections(): void
     {
         $this->assertSame(
-            ['home', 'over-ons', 'kennis', 'sector-sport', 'sector-stadions', 'sector-industrie', 'sector-publiek', 'sectoren', 'privacy'],
+            ['home', 'over-ons', 'kennis', 'sector-sport', 'sector-stadions', 'sector-industrie', 'sector-publiek', 'sectoren', 'privacy', 'ui', 'notfound'],
             ContentSchema::pages(),
         );
         $this->assertSame(
@@ -275,7 +275,10 @@ final class WebsiteContentSchemaTest extends TestCase
             foreach (ContentSchema::sections($page) as $section) {
                 $keys[] = $section->labelKey;
                 foreach ($section->fields as $field) {
-                    $keys[] = $field->labelKey;
+                    // T8: a chrome field is labelled by its own (readable) key, not a lang entry.
+                    if ($field->label === null) {
+                        $keys[] = $field->labelKey;
+                    }
                 }
                 foreach ($section->repeaters as $repeater) {
                     $keys[] = $repeater->labelKey;

@@ -11,6 +11,7 @@ use Illuminate\Support\Collection;
 use Modules\Core\Services\OrganizationContext;
 use Modules\Intelligence\Models\TranslationState;
 use Modules\Website\Content\ContentSchema;
+use Modules\Website\Content\Field;
 use Modules\Website\Models\ContentEntry;
 
 /**
@@ -38,6 +39,9 @@ use Modules\Website\Models\ContentEntry;
  * non-source locale whose TranslationState is not reviewed/published is not served.
  * A locale without a state row was typed by a person and is served.
  * Non-translatable kinds return the stored value in every locale.
+ *
+ * Placeholders (CLA-798 T8, only fields with registered placeholders): a non-source locale whose `{name}` token set differs from the NL
+ * source is treated like an unapproved translation and omitted.
  */
 class ContentController extends Controller
 {
@@ -136,7 +140,22 @@ class ContentController extends Controller
 
         $value = $translations[$locale] ?? null;
 
-        return is_string($value) && trim($value) !== '' ? $value : null;
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        // T8/L20: only a field with registered placeholders is filtered: a translation that lost or
+        // invented a `{name}` token would print it raw (or crash the website's formatter), so it is
+        // served only when it keeps the NL source's token set. Ordinary copy is served as stored.
+        if ($field->placeholders === [] || $locale === ContentEntry::SOURCE_LOCALE) {
+            return $value;
+        }
+
+        $source = $translations[ContentEntry::SOURCE_LOCALE] ?? null;
+        $expected = is_string($source) && trim($source) !== '' ? Field::tokens($source) : $field->placeholders;
+        sort($expected);
+
+        return Field::tokens($value) === $expected ? $value : null;
     }
 
     /**

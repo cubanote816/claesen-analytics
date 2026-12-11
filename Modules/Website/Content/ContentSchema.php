@@ -108,6 +108,7 @@ final class ContentSchema
             'home' => self::home(), 'over-ons' => self::overOns(), 'kennis' => self::kennis(),
             ...array_combine(self::SECTOR_PAGES, array_map(self::sector(...), self::SECTOR_PAGES)),
             'sectoren' => self::sectoren(), 'privacy' => self::privacy(),
+            'ui' => self::ui(), 'notfound' => self::notFound(),
         ];
     }
 
@@ -310,6 +311,44 @@ final class ContentSchema
                 Field::text('effective_label', 40), Field::text('draft_title', 80), Field::paragraph('draft_text', 300),
             ]),
             Section::make($p, 'seo', [Field::text('meta_description', 160)]),
+        ]);
+    }
+
+    /**
+     * T8: the site chrome (website src/lib/i18n/ui.ts), one field per used key so the website maps 1:1.
+     * Left out: meta_* of over-ons, kennis, sector and privacy (their `seo` sections), the dev-only
+     * todo_* and example_banner, and the unused case_related. See UiChrome for sizes and tokens.
+     *
+     * @return array<string, Section>
+     */
+    private static function ui(): array
+    {
+        $sections = [];
+        foreach (UiChrome::SECTIONS as $key => $keys) {
+            $fields = [];
+            foreach ($keys as $name => $spec) {
+                [$max, $tokens] = is_array($spec) ? $spec : [$spec, []];
+                $fields[] = Field::chrome($name, $max, $max > 100, $tokens);
+            }
+            $sections[] = Section::make('ui', $key, $fields);
+        }
+
+        return self::keyed($sections);
+    }
+
+    /**
+     * T8: the 404 page (src/pages/404.astro). It shows every locale at once, so the website reads
+     * the page once per locale. Longest current values: title 20, meta title 41, text 36, links 18.
+     *
+     * @return array<string, Section>
+     */
+    private static function notFound(): array
+    {
+        $p = 'notfound';
+
+        return self::keyed([
+            Section::make($p, 'head', [Field::text('title', 80), Field::text('meta_title', 70), Field::text('meta_description', 160)]),
+            Section::make($p, 'message', [Field::text('text', 120), Field::text('link_home', 60), Field::text('link_projects', 60)]),
         ]);
     }
 

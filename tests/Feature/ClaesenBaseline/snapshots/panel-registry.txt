@@ -50,6 +50,7 @@ page App\Filament\Clusters\Website\Pages\ContactSettingsPage
 page App\Filament\Clusters\Website\Pages\GeneralSettingsPage
 page App\Filament\Clusters\Website\Pages\HomeContentPage
 page App\Filament\Clusters\Website\Pages\KennisContentPage
+page App\Filament\Clusters\Website\Pages\NotFoundContentPage
 page App\Filament\Clusters\Website\Pages\OpeningHoursSettingsPage
 page App\Filament\Clusters\Website\Pages\PagePublicationReviewPage
 page App\Filament\Clusters\Website\Pages\PrivacyConsentSettingsPage
@@ -62,6 +63,7 @@ page App\Filament\Clusters\Website\Pages\SectorStadionsContentPage
 page App\Filament\Clusters\Website\Pages\SectorenContentPage
 page App\Filament\Clusters\Website\Pages\SocialLinksSettingsPage
 page App\Filament\Clusters\Website\Pages\TranslationReviewPage
+page App\Filament\Clusters\Website\Pages\UiContentPage
 page App\Filament\Clusters\Website\WebsiteCluster
 page App\Filament\Guides\Ets6ProjectArchiveGuide
 page Filament\Pages\Dashboard

@@ -474,6 +474,8 @@ return [
             'review_translations' => 'Übersetzungen vor der Veröffentlichung prüfen',
             'review_translations_helper' => 'An: Jede Übersetzung wartet in Translation review auf Freigabe. Aus: Übersetzungen werden verwendet, sobald die KI sie schreibt.',
             'description' => 'Bearbeiten Sie die Seitentexte auf Niederländisch (NL), der Quellsprache.',
+            'placeholders' => 'Verwenden Sie genau dieselben Platzhalter: :expected.',
+            'placeholders_none' => 'Verwenden Sie keine Platzhalter in geschweiften Klammern.',
             'add_item' => 'Eintrag hinzufügen',
             'saved' => 'Inhalt gespeichert',
         ],
@@ -499,6 +501,8 @@ return [
             'sector-publiek' => 'Sektor Öffentlichkeit',
             'sectoren' => 'Sektoren (gemeinsamer Text)',
             'privacy' => 'Datenschutz',
+            'ui' => 'Website-Oberfläche (Menü, Fußzeile, Formulare)',
+            'notfound' => '404-Seite',
         ],
         'sections' => [
             'home' => [
@@ -578,6 +582,22 @@ return [
                 'body' => 'Text',
                 'chrome' => 'Seitenrahmen',
                 'seo' => 'Suchmaschinen (SEO)',
+            ],
+            'ui' => [
+                'nav' => 'Menü und Schaltflächen',
+                'footer' => 'Fußzeile',
+                'a11y' => 'Barrierefreiheit',
+                'projects' => 'Projekte und Lightbox',
+                'case' => 'Projektseite',
+                'form_quote' => 'Angebotsformular',
+                'form_errors' => 'Formularfehler',
+                'form_guide' => 'Leitfaden-Formular',
+                'tool' => 'Normen-Tool',
+                'meta' => 'SEO (Startseite, Projekte, Kontakt)',
+            ],
+            'notfound' => [
+                'head' => 'Titel und SEO',
+                'message' => 'Nachricht und Links',
             ],
         ],
         'repeaters' => [
@@ -674,6 +694,8 @@ return [
             'more_link' => 'Link zu allen Normen',
             'empty_text' => 'Text ohne Projekte',
             'all_link' => 'Link zu allen Projekten',
+            'link_home' => 'Link zur Startseite',
+            'link_projects' => 'Link zu den Projekten',
         ],
     ],
 ];

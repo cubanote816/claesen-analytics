@@ -147,7 +147,9 @@ trait BuildsContentPage
                 ->statePath($section->key)
                 ->schema($inner)
                 ->columns(2)
-                ->collapsible();
+                ->collapsible()
+                // The site chrome has ~130 fields: its sections start closed.
+                ->collapsed(static::contentPage() === 'ui');
         }
 
         return $schema->schema($components)->statePath('data');
@@ -156,7 +158,7 @@ trait BuildsContentPage
     /** One input per field, by kind; the rules are the registry's own (max length, url, no `<`/`>`). */
     private static function input(Field $field): TextInput|Textarea|Select
     {
-        $label = __($field->labelKey);
+        $label = $field->label();
 
         $input = match ($field->kind) {
             FieldKind::Paragraph => Textarea::make($field->key)->rows(3)->columnSpanFull(),
