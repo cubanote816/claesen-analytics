@@ -1113,9 +1113,10 @@ paths:
       tags: [Luminaires]
       x-status: implemented
       description: >-
-        Plan §1.4: technician, PM and admin may replace. Today ReplaceLuminaireRequest::authorize() returns true (any authenticated tenant-visible
-        caller; B1a). terrain_override_id lives on the position and survives the replacement.
+        Requires `update` on the luminaire: it must be in the caller's scope and the caller needs fieldops.update (CLA-813, B1a). Read-only roles
+        and clients get 403; nothing is created. terrain_override_id lives on the position and survives the replacement.
       x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      x-ticket-implemented: B1
       parameters:
       - {$ref: '#/components/parameters/luminaireId'}
       requestBody:
@@ -1374,8 +1375,9 @@ paths:
       summary: Create a custom frame type from a photo
       tags: [Catalogs]
       x-status: implemented
-      description: Any authenticated FieldOps user today (no fieldops.* permission is checked; B1f).
-      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: yes (no permission is checked today; B1f)}
+      description: Requires fieldops.create (CLA-813, B1f). Authorization runs before validation, so a caller without it gets 403 even on an invalid payload.
+      x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      x-ticket-implemented: B1
       requestBody:
         required: true
         content:
@@ -1460,8 +1462,9 @@ paths:
       summary: Delete a media file
       tags: [Media]
       x-status: implemented
-      description: Today only visibility of the owner is checked (no fieldops.media check; B1b).
+      description: Requires the `media` ability on the owner, like uploading (owner in scope + fieldops.media; CLA-813, B1b). Read-only roles get 403 and the file is kept.
       x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      x-ticket-implemented: B1
       parameters:
       - {$ref: '#/components/parameters/mediaId'}
       responses:
@@ -3254,7 +3257,13 @@ components:
         scale_x: {type: [number, 'null']}
         scale_y: {type: [number, 'null']}
         position_version: {type: [integer, 'null']}
-        position_source: {type: [string, 'null'], enum: [frontend, backoffice, null]}
+        position_source:
+          type: [string, 'null']
+          enum: [frontend, backoffice, null]
+          description: >-
+            Server-derived, never from a header (X-FieldOps-Editor is ignored). `frontend` (and position_verified_at set) when the request carries a
+            Sanctum personal access token, or a session opened by POST /api/v1/auth/login/sport for the same user (CLA-813, B1c). Backoffice editor
+            routes always record `backoffice`.
         position_verified_at: {type: [string, 'null'], format: date-time}
         installed_at: {type: [string, 'null'], format: date-time}
         removed_at: {type: [string, 'null'], format: date-time}

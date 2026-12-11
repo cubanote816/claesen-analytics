@@ -20,7 +20,23 @@ class GeocodingService
     private const FINAL_STATUSES = ['OK', 'ZERO_RESULTS'];
 
     /**
-     * Resolve a free-form Belgian address to [lat, lng] via Google Geocoding API.
+     * CLA-813 (LightAtlas B1e): ISO 3166-1 alpha-2 codes we can name in the
+     * query. Unknown codes add no country rather than a wrong one.
+     */
+    private const COUNTRY_NAMES = [
+        'BE' => 'Belgium',
+        'NL' => 'Netherlands',
+        'FR' => 'France',
+        'DE' => 'Germany',
+        'LU' => 'Luxembourg',
+    ];
+
+    /**
+     * Resolve a free-form address to [lat, lng] via Google Geocoding API.
+     * The country is appended only when $countryCode is known (CLA-813: it
+     * used to append 'Belgium' to every address); without it no country is
+     * added. The country is part of the address text, so it is also part of
+     * the cache key.
      * Returns null on any non-OK status (ZERO_RESULTS, missing/invalid key,
      * network error) — callers must treat that as "leave coordinates unset",
      * never as a fatal error for the rest of a bulk sync.
@@ -30,15 +46,21 @@ class GeocodingService
      * of any Complex row. This table is never touched by a Complex reset/reseed —
      * a real-world address already resolved once is never billed/queried again.
      */
-    public function geocode(?string $street, ?string $city, ?string $zipcode): ?array
+    public function geocode(?string $street, ?string $city, ?string $zipcode, ?string $countryCode = null): ?array
     {
         $key = config('services.google_geocoding.key');
 
-        $address = trim(implode(', ', array_filter([$street, $zipcode, $city, 'Belgium'])));
+        $place = array_filter(
+            [$street, $zipcode, $city],
+            fn (?string $part): bool => $part !== null && trim($part) !== '',
+        );
 
-        if (!$key || $address === 'Belgium') {
+        if (!$key || $place === []) {
             return null;
         }
+
+        $country = self::COUNTRY_NAMES[strtoupper(trim((string) $countryCode))] ?? null;
+        $address = trim(implode(', ', array_filter([...$place, $country])));
 
         $hash = sha1(mb_strtolower($address));
 

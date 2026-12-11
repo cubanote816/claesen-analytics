@@ -5,6 +5,18 @@
 
 ---
 
+### CLA-813 — LightAtlas B1: permisos de sustituir y borrar fotos, origen de campo y país del geocodificador (2026-12-11)
+
+Plan: `docs/FieldOps/lightatlas-backend-plan.md` §5.3 y §6. Cada fallo se reprodujo con una prueba roja antes de corregirlo.
+
+- **a — Sustituir una luminaria** (`POST /luminaires/{id}/replacement` y su gemela del backoffice): `ReplaceLuminaireRequest::authorize()` exige `update` sobre la luminaria (en alcance + `fieldops.update`). Antes devolvía `true` y el middleware solo comprueba `view` en los `POST`.
+- **b — Borrar una foto** (`DELETE /media/{media}`): `FieldOpsMediaController::destroy` exige `Gate::authorize('media', $media->model)`, igual que la subida.
+- **c — Origen «campo»**: `POST /api/v1/auth/login/sport` guarda en la sesión del servidor la marca `fieldops.client_app` (`Modules/FieldOps/Support/FieldOpsClientApp.php`) con el `user_id`. `LuminaireController::resolveEditorSource` devuelve `frontend` con un token real o con esa marca para el mismo usuario. La marca se borra al cerrar sesión y en cualquier otro login: los de `AuthController` y, vía el listener `ClearAuthenticatedViaMarker` (eventos `Login`/`Logout`), también el panel Filament y el callback de Microsoft; las rutas del editor del backoffice registran siempre `backoffice`; la cabecera `X-FieldOps-Editor` sigue ignorada.
+- **e — País**: `GeocodingService::geocode()` recibe un `countryCode` opcional (ISO alfa-2: BE, NL, FR, DE, LU). Sin código no se añade país (antes «Belgium» siempre). El país forma parte del texto y, por tanto, de la clave de `fo_geocoding_cache`. La sincronización aún no pasa país (`country_code` llega en B6 y queda en `null`, D6), así que las direcciones nuevas se geocodifican sin «Belgium»; las ya ubicadas no se vuelven a geocodificar.
+- **f — `POST /luminaire-frame-types/custom`**: nueva `StoreCustomLuminaireFrameTypeRequest`, exige `fieldops.create`; antes no comprobaba ningún permiso. Revisados los demás `POST` con modelo en la ruta: visión ya exige `fieldops.ai`, media `store` ya exige `media`; órdenes y averías quedan para B8.
+- **No se cambió** el mapeo `POST → view` de `EnforceFieldOpsTenantAccess` (rompería visión, órdenes y las pruebas que fijan CLA-496).
+- **d (altura)** pasó a B3 (D2 de CLA-812).
+
 ### CLA-812 — LightAtlas B0: contrato OpenAPI y decisiones del propietario (2026-12-10)
 
 LightAtlas es la nueva app de campo para iPad (otro repositorio). Plan, diagnóstico, consultas y consumidores: `docs/FieldOps/lightatlas-backend-plan.md`. Contrato: `docs/api/fieldops-v1-openapi.yaml`.
@@ -15,7 +27,7 @@ LightAtlas es la nueva app de campo para iPad (otro repositorio). Plan, diagnós
 - **D5 — El project manager** acepta averías, planifica, devuelve y valida **solo por el API**; sigue sin panel Filament (CLA-205). Se aplica en B8 y actualiza la regla «el backoffice valida y cierra».
 - **D6 — `country_code`** queda en `null` mientras no se conozca el significado del código numérico de CAFCA (`relation_delivery.country`, `smallint`). No bloquea nada.
 - **D7 — `complexes.location_confirmed_at`** (B6): `null` = sin ubicar o ubicación automática aproximada; las existentes quedan en `null`. Lo rellena un `PATCH` con `lat`/`lng` o guardarlas desde el backoffice; el `PUT` de Sport solo si las coordenadas cambian; la sincronización nunca lo rellena ni pisa una ubicación confirmada. Se incluye en `GET /complexes/map`.
-- **Pendiente (D4):** relación Sport ↔ LightAtlas frente a FO-006. Revisión hecha; a la espera del propietario antes de registrarla.
+- **D4 — LightAtlas sustituirá a Sport** cuando iguale sus funciones y pase un piloto real; hasta entonces Sport sigue en producción. **Reemplaza a FO-006** (CLA-328, 2026-09-22), que conservaba Sport como app de ejecución sin conexión: la revisión de CLA-812 confirmó que la app desplegada (`Claesen-Sport-updateing`, rama `deploy`) no tiene ejecución sin conexión (solo precachea el shell PWA; sin caché de respuestas del API, cola de escrituras ni sincronización en segundo plano). **Condición para retirar Sport:** el piloto debe comprobar que un corte de señal no pierde ni duplica lo que escribe el técnico. Confirmado por el propietario el 2026-12-11; se registra en el commit de B1 (CLA-813).
 
 ### CLA-408 — Fix UX de recurrencia en Schedule Maintenance (2026-08-21, commit `5877a1b`)
 
