@@ -72,8 +72,12 @@ class GeocodingService
                 : null;
         }
 
+        // region=be biases results towards Belgium without excluding other
+        // countries (unlike components=country:), which matters now that the
+        // address carries no country unless country_code is known (CLA-813).
         $response = Http::get(self::ENDPOINT, [
             'address' => $address,
+            'region'  => 'be',
             'key'     => $key,
         ]);
 

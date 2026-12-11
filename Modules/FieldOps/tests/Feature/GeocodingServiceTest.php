@@ -183,6 +183,26 @@ class GeocodingServiceTest extends TestCase
         $this->assertDatabaseHas('fo_geocoding_cache', ['address' => 'Koutermanstraat 2, 3570, Alken']);
     }
 
+    // CLA-813 follow-up: addresses are now sent without a country, so every
+    // query carries region=be. Google then prefers Belgian results without
+    // excluding other countries (a bias, not a filter like components=).
+    public function test_every_query_prefers_belgium_with_region_be_without_restricting_the_country(): void
+    {
+        $this->fakeOk();
+        $service = app(GeocodingService::class);
+
+        $service->geocode('Koutermanstraat 2', 'Alken', '3570');
+        $service->geocode('Hoofdstraat 1', 'Plaats', '1000', 'NL');
+
+        Http::assertSentCount(2);
+        foreach (Http::recorded()->values() as [$request]) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+            $this->assertSame('be', $query['region'] ?? null);
+            $this->assertArrayNotHasKey('components', $query);
+        }
+        $this->assertSame('Hoofdstraat 1, 1000, Plaats, Netherlands', $this->sentAddress(1));
+    }
+
     public function test_be_country_code_appends_belgium(): void
     {
         $this->fakeOk();
