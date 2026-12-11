@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\ElectricalBoard;
+use Modules\FieldOps\Models\FoClient;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
 use Modules\Intelligence\Services\GeminiService;
@@ -358,6 +359,121 @@ class FieldOpsMediaTest extends TestCase
         $this->deleteJson("/api/v1/fieldops/media/{$media->id}")->assertStatus(401);
     }
 
+    // ── destroy authorization (CLA-813 B1b) ─────────────────────────────────────
+
+    /** @return array{0: Complex, 1: \Spatie\MediaLibrary\MediaCollections\Models\Media} */
+    private function complexWithPhoto(?FoClient $client = null): array
+    {
+        $complex = Complex::factory()->create($client ? ['client_id' => $client->id] : []);
+        $complex->addMedia(UploadedFile::fake()->image('photo.jpg'))->toMediaCollection('photos');
+
+        return [$complex, $complex->fresh()->getMedia('photos')->first()];
+    }
+
+    private function scopedUser(string $role, ?FoClient $client, array $permissions = [], bool $broad = false): string
+    {
+        Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
+        $user = UserFactory::new()->create();
+        $user->assignRole($role);
+
+        if ($broad) {
+            $user->givePermissionTo(Permission::findOrCreate('fieldops.view-all-clients', 'web'));
+        }
+
+        foreach ($permissions as $permission) {
+            $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+        }
+
+        if ($client) {
+            $user->fieldOpsClients()->attach($client->id, ['is_active' => true, 'can_view' => true, 'can_report' => true]);
+        }
+
+        return $user->createToken('test')->plainTextToken;
+    }
+
+    public function test_destroy_is_forbidden_for_read_only_roles_and_keeps_the_media(): void
+    {
+        [$complex, $media] = $this->complexWithPhoto();
+
+        foreach (['viewer', 'financial_manager', 'hr_manager'] as $role) {
+            $token = $this->scopedUser($role, null, [], broad: true);
+
+            $this->withToken($token)->deleteJson("/api/v1/fieldops/media/{$media->id}")
+                ->assertForbidden();
+
+            $this->assertDatabaseHas('media', ['id' => $media->id]);
+            $this->assertCount(1, $complex->fresh()->getMedia('photos'));
+        }
+    }
+
+    public function test_destroy_is_forbidden_for_a_technician_without_the_media_permission(): void
+    {
+        $client = FoClient::factory()->create();
+        [$complex, $media] = $this->complexWithPhoto($client);
+        $token = $this->scopedUser('technician', $client);
+        Role::findByName('technician', 'web')->revokePermissionTo('fieldops.media');
+
+        $this->withToken($token)->deleteJson("/api/v1/fieldops/media/{$media->id}")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('media', ['id' => $media->id]);
+    }
+
+    public function test_destroy_by_a_technician_in_scope_deletes_the_media(): void
+    {
+        $client = FoClient::factory()->create();
+        [$complex, $media] = $this->complexWithPhoto($client);
+        $token = $this->scopedUser('technician', $client, ['fieldops.media']);
+
+        $this->withToken($token)->deleteJson("/api/v1/fieldops/media/{$media->id}")
+            ->assertNoContent();
+
+        $this->assertDatabaseMissing('media', ['id' => $media->id]);
+    }
+
+    public function test_destroy_by_project_manager_and_admin_in_scope_deletes_the_media(): void
+    {
+        $client = FoClient::factory()->create();
+
+        foreach (['project_manager', 'admin'] as $role) {
+            [, $media] = $this->complexWithPhoto($client);
+            $token = $this->scopedUser($role, $client, ['fieldops.media']);
+
+            $this->withToken($token)->deleteJson("/api/v1/fieldops/media/{$media->id}")
+                ->assertNoContent();
+
+            $this->assertDatabaseMissing('media', ['id' => $media->id]);
+        }
+    }
+
+    public function test_destroy_by_a_client_role_user_of_the_owning_client_is_forbidden(): void
+    {
+        $client = FoClient::factory()->create();
+        [$complex, $media] = $this->complexWithPhoto($client);
+        $path = $media->getPath();
+        $token = $this->scopedUser('client', $client);
+
+        $this->withToken($token)->deleteJson("/api/v1/fieldops/media/{$media->id}")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('media', ['id' => $media->id]);
+        $this->assertCount(1, $complex->fresh()->getMedia('photos'));
+        $this->assertFileExists($path);
+    }
+
+    public function test_destroy_by_a_technician_of_another_client_is_forbidden(): void
+    {
+        $owner = FoClient::factory()->create();
+        $other = FoClient::factory()->create();
+        [$complex, $media] = $this->complexWithPhoto($owner);
+        $token = $this->scopedUser('technician', $other, ['fieldops.media']);
+
+        $this->withToken($token)->deleteJson("/api/v1/fieldops/media/{$media->id}")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('media', ['id' => $media->id]);
+    }
+
     // ── JSON resource shape ──────────────────────────────────────────────────
 
     public function test_show_complex_includes_photos_and_documents_keys(): void
@@ -372,5 +488,10 @@ class FieldOpsMediaTest extends TestCase
         $response->assertJsonCount(1, 'data.photos');
         $response->assertJsonPath('data.documents', []);
         $this->assertNotNull($response->json('data.photos.0.thumb_url'));
+    }
+
+    public function test_unauthenticated_destroy_is_401(): void
+    {
+        $this->deleteJson('/api/v1/fieldops/media/999999')->assertUnauthorized();
     }
 }

@@ -15,16 +15,22 @@ Worktree `.worktrees/lightatlas`. B0 = CLA-812. Owner GO required before each ti
 - S8 (B0 contract, B6 implementation, L2): «Añade al contrato, para B6: complexes.location_confirmed_at.» — «null = sin ubicar o ubicación automática aproximada. Las existentes quedan en null.» «Lo rellena un PATCH con lat/lng, o guardarlas desde el backoffice. El PUT de Sport solo si las coordenadas cambian. La sincronización nunca lo rellena ni pisa una ubicación confirmada.» «Inclúyelo en GET /complexes/map.»
 - S9 (B3, L2): «No rellenes todo con height × 100: el backoffice guarda cm y Sport guarda metros en la misma columna. De 1 a 60 son metros (×100); de 300 a 8000 ya son cm; lo demás queda en null y se lista.» «El servidor mantiene sincronizadas height (metros) y height_cm, venga el cambio de Sport, del backoffice o de LightAtlas.»
 - S10 (B0 closure, L2): «Al terminar B0 haz el commit, muéstrame el hash y espera mi GO para B1.»
-- Specs for B1–B8 are written verbatim from L1/L2 when each ticket opens.
+- S11 (B1a, L1): «**Un usuario de solo lectura puede sustituir una luminaria.** El middleware trata los `POST` como `view` y `ReplaceLuminaireRequest::authorize()` devuelve `true`» — «reprodúcelos con una prueba que falle antes de corregirlos.»
+- S12 (B1b, L1): «**Un usuario de solo lectura puede borrar fotos.** `destroy` no exige `fieldops.media`; el middleware solo comprueba que pueda ver el activo»
+- S13 (B1c, L1): «**Las posiciones tomadas en campo figuran como «backoffice».** Se deduce «campo» por el token Bearer, pero la app entra por `/auth/login/sport` con sesión por cookie, así que `position_verified_at` queda siempre vacío. Deduce el origen de la sesión en el servidor, nunca de una cabecera»
+- S14 (B1e, L1): «**El geocodificador añade «Belgium» a todas las direcciones.** Usa `country_code`; si no se conoce, no añadas país» + (L2) «country_code queda en null mientras no se conozca.»
+- S15 (B1f, L1): «Revisa los demás `POST` con modelo en la ruta y `POST /luminaire-frame-types/custom`: confirma que todos exigen el permiso que toca»
+- S16 (all tickets, L1 «Terminado cuando»): «Cada ticket tiene pruebas de 200/201, 401, 403 por rol, 422 y aislamiento entre clientes.» «`bin/wt-test` de FieldOps pasa completo, sin pruebas borradas ni debilitadas.» «El OpenAPI coincide con lo implementado.» «Textos nuevos en `nl`, `en`, `fr` y `de`.» «La guía de FieldOps y el registro de decisiones están al día.»
+- Specs for B2–B8 are written verbatim from L1/L2 when each ticket opens.
 
 ## Tasks
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 B0 plan doc + SQL + consumers + decisions log + handoff — done, uncommitted | S1, S2, S4, S5, S6, S7, S9 | inline | — |
-| T2 B0 OpenAPI contract `docs/api/fieldops-v1-openapi.yaml` — done (Redocly lint valid, 1 license warning) | S3, S8, S9 | worker | — |
-| T3 B0 FO-006 offline-execution check in Sport — done; awaiting owner before registering D4 | S7 | explorer | — |
-| T4 B1 current bugs (a, b, c, e, f; d moved to B3) | L1 B1 | pending GO | — |
+| T1 B0 plan doc + SQL + consumers + decisions log + handoff — done | S1, S2, S4, S5, S6, S7, S9 | inline | `e83b61d4` |
+| T2 B0 OpenAPI contract `docs/api/fieldops-v1-openapi.yaml` — done (Redocly lint valid, 1 license warning) | S3, S8, S9 | worker | `e83b61d4` |
+| T3 B0 FO-006 offline-execution check in Sport — done; D4 registered (in B1 commit) | S7 | explorer | — |
+| T4 B1 current bugs (a, b, c, e, f; d moved to B3) — CLA-813, in progress | S11–S16 | worker + verify | — |
 | T5 B2 technician client assignment | L1 B2 | pending GO | — |
 | T6 B3 structures complex_id, code, terrains, height_cm | L1 B3, S9 | pending GO + SQL results | — |
 | T7 B4 frames unlimited + terrain | L1 B4, S6 | pending GO | — |
@@ -175,3 +181,28 @@ Worktree `.worktrees/lightatlas`. B0 = CLA-812. Owner GO required before each ti
 
 - L3 (2026-12-10, evidence): Linear CLA-812 created in team key CLA (Linear name «Web»; CLAUDE.md calls it «Claesen»), In Progress. Branch renamed `lightatla` → `cubanote816/cla-812-fo-lightatlas-b0-contrato-openapi`; worktree moved to `.worktrees/lightatlas`.
 - L4 (2026-12-10, evidence, T3): FO-006 (`CLAUDE.md`, CLA-328, 2026-09-22) keeps Sport as «la app dedicada de ejecución offline en campo». Explorer verdict: deployed Sport (`Claesen-Sport-updateing`, branch `deploy`, `.github/workflows/deploy.yml` → `service.claesen-verlichting.be`) has no offline execution: VitePWA precaches the shell only, no `runtimeCaching`, no IndexedDB/queue/background sync; `offlineMode` preference is never read. Local scaffold `Claesen-Sport` (`main`, not deployed) only persists reads 24 h + offline banner. Reported to owner; D4 not registered yet (S7).
+- L5 (2026-12-10, evidence): B0 committed as `e83b61d4` (5 files, ~5.4k lines, of which ~4.9k are the OpenAPI YAML). Slice boundary: B0 is one docs-only commit, over the ~400-line guideline because of the contract file; delivery shape decided at publish time. Worker finding: technicians get 403 on work-order create/execute today (plan §5.1 corrected).
+- L6 (2026-12-11, user): «go B1» → CLA-813 created, branch `cubanote816/cla-813-fo-lightatlas-b1-fallos-de-autorizacion` from `e83b61d4`; plan presented.
+- L7 (2026-12-11, user): «go» (GO for the B1 plan: a ReplaceLuminaireRequest requires `update`; b destroy requires Gate `media`; c server-side session marker `fieldops.client_app` set by `/auth/login/sport`, matched by user_id, cleared on logout/other logins, backoffice editor web routes force `backoffice`, header ignored; e optional `countryCode`, no country when null, country part of cache key; f `/luminaire-frame-types/custom` requires `fieldops.create`; middleware POST default unchanged).
+- L8 (2026-12-11, user):
+
+> D4 confirmado: LightAtlas sustituirá a Sport cuando iguale sus funciones y pase un piloto real. Hasta entonces Sport sigue en producción.
+> - Razón: FO-006 conservaba Sport por la ejecución sin conexión, y tu revisión confirma que la app desplegada no la tiene. Registra que esta decisión reemplaza a FO-006.
+> - Condición para retirar Sport: el piloto debe comprobar que un corte de señal no pierde ni duplica lo que escribe el técnico.
+> - Apruebo incluirlo en el commit de B1, aunque es documentación de B0.
+>
+> Antes de las suites completas de FieldOps y Core:
+> - El PC tiene menos de 1 GB de memoria libre y WSL no respondió a dos consultas. Espera a que termine la ejecución de cla-798 y no la detengas.
+> - Corre primero una suite y luego la otra, nunca a la vez.
+> - Si algo falla por tiempo o conexión, repítelo una vez antes de tratarlo como fallo del código.
+> - Repetir es solo para esos fallos: si falla una comprobación de la prueba, investígala.
+>
+> En el informe para el GO técnico incluye una tabla por fallo (a, b, c, e, f): prueba, resultado antes, resultado después, y qué pasa con técnico, project manager, admin y solo lectura.
+
+- L9 (2026-12-11, evidence): B1 worker mxi77hkt-d-yqkl failed with a runtime fault («process cleanup unconfirmed; capacity quarantined») after writing tests only (CustomLuminaireFrameTypeTest, FieldOpsMediaTest, GeocodingServiceTest, LuminaireReplacementTest, new FieldOpsEditorSourceTest); no production code changed, no test run left in the container. Host memory ~1 GB available. Continuing inline (small, understood fixes; avoids another subagent process under memory pressure).
+- L10 (2026-12-11, evidence): B1 inline fixes a, b, c, e, f. RED run of the 5 changed test classes: 16 failed / 65 passed (15 new tests failing for the expected reason; 1 existing failure from a missing `public/build` in the worktree, fixed by copying the ignored build from the main checkout). GREEN run: 81 passed (314 assertions). First full FieldOps suite run died with exit 255 when WSL restarted (uptime 6 min at 09:01); `/tmp` was wiped, logs now in `~/.cache/lightatlas-b1/`. Retrying once per owner rule (L8).
+- L11 (2026-12-11, evidence): full FieldOps suite retry after WSL restart: 660 passed (2730 assertions), 613 s, exit 0. Core suite started (job-2).
+- L12 (2026-12-11, evidence): full Core suite: 596 passed, 1 skipped (2499 assertions), 524 s, exit 0.
+- L13 (2026-12-11, evidence): independent verifier (static only, baseline e83b61d4): S11–S15 PASS, S16 FAIL on coverage (PM/admin/other roles for custom type and media destroy; token-login marker clearing; Sport-cookie cross-client). Minor: Filament and Microsoft logins do not clear the marker (plan L7 says any login must). Worker mxit25iv-3-s8q1 adds the clear to ClearAuthenticatedViaMarker (Login/Logout listener) test-first and the missing tests.
+- L14 (2026-12-11, evidence): worker mxit25iv-3-s8q1: ClearAuthenticatedViaMarker also forgets the field marker on every Login/Logout. RED 2 failed (marker survived login()/Logout), GREEN 80 passed (365 assertions) on EditorSource/Media/CustomType/AuthMarkerTrust/MicrosoftSessionMfaExemption/SportLogin/Login filter. +8 tests (PM/admin/financial/hr/client roles, token-login clear, Sport-cookie cross-client 403). Final FieldOps then Core suites running (job-3).
+- L15 (2026-12-11, evidence): final suites after listener change: FieldOps 668 passed (2767 assertions, exit 0); Core 596 passed + 1 pre-existing skip (2499 assertions, exit 0). Logs ~/.cache/lightatlas-b1/final-*.log. Awaiting technical GO.

@@ -147,4 +147,131 @@ class GeocodingServiceTest extends TestCase
         Http::assertNothingSent();
         $this->assertEquals(0, GeocodingCache::count());
     }
+
+    // ── CLA-813 (B1e): the country comes from country_code, never hard-coded ─────
+
+    private function fakeOk(): void
+    {
+        Http::fake([
+            'maps.googleapis.com/*' => Http::response([
+                'status'  => 'OK',
+                'results' => [
+                    ['geometry' => ['location' => ['lat' => 50.9, 'lng' => 5.5]]],
+                ],
+            ]),
+        ]);
+    }
+
+    private function sentAddress(int $index = 0): string
+    {
+        $recorded = Http::recorded()->values();
+        parse_str((string) parse_url($recorded[$index][0]->url(), PHP_URL_QUERY), $query);
+
+        return $query['address'];
+    }
+
+    public function test_without_a_country_code_no_country_is_appended(): void
+    {
+        $this->fakeOk();
+
+        app(GeocodingService::class)->geocode('Koutermanstraat 2', 'Alken', '3570');
+
+        Http::assertSentCount(1);
+        $this->assertSame('Koutermanstraat 2, 3570, Alken', $this->sentAddress());
+        $this->assertStringNotContainsString('Belgium', $this->sentAddress());
+        $this->assertDatabaseMissing('fo_geocoding_cache', ['address' => 'Koutermanstraat 2, 3570, Alken, Belgium']);
+        $this->assertDatabaseHas('fo_geocoding_cache', ['address' => 'Koutermanstraat 2, 3570, Alken']);
+    }
+
+    // CLA-813 follow-up: addresses are now sent without a country, so every
+    // query carries region=be. Google then prefers Belgian results without
+    // excluding other countries (a bias, not a filter like components=).
+    public function test_every_query_prefers_belgium_with_region_be_without_restricting_the_country(): void
+    {
+        $this->fakeOk();
+        $service = app(GeocodingService::class);
+
+        $service->geocode('Koutermanstraat 2', 'Alken', '3570');
+        $service->geocode('Hoofdstraat 1', 'Plaats', '1000', 'NL');
+
+        Http::assertSentCount(2);
+        foreach (Http::recorded()->values() as [$request]) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+            $this->assertSame('be', $query['region'] ?? null);
+            $this->assertArrayNotHasKey('components', $query);
+        }
+        $this->assertSame('Hoofdstraat 1, 1000, Plaats, Netherlands', $this->sentAddress(1));
+    }
+
+    public function test_be_country_code_appends_belgium(): void
+    {
+        $this->fakeOk();
+
+        app(GeocodingService::class)->geocode('Koutermanstraat 2', 'Alken', '3570', 'BE');
+
+        $this->assertSame('Koutermanstraat 2, 3570, Alken, Belgium', $this->sentAddress());
+    }
+
+    public function test_other_supported_country_codes_append_their_country_name(): void
+    {
+        $this->fakeOk();
+        $service = app(GeocodingService::class);
+
+        foreach (['NL' => 'Netherlands', 'FR' => 'France', 'DE' => 'Germany', 'LU' => 'Luxembourg'] as $code => $name) {
+            $service->geocode('Hoofdstraat 1', 'Plaats', '1000', $code);
+        }
+
+        Http::assertSentCount(4);
+        $this->assertStringEndsWith(', Netherlands', $this->sentAddress(0));
+        $this->assertStringEndsWith(', France', $this->sentAddress(1));
+        $this->assertStringEndsWith(', Germany', $this->sentAddress(2));
+        $this->assertStringEndsWith(', Luxembourg', $this->sentAddress(3));
+    }
+
+    public function test_country_code_is_case_insensitive(): void
+    {
+        $this->fakeOk();
+
+        app(GeocodingService::class)->geocode('Koutermanstraat 2', 'Alken', '3570', 'be');
+
+        $this->assertStringEndsWith(', Belgium', $this->sentAddress());
+    }
+
+    public function test_unknown_country_code_appends_no_country(): void
+    {
+        $this->fakeOk();
+
+        app(GeocodingService::class)->geocode('Koutermanstraat 2', 'Alken', '3570', 'XX');
+
+        $this->assertSame('Koutermanstraat 2, 3570, Alken', $this->sentAddress());
+    }
+
+    public function test_same_street_and_city_with_and_without_country_use_different_cache_rows(): void
+    {
+        $this->fakeOk();
+        $service = app(GeocodingService::class);
+
+        $service->geocode('Koutermanstraat 2', 'Alken', '3570');
+        $service->geocode('Koutermanstraat 2', 'Alken', '3570', 'BE');
+
+        Http::assertSentCount(2);
+        $this->assertSame(2, GeocodingCache::count());
+
+        // each variant is now served from its own row
+        $service->geocode('Koutermanstraat 2', 'Alken', '3570');
+        $service->geocode('Koutermanstraat 2', 'Alken', '3570', 'BE');
+        Http::assertSentCount(2);
+    }
+
+    public function test_nothing_to_geocode_returns_null_without_calling_google_even_with_a_country(): void
+    {
+        $this->fakeOk();
+        $service = app(GeocodingService::class);
+
+        $this->assertNull($service->geocode(null, null, null));
+        $this->assertNull($service->geocode('', '  ', null, 'BE'));
+
+        Http::assertNothingSent();
+        $this->assertSame(0, GeocodingCache::count());
+    }
 }
