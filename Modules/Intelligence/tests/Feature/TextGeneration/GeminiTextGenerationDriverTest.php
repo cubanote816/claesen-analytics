@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Modules\Intelligence\Exceptions\TextGenerationException;
+use Modules\Intelligence\Models\AiUsageEvent;
 use Modules\Intelligence\Services\GeminiService;
 use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
 use Modules\Intelligence\TextGeneration\Drivers\GeminiTextGenerationDriver;
@@ -173,5 +174,42 @@ final class GeminiTextGenerationDriverTest extends TestCase
         $this->assertSame(['a' => 1], app(GeminiService::class)->generateStructuredResponse('x'));
         Http::assertSent(fn (Request $request): bool => $request->url() === self::URL
             && $request['generationConfig']['response_mime_type'] === 'application/json');
+    }
+
+    /**
+     * CLA-802: a 2.5 model spends its output budget on thinking and stops at MAX_TOKENS before
+     * writing any text. That is reported as a token-limit stop, not as a vague "no answer text".
+     * The usage event keeps its error code (dashboards group by it).
+     */
+    public function test_a_stop_at_the_output_token_limit_without_text_says_so(): void
+    {
+        Http::fake(['*' => Http::response([
+            'candidates' => [['finishReason' => 'MAX_TOKENS', 'content' => ['role' => 'model']]],
+            'usageMetadata' => ['promptTokenCount' => 8, 'candidatesTokenCount' => 0, 'thoughtsTokenCount' => 16],
+        ])]);
+
+        try {
+            $this->driver('gemini-2.5-flash')->generate(new TextGenerationRequest(task: 'connection_test', prompt: 'Reply with the single word OK.', maxTokens: 16));
+            $this->fail('A token-limit stop without text must throw.');
+        } catch (TextGenerationException $e) {
+            $this->assertSame('Gemini stopped at the output token limit before writing an answer.', $e->getMessage());
+        }
+
+        $event = AiUsageEvent::query()->sole();
+        $this->assertSame('error', $event->status);
+        $this->assertSame('GeminiProviderException: no_answer_text', $event->error);
+        Http::assertSentCount(1);
+    }
+
+    public function test_a_stop_without_text_for_another_reason_keeps_the_no_answer_message(): void
+    {
+        Http::fake(['*' => Http::response(['candidates' => [['finishReason' => 'SAFETY']]])]);
+
+        try {
+            $this->driver()->generate(new TextGenerationRequest(task: 't', prompt: 'x'));
+            $this->fail('A response without text must throw.');
+        } catch (TextGenerationException $e) {
+            $this->assertSame('Gemini response had no answer text.', $e->getMessage());
+        }
     }
 }

@@ -10,6 +10,7 @@ php artisan mailing:dispatch-followups | expression=*/5 * * * * | timezone=Europ
 php artisan mailing:dispatch-scheduled | expression=* * * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan mailing:parse-bounces | expression=*/30 * * * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no
 php artisan mailing:score-engagement | expression=0 6 * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
+php artisan opportunities:evaluate --source=ted --limit=100 --only-pending | expression=30 7 * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan opportunities:fetch-notices --source=ted | expression=0 6 * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan opportunities:fetch-notices --source=ted-works --since-days=30 --limit=2500 | expression=30 6 * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan performance:populate-insights | expression=0 9 * * * | timezone=Europe/Brussels | withoutOverlapping=no | onOneServer=no

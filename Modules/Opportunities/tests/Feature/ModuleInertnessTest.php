@@ -125,7 +125,7 @@ class ModuleInertnessTest extends TestCase
         $this->assertDirectoryExists(module_path('Opportunities', 'database/migrations'));
     }
 
-    public function test_opportunities_registers_its_two_ted_ingestion_schedules(): void
+    public function test_opportunities_registers_its_two_ted_ingestion_schedules_and_the_daily_ted_evaluation(): void
     {
         // CLA-622 (OPP-031) — this guard used to assert there was exactly **one**
         // scheduled task, and that is precisely why adding the second had to be a
@@ -137,11 +137,13 @@ class ModuleInertnessTest extends TestCase
             ->map(static fn ($event): string => (string) $event->command)
             ->values();
 
-        $this->assertCount(2, $opportunityEvents);
+        // CLA-804 (S1) — the third entry: the daily TED evaluation.
+        $this->assertCount(3, $opportunityEvents);
 
         $this->assertStringContainsString('opportunities:fetch-notices', $opportunityEvents->first());
         $this->assertStringContainsString('--source=ted ', $opportunityEvents->first().' ');
-        $this->assertStringContainsString('--source=ted-works', $opportunityEvents->last());
+        $this->assertStringContainsString('--source=ted-works', $opportunityEvents[1]);
+        $this->assertStringContainsString('opportunities:evaluate --source=ted --limit=100 --only-pending', $opportunityEvents->last());
     }
 
     /**

@@ -65,6 +65,12 @@ class GeminiService
         $feature ??= AiFeature::Unattributed;
         $startedAt = hrtime(true);
 
+        // CLA-806: consult the per-task / per-module / global resolution chain so a
+        // model override set on the AI providers screen takes effect immediately.
+        // Falls back to the URL-embedded model when no explicit override is set.
+        $overrideModel = $this->resolveModelOverride($feature);
+        $model = $overrideModel ?? $this->modelFromUrl();
+
         $payload = [
             'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
             'generationConfig' => $generationConfig,
@@ -74,12 +80,17 @@ class GeminiService
             $payload['system_instruction'] = ['parts' => [['text' => $systemInstruction]]];
         }
 
-        $url = $this->safeEndpoint($feature, $startedAt, $this->modelFromUrl());
+        $baseUrl = $this->safeEndpoint($feature, $startedAt, $model);
+
+        // Substitute the model in the URL path when an override was resolved.
+        $url = $overrideModel !== null
+            ? ($this->urlWithModel($baseUrl, $overrideModel) ?? $baseUrl)
+            : $baseUrl;
 
         $response = $this->sendRequest(
             $url,
             $payload,
-            $this->modelFromUrl(),
+            $model,
             (int) config('services.gemini.timeout', 30),
             $feature,
             $startedAt,
@@ -90,7 +101,7 @@ class GeminiService
 
         // A 200 without answer text (safety block) is a failure that still bills tokens.
         $answered = is_string($text) && $text !== '';
-        $this->recordUsage($feature, $startedAt, $response, $this->modelFromUrl(), $answered ? null : new GeminiProviderException('no answer text'), 'no_answer_text');
+        $this->recordUsage($feature, $startedAt, $response, $model, $answered ? null : new GeminiProviderException('no answer text'), 'no_answer_text');
 
         return is_string($text) ? $text : null;
     }
@@ -125,21 +136,15 @@ class GeminiService
         // would otherwise hide an unsafe configured URL.
         $base = $this->safeEndpoint($feature, $startedAt, $model);
 
-        // Only the path is called, so only the path may name the model (a fragment
-        // or query mentioning /models/ must not satisfy the check).
-        $parts = parse_url($base) ?: [];
-        $path = preg_replace('#/models/[^/:]+:#', '/models/'.rawurlencode($model).':', $parts['path'] ?? '', 1, $replaced);
+        $url = $this->urlWithModel($base, $model);
 
-        if ($replaced !== 1 || ! isset($parts['scheme'], $parts['host'])) {
+        if ($url === null) {
             // e.g. a deployed endpoint URL: the chosen model would not be the one called.
             $exception = new GeminiProviderException('The configured Gemini URL does not name a model, so the model cannot be chosen.');
             $this->recordFailure($feature, $startedAt, $exception, 'missing_endpoint', $model);
 
             throw $exception;
         }
-
-        $url = $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '')
-            .$path.(isset($parts['query']) ? '?'.$parts['query'] : '');
 
         $payload = ['contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]]];
 
@@ -166,7 +171,11 @@ class GeminiService
         $this->recordUsage($feature, $startedAt, $response, $model, $answered ? null : new GeminiProviderException('no answer text'), 'no_answer_text');
 
         if (! is_string($text)) {
-            throw new GeminiProviderException('Gemini response had no answer text.');
+            // CLA-802: a thinking model (2.5) spends maxOutputTokens on thinking and can stop at
+            // the limit before writing any text. Say so, instead of a vague "no answer".
+            throw new GeminiProviderException($response->json('candidates.0.finishReason') === 'MAX_TOKENS'
+                ? 'Gemini stopped at the output token limit before writing an answer.'
+                : 'Gemini response had no answer text.');
         }
 
         return [
@@ -389,6 +398,42 @@ class GeminiService
         return $url !== '' && preg_match('#models/([^/:?]+):#', $url, $matches) === 1 ? $matches[1] : null;
     }
 
+    /**
+     * CLA-806: consults TextGenerationManager lazily to avoid a circular DI
+     * dependency (Manager → GeminiDriver → GeminiService → Manager).
+     * Returns null when no explicit override is configured (source is
+     * 'default_config') or when the resolved provider is not 'gemini'.
+     */
+    private function resolveModelOverride(AiFeature $feature): ?string
+    {
+        try {
+            return app(\Modules\Intelligence\TextGeneration\TextGenerationManager::class)
+                ->resolveGeminiModelForFeature($feature);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * CLA-806 / CLA-714: replaces the model segment in a Vertex AI URL path.
+     * Returns null when the URL does not follow the expected /models/<name>:
+     * pattern, so callers fall back to the original URL.
+     */
+    private function urlWithModel(string $url, string $model): ?string
+    {
+        $parts = parse_url($url) ?: [];
+        $path = preg_replace('#/models/[^/:]+:#', '/models/'.rawurlencode($model).':', $parts['path'] ?? '', 1, $replaced);
+
+        if ($replaced !== 1 || ! isset($parts['scheme'], $parts['host'])) {
+            return null;
+        }
+
+        return $parts['scheme'].'://'.$parts['host']
+            .(isset($parts['port']) ? ':'.$parts['port'] : '')
+            .$path
+            .(isset($parts['query']) ? '?'.$parts['query'] : '');
+    }
+
     private function tokenCount(mixed $value): ?int
     {
         return is_numeric($value) ? max(0, (int) $value) : null;
@@ -565,15 +610,13 @@ Source strings (JSON object keyed by position; line breaks inside a string belon
 Return JSON: {"translations": {"1": "...", "2": "..."}}
 PROMPT;
 
-        // Count real POSTs only: none when the endpoint or token is missing (fail closed),
-        // two when a transport retry resends the request.
-        $postsBefore = $this->providerPosts;
+        $providerCalls = 0;
 
         try {
-            $result = $this->requestStructuredResponse($prompt, AiFeature::TranslationBatch);
+            $result = app(TranslationService::class)->callProvider($prompt, AiFeature::TranslationBatch);
+            $providerCalls = 1;
         } finally {
-            $providerCalls = $this->providerPosts - $postsBefore; // POSTs sent by THIS call
-            Log::info('Gemini batch translation call.', ['provider_call' => true, 'source_strings' => count($pending), 'locale' => $targetLocale]);
+            Log::info('Batch translation call.', ['provider_call' => true, 'source_strings' => count($pending), 'locale' => $targetLocale]);
         }
 
         $translations = is_array($result['translations'] ?? null) ? $result['translations'] : [];
@@ -607,17 +650,27 @@ PROMPT;
         $prompt = <<<PROMPT
 Task: Detect source language of "{$text}" and translate to: {$localesList}.{$contextBlock}
 {$glossaryBlock}
-Return JSON: {"detected_locale": "ISO", "translations": {"code": "text"}}
+Return JSON: {"detected_locale": "ISO", "confidence": "high|medium|low", "translations": {"code": "text"}}
+"confidence" is how sure you are of detected_locale: "high" only when the text is unambiguously in that language.
 PROMPT;
 
         try {
-            $result = $this->requestStructuredResponse($prompt, AiFeature::Translation);
+            $result = app(TranslationService::class)->callProvider($prompt, AiFeature::Translation);
         } finally {
-            Log::info('Gemini translation call.', ['provider_call' => true, 'locales' => $targetLocales]);
+            Log::info('Translation call.', ['provider_call' => true, 'locales' => $targetLocales]);
         }
 
+        $detected = $result['detected_locale'] ?? null;
+        // No usable detected_locale: the legacy 'nl' default below is a guess, never a detection,
+        // so its confidence is dropped (otherwise a malformed answer could relocate text).
+        $confidence = is_string($detected) && trim($detected) !== '' ? ($result['confidence'] ?? null) : null;
+
+        // CLA-780 S1: the job relocates the source text only on a `high` detection. Normalised
+        // here so "NL" / "High" count; anything else is null = not reliable (also every result
+        // cached before this field existed).
         return [
-            'detected_locale' => $result['detected_locale'] ?? 'nl',
+            'detected_locale' => is_string($detected) && trim($detected) !== '' ? strtolower(trim($detected)) : 'nl',
+            'detected_confidence' => is_string($confidence) ? strtolower(trim($confidence)) : null,
             'translations' => $result['translations'] ?? [],
         ];
     }

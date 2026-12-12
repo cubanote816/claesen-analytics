@@ -248,7 +248,7 @@ final class AiUsageGeminiTest extends TestCase
 
     public function test_translation_provider_call_is_attributed_to_translation(): void
     {
-        Http::fake([self::URL => Http::response($this->answer('{"detected_locale":"nl","translations":{"en":"Hello"}}', ['promptTokenCount' => 3, 'candidatesTokenCount' => 4]))]);
+        Http::fake(['https://europe-west1-aiplatform.googleapis.com/*' => Http::response($this->answer('{"detected_locale":"nl","translations":{"en":"Hello"}}', ['promptTokenCount' => 3, 'candidatesTokenCount' => 4]))]);
 
         app(GeminiService::class)->translateAndDetect('Hallo', ['en']);
 
@@ -259,7 +259,7 @@ final class AiUsageGeminiTest extends TestCase
 
     public function test_translation_cache_hit_records_cache_hit_row_without_tokens(): void
     {
-        Http::fake([self::URL => Http::response($this->answer('{"detected_locale":"nl","translations":{"en":"Hello"}}', ['promptTokenCount' => 3, 'candidatesTokenCount' => 4]))]);
+        Http::fake(['https://europe-west1-aiplatform.googleapis.com/*' => Http::response($this->answer('{"detected_locale":"nl","translations":{"en":"Hello"}}', ['promptTokenCount' => 3, 'candidatesTokenCount' => 4]))]);
         $service = app(GeminiService::class);
 
         $service->translateAndDetect('Hallo', ['en']);
@@ -276,7 +276,7 @@ final class AiUsageGeminiTest extends TestCase
 
     public function test_batch_translation_records_its_feature_and_cache_hits(): void
     {
-        Http::fake([self::URL => Http::response($this->answer('{"translations":{"1":"Hello"}}', ['promptTokenCount' => 3, 'candidatesTokenCount' => 4]))]);
+        Http::fake(['https://europe-west1-aiplatform.googleapis.com/*' => Http::response($this->answer('{"translations":{"1":"Hello"}}', ['promptTokenCount' => 3, 'candidatesTokenCount' => 4]))]);
         $service = app(GeminiService::class);
 
         $service->translateBatch(['Hallo'], 'en');

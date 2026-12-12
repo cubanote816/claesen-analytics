@@ -76,6 +76,7 @@ page Modules\Intelligence\Filament\Pages\OfferSimulator
 page Modules\Intelligence\Filament\Pages\ProjectIntelligenceDetail
 page Modules\Mailing\Filament\Pages\HotLeadsPage
 page Modules\Mailing\Filament\Pages\MailingDocumentation
+page Modules\Mailing\Filament\Pages\SuppressionListPage
 page Modules\Opportunities\Filament\Pages\BelgianMarketPage
 page Modules\Opportunities\Filament\Pages\OpportunitiesDocumentation
 page Modules\Performance\Filament\Pages\EmployeeInsight

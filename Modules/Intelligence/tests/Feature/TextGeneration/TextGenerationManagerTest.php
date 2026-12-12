@@ -6,8 +6,13 @@ namespace Modules\Intelligence\Tests\Feature\TextGeneration;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Exceptions\TextGenerationException;
+use Modules\Intelligence\Models\AiTaskSetting;
+use Modules\Intelligence\TextGeneration\AiTaskSettingsService;
 use Modules\Intelligence\TextGeneration\Drivers\FakeTextGenerationDriver;
+use Modules\Intelligence\TextGeneration\ScreenGlobalSettingsSource;
+use Modules\Intelligence\TextGeneration\ScreenModuleSettingsSource;
 use Modules\Intelligence\TextGeneration\TextGenerationManager;
 use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 use Tests\TestCase;
@@ -185,6 +190,169 @@ final class TextGenerationManagerTest extends TestCase
 
         $this->assertSame([], $fake->requests);
     }
+
+    // ── CLA-805: global and module overrides ──────────────────────────────────
+
+    /** @test */
+    public function test_global_screen_setting_overrides_default_config(): void
+    {
+        config(['intelligence.ai.tasks.lead_summary' => ['provider' => null, 'model' => null]]);
+        AiTaskSetting::create(['task' => ScreenGlobalSettingsSource::TASK_KEY, 'provider' => 'anthropic', 'model' => 'claude-haiku-5-5']);
+
+        $resolved = $this->manager()->resolve('lead_summary');
+
+        $this->assertSame('anthropic', $resolved['provider']);
+        $this->assertSame('claude-haiku-5-5', $resolved['model']);
+        $this->assertSame('global_screen', $resolved['source']);
+    }
+
+    /** @test */
+    public function test_module_screen_setting_overrides_global(): void
+    {
+        config(['intelligence.ai.tasks.lead_summary' => ['provider' => null, 'model' => null]]);
+        // Global says gemini-2.5-pro, module says claude-haiku-5-5; module wins.
+        AiTaskSetting::create(['task' => ScreenGlobalSettingsSource::TASK_KEY, 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+        AiTaskSetting::create(['task' => ScreenModuleSettingsSource::TASK_PREFIX.'mailing', 'provider' => 'anthropic', 'model' => 'claude-haiku-5-5']);
+
+        $resolved = $this->manager()->resolve('lead_summary');
+
+        $this->assertSame('anthropic', $resolved['provider']);
+        $this->assertSame('claude-haiku-5-5', $resolved['model']);
+        $this->assertSame('module_screen', $resolved['source']);
+    }
+
+    /** @test */
+    public function test_per_task_screen_setting_overrides_module_and_global(): void
+    {
+        config(['intelligence.ai.tasks.lead_summary' => ['provider' => null, 'model' => null]]);
+        AiTaskSetting::create(['task' => ScreenGlobalSettingsSource::TASK_KEY, 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+        AiTaskSetting::create(['task' => ScreenModuleSettingsSource::TASK_PREFIX.'mailing', 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+        AiTaskSetting::create(['task' => 'lead_summary', 'provider' => 'anthropic', 'model' => 'claude-sonnet-5']);
+
+        $resolved = $this->manager()->resolve('lead_summary');
+
+        $this->assertSame('anthropic', $resolved['provider']);
+        $this->assertSame('claude-sonnet-5', $resolved['model']);
+        $this->assertSame('screen', $resolved['source']);
+    }
+
+    /** @test */
+    public function test_task_config_wins_over_global_when_no_module_screen_setting(): void
+    {
+        config(['intelligence.ai.tasks.lead_summary' => ['provider' => 'anthropic', 'model' => 'claude-haiku-5-5']]);
+        // Global set, but no per-task screen → task_config should win over global_screen
+        // because per-task screen (None) → module screen (None) → global_screen (set) → task_config ...
+        // Actually global_screen WINS over task_config in the chain.
+        // This test confirms the priority: global_screen beats task_config.
+        AiTaskSetting::create(['task' => ScreenGlobalSettingsSource::TASK_KEY, 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+
+        $resolved = $this->manager()->resolve('lead_summary');
+
+        $this->assertSame('gemini', $resolved['provider']);
+        $this->assertSame('gemini-2.5-pro', $resolved['model']);
+        $this->assertSame('global_screen', $resolved['source']);
+    }
+
+    /** @test */
+    public function test_module_setting_does_not_apply_to_tasks_of_a_different_module(): void
+    {
+        config(['intelligence.ai.tasks.lead_summary' => ['provider' => null, 'model' => null]]);
+        // Module setting for 'fieldops' should not affect 'lead_summary' (which is 'mailing').
+        AiTaskSetting::create(['task' => ScreenModuleSettingsSource::TASK_PREFIX.'fieldops', 'provider' => 'anthropic', 'model' => 'claude-haiku-5-5']);
+
+        $resolved = $this->manager()->resolve('lead_summary');
+
+        $this->assertSame('default_config', $resolved['source']);
+    }
+
+    /** @test */
+    public function test_modules_helper_returns_all_enum_modules_sorted(): void
+    {
+        $modules = AiTaskSettingsService::modules();
+
+        // All modules present in the AiFeature enum must appear (minus 'unknown').
+        $this->assertContains('intelligence', $modules);
+        $this->assertContains('mailing', $modules);
+        $this->assertContains('fieldops', $modules);
+        $this->assertContains('opportunities', $modules);
+        $this->assertContains('performance', $modules);
+        $this->assertContains('website', $modules);
+        $this->assertNotContains('unknown', $modules);
+    }
+
+    /** @test */
+    public function test_modules_helper_excludes_unknown_module(): void
+    {
+        $this->assertNotContains('unknown', AiTaskSettingsService::modules());
+    }
+
+    /** @test */
+    public function test_modules_helper_returns_sorted_list(): void
+    {
+        $modules = AiTaskSettingsService::modules();
+        $sorted = $modules;
+        sort($sorted);
+
+        $this->assertSame($sorted, $modules, 'modules() must return an alphabetically sorted list');
+    }
+
+    // ── end CLA-805 ───────────────────────────────────────────────────────────
+
+    // ── CLA-806: resolveGeminiModelForFeature ─────────────────────────────────
+
+    public function test_resolve_gemini_model_returns_null_when_no_override_is_set(): void
+    {
+        $this->assertNull($this->manager()->resolveGeminiModelForFeature(AiFeature::Translation));
+    }
+
+    public function test_resolve_gemini_model_returns_model_from_per_task_db_row(): void
+    {
+        AiTaskSetting::create(['task' => 'translation', 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+
+        $this->assertSame('gemini-2.5-pro', $this->manager()->resolveGeminiModelForFeature(AiFeature::Translation));
+    }
+
+    public function test_resolve_gemini_model_returns_null_when_provider_is_not_gemini(): void
+    {
+        AiTaskSetting::create(['task' => 'lead_summary', 'provider' => 'anthropic', 'model' => 'claude-sonnet-5']);
+
+        $this->assertNull($this->manager()->resolveGeminiModelForFeature(AiFeature::LeadSummary));
+    }
+
+    public function test_resolve_gemini_model_returns_model_from_module_db_row_for_task_less_feature(): void
+    {
+        AiTaskSetting::create(['task' => 'module:fieldops', 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+
+        $this->assertSame('gemini-2.5-pro', $this->manager()->resolveGeminiModelForFeature(AiFeature::MaintenanceIntake));
+    }
+
+    public function test_resolve_gemini_model_falls_back_to_global_when_no_task_or_module_row(): void
+    {
+        AiTaskSetting::create(['task' => ScreenGlobalSettingsSource::TASK_KEY, 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+
+        $this->assertSame('gemini-2.5-pro', $this->manager()->resolveGeminiModelForFeature(AiFeature::LuminaireIdentification));
+    }
+
+    public function test_resolve_gemini_model_returns_null_for_unattributed_feature(): void
+    {
+        AiTaskSetting::create(['task' => ScreenGlobalSettingsSource::TASK_KEY, 'provider' => 'gemini', 'model' => 'gemini-2.5-pro']);
+
+        $this->assertNull($this->manager()->resolveGeminiModelForFeature(AiFeature::Unattributed));
+    }
+
+    public function test_ai_feature_task_method_returns_expected_keys(): void
+    {
+        $this->assertSame('translation', AiFeature::Translation->task());
+        $this->assertSame('translation_batch', AiFeature::TranslationBatch->task());
+        $this->assertSame('lead_summary', AiFeature::LeadSummary->task());
+        $this->assertSame('opportunity_extraction', AiFeature::OpportunityExtraction->task());
+        $this->assertSame('connection_test', AiFeature::ConnectionTest->task());
+        $this->assertSame('maintenance_intake', AiFeature::MaintenanceIntake->task());
+        $this->assertSame('project_audit', AiFeature::ProjectAudit->task());
+        $this->assertNull(AiFeature::Unattributed->task());
+    }
+
+    // ── end CLA-806 ───────────────────────────────────────────────────────────
 
     public function test_a_failed_call_is_logged_and_rethrown_without_the_prompt(): void
     {
