@@ -4,6 +4,7 @@ use App\Http\Middleware\SetPanelLocale;
 use Illuminate\Support\Facades\Route;
 use Modules\Core\Http\Middleware\ResolveRequestSite;
 use Modules\Core\Http\Middleware\SetPublicApiCacheHeaders;
+use Modules\Website\Http\Controllers\ContentController;
 use Modules\Website\Http\Controllers\ConsultationController;
 use Modules\Website\Http\Controllers\ContactController;
 use Modules\Website\Http\Controllers\LegalDocumentController;
@@ -47,6 +48,8 @@ Route::prefix('v1/website')->middleware([
         ->middleware([$intakeThrottle, EnsureRequestedSiteResolved::class]);
 
     Route::get('/settings', [SiteContentController::class, 'settings']);
+    // CLA-798: editable page copy (ContentSchema) per page > section > field, per locale.
+    Route::get('/content', [ContentController::class, 'index']);
     Route::get('/announcements', [SiteContentController::class, 'announcements']);
 
     // CLA-611: what the static site's build may index, per page and locale. The
