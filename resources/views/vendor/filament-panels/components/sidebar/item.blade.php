@@ -12,8 +12,10 @@
     2. Un ítem con icono **siempre** lo dibuja. El vendor lo condiciona a `! $subGrouped` o a que
        el sidebar sea colapsable en desktop, y en este panel no lo es: los ítems anidados
        quedaban sin icono y sin estar en el DOM.
-    3. El punto sustituto (`fi-sidebar-item-grouped-border`) se dibuja sólo cuando **no** hay
-       icono, para no tener las dos cosas a la vez.
+    3. El marcador de árbol (`fi-sidebar-item-grouped-border`, línea + punto) va **antes** del
+       icono y se dibuja en toda hoja anidada (`$subGrouped`), tenga icono o no: hoja = punto +
+       icono + texto (CLA-808, imagen de referencia del usuario). Un ítem de primer nivel con icono
+       (Publishing, Apps…) lleva sólo el icono; uno sin icono (Workforce…) sólo el marcador.
 
     Contexto completo: `odd/tasks/publish-to-live-website.md`, slice S1.
 
@@ -83,29 +85,8 @@
         @endif
         class="fi-sidebar-item-btn"
     >
-        {{--
-            WU-S1b: si el ítem TIENE icono, se dibuja. La vista del vendor lo condiciona a
-            `! $subGrouped` o a que el sidebar sea colapsable en desktop, y en este panel no lo es:
-            los ítems anidados quedaban sin icono **y sin estar en el DOM**. El usuario pidió
-            conservar la iconografía que las pantallas ya tenían, así que acá el único requisito es
-            que haya icono.
-        --}}
-        @if (filled($icon))
-            {{
-                \Filament\Support\generate_icon_html(($active && $activeIcon) ? $activeIcon : $icon, attributes: (new \Filament\Support\View\ComponentAttributeBag([
-                    // WU-S1b: el icono se ve **siempre**, también con el sidebar abierto.
-                    //
-                    // La vista del vendor hace lo contrario: con un ítem sub-agrupado deja el
-                    // icono oculto mientras el sidebar está abierto y dibuja un **punto** en su
-                    // lugar, y sólo muestra el icono con el sidebar colapsado. El usuario pidió
-                    // conservar la iconografía que las pantallas ya tenían, así que acá manda el
-                    // icono y el punto no se dibuja (ver la condición de abajo).
-                    'x-show' => false,
-                ]))->class(['fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large)
-            }}
-        @endif
-
-        @if ((blank($icon) && $grouped) || ($subGrouped && blank($icon)))
+        {{-- CLA-808: el marcador va primero, para que la hoja se lea «punto · icono · texto». --}}
+        @if ((blank($icon) && $grouped) || $subGrouped)
             <div
                 @if (filled($icon) && $subGrouped && $sidebarCollapsible && (! $subNavigation))
                     x-show="$store.sidebar.isOpen"
@@ -126,6 +107,28 @@
 
                 <div class="fi-sidebar-item-grouped-border-part"></div>
             </div>
+        @endif
+
+        {{--
+            WU-S1b: si el ítem TIENE icono, se dibuja. La vista del vendor lo condiciona a
+            `! $subGrouped` o a que el sidebar sea colapsable en desktop, y en este panel no lo es:
+            los ítems anidados quedaban sin icono **y sin estar en el DOM**. El usuario pidió
+            conservar la iconografía que las pantallas ya tenían, así que acá el único requisito es
+            que haya icono.
+        --}}
+        @if (filled($icon))
+            {{
+                \Filament\Support\generate_icon_html(($active && $activeIcon) ? $activeIcon : $icon, attributes: (new \Filament\Support\View\ComponentAttributeBag([
+                    // WU-S1b: el icono se ve **siempre**, también con el sidebar abierto.
+                    //
+                    // La vista del vendor hace lo contrario: con un ítem sub-agrupado deja el
+                    // icono oculto mientras el sidebar está abierto y dibuja un **punto** en su
+                    // lugar, y sólo muestra el icono con el sidebar colapsado. El usuario pidió
+                    // conservar la iconografía que las pantallas ya tenían, así que acá manda el
+                    // icono; en las hojas anidadas va junto al punto (CLA-808, ver arriba).
+                    'x-show' => false,
+                ]))->class(['fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large)
+            }}
         @endif
 
         <span
