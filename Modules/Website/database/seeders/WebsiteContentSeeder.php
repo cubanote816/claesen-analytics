@@ -17,7 +17,7 @@ use Modules\Core\Models\Site;
  */
 class WebsiteContentSeeder extends Seeder
 {
-    private const FILE = __DIR__.'/../data/content/claesen-home.json';
+    private const FILE = __DIR__.'/../data/content/claesen.json';
 
     public function run(): void
     {

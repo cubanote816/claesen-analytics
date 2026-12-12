@@ -4,7 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Filament\Clusters\Website\Pages\AboutContentPage;
 use App\Filament\Clusters\Website\Pages\HomeContentPage;
+use App\Filament\Clusters\Website\Pages\KennisContentPage;
+use App\Filament\Clusters\Website\Pages\PrivacyContentPage;
+use App\Filament\Clusters\Website\Pages\SectorenContentPage;
+use App\Filament\Clusters\Website\Pages\SectorIndustrieContentPage;
+use App\Filament\Clusters\Website\Pages\SectorPubliekContentPage;
+use App\Filament\Clusters\Website\Pages\SectorSportContentPage;
+use App\Filament\Clusters\Website\Pages\SectorStadionsContentPage;
 use App\Filament\Clusters\Website\WebsiteNavigationGroups;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -51,18 +59,20 @@ final class WebsiteContentEditorTest extends TestCase
     }
 
     /** A complete valid form state: every field filled, `$items` rows in each repeater. */
-    private function state(int $items = 1): array
+    private function state(int $items = 1, string $page = 'home'): array
     {
         $state = ['review_translations' => true];
 
-        foreach (ContentSchema::sections('home') as $section) {
+        foreach (ContentSchema::sections($page) as $section) {
             foreach ($section->fields as $field) {
                 $state[$section->key][$field->key] = $this->sample($field);
             }
             foreach ($section->repeaters as $repeater) {
                 for ($i = 1; $i <= $items; $i++) {
                     $state[$section->key][$repeater->key][] = array_map(
-                        fn (Field $f): string => $this->sample($f).(in_array($f->kind, [FieldKind::Text, FieldKind::Paragraph], true) ? ' '.$i : ''),
+                        fn (Field $f): string => in_array($f->kind, [FieldKind::Text, FieldKind::Paragraph], true)
+                            ? mb_substr($this->sample($f).' '.$i, 0, $f->maxLength)
+                            : $this->sample($f),
                         $repeater->fields,
                     );
                 }
@@ -274,4 +284,81 @@ final class WebsiteContentEditorTest extends TestCase
         $this->save($state);
         Queue::assertPushed(TranslateModelAttributesJob::class, 1);
     }
+
+    /** @return array<string, array{0: class-string, 1: string, 2: string}> */
+    public static function newPages(): array
+    {
+        return [
+            'over-ons' => [AboutContentPage::class, 'over-ons', 'content-over-ons'],
+            'kennis' => [KennisContentPage::class, 'kennis', 'content-kennis'],
+            'sector-sport' => [SectorSportContentPage::class, 'sector-sport', 'content-sector-sport'],
+            'sectoren' => [SectorenContentPage::class, 'sectoren', 'content-sectoren'],
+            'privacy' => [PrivacyContentPage::class, 'privacy', 'content-privacy'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('newPages')]
+    public function test_over_ons_and_kennis_pages_render_for_an_admin_only(string $class, string $page, string $slug): void
+    {
+        $this->assertSame($page, $class::contentPage());
+        $this->assertSame(__(ContentSchema::pageLabelKey($page)), $class::getNavigationLabel());
+
+        $organization = \Modules\Core\Models\Organization::factory()->create(['slug' => 'electro-bertels']);
+        Site::factory()->create(['organization_id' => $organization->id, 'key' => 'electro-bertels']);
+        $this->actingAsRole('super_admin');
+        $this->get($class::getUrl(panel: 'admin'))->assertOk();
+        $this->assertStringEndsWith("/website/{$slug}", $class::getUrl(panel: 'admin'));
+        $this->get("/bertels/website/{$slug}")->assertForbidden();
+
+        $this->actingAsRole('technician');
+        $this->assertFalse($class::canAccess());
+        $this->get($class::getUrl(panel: 'admin'))->assertForbidden();
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('newPages')]
+    public function test_over_ons_and_kennis_save_round_trips_within_every_max_length(string $class, string $page, string $slug): void
+    {
+        $this->actingAsRole('super_admin');
+        Queue::fake();
+        $state = $this->state(3, $page);
+
+        Livewire::test($class)->fillForm($state)->call('save')->assertHasNoFormErrors();
+
+        $this->assertSame($page, ContentEntry::query()->distinct()->value('page'));
+        $this->assertSame(1, ContentEntry::query()->distinct()->count('page'));
+        // The first field of the first section stands for the page (sectoren has no seo section).
+        $section = array_key_first(ContentSchema::sections($page));
+        $field = array_key_first(ContentSchema::section($page, $section)->fields);
+        $max = ContentSchema::field($page, $section, $field)->maxLength;
+        Livewire::test($class)->assertFormSet(["{$section}.{$field}" => $state[$section][$field]]);
+
+        $long = $state;
+        $long[$section][$field] = str_repeat('a', $max + 1);
+        Livewire::test($class)->fillForm($long)->call('save')->assertHasFormErrors(["{$section}.{$field}"]);
+    }
+
+    /** The other three sector editors are the same one-line subclasses: slug, page and admin-only access. */
+    public function test_the_remaining_sector_pages_render_for_an_admin_only(): void
+    {
+        $this->actingAsRole('super_admin');
+        foreach (['stadions' => SectorStadionsContentPage::class, 'industrie' => SectorIndustrieContentPage::class, 'publiek' => SectorPubliekContentPage::class] as $sector => $class) {
+            $this->assertSame("sector-{$sector}", $class::contentPage());
+            $this->get($class::getUrl(panel: 'admin'))->assertOk();
+            $this->assertStringEndsWith("/website/content-sector-{$sector}", $class::getUrl(panel: 'admin'));
+        }
+        $this->assertGreaterThan(KennisContentPage::getNavigationSort(), SectorSportContentPage::getNavigationSort());
+        $this->assertGreaterThan(SectorPubliekContentPage::getNavigationSort(), SectorenContentPage::getNavigationSort());
+    }
+
+    /** A positional list can be edited but not reordered or emptied item by item; a free list can. */
+    public function test_positional_lists_cannot_be_reordered_or_have_items_deleted(): void
+    {
+        $this->actingAsRole('super_admin');
+        $test = Livewire::test(HomeContentPage::class);
+
+        $test->assertFormFieldExists('sectors.cards', 'form', fn (\Filament\Forms\Components\Repeater $r): bool => ! $r->isReorderable() && ! $r->isDeletable());
+        $test->assertFormFieldExists('method.steps', 'form', fn (\Filament\Forms\Components\Repeater $r): bool => ! $r->isReorderable() && ! $r->isDeletable());
+        $test->assertFormFieldExists('faq.questions', 'form', fn (\Filament\Forms\Components\Repeater $r): bool => $r->isReorderable() && $r->isDeletable());
+    }
 }
+

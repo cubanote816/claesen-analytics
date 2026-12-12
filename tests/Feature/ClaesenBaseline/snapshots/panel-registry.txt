@@ -44,14 +44,22 @@ resource Modules\Prospects\Filament\Resources\SyncHistoryResource | model=Module
 resource Modules\Prospects\Filament\Resources\WorksLeads\WorksLeadResource | model=Modules\Prospects\Models\WorksLead | slug=works-leads | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Safety\Filament\Resources\ChecklistResource | model=Modules\Safety\Models\Checklist | slug=checklists | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Safety\Filament\Resources\InspectionResource | model=Modules\Safety\Models\Inspection | slug=inspections | navigation=yes | record_title=- | globally_searchable=no
+page App\Filament\Clusters\Website\Pages\AboutContentPage
 page App\Filament\Clusters\Website\Pages\AddressSettingsPage
 page App\Filament\Clusters\Website\Pages\ContactSettingsPage
 page App\Filament\Clusters\Website\Pages\GeneralSettingsPage
 page App\Filament\Clusters\Website\Pages\HomeContentPage
+page App\Filament\Clusters\Website\Pages\KennisContentPage
 page App\Filament\Clusters\Website\Pages\OpeningHoursSettingsPage
 page App\Filament\Clusters\Website\Pages\PagePublicationReviewPage
 page App\Filament\Clusters\Website\Pages\PrivacyConsentSettingsPage
+page App\Filament\Clusters\Website\Pages\PrivacyContentPage
 page App\Filament\Clusters\Website\Pages\PublicationHistoryPage
+page App\Filament\Clusters\Website\Pages\SectorIndustrieContentPage
+page App\Filament\Clusters\Website\Pages\SectorPubliekContentPage
+page App\Filament\Clusters\Website\Pages\SectorSportContentPage
+page App\Filament\Clusters\Website\Pages\SectorStadionsContentPage
+page App\Filament\Clusters\Website\Pages\SectorenContentPage
 page App\Filament\Clusters\Website\Pages\SocialLinksSettingsPage
 page App\Filament\Clusters\Website\Pages\TranslationReviewPage
 page App\Filament\Clusters\Website\WebsiteCluster

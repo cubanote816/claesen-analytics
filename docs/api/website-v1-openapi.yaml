@@ -145,7 +145,7 @@ paths:
           in: query
           required: false
           description: Only this page. Omitted = every page.
-          schema: { type: string, enum: [home] }
+          schema: { type: string, enum: [home, over-ons, kennis, sector-sport, sector-stadions, sector-industrie, sector-publiek, sectoren, privacy] }
         - name: Accept-Language
           in: header
           required: false
@@ -258,6 +258,11 @@ paths:
         body is PLAIN TEXT — paragraphs separated by \n\n, no HTML.
         translation_status ∈ missing|machine|stale|needs_review|reviewed|published;
         consumers publish a locale only in reviewed|published.
+        A row with NO title and NO body text in any locale (it only carries
+        version/effective_date; the privacy text is CMS content, CLA-798 S5)
+        is served as 200 with title "" and body "" (never null, in every
+        locale, strict or tolerant) and translation_status "missing"; the
+        consumer keeps its local copy. Rows with text are unchanged.
       parameters:
         - name: docId
           in: path

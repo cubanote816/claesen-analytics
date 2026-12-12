@@ -16,12 +16,146 @@ final class WebsiteContentSchemaTest extends TestCase
 {
     public function test_home_is_registered_with_its_sections(): void
     {
-        $this->assertSame(['home'], ContentSchema::pages());
+        $this->assertSame(
+            ['home', 'over-ons', 'kennis', 'sector-sport', 'sector-stadions', 'sector-industrie', 'sector-publiek', 'sectoren', 'privacy'],
+            ContentSchema::pages(),
+        );
         $this->assertSame(
             ['hero', 'hero_stats', 'sectors', 'method', 'reasons', 'faq', 'about', 'timeline', 'quote', 'funding', 'tool', 'featured', 'contact', 'clients'],
             array_keys(ContentSchema::sections('home')),
         );
         $this->assertSame([], ContentSchema::sections('unknown'));
+    }
+
+    public function test_over_ons_and_kennis_register_their_own_copy_only(): void
+    {
+        $this->assertSame(['head', 'history', 'inhouse', 'team', 'cta', 'seo'], array_keys(ContentSchema::sections('over-ons')));
+        $this->assertSame(['head', 'groups', 'normen', 'cta', 'seo'], array_keys(ContentSchema::sections('kennis')));
+
+        // The timeline, the method steps and the FAQ stay on the home page.
+        $this->assertNull(ContentSchema::section('over-ons', 'timeline'));
+        $this->assertNull(ContentSchema::section('over-ons', 'method'));
+        $this->assertNull(ContentSchema::section('kennis', 'faq'));
+
+        foreach (['over-ons', 'kennis'] as $page) {
+            $seo = ContentSchema::section($page, 'seo')->fields;
+            $this->assertSame(['meta_title', 'meta_description'], array_keys($seo));
+            $this->assertSame([70, 160], [$seo['meta_title']->maxLength, $seo['meta_description']->maxLength]);
+            $this->assertSame([FieldKind::Text, FieldKind::Text], [$seo['meta_title']->kind, $seo['meta_description']->kind]);
+        }
+    }
+
+    /** T7b: the four sector pages share one structure; the website keeps slug, draft flag, project filters and norm rows. */
+    public function test_the_four_sector_pages_share_one_structure_of_copy_only(): void
+    {
+        $shape = null;
+        foreach (['sport', 'stadions', 'industrie', 'publiek'] as $sector) {
+            $page = "sector-{$sector}";
+            $sections = ContentSchema::sections($page);
+            $this->assertSame(['hero', 'audience', 'challenges', 'norms', 'faq', 'seo'], array_keys($sections));
+            $shape ??= $this->shape($sections);
+            $this->assertSame($shape, $this->shape($sections), $page);
+
+            $this->assertSame([FieldKind::Paragraph, 300], [$sections['hero']->fields['lead']->kind, $sections['hero']->fields['lead']->maxLength]);
+            $this->assertFalse($sections['norms']->fields['title']->required, 'industrie and publiek have no norms block');
+            $this->assertTrue($sections['hero']->fields['title']->required);
+            foreach (['challenges' => [1, 6], 'faq' => [1, 10]] as $key => [$min, $max]) {
+                $repeater = array_values($sections[$key]->repeaters)[0];
+                $this->assertSame([$min, $max, false], [$repeater->min, $repeater->max, $repeater->positional], "{$page}.{$key}");
+            }
+            $seo = $sections['seo']->fields;
+            $this->assertSame([70, 160], [$seo['meta_title']->maxLength, $seo['meta_description']->maxLength]);
+            foreach (['slug', 'draft', 'projectCategory', 'projectSlugs', 'rows'] as $key) {
+                $this->assertNull(ContentSchema::field($page, 'norms', $key), "{$key} stays in the website");
+            }
+        }
+    }
+
+    /** T7c / S5: the privacy text is a free list of sections; the anchor id is not copy, the version stays in LegalDocument. */
+    public function test_privacy_registers_a_free_section_list_and_its_chrome(): void
+    {
+        $this->assertSame(['head', 'body', 'chrome', 'seo'], array_keys(ContentSchema::sections('privacy')));
+
+        $sections = ContentSchema::section('privacy', 'body')->repeaters['sections'];
+        $this->assertSame([1, 30, false], [$sections->min, $sections->max, $sections->positional]);
+        $this->assertSame(['heading', 'paragraphs', 'items'], array_keys($sections->fields));
+        $this->assertSame(
+            ['heading:Text:120:1', 'paragraphs:Paragraph:4000:1', 'items:Paragraph:4000:0'],
+            array_map(fn ($f): string => "{$f->key}:{$f->kind->name}:{$f->maxLength}:".(int) $f->required, array_values($sections->fields)),
+        );
+        foreach ($sections->fields as $field) {
+            $this->assertTrue($field->translatable, $field->key);
+        }
+        foreach (['id', 'anchor', 'version', 'effective_date'] as $key) {
+            $this->assertNull(ContentSchema::field('privacy', 'body', "sections.{$key}"), "{$key} is not copy");
+        }
+
+        $this->assertTrue(ContentSchema::isValidAddress('privacy', 'body', 'sections.items', 30));
+        $this->assertFalse(ContentSchema::isValidAddress('privacy', 'body', 'sections.items', 31));
+        $this->assertFalse(ContentSchema::isValidAddress('privacy', 'body', 'sections.items', 0));
+
+        $this->assertSame(80, ContentSchema::field('privacy', 'head', 'title')->maxLength);
+        $this->assertSame(
+            ['breadcrumb_home' => 40, 'breadcrumb_label' => 40, 'kicker' => 60, 'toc' => 40, 'toc_aria' => 80, 'version_label' => 40, 'effective_label' => 40, 'draft_title' => 80, 'draft_text' => 300],
+            array_map(fn ($f): int => $f->maxLength, ContentSchema::section('privacy', 'chrome')->fields),
+        );
+        $this->assertSame(['meta_description'], array_keys(ContentSchema::section('privacy', 'seo')->fields));
+        $this->assertSame(160, ContentSchema::field('privacy', 'seo', 'meta_description')->maxLength);
+
+        $rules = ContentSchema::rulesFor('privacy', 'body', 'sections.paragraphs', 1);
+        $this->assertFalse(Validator::make(['value' => ['nl' => str_repeat('a', 4000)]], $rules)->fails());
+        $this->assertTrue(Validator::make(['value' => ['nl' => str_repeat('a', 4001)]], $rules)->fails());
+        $this->assertTrue(Validator::make(['value' => ['nl' => '<b>x</b>']], $rules)->fails());
+    }
+
+    public function test_sectoren_registers_the_shared_chrome(): void
+    {
+        $this->assertSame(['head', 'audience', 'approach', 'norms', 'projects', 'faq', 'cta'], array_keys(ContentSchema::sections('sectoren')));
+        $this->assertTrue(ContentSchema::isValidAddress('sectoren', 'norms', 'level_word', 0));
+        $this->assertNull(ContentSchema::section('sectoren', 'seo'), 'the chrome has no meta of its own');
+        $this->assertNull(ContentSchema::field('sectoren', 'head', 'draft_mark'), 'the dev-only draft mark is not copy');
+    }
+
+    /** @return array<string, array<int, string>> */
+    private function shape(array $sections): array
+    {
+        $shape = [];
+        foreach ($sections as $key => $section) {
+            $shape[$key] = array_map(fn ($f): string => "{$f->key}:{$f->kind->name}:{$f->maxLength}:".(int) $f->required, $section->fields);
+            foreach ($section->repeaters as $repeater) {
+                $shape[$key] = [...$shape[$key], ...array_map(fn ($f): string => "{$repeater->key}.{$f->key}:{$f->maxLength}", $repeater->fields)];
+            }
+        }
+
+        return $shape;
+    }
+
+    public function test_kennis_groups_are_three_fixed_titles_and_keep_ids_and_tags_out(): void
+    {
+        $groups = ContentSchema::section('kennis', 'groups');
+        $this->assertSame(['title'], array_keys($groups->repeaters['groups']->fields));
+        $this->assertSame([3, 3], [$groups->repeaters['groups']->min, $groups->repeaters['groups']->max]);
+        $this->assertTrue(ContentSchema::isValidAddress('kennis', 'groups', 'groups.title', 3));
+        $this->assertFalse(ContentSchema::isValidAddress('kennis', 'groups', 'groups.title', 4));
+        foreach (['id', 'tags', 'groups.id', 'groups.tags'] as $key) {
+            $this->assertNull(ContentSchema::field('kennis', 'groups', $key), "{$key} is a grouping key, not copy");
+        }
+    }
+
+    public function test_new_pages_are_all_translatable_text_and_required(): void
+    {
+        foreach (['over-ons', 'kennis'] as $page) {
+            foreach (ContentSchema::sections($page) as $section) {
+                $fields = $section->fields;
+                foreach ($section->repeaters as $repeater) {
+                    $fields += $repeater->fields;
+                }
+                foreach ($fields as $field) {
+                    $this->assertContains($field->kind, [FieldKind::Text, FieldKind::Paragraph]);
+                    $this->assertTrue($field->translatable && $field->required, "{$page}.{$section->key}.{$field->key}");
+                }
+            }
+        }
     }
 
     public function test_every_home_section_has_at_least_one_field(): void
@@ -158,4 +292,27 @@ final class WebsiteContentSchemaTest extends TestCase
             }
         }
     }
+
+    /**
+     * Repeaters whose positions are tied to data the website keeps locally (sector card slug,
+     * image and link; method step number, colour and image; kennis group id) are positional:
+     * reordering or deleting an item in the editor would move a text onto another item.
+     */
+    public function test_only_lists_tied_to_local_data_are_positional(): void
+    {
+        $positional = [];
+        foreach (\Modules\Website\Content\ContentSchema::pages() as $page) {
+            foreach (\Modules\Website\Content\ContentSchema::sections($page) as $section) {
+                foreach ($section->repeaters as $repeater) {
+                    if ($repeater->positional) {
+                        $positional[] = "{$page}.{$section->key}.{$repeater->key}";
+                    }
+                }
+            }
+        }
+        sort($positional);
+
+        $this->assertSame(['home.method.steps', 'home.sectors.cards', 'kennis.groups.groups'], $positional);
+    }
 }
+

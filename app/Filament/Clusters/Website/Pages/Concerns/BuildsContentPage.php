@@ -134,7 +134,10 @@ trait BuildsContentPage
                     ->minItems($repeater->min)
                     ->maxItems($repeater->max)
                     ->defaultItems($repeater->min)
-                    ->reorderableWithButtons()
+                    // A positional list is tied to the website's items: no reorder, no delete.
+                    ->reorderable(! $repeater->positional)
+                    ->reorderableWithButtons(! $repeater->positional)
+                    ->deletable(! $repeater->positional)
                     ->collapsible()
                     ->addActionLabel(__('website.content.editor.add_item'))
                     ->columnSpanFull();
