@@ -10,6 +10,7 @@ use Modules\Core\Models\Concerns\BelongsToSite;
 use Modules\Intelligence\Traits\HasAiTranslations;
 use Modules\Website\Content\ContentSchema;
 use Modules\Website\Database\Factories\ContentEntryFactory;
+use Modules\Website\Services\StaticSitePublicationService;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Translatable\HasTranslations;
@@ -93,7 +94,23 @@ class ContentEntry extends Model
     {
         return LogOptions::defaults()
             ->logAll()
+            // `value` holds every locale: logged through the translation accessor only the
+            // current locale's text is compared, so an NL edit made while the panel runs in
+            // another locale looked unchanged and left no activity (and no badge count).
+            ->useAttributeRawValues(['value'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
+    }
+
+    /**
+     * The AI translator writes FR/EN/DE quietly, after the NL change already marked the site. A
+     * publication made in between would ship without them, so the written translations mark the
+     * site pending again (same as Announcement). Called by TranslateModelAttributesJob.
+     *
+     * @param  array<string, list<string>>  $locales
+     */
+    public function afterAiTranslationsWritten(array $locales): void
+    {
+        app(StaticSitePublicationService::class)->markContentChanged($this->site_id);
     }
 }

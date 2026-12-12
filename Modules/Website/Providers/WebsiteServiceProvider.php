@@ -45,6 +45,7 @@ class WebsiteServiceProvider extends ServiceProvider
         \Modules\Website\Models\Project::observe(\Modules\Website\Observers\ProjectObserver::class);
         \Modules\Website\Models\SiteSetting::observe(\Modules\Website\Observers\SiteSettingObserver::class);
         \Modules\Website\Models\Announcement::observe(\Modules\Website\Observers\AnnouncementObserver::class);
+        \Modules\Website\Models\ContentEntry::observe(\Modules\Website\Observers\ContentEntryObserver::class);
         \Spatie\MediaLibrary\MediaCollections\Models\Media::observe(\Modules\Website\Observers\MediaObserver::class);
 
         if ($this->app->runningInConsole()) {

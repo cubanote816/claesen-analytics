@@ -117,6 +117,15 @@ Publishes the saved privacy and consent settings.
 
 Rebuilds the whole site.
 
+## Website copy {#website-copy}
+
+Each web page has its own editor under **Content** (today: the home page). The page is split into sections, and lists such as the FAQ or the steps are repeaters: add, remove and reorder items with the buttons.
+
+- Edit the text **in Dutch (NL) only**. The AI translates FR, EN and DE when you save, and those translations wait in **Translation review** before they go live. Nothing else is shown for the other languages here.
+- The switch **Review translations before publishing** decides whether each translation needs your approval (on, the default) or is used as soon as it is written.
+- Save from the bar that appears at the bottom, or discard to go back to what is stored. Saving only writes the fields you changed, so unchanged text is not translated again.
+- Fields have a maximum length and accept plain text only (no `<` or `>`); links must start with `http://` or `https://`.
+
 ## Projects {#projects}
 
 The project gallery on the website. Each project has a title (the web address is made from it), a category, the client, location and year, a description, switches for published and featured, and a number for its place in the order. You can also drag rows in the list to change the order.

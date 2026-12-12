@@ -324,6 +324,7 @@ return [
             'project'      => 'Projekt',
             'mediaslot'    => 'Medienslot',
             'announcement' => 'Mitteilung',
+            'contententry' => 'Webseitentext',
         ],
     ],
     'publication' => [
@@ -467,6 +468,19 @@ return [
         ],
     ],
     'content' => [
+        'editor' => [
+            'translation_title' => 'Übersetzungen',
+            'source_note' => 'Bearbeiten Sie auf Niederländisch (NL). Die KI übersetzt FR/EN/DE und die Übersetzungen warten vor der Veröffentlichung in Translation review.',
+            'review_translations' => 'Übersetzungen vor der Veröffentlichung prüfen',
+            'review_translations_helper' => 'An: Jede Übersetzung wartet in Translation review auf Freigabe. Aus: Übersetzungen werden verwendet, sobald die KI sie schreibt.',
+            'description' => 'Bearbeiten Sie die Seitentexte auf Niederländisch (NL), der Quellsprache.',
+            'add_item' => 'Eintrag hinzufügen',
+            'saved' => 'Inhalt gespeichert',
+        ],
+        'options' => [
+            'company' => 'Aussage des Unternehmens',
+            'external' => 'Externe Quelle',
+        ],
         'pages' => [
             'home' => 'Startseite',
         ],

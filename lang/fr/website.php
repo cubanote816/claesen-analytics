@@ -323,6 +323,7 @@ return [
             'project'      => 'Projet',
             'mediaslot'    => 'Emplacement média',
             'announcement' => 'Annonce',
+            'contententry' => 'Texte du site',
         ],
     ],
     'publication' => [
@@ -466,6 +467,19 @@ return [
         ],
     ],
     'content' => [
+        'editor' => [
+            'translation_title' => 'Traductions',
+            'source_note' => 'Modifiez en néerlandais (NL). L\'IA traduit en FR/EN/DE et les traductions attendent dans Translation review avant publication.',
+            'review_translations' => 'Vérifier les traductions avant publication',
+            'review_translations_helper' => 'Activé : chaque traduction attend son approbation dans Translation review. Désactivé : les traductions sont utilisées dès que l\'IA les écrit.',
+            'description' => 'Modifiez les textes de la page en néerlandais (NL), la langue source.',
+            'add_item' => 'Ajouter un élément',
+            'saved' => 'Contenu enregistré',
+        ],
+        'options' => [
+            'company' => 'Déclaration de l\'entreprise',
+            'external' => 'Source externe',
+        ],
         'pages' => [
             'home' => 'Page d’accueil',
         ],

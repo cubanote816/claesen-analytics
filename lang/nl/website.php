@@ -183,6 +183,7 @@ return [
             'project'      => 'Project',
             'mediaslot'    => 'Mediaslot',
             'announcement' => 'Mededeling',
+            'contententry' => 'Websitetekst',
         ],
     ],
     'publication' => [
@@ -491,6 +492,19 @@ return [
         ],
     ],
     'content' => [
+        'editor' => [
+            'translation_title' => 'Vertalingen',
+            'source_note' => 'Bewerk in het Nederlands (NL). AI vertaalt FR/EN/DE en de vertalingen wachten in Translation review voor publicatie.',
+            'review_translations' => 'Vertalingen controleren vóór publicatie',
+            'review_translations_helper' => 'Aan: elke vertaling wacht op goedkeuring in Translation review. Uit: vertalingen worden gebruikt zodra de AI ze schrijft.',
+            'description' => 'Bewerk de teksten van de pagina in het Nederlands (NL), de brontaal.',
+            'add_item' => 'Item toevoegen',
+            'saved' => 'Inhoud opgeslagen',
+        ],
+        'options' => [
+            'company' => 'Verklaring van het bedrijf',
+            'external' => 'Externe bron',
+        ],
         'pages' => [
             'home' => 'Startpagina',
         ],
