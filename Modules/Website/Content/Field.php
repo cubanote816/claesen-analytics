@@ -11,6 +11,11 @@ use Modules\Website\Models\ContentEntry;
  * One editable value of a page section. `labelKey` is a translation key (never an
  * evaluated string): resolve it with `__()` inside a closure at render time.
  * Only the `translatable` fields are sent to the AI translator (ContentEntry).
+ *
+ * `placeholders` are the `{name}` tokens the website fills in at run time (CLA-798 T8): every
+ * locale of the value must contain exactly this set, in any order. `label`, when set, is shown
+ * instead of the translated `labelKey` (the site chrome has one field per website key, labelled
+ * by the key itself).
  */
 final readonly class Field
 {
@@ -25,7 +30,33 @@ final readonly class Field
         public bool $required,
         public string $labelKey,
         public array $options = [],
+        public array $placeholders = [],
+        public ?string $label = null,
     ) {}
+
+    /** A chrome string: key = the website's ui.ts key, label = the key made readable. */
+    public static function chrome(string $key, int $max, bool $paragraph = false, array $placeholders = []): self
+    {
+        return new self(
+            $key, $paragraph ? FieldKind::Paragraph : FieldKind::Text, $max, true, true, '', [], $placeholders,
+            ucfirst(str_replace('_', ' ', $key)),
+        );
+    }
+
+    public function label(): string
+    {
+        return $this->label ?? __($this->labelKey);
+    }
+
+    /** @return list<string> the sorted, unique `{name}` tokens of a text */
+    public static function tokens(string $text): array
+    {
+        preg_match_all('/\{(\w+)\}/', $text, $matches);
+        $tokens = array_values(array_unique($matches[1]));
+        sort($tokens);
+
+        return $tokens;
+    }
 
     public static function text(string $key, int $max = 160, bool $translatable = true, bool $required = true): self
     {
@@ -67,10 +98,22 @@ final readonly class Field
 
         foreach ($this->translatable ? ContentEntry::LOCALES : [ContentEntry::SOURCE_LOCALE] as $locale) {
             $mandatory = $this->required && $locale === ContentEntry::SOURCE_LOCALE;
-            $rules["{$attribute}.{$locale}"] = [$mandatory ? 'required' : 'nullable', ...$this->valueRules()];
+            $rules["{$attribute}.{$locale}"] = [$mandatory ? 'required' : 'nullable', ...$this->valueRules(), ...$this->placeholderRules()];
         }
 
         return $rules;
+    }
+
+    /**
+     * L20: only a field with recorded placeholders is protected; ordinary copy accepts braces freely.
+     *
+     * @return array<int, KeepsPlaceholders>
+     */
+    private function placeholderRules(): array
+    {
+        return $this->placeholders !== [] && in_array($this->kind, [FieldKind::Text, FieldKind::Paragraph], true)
+            ? [new KeepsPlaceholders($this->placeholders)]
+            : [];
     }
 
     /**

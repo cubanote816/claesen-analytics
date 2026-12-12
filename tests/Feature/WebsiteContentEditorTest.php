@@ -154,6 +154,26 @@ final class WebsiteContentEditorTest extends TestCase
         $this->assertSame(['Eén', 'Twee'], array_column($rows, 'question'));
     }
 
+    public function test_the_hero_credit_round_trips_as_a_name_and_a_localized_place(): void
+    {
+        $this->actingAsRole('super_admin');
+        Queue::fake();
+
+        $state = $this->state();
+        $state['hero']['credit_name'] = 'Ghelamco Arena';
+        $state['hero']['credit_place'] = 'Gent';
+        $this->save($state)->assertHasNoFormErrors();
+
+        $this->assertSame('Ghelamco Arena', $this->nl('hero', 'credit_name'));
+        $this->assertSame('Gent', $this->nl('hero', 'credit_place'));
+        $this->assertNull($this->nl('hero', 'credit'));
+        Livewire::test(HomeContentPage::class)->assertFormSet(['hero.credit_name' => 'Ghelamco Arena', 'hero.credit_place' => 'Gent']);
+
+        $state['hero']['credit_place'] = '';
+        $this->save($state)->assertHasFormErrors(['hero.credit_place']);
+        $this->assertSame('Gent', $this->nl('hero', 'credit_place'));
+    }
+
     public function test_saving_creates_rows_at_their_addresses_with_the_chosen_mode(): void
     {
         $this->actingAsRole('super_admin');
@@ -276,7 +296,7 @@ final class WebsiteContentEditorTest extends TestCase
         Queue::assertPushed(TranslateModelAttributesJob::class, $translatable);
 
         Queue::fake();
-        $state['hero']['credit'] = 'Foto: iemand anders';
+        $state['hero']['credit_name'] = 'Andere arena';
         $this->save($state);
         Queue::assertNotPushed(TranslateModelAttributesJob::class);
 
@@ -359,6 +379,48 @@ final class WebsiteContentEditorTest extends TestCase
         $test->assertFormFieldExists('sectors.cards', 'form', fn (\Filament\Forms\Components\Repeater $r): bool => ! $r->isReorderable() && ! $r->isDeletable());
         $test->assertFormFieldExists('method.steps', 'form', fn (\Filament\Forms\Components\Repeater $r): bool => ! $r->isReorderable() && ! $r->isDeletable());
         $test->assertFormFieldExists('faq.questions', 'form', fn (\Filament\Forms\Components\Repeater $r): bool => $r->isReorderable() && $r->isDeletable());
+    }
+
+    /**
+     * CLA-798 T10: production may still hold rows at the removed address home.hero.credit. They
+     * become orphans: the import, the API, the editor and the badge must ignore them without errors.
+     */
+    public function test_legacy_credit_orphan_survives_import_editor_and_badge(): void
+    {
+        $this->actingAsRole('super_admin');
+        Queue::fake();
+
+        $legacy = ContentEntry::factory()->create([
+            'site_id' => Site::claesenId(),
+            'page' => 'home',
+            'section' => 'hero',
+            'key' => 'credit',
+            'value' => ['nl' => 'Legacy caption'],
+        ]);
+        $original = $legacy->fresh()->getRawOriginal();
+
+        $code = \Illuminate\Support\Facades\Artisan::call('website:import-content', [
+            'file' => base_path('Modules/Website/database/data/content/claesen.json'),
+        ]);
+        $this->assertSame(0, $code);
+        $this->assertSame($original, $legacy->fresh()->getRawOriginal());
+
+        $this->getJson('/v1/website/content?page=home')->assertOk()->assertJsonMissingPath('data.home.hero.credit');
+
+        $form = Livewire::test(HomeContentPage::class);
+        $this->assertArrayNotHasKey('credit', $form->get('data.hero'));
+
+        $this->assertIsInt(\App\Filament\Clusters\Website\WebsiteNavigationBadges::forContentPage('home'));
+        $this->get(HomeContentPage::getUrl(panel: 'admin'))->assertOk();
+
+        $this->save($this->state())->assertHasNoFormErrors();
+        $this->assertSame($original, $legacy->fresh()->getRawOriginal());
+
+        $before = ContentEntry::query()->orderBy('id')->get()->toJson();
+        $invalid = $this->state();
+        $invalid['hero']['credit_place'] = '<invalid>';
+        $this->save($invalid)->assertHasFormErrors(['hero.credit_place']);
+        $this->assertSame($before, ContentEntry::query()->orderBy('id')->get()->toJson());
     }
 }
 

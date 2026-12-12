@@ -96,7 +96,7 @@ final class WebsiteContentEntryTest extends TestCase
     {
         $text = ContentEntry::factory()->make(['section' => 'hero', 'key' => 'kicker']);
         $paragraph = ContentEntry::factory()->make(['section' => 'hero', 'key' => 'sub']);
-        $untranslatedText = ContentEntry::factory()->make(['section' => 'hero', 'key' => 'credit']);
+        $untranslatedText = ContentEntry::factory()->make(['section' => 'hero', 'key' => 'credit_name']);
         $url = ContentEntry::factory()->make(['section' => 'timeline', 'key' => 'entries.source_url', 'item_index' => 1]);
         $enum = ContentEntry::factory()->make(['section' => 'timeline', 'key' => 'entries.source_kind', 'item_index' => 1]);
         $unknown = ContentEntry::factory()->make(['section' => 'nope', 'key' => 'x']);

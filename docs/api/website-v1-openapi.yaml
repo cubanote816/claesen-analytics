@@ -140,12 +140,19 @@ paths:
         typed by a person and is served. Non-translatable fields (url, number, enum, ids)
         are served as stored in every locale. Rows whose address is no longer in
         ContentSchema are never served. `translation_mode` is not exposed.
+        Placeholders (T8): the filter applies only to fields with registered placeholders
+        (today the `ui` fields that use `{n}`, `{title}`, ...), not to whole pages; any other
+        field is served as stored and may contain braces freely. A non-nl translation of
+        such a field whose set of tokens differs from the nl source (a token lost, added or renamed; order is free) is
+        treated like an unapproved translation: it is NOT served and the consumer
+        keeps its local copy. The nl value is served as stored (the editor already
+        rejects an nl value that changes the field's tokens).
       parameters:
         - name: page
           in: query
           required: false
           description: Only this page. Omitted = every page.
-          schema: { type: string, enum: [home, over-ons, kennis, sector-sport, sector-stadions, sector-industrie, sector-publiek, sectoren, privacy] }
+          schema: { type: string, enum: [home, over-ons, kennis, sector-sport, sector-stadions, sector-industrie, sector-publiek, sectoren, privacy, ui, notfound] }
         - name: Accept-Language
           in: header
           required: false
