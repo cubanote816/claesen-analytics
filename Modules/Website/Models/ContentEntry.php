@@ -23,7 +23,9 @@ use Spatie\Translatable\HasTranslations;
 class ContentEntry extends Model
 {
     use BelongsToSite;
-    use HasAiTranslations;
+    use HasAiTranslations {
+        scheduleTranslationJob as protected scheduleAiTranslationJob;
+    }
     use HasFactory;
     use HasTranslations;
     use LogsActivity;
@@ -83,6 +85,32 @@ class ContentEntry extends Model
     public function getAiTranslationContext(): string
     {
         return "Website page copy ({$this->page} page, {$this->section} section) for an outdoor lighting contractor. Plain text only: never add HTML or Markdown; keep proper nouns and numbers unchanged.";
+    }
+
+    private static bool $aiTranslationSuppressed = false;
+
+    /**
+     * Run `$callback` with the AI translation job not queued for rows saved inside it (the
+     * importer stores FR/EN/DE itself and the job would overwrite them). Every other model
+     * event (observer, activity log) still fires; only the trait's dispatch is skipped.
+     */
+    public static function withoutAiTranslation(\Closure $callback): mixed
+    {
+        $previous = self::$aiTranslationSuppressed;
+        self::$aiTranslationSuppressed = true;
+
+        try {
+            return $callback();
+        } finally {
+            self::$aiTranslationSuppressed = $previous;
+        }
+    }
+
+    protected static function scheduleTranslationJob(object $model): void
+    {
+        if (! self::$aiTranslationSuppressed) {
+            static::scheduleAiTranslationJob($model);
+        }
     }
 
     protected static function newFactory(): ContentEntryFactory

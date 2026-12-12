@@ -11,6 +11,7 @@ use Modules\Website\Console\Commands\ProcessConsultationRemindersCommand;
 use Modules\Website\Console\Commands\RetryFailedConsultationEmailsCommand;
 use Modules\Website\Console\Commands\SetMediaFocalPointCommand;
 use Modules\Website\Console\Commands\ConfirmMediaUsageRightsCommand;
+use Modules\Website\Console\Commands\ImportContentCommand;
 use Modules\Website\Contracts\ProjectRepositoryInterface;
 use Modules\Website\Repositories\EloquentProjectRepository;
 use Modules\Website\Contracts\MessageRepositoryInterface;
@@ -58,6 +59,7 @@ class WebsiteServiceProvider extends ServiceProvider
                 RetryFailedConsultationEmailsCommand::class,
                 ApplyRetentionPolicyCommand::class,
                 CheckIntakeAbuseAlertsCommand::class,
+                ImportContentCommand::class,
             ]);
         }
     }

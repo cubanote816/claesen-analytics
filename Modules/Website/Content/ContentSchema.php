@@ -125,7 +125,11 @@ final class ContentSchema
                     Field::text('link', 80), Field::text('alt', 200),
                 ]),
             ]),
-            Section::make($p, 'method', $head(), [Repeater::make('steps', 1, 10, [
+            Section::make($p, 'method', [
+                ...$head(),
+                Field::text('no_sub_figure', 10, false, false), Field::text('no_sub_label', 60, true, false),
+                Field::paragraph('no_sub_text', 600, false), Field::text('no_sub_cta', 80, true, false),
+            ], [Repeater::make('steps', 1, 10, [
                 Field::text('title', 120), Field::paragraph('text'), Field::text('pill', 40), Field::text('alt', 200),
             ])]),
             Section::make($p, 'reasons', [
@@ -159,7 +163,11 @@ final class ContentSchema
                 Field::text('kicker', 60), Field::text('title', 120), Field::paragraph('lead'),
                 Field::text('badge_suffix', 40), Field::text('cta_case', 80), Field::text('cta_all', 80),
             ]),
-            Section::make($p, 'contact', $head()),
+            Section::make($p, 'contact', [
+                ...$head(),
+                Field::text('phone_label', 40, true, false), Field::text('email_label', 40, true, false),
+                Field::text('address_label', 40, true, false), Field::text('hours_label', 40, true, false),
+            ]),
             Section::make($p, 'clients', [Field::text('heading', 160)]),
         ];
 
