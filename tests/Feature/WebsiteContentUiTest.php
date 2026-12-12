@@ -93,13 +93,42 @@ final class WebsiteContentUiTest extends TestCase
         $this->assertTrue($field->required);
         $this->assertTrue(ContentSchema::isValidAddress('ui', 'form_errors', 'form_err_too_long', 0));
         $this->assertFalse(ContentSchema::isValidAddress('ui', 'nav', 'nav_projects', 1));
-        $this->assertSame(['nav', 'footer', 'a11y', 'projects', 'case', 'form_quote', 'form_errors', 'form_guide', 'tool', 'meta'], array_keys(ContentSchema::sections('ui')));
+        $this->assertSame(['nav', 'footer', 'a11y', 'announcements', 'projects', 'case', 'form_quote', 'form_errors', 'form_guide', 'tool', 'meta'], array_keys(ContentSchema::sections('ui')));
         $this->assertSame(['head', 'message'], array_keys(ContentSchema::sections('notfound')));
         $this->assertSame(
             ['title', 'meta_title', 'meta_description'],
             array_keys(ContentSchema::section('notfound', 'head')->fields),
         );
         $this->assertSame(['text', 'link_home', 'link_projects'], array_keys(ContentSchema::section('notfound', 'message')->fields));
+    }
+
+    /** T10: the website's announcement carousel labels; plain labels, no tokens. */
+    public function test_the_announcement_labels_are_a_section_of_six_plain_translatable_fields(): void
+    {
+        $keys = ['announcement_label', 'announcement_close', 'announcement_prev', 'announcement_next', 'announcement_pause', 'announcement_play'];
+        $fields = ContentSchema::section('ui', 'announcements')->fields;
+        $this->assertSame($keys, array_keys($fields));
+        foreach ($fields as $field) {
+            $this->assertTrue($field->translatable);
+            $this->assertTrue($field->required);
+            $this->assertSame([], $field->placeholders);
+            $this->assertGreaterThanOrEqual(40, $field->maxLength);
+        }
+        $this->assertGreaterThanOrEqual((int) ceil(mb_strlen('Mettre les annonces en pause') * 1.6), $fields['announcement_pause']->maxLength);
+    }
+
+    public function test_the_announcements_section_renders_in_the_ui_editor_and_round_trips(): void
+    {
+        $this->actingAsRole('super_admin');
+        Queue::fake();
+
+        $state = $this->state('ui');
+        $state['announcements']['announcement_pause'] = 'Mededelingen pauzeren';
+        Livewire::test(UiContentPage::class)
+            ->assertFormExists()
+            ->fillForm($state)->call('save')->assertHasNoFormErrors();
+        $this->assertSame('Mededelingen pauzeren', $this->nl('ui', 'announcements', 'announcement_pause'));
+        Livewire::test(UiContentPage::class)->assertFormSet(['announcements.announcement_pause' => 'Mededelingen pauzeren']);
     }
 
     public function test_copy_registered_elsewhere_or_unused_is_not_in_the_chrome(): void
@@ -248,10 +277,10 @@ final class WebsiteContentUiTest extends TestCase
         }
     }
 
-    public function test_the_ui_registry_has_132_fields_and_leaves_out_the_four_excluded_keys(): void
+    public function test_the_ui_registry_has_138_fields_and_leaves_out_the_four_excluded_keys(): void
     {
         $all = array_merge(...array_values($this->fields('ui')));
-        $this->assertCount(132, $all);
+        $this->assertCount(138, $all);
         foreach (['example_banner', 'todo_results', 'todo_quote', 'todo_client'] as $key) {
             $this->assertArrayNotHasKey($key, $all);
             foreach (array_keys($this->fields('ui')) as $section) {

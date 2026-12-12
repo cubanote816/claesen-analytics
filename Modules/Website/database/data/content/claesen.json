@@ -2,13 +2,14 @@
   "version": 1,
   "site": "claesen",
   "source_locale": "nl",
-  "generated_from": "sha256:7737de7ea70e",
+  "generated_from": "sha256:d2de33ee2814",
   "pages": {
     "home": {
       "nl": {
         "hero": {
           "alt": "Ghelamco Arena bij nacht vanuit de lucht",
-          "credit": "Ghelamco Arena · Gent",
+          "credit_name": "Ghelamco Arena",
+          "credit_place": "Gent",
           "kicker": "Terreinverlichting · sinds 1936",
           "title_lead": "Licht dat de norm haalt.",
           "title_accent": "Van clubveld tot Pro League.",
@@ -296,6 +297,7 @@
       "fr": {
         "hero": {
           "alt": "La Ghelamco Arena de nuit, vue aérienne",
+          "credit_place": "Gand",
           "kicker": "Éclairage de terrains · depuis 1936",
           "title_lead": "Une lumière conforme à la norme.",
           "title_accent": "Du terrain de club à la Pro League.",
@@ -544,6 +546,7 @@
       "en": {
         "hero": {
           "alt": "Aerial view of the Ghelamco Arena at night",
+          "credit_place": "Ghent",
           "kicker": "Outdoor lighting · since 1936",
           "title_lead": "Light that meets the standard.",
           "title_accent": "From club pitches to pro stadiums.",
@@ -792,6 +795,7 @@
       "de": {
         "hero": {
           "alt": "Luftaufnahme der Ghelamco Arena bei Nacht",
+          "credit_place": "Gent",
           "kicker": "Flutlicht und Außenbeleuchtung · seit 1936",
           "title_lead": "Licht, das die Norm erfüllt.",
           "title_accent": "Vom Vereinsplatz bis zur Pro League.",
@@ -2547,6 +2551,14 @@
           "a11y_new_window": "(opent in een nieuw venster)",
           "a11y_home": "Claesen Verlichting, naar de startpagina"
         },
+        "announcements": {
+          "announcement_label": "Mededeling",
+          "announcement_close": "Mededeling sluiten",
+          "announcement_prev": "Vorige mededeling",
+          "announcement_next": "Volgende mededeling",
+          "announcement_pause": "Mededelingen pauzeren",
+          "announcement_play": "Mededelingen afspelen"
+        },
         "projects": {
           "proj_filter_label": "Filter op sector",
           "proj_filter_all": "Alle",
@@ -2700,6 +2712,14 @@
           "a11y_skip": "Aller au contenu",
           "a11y_new_window": "(s’ouvre dans une nouvelle fenêtre)",
           "a11y_home": "Claesen Verlichting, retour à l’accueil"
+        },
+        "announcements": {
+          "announcement_label": "Annonce",
+          "announcement_close": "Fermer l’annonce",
+          "announcement_prev": "Annonce précédente",
+          "announcement_next": "Annonce suivante",
+          "announcement_pause": "Mettre les annonces en pause",
+          "announcement_play": "Reprendre les annonces"
         },
         "projects": {
           "proj_filter_label": "Filtrer par secteur",
@@ -2855,6 +2875,14 @@
           "a11y_new_window": "(opens in a new window)",
           "a11y_home": "Claesen Verlichting, go to the home page"
         },
+        "announcements": {
+          "announcement_label": "Announcement",
+          "announcement_close": "Close announcement",
+          "announcement_prev": "Previous announcement",
+          "announcement_next": "Next announcement",
+          "announcement_pause": "Pause announcements",
+          "announcement_play": "Play announcements"
+        },
         "projects": {
           "proj_filter_label": "Filter by sector",
           "proj_filter_all": "All",
@@ -3008,6 +3036,14 @@
           "a11y_skip": "Zum Inhalt springen",
           "a11y_new_window": "(öffnet in einem neuen Fenster)",
           "a11y_home": "Claesen Verlichting, zur Startseite"
+        },
+        "announcements": {
+          "announcement_label": "Mitteilung",
+          "announcement_close": "Mitteilung schließen",
+          "announcement_prev": "Vorherige Mitteilung",
+          "announcement_next": "Nächste Mitteilung",
+          "announcement_pause": "Mitteilungen pausieren",
+          "announcement_play": "Mitteilungen abspielen"
         },
         "projects": {
           "proj_filter_label": "Nach Sektor filtern",

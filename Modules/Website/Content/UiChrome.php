@@ -26,6 +26,10 @@ final class UiChrome
             'a11y_main_nav' => 40, 'a11y_mobile_nav' => 40, 'a11y_menu_open' => 40, 'a11y_menu_close' => 40, 'a11y_lang' => 40,
             'a11y_skip' => 40, 'a11y_new_window' => 60, 'a11y_home' => 70,
         ],
+        'announcements' => [
+            'announcement_label' => 40, 'announcement_close' => 40, 'announcement_prev' => 40, 'announcement_next' => 40,
+            'announcement_pause' => 50, 'announcement_play' => 40,
+        ],
         'projects' => [
             'proj_filter_label' => 40, 'proj_filter_all' => 40, 'proj_cat_sport' => 40, 'proj_cat_ind' => 40, 'proj_cat_pub' => 40,
             'proj_count' => [40, ['n', 'total']], 'proj_view_label' => 40, 'proj_view_grid' => 40, 'proj_view_list' => 40,

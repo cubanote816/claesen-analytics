@@ -120,7 +120,8 @@ final class ContentSchema
 
         $sections = [
             Section::make($p, 'hero', [
-                Field::text('alt', 200), Field::text('credit', 80, false), Field::text('kicker', 80),
+                Field::text('alt', 200), Field::text('credit_name', 80, false), Field::text('credit_place', 60),
+                Field::text('kicker', 80),
                 Field::text('title_lead', 120), Field::text('title_accent', 120), Field::paragraph('sub'),
                 Field::text('cta_primary', 80), Field::text('cta_secondary', 80),
             ]),
