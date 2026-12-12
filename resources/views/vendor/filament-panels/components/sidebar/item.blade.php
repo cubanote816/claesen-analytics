@@ -13,7 +13,13 @@
        el sidebar sea colapsable en desktop, y en este panel no lo es: los ítems anidados
        quedaban sin icono y sin estar en el DOM.
     3. El punto sustituto (`fi-sidebar-item-grouped-border`) se dibuja sólo cuando **no** hay
-       icono, para no tener las dos cosas a la vez.
+       icono, para no tener las dos cosas a la vez, y nunca en una cabecera (ítem sin URL con
+       hijos): es una etiqueta, no una fila del árbol (CLA-797).
+
+    CLA-797: una cabecera **no dibuja su icono**. Lo sigue teniendo porque Filament lanza una
+    excepción si un ítem con hijos no tiene icono, pero se ve como etiqueta, igual que el
+    encabezado de un grupo del panel. Las páginas del submenú de Website llegan sin icono
+    (`WebsiteCluster::nestedNavigationItems()`) y se dibujan con el punto, como el resto.
 
     Contexto completo: `odd/tasks/publish-to-live-website.md`, slice S1.
 
@@ -50,6 +56,7 @@
 @php
     use Illuminate\Contracts\Support\Htmlable;
 
+    $isHeader = blank($url) && filled($childItems);
     $sidebarCollapsible = $sidebarCollapsible && filament()->isSidebarCollapsibleOnDesktop();
     $tooltip = $label ?? $slot;
     $labelText = ($tooltip instanceof Htmlable) ? trim(html_entity_decode(strip_tags($tooltip->toHtml()), ENT_QUOTES | ENT_HTML5, 'UTF-8')) : $tooltip;
@@ -62,11 +69,18 @@
             'fi-active' => $active,
             'fi-sidebar-item-has-active-child-items' => $activeChildItems,
             'fi-sidebar-item-has-url' => filled($url),
+            {{-- Without a URL but with children it is a heading (Website › Publishing,
+                 Content, Site settings, Inbox), not a link: the admin theme styles it
+                 differently so nobody tries to click it. --}}
+            'fi-sidebar-item-header' => $isHeader,
         ])
     }}
 >
     <a
         {{ \Filament\Support\generate_href_html($url, $shouldOpenUrlInNewTab) }}
+        @if ($isHeader)
+            aria-disabled="true"
+        @endif
         @if ($active)
             aria-current="page"
         @endif
@@ -90,7 +104,7 @@
             conservar la iconografía que las pantallas ya tenían, así que acá el único requisito es
             que haya icono.
         --}}
-        @if (filled($icon))
+        @if (filled($icon) && (! $isHeader))
             {{
                 \Filament\Support\generate_icon_html(($active && $activeIcon) ? $activeIcon : $icon, attributes: (new \Filament\Support\View\ComponentAttributeBag([
                     // WU-S1b: el icono se ve **siempre**, también con el sidebar abierto.
@@ -105,7 +119,7 @@
             }}
         @endif
 
-        @if ((blank($icon) && $grouped) || ($subGrouped && blank($icon)))
+        @if (blank($icon) && ($grouped || $subGrouped) && (! $isHeader))
             <div
                 @if (filled($icon) && $subGrouped && $sidebarCollapsible && (! $subNavigation))
                     x-show="$store.sidebar.isOpen"

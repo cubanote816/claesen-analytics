@@ -100,6 +100,12 @@ class WebsiteCluster extends Cluster
     /**
      * Claesen: el ítem del clúster con los grupos y sus páginas colgados como `childItems`.
      *
+     * CLA-797: the pages carry no icon, so the sub-levels read like every other group of the
+     * sidebar — a dot tree. The headers keep their icon only because Filament throws without one on
+     * an item with children (`NavigationItem::getIcon()`); `sidebar/item.blade.php` renders a
+     * header as a label and never draws that icon. The components keep their own icons for the
+     * Bertels flat sidebar and for their page headers.
+     *
      * @return array<NavigationItem>
      */
     private static function nestedNavigationItems(): array
@@ -122,7 +128,11 @@ class WebsiteCluster extends Cluster
                     ->icon(WebsiteNavigationGroups::icon($group))
                     ->sort(self::groupSort($group))
                     ->childItems(
-                        $items->sortBy(fn (NavigationItem $item): int => $item->getSort())->values()->all(),
+                        $items
+                            ->sortBy(fn (NavigationItem $item): int => $item->getSort())
+                            ->map(fn (NavigationItem $item): NavigationItem => $item->icon(null)->activeIcon(null))
+                            ->values()
+                            ->all(),
                     );
             })
             ->filter()

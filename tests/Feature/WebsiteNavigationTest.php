@@ -120,6 +120,29 @@ final class WebsiteNavigationTest extends TestCase
     }
 
     /**
+     * CLA-797: the Website sub-levels render like every other group of the sidebar — a dot tree
+     * without icons. The pages carry no icon, so the sidebar view draws the dot and the line. The
+     * section headers keep theirs only because Filament throws on a parent item without an icon;
+     * the view never draws it (SidebarHeaderItemTest).
+     */
+    public function test_the_nested_pages_carry_no_icon_and_the_headers_keep_the_required_one(): void
+    {
+        $headers = WebsiteCluster::getNavigationItems()[0]->getChildItems();
+
+        $this->assertNotEmpty($headers);
+
+        foreach ($headers as $header) {
+            $this->assertNotNull($header->getIcon(), "Header {$header->getLabel()} needs an icon or Filament throws.");
+            $this->assertNotEmpty($header->getChildItems());
+
+            foreach ($header->getChildItems() as $page) {
+                $this->assertNull($page->getIcon(), "Page {$page->getLabel()} still has an icon.");
+                $this->assertNull($page->getActiveIcon(), "Page {$page->getLabel()} still has an active icon.");
+            }
+        }
+    }
+
+    /**
      * Y el badge viaja con el ítem: el número que se ve en el sidebar es el mismo que se cuenta.
      */
     public function test_the_nested_items_keep_their_badges(): void

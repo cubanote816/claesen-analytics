@@ -67,6 +67,28 @@
         @apply bg-surface border-r border-border;
     }
 
+    /* Sidebar headings: items without a URL that only group their children
+       (Website › Publishing, Content, Site settings, Inbox). They are not links,
+       so they look like section labels: small caps, muted, no pointer, no hover. */
+    .fi-sidebar-item-header > .fi-sidebar-item-btn {
+        cursor: default;
+        margin-top: 0.5rem;
+        background: transparent !important;
+    }
+
+    .fi-sidebar-item-header > .fi-sidebar-item-btn .fi-sidebar-item-label {
+        text-transform: uppercase;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        color: rgb(100 116 139);
+    }
+
+    .dark .fi-sidebar-item-header > .fi-sidebar-item-btn .fi-sidebar-item-label {
+        color: rgb(148 163 184);
+    }
+
+
     .dark .fi-topbar-ctn {
         background: #14141b;
         border-bottom-color: rgba(255, 255, 255, 0.08);
