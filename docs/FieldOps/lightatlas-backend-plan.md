@@ -134,7 +134,7 @@ Cambios aprobados por el propietario en el GO de B0. **El prompt del frontend de
 | D1 | Se revoca la regla «una Structure nunca tiene más de 2 luminaire frames» (`docs/ai/fieldops-decisions-log.md`). Un poste tiene los frames que hagan falta | B4 |
 | D2 | `height_cm` es el dato oficial. La altura pasa de B1 a B3. Relleno por rangos: 1–60 son metros (×100); 300–8000 ya son cm; el resto queda en `null` y se lista. El servidor mantiene sincronizadas `height` (metros) y `height_cm` | B3 |
 | D3 | El `PUT` de instalaciones de Sport sigue aceptando nombre y dirección, pero se ignoran sin error | B6 |
-| D4 | LightAtlas sustituirá a Sport cuando iguale sus funciones y pase un piloto real; hasta entonces Sport sigue en producción. **Pendiente del propietario.** Revisión de FO-006 (`CLAUDE.md`, CLA-328, 2026-09-22: Sport se queda como «app dedicada de ejecución offline en campo»): la app desplegada (`Claesen-Sport-updateing`, rama `deploy`, `deploy.yml` → `service.claesen-verlichting.be`) no tiene ejecución sin conexión; solo precachea el shell PWA y no cachea respuestas del API | — |
+| D4 | LightAtlas sustituirá a Sport cuando iguale sus funciones y pase un piloto real; hasta entonces Sport sigue en producción. **Reemplaza a FO-006**: la app desplegada no tiene ejecución sin conexión. Condición para retirar Sport: el piloto debe comprobar que un corte de señal no pierde ni duplica lo que escribe el técnico (2026-12-11) | Retirada de Sport, B7 |
 | D5 | El project manager acepta averías, planifica, devuelve y valida **solo por el API** (no tiene panel Filament, CLA-205) | B8 |
 | D6 | `country_code` queda en `null` mientras no se conozca; no bloquea nada | B6 |
 | D7 | Nuevo campo `complexes.location_confirmed_at` (§1.6) | B6 |
@@ -189,7 +189,7 @@ Cambios aprobados por el propietario en el GO de B0. **El prompt del frontend de
 | Regla del repo | Choque | Resolución |
 |---|---|---|
 | Registro de decisiones: máximo 2 frames por poste («límite físico real») | B4 | Revocada (D1) |
-| `CLAUDE.md` FO-006: «Sport NO se deprecia, se reposiciona» | LightAtlas sustituirá a Sport | Pendiente de revisar la razón de FO-006 (D4) |
+| `CLAUDE.md` FO-006: «Sport NO se deprecia, se reposiciona» | LightAtlas sustituirá a Sport | D4 reemplaza a FO-006 (2026-12-11) |
 | `CLAUDE.md`: «el backoffice valida y cierra» | El PM valida desde la app | Confirmado por el propietario, solo por API (D5). Actualizar la regla en B8 |
 | Órdenes solo sobre luminaria o cuadro; `FoMaintenanceRecord` polimórfico luminaria/cuadro | B8 añade poste y terreno | Actualizar la regla en B8; el poste debe resolver exactamente un cliente |
 | La propiedad de un poste se calcula por sus terrenos | B3 la pasa a `complex_id` | Previsto en B3, con los terrenos como respaldo si `complex_id` es `null` |
@@ -379,6 +379,8 @@ No usa: `POST /luminaires/{id}/replacement`, `DELETE /media/{id}`, `return`/`val
 | Notificaciones | B8 | Avisos de planificación de visita, si se añaden, por el canal actual |
 
 ### 5.3 Fallos de B1 confirmados en el código
+
+> **Corregidos en CLA-813 (2026-12-11):** a, b, c, e y f. Detalle en `docs/ai/fieldops-decisions-log.md` (CLA-813).
 
 - `EnforceFieldOpsTenantAccess` trata `GET` y `POST` como `view`: un `POST` sobre un modelo de la ruta no exige permiso de escritura.
 - `ReplaceLuminaireRequest::authorize()` devuelve `true` (B1a).
