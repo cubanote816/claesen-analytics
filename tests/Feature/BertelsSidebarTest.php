@@ -280,7 +280,7 @@ final class BertelsSidebarTest extends TestCase
 
     /**
      * The cluster publishes flat items on the bertels panel (one per page, each in its own group,
-     * "Website" first in Content) and keeps the nested shape everywhere else.
+     * "Website" first in Content) and the four nested groups everywhere else.
      */
     public function test_the_cluster_items_are_flat_on_bertels_and_nested_elsewhere(): void
     {
@@ -305,7 +305,11 @@ final class BertelsSidebarTest extends TestCase
 
         $nested = WebsiteCluster::getNavigationItems();
 
-        $this->assertCount(1, $nested);
-        $this->assertCount(4, $nested[0]->getChildItems());
+        // CLA-808: on Claesen the four groups are the top-level items, each nesting its pages.
+        $this->assertCount(4, $nested);
+
+        foreach ($nested as $group) {
+            $this->assertNotEmpty($group->getChildItems(), "{$group->getLabel()} must nest its pages on admin.");
+        }
     }
 }

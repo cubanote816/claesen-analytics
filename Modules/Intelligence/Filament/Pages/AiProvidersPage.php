@@ -42,6 +42,9 @@ class AiProvidersPage extends Page implements HasForms
 
     protected static ?int $navigationSort = 91;
 
+    /** CLA-810: Intelligence Hub › AI Management › this page. */
+    protected static ?string $navigationParentItem = \Modules\Intelligence\Filament\Navigation\AiManagementNavigation::KEY;
+
     protected string $view = 'intelligence::filament.pages.ai-providers';
 
     public ?array $data = [];

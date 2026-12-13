@@ -55,6 +55,9 @@ class AiUsageCostsPage extends Page implements HasTable
 
     protected static ?int $navigationSort = 92;
 
+    /** CLA-810: Intelligence Hub › AI Management › this page. */
+    protected static ?string $navigationParentItem = \Modules\Intelligence\Filament\Navigation\AiManagementNavigation::KEY;
+
     protected string $view = 'intelligence::filament.pages.ai-usage-costs';
 
     /** Organization filter: '' or null = all companies. Public so the select can bind to it. */

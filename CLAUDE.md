@@ -461,6 +461,8 @@ Detalle completo de cada cierre técnico (CLA-266 en adelante, incluidos FO-009/
 - **Imágenes:** `spatie/laravel-medialibrary` → disco `public`, conversiones WebP (thumb, optimized, gallery)
 - **Webhook:** `NotifyAstroFrontendJob` → GitHub repository_dispatch `backend_update` → `deploy.yml` rebuild
 - **Sync:** `npm run sync:prod` en CI descarga imágenes de la API al directorio `public/v1-media/`
+- **Sidebar Claesen (CLA-808):** dentro de «Content & Website» los cuatro grupos del clúster (Publishing, Content, Site settings, Inbox) son ítems de primer nivel —sin ítem «Website»; su portada sólo por URL— y debajo va «Apps» (FIELDOPS, Safety Hub con badge Demo, Client; `AdminPanelProvider::navigationItems()`). Las hojas anidadas dibujan punto + icono (override `resources/views/vendor/filament-panels/components/sidebar/item.blade.php`). Bertels no cambia.
+- **Intelligence Hub (CLA-810):** «AI Management» (`Modules/Intelligence/Filament/Navigation/AiManagementNavigation.php`, key `ai-management`) agrupa AI Providers y AI Usage & Costs vía `$navigationParentItem`; cada página conserva su acceso y el padre desaparece si no se ve ninguna. El grupo no lleva ícono (igual que Content & Website), así que sus ítems muestran el suyo.
 
 ### Mapa WEB — Estado
 
