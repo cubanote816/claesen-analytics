@@ -19,9 +19,17 @@ use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Models\LuminairePosition;
 use Modules\FieldOps\Services\FieldOpsTenantService;
 use Modules\FieldOps\Services\LuminaireReplacementService;
+use Modules\FieldOps\Support\FieldOpsClientApp;
 
 class LuminaireController extends Controller
 {
+    /**
+     * CLA-813 (LightAtlas B1c): set by the backoffice editor routes so their
+     * edits are always recorded as 'backoffice', even when the same browser
+     * session also carries the field-login marker.
+     */
+    private bool $backofficeEditor = false;
+
     public function showFromBackoffice(Request $request, Luminaire $luminaire): JsonResponse
     {
         $this->authorizeBackofficeEditor($request);
@@ -32,6 +40,7 @@ class LuminaireController extends Controller
     public function storeFromBackoffice(StoreLuminaireRequest $request): JsonResponse
     {
         $this->authorizeBackofficeEditor($request);
+        $this->backofficeEditor = true;
 
         return $this->store($request);
     }
@@ -39,6 +48,7 @@ class LuminaireController extends Controller
     public function updateFromBackoffice(UpdateLuminaireRequest $request, Luminaire $luminaire): JsonResponse
     {
         $this->authorizeBackofficeEditor($request);
+        $this->backofficeEditor = true;
 
         return $this->update($request, $luminaire);
     }
@@ -299,19 +309,26 @@ class LuminaireController extends Controller
     // client-supplied and trivially spoofable — any caller could claim
     // 'frontend' and have their position marked field-verified, or bypass the
     // optimistic-concurrency check outright (it only ran for non-'frontend').
-    // The field app (Claesen-Sport-updateing) authenticates cross-origin via a
-    // Sanctum bearer token; the Filament backoffice's own positioning UI is a
-    // same-origin browser fetch authenticated via the session cookie (Sanctum
-    // stateful guard), which resolves to a TransientToken, not a real
-    // PersonalAccessToken (same distinction already used in
-    // Modules/Safety/Http/Middleware/EnsureSafetyAccess.php). Neither path can
-    // be forged by simply setting a header — a caller must actually
-    // authenticate through the corresponding channel.
+    //
+    // CLA-813 (LightAtlas B1c): the field app (Claesen-Sport-updateing) does
+    // NOT use a Bearer token: it signs in through /api/v1/auth/login/sport and
+    // keeps a cookie session, so the old token-only check recorded every field
+    // position as 'backoffice'. A request is 'frontend' when it carries a real
+    // PersonalAccessToken, or when its session holds the server-side marker
+    // that the Sport login sets for this same user (FieldOpsClientApp). The
+    // backoffice editor routes always record 'backoffice'. None of this can be
+    // forged with a header — a caller must authenticate through the channel.
     private function resolveEditorSource(Request $request): string
     {
-        return $request->user()?->currentAccessToken() instanceof PersonalAccessToken
-            ? 'frontend'
-            : 'backoffice';
+        if ($this->backofficeEditor) {
+            return 'backoffice';
+        }
+
+        if ($request->user()?->currentAccessToken() instanceof PersonalAccessToken) {
+            return 'frontend';
+        }
+
+        return FieldOpsClientApp::isFieldSession($request) ? 'frontend' : 'backoffice';
     }
 
     private function normalizePositionVersion(mixed $version): int
