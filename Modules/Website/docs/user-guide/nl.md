@@ -14,7 +14,7 @@ Elk beheerpaneel beheert zijn eigen website. Het Claesen-paneel beheert de site 
 
 Waar je de schermen vindt:
 
-- **Claesen-paneel:** één menu-item, [[nav:navigation.groups.content_website > website.cluster_label]], met alle schermen eronder.
+- **Claesen-paneel:** de menugroep [[nav:navigation.groups.content_website]], met vier onderdelen: [[label:website.nav_groups.publishing]], [[label:website.nav_groups.content]], [[label:website.nav_groups.site_settings]] en [[label:website.nav_groups.inbox]]. Daaronder linkt [[nav:navigation.groups.content_website > navigation.apps.label]] naar de andere Claesen-apps (FIELDOPS, Safety Hub, nog een demo, en Client); elke link opent in een nieuw tabblad.
 - **Electro Bertels-paneel:** vier menugroepen: [[label:website.nav_groups.publishing]], [[label:website.nav_groups.content]], [[label:website.nav_groups.site_settings]] en [[label:website.nav_groups.inbox]].
 
 Kort samengevat: wijzig een [instelling](#site-settings) of een [project](#projects), sla op en [publiceer](#publishing). Bezoekers zien een wijziging pas nadat ze gepubliceerd is.
@@ -116,6 +116,28 @@ Publiceert de opgeslagen privacy- en toestemmingsinstellingen.
 ### [[label:website.settings_sections.privacy.label]]: [[action:website.publication.actions.publish_now]] {#action-privacy-consent-settings-page-publish_now}
 
 Bouwt de hele site opnieuw op.
+
+## Websiteteksten {#website-copy}
+
+Elke webpagina heeft een eigen editor onder **Content** (nu: de homepagina). De pagina is verdeeld in secties en lijsten zoals de FAQ of de stappen zijn herhaalbare blokken: voeg items toe, verwijder ze of wijzig de volgorde met de knoppen.
+
+- Bewerk de tekst **alleen in het Nederlands (NL)**. De AI vertaalt FR, EN en DE bij het opslaan en die vertalingen wachten in **Translation review** voordat ze live gaan. Voor de andere talen wordt hier verder niets getoond.
+- De schakelaar **Vertalingen controleren vóór publicatie** bepaalt of elke vertaling uw goedkeuring nodig heeft (aan, de standaard) of meteen gebruikt wordt zodra ze geschreven is.
+- Sla op via de balk onderaan, of maak ongedaan om terug te gaan naar wat is opgeslagen. Bij het opslaan worden alleen gewijzigde velden geschreven, dus ongewijzigde tekst wordt niet opnieuw vertaald.
+- De eerste tekst komt van de website zelf: ze is in het Nederlands (NL) geïmporteerd en de Franse, Engelse en Duitse versies staan eerst in **Translation review** tot u ze goedkeurt. Tot dan gebruikt de website haar eigen tekst (dezelfde tekst).
+- Velden hebben een maximale lengte en accepteren alleen platte tekst (geen `<` of `>`); links beginnen met `http://` of `https://`.
+
+### Homepagina: [[action:website.publication.actions.publish_now]] {#action-home-content-page-publish_now}
+
+Bouwt de hele site opnieuw op. Zie [Publiceren](#publishing).
+
+### Over-pagina: [[action:website.publication.actions.publish_now]] {#action-about-content-page-publish_now}
+
+Bouwt de hele site opnieuw op. Zie [Publiceren](#publishing).
+
+### Kennis-pagina: [[action:website.publication.actions.publish_now]] {#action-kennis-content-page-publish_now}
+
+Bouwt de hele site opnieuw op. Zie [Publiceren](#publishing).
 
 ## Projecten {#projects}
 

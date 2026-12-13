@@ -1,12 +1,15 @@
 <?php
 
-// CLA-714: AI providers screen.
+// CLA-714: AI providers screen. CLA-811: dynamic provider registration.
 return [
     'navigation_label' => 'KI-Anbieter',
     'title' => 'KI-Anbieter',
     'sections' => [
         'keys' => 'API-Schlüssel',
         'keys_desc' => 'Die Schlüssel bleiben in der Serverkonfiguration (.env). Diese Seite zeigt oder speichert sie nie.',
+        'registered_providers' => 'Registrierte Anbieter',
+        'registered_providers_desc' => 'Integrierte Anbieter (Gemini, Anthropic) sind immer verfügbar. Fügen Sie OpenAI-kompatible Anbieter hinzu, ohne Code zu deployen.',
+        'task_assignments' => 'Aufgabenzuweisungen',
         'global' => 'Globaler Standard',
         'global_desc' => 'Gilt für alle Aufgaben, sofern keine Modul- oder Aufgabeneinstellung dies überschreibt.',
         'module' => 'Modul: :module',
@@ -43,10 +46,35 @@ return [
         'provider' => 'Anbieter',
         'model' => 'Modell',
         'use_configuration' => 'Konfiguration verwenden',
+        'key' => 'Anbieterschlüssel',
+        'key_help' => 'Kleinbuchstaben-Slug, z. B. deepseek, groq. Kann nach der Erstellung nicht geändert werden.',
+        'label' => 'Anzeigename',
+        'driver' => 'Treiber',
+        'base_url' => 'Basis-URL',
+        'base_url_help' => 'Root-URL der OpenAI-kompatiblen API, z. B. https://api.deepseek.com',
+        'api_key_env_var' => 'API-Schlüssel-Umgebungsvariable',
+        'api_key_env_var_help' => 'Name der Umgebungsvariable, die den API-Schlüssel enthält, z. B. DEEPSEEK_API_KEY',
+        'models' => 'Zulässige Modelle',
+        'models_help' => 'Drücken Sie Enter nach jedem Modellnamen.',
+        'is_active' => 'Aktiv',
+    ],
+    'drivers' => [
+        'openai_compat' => 'OpenAI-kompatibel',
+    ],
+    'badges' => [
+        'builtin' => 'Integriert',
+        'custom' => 'Benutzerdefiniert',
+        'active' => 'Aktiv',
+        'inactive' => 'Inaktiv',
     ],
     'actions' => [
         'test' => 'Testen',
         'save' => 'Speichern',
+        'add_provider' => 'Anbieter hinzufügen',
+        'edit_provider' => 'Anbieter bearbeiten',
+        'delete_provider' => 'Anbieter löschen',
+        'view_grid' => 'Raster',
+        'view_list' => 'Liste',
     ],
     'notifications' => [
         'saved_title' => 'KI-Einstellungen gespeichert',
@@ -54,6 +82,9 @@ return [
         'test_ok_title' => 'Der Anbieter hat geantwortet',
         'test_ok_body' => ':provider · :model · :ms ms',
         'test_failed_title' => 'Der Test ist fehlgeschlagen',
+        'provider_created_title' => 'Anbieter hinzugefügt',
+        'provider_updated_title' => 'Anbieter aktualisiert',
+        'provider_deleted_title' => 'Anbieter gelöscht',
         'test_choose_provider' => 'Wählen Sie einen Anbieter aus, bevor Sie testen.',
     ],
     'effective' => 'In Verwendung: :provider · :model (:source)',
@@ -69,4 +100,6 @@ return [
         'configured' => 'eingerichtet',
         'missing' => 'nicht eingerichtet',
     ],
+    'delete_confirm' => '":label" löschen?',
+    'delete_confirm_description' => 'Aufgaben, die diesem Anbieter zugewiesen sind, verwenden danach die Standardkonfiguration.',
 ];

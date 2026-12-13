@@ -9,6 +9,7 @@ use Modules\Core\Models\Site;
 use Modules\Intelligence\Models\TranslationState;
 use Modules\Website\Models\Announcement;
 use Modules\Website\Models\ConsultationRequest;
+use Modules\Website\Models\ContentEntry;
 use Modules\Website\Models\PagePublication;
 use Modules\Website\Models\PublicationState;
 use Modules\Website\Models\SiteSetting;
@@ -49,6 +50,7 @@ final class WebsiteNavigationBadges
      */
     private const CHANGE_SUBJECT_TYPES = [
         Announcement::class,
+        ContentEntry::class,
         MediaSlot::class,
         Project::class,
     ];
@@ -117,6 +119,39 @@ final class WebsiteNavigationBadges
         $siteId = Site::forPanel()?->id;
 
         return $siteId === null ? 0 : self::changesSincePublication($siteId, $subjectType);
+    }
+
+    /**
+     * Cambios sin publicar de una página de contenido (CLA-798 T4), con el mismo corte que los
+     * demás: la marca de agua de todo el sitio. Cuenta cambios hechos, no diferencias.
+     *
+     * La actividad de una fila guarda sólo los atributos que cambiaron, así que `page` no está en
+     * una actualización: esas se resuelven por el id de las filas que hoy tiene la página. Una
+     * alta o una baja sí traen la fila entera (`page` incluida), y por eso una fila borrada sigue
+     * contando para su página. Límite conocido: editar una fila y borrarla antes de publicar
+     * cuenta sólo el alta y la baja, no la edición.
+     */
+    public static function forContentPage(string $page): int
+    {
+        $siteId = Site::forPanel()?->id;
+
+        if ($siteId === null) {
+            return 0;
+        }
+
+        $watermark = PublicationState::current($siteId)->last_published_activity_id;
+        $ids = ContentEntry::query()->where('site_id', $siteId)->where('page', $page)->pluck('id');
+
+        return ActivityLogEntry::query()
+            ->where('site_id', $siteId)
+            ->where('subject_type', ContentEntry::class)
+            ->when($watermark !== null, fn ($query) => $query->where('id', '>', $watermark))
+            ->where(function ($query) use ($ids, $page): void {
+                $query->whereIn('subject_id', $ids)
+                    ->orWhere('attribute_changes->attributes->page', $page)
+                    ->orWhere('attribute_changes->old->page', $page);
+            })
+            ->count();
     }
 
     /** Solicitudes nuevas: lo que la bandeja todavía no tomó. */

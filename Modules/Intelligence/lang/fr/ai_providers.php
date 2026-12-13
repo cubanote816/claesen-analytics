@@ -1,12 +1,15 @@
 <?php
 
-// CLA-714: AI providers screen.
+// CLA-714: AI providers screen. CLA-811: dynamic provider registration.
 return [
     'navigation_label' => 'Fournisseurs d\'IA',
     'title' => 'Fournisseurs d\'IA',
     'sections' => [
         'keys' => 'Clés d\'API',
         'keys_desc' => 'Les clés restent dans la configuration du serveur (.env). Cette page ne les affiche ni ne les enregistre jamais.',
+        'registered_providers' => 'Fournisseurs enregistrés',
+        'registered_providers_desc' => 'Les fournisseurs intégrés (Gemini, Anthropic) sont toujours disponibles. Ajoutez des fournisseurs compatibles OpenAI sans déployer du code.',
+        'task_assignments' => 'Affectations des tâches',
         'global' => 'Défaut global',
         'global_desc' => 'S\'applique à toutes les tâches sauf si un paramètre de module ou de tâche le remplace.',
         'module' => 'Module : :module',
@@ -43,10 +46,35 @@ return [
         'provider' => 'Fournisseur',
         'model' => 'Modèle',
         'use_configuration' => 'Utiliser la configuration',
+        'key' => 'Clé du fournisseur',
+        'key_help' => 'Slug en minuscules, ex. deepseek, groq. Ne peut pas être modifié après la création.',
+        'label' => 'Nom d\'affichage',
+        'driver' => 'Pilote',
+        'base_url' => 'URL de base',
+        'base_url_help' => 'URL racine de l\'API compatible OpenAI, ex. https://api.deepseek.com',
+        'api_key_env_var' => 'Variable d\'environnement de la clé API',
+        'api_key_env_var_help' => 'Nom de la variable d\'environnement contenant la clé API, ex. DEEPSEEK_API_KEY',
+        'models' => 'Modèles autorisés',
+        'models_help' => 'Appuyez sur Entrée après chaque nom de modèle.',
+        'is_active' => 'Actif',
+    ],
+    'drivers' => [
+        'openai_compat' => 'Compatible OpenAI',
+    ],
+    'badges' => [
+        'builtin' => 'Intégré',
+        'custom' => 'Personnalisé',
+        'active' => 'Actif',
+        'inactive' => 'Inactif',
     ],
     'actions' => [
         'test' => 'Tester',
         'save' => 'Enregistrer',
+        'add_provider' => 'Ajouter un fournisseur',
+        'edit_provider' => 'Modifier le fournisseur',
+        'delete_provider' => 'Supprimer le fournisseur',
+        'view_grid' => 'Grille',
+        'view_list' => 'Liste',
     ],
     'notifications' => [
         'saved_title' => 'Paramètres d\'IA enregistrés',
@@ -54,6 +82,9 @@ return [
         'test_ok_title' => 'Le fournisseur a répondu',
         'test_ok_body' => ':provider · :model · :ms ms',
         'test_failed_title' => 'Le test a échoué',
+        'provider_created_title' => 'Fournisseur ajouté',
+        'provider_updated_title' => 'Fournisseur mis à jour',
+        'provider_deleted_title' => 'Fournisseur supprimé',
         'test_choose_provider' => 'Choisissez un fournisseur avant de tester.',
     ],
     'effective' => 'En cours : :provider · :model (:source)',
@@ -69,4 +100,6 @@ return [
         'configured' => 'configurée',
         'missing' => 'non configurée',
     ],
+    'delete_confirm' => 'Supprimer ":label" ?',
+    'delete_confirm_description' => 'Les tâches actuellement assignées à ce fournisseur reviendront à la configuration par défaut.',
 ];

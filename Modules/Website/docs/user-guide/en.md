@@ -14,7 +14,7 @@ Each admin panel manages its own website. The Claesen panel manages the Claesen 
 
 Where to find the screens:
 
-- **Claesen panel:** one menu item, [[nav:navigation.groups.content_website > website.cluster_label]], with every screen below it.
+- **Claesen panel:** the menu group [[nav:navigation.groups.content_website]], with four sections: [[label:website.nav_groups.publishing]], [[label:website.nav_groups.content]], [[label:website.nav_groups.site_settings]] and [[label:website.nav_groups.inbox]]. Below them, [[nav:navigation.groups.content_website > navigation.apps.label]] links to the other Claesen apps (FIELDOPS, Safety Hub, still a demo, and Client); each opens in a new tab.
 - **Electro Bertels panel:** four menu groups: [[label:website.nav_groups.publishing]], [[label:website.nav_groups.content]], [[label:website.nav_groups.site_settings]] and [[label:website.nav_groups.inbox]].
 
 The short version: change a [setting](#site-settings) or a [project](#projects), save it, then [publish](#publishing). Visitors only see a change after it is published.
@@ -116,6 +116,28 @@ Publishes the saved privacy and consent settings.
 ### [[label:website.settings_sections.privacy.label]]: [[action:website.publication.actions.publish_now]] {#action-privacy-consent-settings-page-publish_now}
 
 Rebuilds the whole site.
+
+## Website copy {#website-copy}
+
+Each web page has its own editor under **Content** (today: the home page). The page is split into sections, and lists such as the FAQ or the steps are repeaters: add, remove and reorder items with the buttons.
+
+- Edit the text **in Dutch (NL) only**. The AI translates FR, EN and DE when you save, and those translations wait in **Translation review** before they go live. Nothing else is shown for the other languages here.
+- The switch **Review translations before publishing** decides whether each translation needs your approval (on, the default) or is used as soon as it is written.
+- Save from the bar that appears at the bottom, or discard to go back to what is stored. Saving only writes the fields you changed, so unchanged text is not translated again.
+- The first copy comes from the website itself: it was imported in Dutch (NL), and its French, English and German versions start in **Translation review** until you approve them. Until then the website keeps using its own copy (the same text).
+- Fields have a maximum length and accept plain text only (no `<` or `>`); links must start with `http://` or `https://`.
+
+### Home page: [[action:website.publication.actions.publish_now]] {#action-home-content-page-publish_now}
+
+Rebuilds the whole site, see [Publishing](#publishing).
+
+### About page: [[action:website.publication.actions.publish_now]] {#action-about-content-page-publish_now}
+
+Rebuilds the whole site, see [Publishing](#publishing).
+
+### Kennis page: [[action:website.publication.actions.publish_now]] {#action-kennis-content-page-publish_now}
+
+Rebuilds the whole site, see [Publishing](#publishing).
 
 ## Projects {#projects}
 

@@ -145,6 +145,18 @@ El sidebar de los dos paneles (Claesen `admin` y Electro Bertels) usa una densid
 - **Valores:** navegación con 16px arriba/abajo (Filament: 32px), 16px entre grupos (Filament: 28px), 2px entre ítems (Filament: 4px), ítem con padding `6px 8px` (~32px de alto; Filament: 8px por lado), íconos de ítem y marcador de ítem agrupado de 20px (Filament: 24px). Encabezado de grupo: 11px, 600, mayúsculas, `letter-spacing: 0.08em`, sin ícono mientras el sidebar está expandido (colapsado, el ícono del grupo sigue siendo el disparador del desplegable `fi-sidebar-group-dropdown-trigger-btn`, que no se toca).
 - **Estilo:** un `<style id="sidebar-density">` plano (`resources/views/filament/shared/sidebar-density.blade.php`) enganchado a `HEAD_END` en **ambos** providers, así los dos paneles miden exactamente lo mismo. CSS sin capa, por eso gana a las reglas en capa de Filament sin subir especificidad. Solo declara tamaños, nunca colores: el color sigue siendo de cada panel (tema Vite de Claesen, skin de Bertels). `SidebarDensityTest` lo controla.
 
+## Website submenu in the Claesen sidebar (CLA-808, replaces CLA-797)
+
+En el panel Claesen, el grupo «Content & Website» se dibuja como la imagen de referencia del usuario (2026-12-09):
+
+- **Padres** (Publishing, Content, Site settings, Inbox, Apps): ítems de primer nivel del grupo, sin URL, con su ícono y sin punto. No hay ítem «Website»; la portada del clúster sólo se abre por URL.
+- **Hojas**: línea + punto del árbol (`fi-sidebar-item-grouped-border`), después el ícono y el texto. Lo dibuja el override `resources/views/vendor/filament-panels/components/sidebar/item.blade.php`.
+- **Apps**: FIELDOPS, Safety Hub (badge Demo) y Client, en pestaña nueva (`AdminPanelProvider::navigationItems()`).
+- El grupo «Content & Website» **no lleva ícono**: con ícono de grupo y sidebar colapsable, Filament borra los íconos de todos sus ítems.
+- Los grupos con ítems sin ícono (Workforce & Performance…) siguen siendo un árbol de puntos. Bertels no cambia.
+- Controlan esto `ClaesenSidebarAppsTest`, `WebsiteNavigationTest` y `BertelsSidebarTest`.
+- Historia: CLA-797 dibujaba las secciones como etiquetas y las páginas sin ícono; se descartó al mergear CLA-808.
+
 ## Company selector in the topbar (CLA-644)
 
 La cabecera muestra la empresa activa en ambos paneles (`Modules/Core/resources/views/filament/organization-indicator.blade.php`). Para `super_admin`, ese indicador es un botón accesible que abre el desplegable nativo de Filament con la **otra empresa**; para los demás usuarios sigue siendo una insignia informativa, sin enlace de cambio. El menú lateral se reserva para navegación de páginas: ya no tiene «Switch to…» bajo Dashboard. El enlace del desplegable conserva `core.switch-panel` con `from` y navegación de página completa (sin SPA); la ruta sigue auditando y autorizando el cambio, sin cambiar el contexto de empresa en sesión. Si el sitio Bertels aún no existe en la base local, la cabecera usa **el nombre configurado del panel** («Electro Bertels») para que `super_admin` pueda regresar a Claesen; no emite `data-organization-indicator` ni inventa un registro de organización.
