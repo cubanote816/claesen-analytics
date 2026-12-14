@@ -17,7 +17,7 @@ The short version: a client [reports a problem](#service-requests), you [create 
 
 - Admins and super admins use every FieldOps screen except the catalogs.
 - Only a super admin sees the [catalogs](#catalogs).
-- Technicians only see [[label:fieldops::resource.work_orders.my_work_orders.navigation]] and this guide. Admins do not see that screen unless they also have the technician role.
+- Technicians only see [[label:fieldops::resource.work_orders.my_work_orders.navigation]] and this guide. Admins do not see that screen unless they also have the technician role. In the field app a technician sees only the installations of the clients assigned to them (plus the equipment of their own open work orders), reads their requests and history without changing them, and sees only their own work orders. An administrator assigns the clients in the user form: see «Assigning clients to a technician» in the Users and access guide.
 - Clients do not use the admin panel: they will report and follow their requests in the client portal once it is live.
 
 ## How the installations are organised {#hierarchy}

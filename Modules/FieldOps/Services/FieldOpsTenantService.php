@@ -168,6 +168,13 @@ class FieldOpsTenantService
         // expires. Before CLA-500 this instead merged the employee's client_id
         // into the general allowed set, which also (incorrectly) let them view
         // every other work order/record for that client, not just their own.
+        // CLA-814 (S22): a technician sees only their own work orders. Having a client
+        // assigned (fo_client_user) opens that client's equipment, requests and history
+        // for reading, never the colleagues' work orders.
+        if ($model instanceof FoMaintenanceWorkOrder && $user->hasRole('technician')) {
+            return $user->employee_id && (string) $model->assigned_employee_id === (string) $user->employee_id;
+        }
+
         if ($model instanceof FoMaintenanceWorkOrder) {
             return $this->allowedClientIds($user)->contains((int) $model->client_id)
                 || ($user->employee_id && (string) $model->assigned_employee_id === (string) $user->employee_id);

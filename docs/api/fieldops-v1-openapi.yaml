@@ -16,6 +16,8 @@ info:
 
     **Auth.** Cookie session: GET /sanctum/csrf-cookie, POST /auth/login/sport (X-XSRF-TOKEN header), then send the session cookie. A Bearer token (POST /auth/login, not modelled) also works. Client-portal users are limited to GET plus the maintenance-request actions.
 
+    **Technician access (B2, CLA-814, implemented).** An administrator assigns clients to a technician in the backoffice user form (table `fo_client_user`). The assignment gives read access to those clients' installations, maintenance requests (including internal messages) and maintenance history (statistics stay scoped to the assigned clients), plus the equipment of the technician's own open work orders. It never gives portal capabilities (`can_report`, `can_manage_contacts`): the technician cannot create or change requests (403). Work orders are only the technician's own. `GET /clients/{id}/contacts` (client portal) lists only users with the client role, never assigned technicians. Changing a user's role between technician, client and other removes the assignments.
+
     **Errors.** 401 `{message}`, 403 `{message}`, 404 `{message}`, 409 `{message[, current_position_version]}`, 422 `{message, errors}`, 429 as 422. Send `Accept: application/json` or the API still renders JSON for /api/* only.
 
     **Pagination as implemented.** Plain lists use `paginate(50)` but serialise only `data` (no meta, no links; use `?page=`). `GET /luminaires` and `GET /maintenance-work-orders/history` return Laravel links+meta (default 25, max 100). `GET /notifications` returns the raw paginator. B6 adds `meta {current_page,last_page,per_page,total}` to the plain lists without changing `data`.
@@ -1495,7 +1497,7 @@ paths:
       summary: Report a fault on equipment
       tags: [Maintenance requests]
       x-status: implemented
-      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-permissions: {technician: 'no (read-only on requests, 403) — implemented in B2 (CLA-814)', project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       x-planned-changes:
       - {ticket: B8, change: maintainable_type also accepts aliases luminaire|electrical_board|structure|terrain}
       requestBody:
@@ -1518,7 +1520,7 @@ paths:
       summary: AI suggestion of category/impact
       tags: [Maintenance requests]
       x-status: implemented
-      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-permissions: {technician: 'no (403) — creating requests is a client action; implemented in B2 (CLA-814)', project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       requestBody:
         required: true
         content:
@@ -1615,7 +1617,7 @@ paths:
       summary: Add a message
       tags: [Maintenance requests]
       x-status: implemented
-      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-permissions: {technician: 'no (read-only on requests, 403) — implemented in B2 (CLA-814)', project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       parameters:
       - {$ref: '#/components/parameters/requestId'}
       requestBody:
@@ -1639,7 +1641,7 @@ paths:
       summary: Attach a file
       tags: [Maintenance requests]
       x-status: implemented
-      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-permissions: {technician: 'no (read-only on requests, 403) — implemented in B2 (CLA-814)', project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       parameters:
       - {$ref: '#/components/parameters/requestId'}
       requestBody:
@@ -1721,7 +1723,7 @@ paths:
       tags: [Work orders]
       x-status: implemented
       description: Admins see all; others only orders assigned to their employee.
-      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-permissions: {technician: 'own orders only (assigned_employee_id = their employee; none without an employee), implemented in B2 (CLA-814)', project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       parameters:
       - name: from
         in: query
@@ -1774,7 +1776,7 @@ paths:
       summary: Closed work orders (paginated)
       tags: [Work orders]
       x-status: implemented
-      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-permissions: {technician: 'own orders only (assigned_employee_id = their employee; none without an employee), implemented in B2 (CLA-814)', project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       x-pagination: paginate(per_page default 25, max 100); data + links + meta
       parameters:
       - name: from
@@ -1834,7 +1836,7 @@ paths:
       summary: Aggregates for reports
       tags: [Work orders]
       x-status: implemented
-      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-permissions: {technician: 'own orders only (assigned_employee_id = their employee; none without an employee), implemented in B2 (CLA-814)', project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       parameters:
       - name: from
         in: query
@@ -1887,7 +1889,7 @@ paths:
       summary: CSV export of closed work orders
       tags: [Work orders]
       x-status: implemented
-      x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-permissions: {technician: 'own orders only (assigned_employee_id = their employee; none without an employee), implemented in B2 (CLA-814)', project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       parameters:
       - name: from
         in: query
@@ -1942,8 +1944,9 @@ paths:
       x-status: implemented
       description: >-
         Code today: admin/super_admin or the assigned employee only (403 otherwise; project manager who is not the assignee is denied). Plan:
-        PM can view (B8).
-      x-permissions: {technician: own order, project_manager: own order, admin: 'yes', read_only: 'no'}
+        PM can view (B8). Implemented in B2 (CLA-814): a technician sees only the orders assigned to them; having a client assigned (fo_client_user)
+        never opens that client's other orders (403 for a colleague's order, open or closed). The same scope applies to the list, history, stats and export.
+      x-permissions: {technician: own order (implemented in B2), project_manager: own order, admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/workOrderId'}
       responses:

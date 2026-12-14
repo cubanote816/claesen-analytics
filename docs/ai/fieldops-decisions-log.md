@@ -5,6 +5,21 @@
 
 ---
 
+### CLA-814 — LightAtlas B2: clientes asignados al técnico (2026-12-13)
+
+Plan: `docs/FieldOps/lightatlas-backend-plan.md` §1.4 y §6. Contrato: `docs/api/fieldops-v1-openapi.yaml`. Detalle y specs S17–S25: `odd/tasks/lightatlas.md` (L17–L22). Pendiente de commit y GO del propietario.
+
+- **Escritor único (S17, S18, S20)**: `Modules/FieldOps/Services/FieldOpsClientAssignmentService::sync()` es el único que escribe `fo_client_user` desde el backoffice (`CreateUser`, `EditUser`). Comprueba el rol en el servidor: solo `client` y `technician`; cualquier otro rol con `client_ids` falla con 422 (`data.client_ids`), un técnico que además sea `client`, `project_manager`, `admin` o `super_admin` se rechaza, y los clientes inexistentes también; al fallar en el alta, no se crea el usuario. Un técnico se guarda **siempre** con `is_active = true`, `can_view = true`, `can_report = false`, `can_manage_contacts = false`, sin depender de los campos ocultos del formulario; los clientes (portal) conservan sus cuatro interruptores. No se amplía el permiso global del técnico ni se le dan capacidades del portal.
+- **Formulario**: `UserForm` y `CreateUserForm` muestran `client_ids` también a los técnicos (en el alta, al marcar el rol `technician`); los interruptores del portal siguen siendo solo de clientes. Textos nuevos en `nl`, `en`, `fr`, `de` (`users/resource.fields.clients_technician_hint`, `users/resource.client_assignment.*`).
+- **Privacidad (S19)**: `ClientContactController::index` filtra por rol `client`; los técnicos asignados nunca aparecen como contactos del cliente (y `update` sobre un técnico da 404).
+- **Cambio de rol (S21)**: `changeRolesAction` borra las asignaciones cuando alguien deja de ser técnico, y cuando un cliente pasa a técnico; un técnico que pasa a cliente no hereda accesos de portal. Un técnico que sigue siendo técnico las conserva.
+- **Alcance (S22)**: `FieldOpsTenantService::canView()` — un técnico ve **solo sus órdenes** (`assigned_employee_id`); asignar un cliente ya no le abre las órdenes de los compañeros (listado, detalle, historial, estadísticas, exportación, inicio). Las instalaciones, averías e historial del cliente asignado y los equipos de sus órdenes abiertas (CLA-500) se mantienen.
+- **S24 (decisión 1 de L19)**: el técnico lee las averías de sus clientes asignados, incluidos los mensajes internos; no puede crear averías, escribir mensajes, adjuntar, confirmar, reabrir, cancelar, convertir ni cambiar estados (403).
+- **S25 (decisión 2 de L19) e interpretación L22**: el técnico lee el historial de mantenimiento de las instalaciones de sus clientes asignados. «Globales» = **entre todos los clientes**: las estadísticas (`/maintenance-records/stats/*`, `/client-reported/statistics`, `/pending`) siguen **acotadas a sus clientes asignados**, como hoy; nunca ve agregados de otros clientes. No hay exportación de registros. Las 4 pruebas existentes de `MaintenanceRecordTenantScopeTest` no cambian; se añade una prueba de que el cliente B no aparece. El propietario eligió esta lectura (L22).
+- **Pruebas (S23)**: `TechnicianClientAssignmentTest` (nuevo), `UserProvisioningTest` y `MaintenanceRecordTenantScopeTest` (una prueba añadida).
+- **Nota de producción**: los técnicos de producción **no tienen filas en `fo_client_user` hoy**. Tras el despliegue, un administrador debe asignarles clientes en el formulario de usuario para que puedan hacer inventario (hasta entonces solo ven los equipos de sus órdenes abiertas). Es una acción manual, no una migración.
+- **Documentación**: guías en/nl de Core (sección «Assigning clients to a technician», `#technician-clients`) y FieldOps; revisión NL pendiente (gerencia).
+
 ### CLA-813 — LightAtlas B1: permisos de sustituir y borrar fotos, origen de campo y país del geocodificador (2026-12-11)
 
 Plan: `docs/FieldOps/lightatlas-backend-plan.md` §5.3 y §6. Cada fallo se reprodujo con una prueba roja antes de corregirlo.

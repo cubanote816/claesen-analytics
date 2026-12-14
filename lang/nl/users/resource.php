@@ -20,6 +20,7 @@ return [
         'bertels_email_hint' => 'Een Microsoft-account vereist een @:domain-adres en meldt zich aan met Microsoft. Elk ander adres is een lokaal account: het ontvangt een activatiemail om een wachtwoord in te stellen.',
         'clients' => 'Toegestane klanten',
         'clients_hint' => 'Klantcontacten hebben alleen toegang tot FieldOps-gegevens van deze klanten.',
+        'clients_technician_hint' => 'Technici zien alleen de werkorders die aan hen zijn toegewezen. Voor deze klanten kunnen ze de infrastructuur en het onderhoudsverleden bekijken en apparatuur aanmaken of wijzigen; ze kunnen geen meldingen doen of contacten beheren.',
         'client_pivot_is_active' => 'Actief voor deze klant',
         'client_pivot_is_active_hint' => 'Deactiveren blokkeert de toegang van dit contact tot de FieldOps-gegevens van deze klant, zonder het hele account te deactiveren.',
         'client_can_view' => 'Kan infrastructuur bekijken',
@@ -40,6 +41,11 @@ return [
         'unknown_channel' => 'Onbekend',
         'online' => 'Online',
         'offline' => 'Offline',
+    ],
+    'client_assignment' => [
+        'role_not_allowed' => 'Alleen klantcontacten en technici kunnen aan klanten worden toegewezen.',
+        'role_conflict' => 'Een technicus kan niet tegelijk de rol klant, projectmanager, admin of superadmin hebben en aan klanten worden toegewezen.',
+        'unknown_client' => 'Een of meer geselecteerde klanten bestaan niet.',
     ],
     'step_up' => [
         'description' => 'Bevestig deze actie voor je veiligheid met je authenticator-app of e-mailcode.',
