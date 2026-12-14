@@ -17,7 +17,7 @@ Kort samengevat: een klant [meldt een probleem](#service-requests), jij [maakt e
 
 - Beheerders en superbeheerders gebruiken elk FieldOps-scherm behalve de catalogi.
 - Alleen een superbeheerder ziet de [catalogi](#catalogs).
-- Techniekers zien alleen [[label:fieldops::resource.work_orders.my_work_orders.navigation]] en deze handleiding. Beheerders zien dat scherm niet, tenzij ze ook de rol technieker hebben.
+- Techniekers zien alleen [[label:fieldops::resource.work_orders.my_work_orders.navigation]] en deze handleiding. Beheerders zien dat scherm niet, tenzij ze ook de rol technieker hebben. In de veldapp ziet een technieker alleen de installaties van de aan hem toegewezen klanten (plus de uitrusting van zijn eigen openstaande werkbonnen), leest hij hun meldingen en historiek zonder ze te wijzigen en ziet hij alleen zijn eigen werkbonnen. Een beheerder wijst de klanten toe in het gebruikersformulier: zie «Klanten toewijzen aan een technieker» in de handleiding Gebruikers en toegang.
 - Klanten gebruiken het beheerpaneel niet: zodra het klantenportaal live is, melden en volgen ze daar hun meldingen.
 
 ## Hoe de installaties zijn opgebouwd {#hierarchy}
