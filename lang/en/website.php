@@ -454,6 +454,7 @@ return [
         'label' => 'Site settings',
         'save' => 'Save',
         'saved' => 'Settings saved',
+        'translatable_hint' => 'Write the text once, in NL, FR, EN or DE. On save the AI detects the language, puts the text in that language and translates the other three. The translations only appear on the site once you approve them in Translation review.',
         'fields' => [
             'hours' => 'Opening hours',
             'phone' => 'Phone',

@@ -420,6 +420,7 @@ return [
         'label' => 'Website-Einstellungen',
         'save' => 'Speichern',
         'saved' => 'Einstellungen gespeichert',
+        'translatable_hint' => 'Schreiben Sie den Text einmal, auf NL, FR, EN oder DE. Beim Speichern erkennt die KI die Sprache, legt den Text in dieser Sprache ab und übersetzt die anderen drei. Die Übersetzungen erscheinen erst auf der Website, wenn Sie sie in Translation review freigeben.',
         // Öffnungszeiten werden pro Tag bearbeitet, nicht als JSON: `hours: null` IST
         // "geschlossen" im Vertrag, daher wird der Schalter daraus abgeleitet.
         'opening_hours' => [

@@ -110,6 +110,18 @@ paths:
       description: >-
         Only config('website.site_settings.allowed_keys') keys ever appear.
         Never exposes id/site_id/type or any Site model field.
+        Translatable keys (`hours`, `address_country`) are typed once in the
+        backoffice; the AI detects the language, places the text in its locale
+        and translates the other three (CLA-823). Such a key is served in the
+        `Accept-Language` locale only when that locale is the human source text,
+        an approved translation (reviewed/published in Translation review) or a
+        text typed by a person (no translation state). A locale that still holds
+        an unapproved AI draft (machine, stale, needs_review, failed) counts as
+        missing under the site's locale policy: Claesen (tolerant) falls back to
+        nl, then en, then the first served locale; Electro Bertels (strict)
+        omits the key, also when the requested locale has no text yet (e.g.
+        before its translation lands). Every other key, and the shape of the response, are
+        unchanged.
       responses:
         "200":
           content:

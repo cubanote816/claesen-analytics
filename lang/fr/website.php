@@ -419,6 +419,7 @@ return [
         'label' => 'Paramètres du site',
         'save' => 'Enregistrer',
         'saved' => 'Paramètres enregistrés',
+        'translatable_hint' => 'Écrivez le texte une seule fois, en NL, FR, EN ou DE. À l’enregistrement, l’IA détecte la langue, place le texte dans cette langue et traduit les trois autres. Les traductions n’apparaissent sur le site qu’une fois approuvées dans Translation review.',
         // Les horaires s'éditent jour par jour, pas en JSON : `hours: null` EST
         // « fermé » dans le contrat, donc l'interrupteur en découle.
         'opening_hours' => [

@@ -462,6 +462,7 @@ return [
         'label' => 'Site-instellingen',
         'save' => 'Opslaan',
         'saved' => 'Instellingen opgeslagen',
+        'translatable_hint' => 'Schrijf de tekst één keer, in het NL, FR, EN of DE. Bij het opslaan herkent de AI de taal, zet de tekst in die taal en vertaalt de andere drie. De vertalingen verschijnen pas op de site nadat je ze goedkeurt in Translation review.',
         'fields' => [
             'hours' => 'Openingstijden',
             'phone' => 'Telefoon',
