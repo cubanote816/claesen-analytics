@@ -57,7 +57,9 @@ Select checklists in the list and delete them together.
 
 [[label:safety::inspections.navigation]] lists every inspection and incident report sent from the Safety app, newest first. Each one records the project, the checklist, who filled it in, who was present (or, for an incident, who was involved) and an answer per question: OK, NOK or N/A, with an optional remark and photo.
 
-There is no score. An inspection with at least one NOK answer has defects; filter on them to find them quickly. The list also shows short statistics for the last weeks.
+The [[label:safety::inspections.columns.project]] column shows the project name from CAFCA with its project code underneath; when the project is not known in CAFCA, only the code is shown. Search on either the name or the code.
+
+There is no score. An inspection with at least one NOK answer has defects; filter on them to find them quickly.
 
 ### The 30-day rule {#compliance}
 
@@ -68,7 +70,7 @@ Every active project should get an inspection at least every 30 days. An inciden
 
 ### The PDF report {#pdf-report}
 
-After an inspection is submitted, its PDF report is made in the background, in Dutch, and emailed once to the configured recipients.
+After an inspection is submitted, its PDF report is made in the background, in Dutch, and emailed once to the configured recipients. The report and the email show the project name with its project code; the email subject keeps the code.
 
 ### [[action:filament-actions::view.single.label]] {#action-inspection-view}
 
