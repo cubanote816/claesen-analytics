@@ -59,7 +59,7 @@ Select checklists in the list and delete them together.
 
 The [[label:safety::inspections.columns.project]] column shows the project name from CAFCA with its project code underneath; when the project is not known in CAFCA, only the code is shown. Search on either the name or the code.
 
-There is no score. An inspection with at least one NOK answer has defects; filter on them to find them quickly. The list also shows short statistics for the last weeks.
+There is no score. An inspection with at least one NOK answer has defects; filter on them to find them quickly.
 
 ### The 30-day rule {#compliance}
 

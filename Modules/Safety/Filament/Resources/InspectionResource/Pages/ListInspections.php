@@ -4,8 +4,6 @@ namespace Modules\Safety\Filament\Resources\InspectionResource\Pages;
 
 use Filament\Resources\Pages\ListRecords;
 use Modules\Safety\Filament\Resources\InspectionResource;
-use Modules\Safety\Filament\Widgets\SafetyStatsWidget;
-use Modules\Safety\Filament\Widgets\InspectionsTrendChartWidget;
 
 class ListInspections extends ListRecords
 {
@@ -18,11 +16,13 @@ class ListInspections extends ListRecords
         ];
     }
 
+    /**
+     * CLA-829: the statistics cards (SafetyStatsWidget) and the trend chart
+     * (InspectionsTrendChartWidget) are hidden from the list at the owner's request.
+     * The widget classes stay; add them back here to show them again.
+     */
     protected function getHeaderWidgets(): array
     {
-        return [
-            SafetyStatsWidget::class,
-            InspectionsTrendChartWidget::class,
-        ];
+        return [];
     }
 }

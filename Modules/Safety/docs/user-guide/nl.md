@@ -59,7 +59,7 @@ Selecteer checklists in de lijst en verwijder ze samen.
 
 De kolom [[label:safety::inspections.columns.project]] toont de projectnaam uit CAFCA met de projectcode eronder; als het project niet gekend is in CAFCA, wordt alleen de code getoond. Zoek op de naam of op de code.
 
-Er is geen score. Een inspectie met minstens één NOK-antwoord heeft gebreken; filter erop om ze snel te vinden. De lijst toont ook korte statistieken over de laatste weken.
+Er is geen score. Een inspectie met minstens één NOK-antwoord heeft gebreken; filter erop om ze snel te vinden.
 
 ### De 30-dagenregel {#compliance}
 
