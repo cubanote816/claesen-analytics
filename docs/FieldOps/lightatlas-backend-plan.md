@@ -168,6 +168,8 @@ Cambios aprobados por el propietario en el GO de B0. **El prompt del frontend de
 
 - El repo afirma uso real: `CLAUDE.md` («el dominio de mantenimiento SÍ está en uso real en producción», 2026-07-04) y `Structure.php` (postes con 2+ terrenos «en producción»). No hay conteos de producción documentados; solo de dev (883/887 instalaciones geocodificadas, 22 órdenes).
 - **Altura**: el backoffice la etiqueta «Height (cm)»; Sport en producción envía metros enteros (4–40) a la misma columna. Por eso el relleno de `height_cm` va por rangos (D2, Q4).
+- **Conteos de producción (2026-12-14, `prod-priv-01`, CLA-824):** Q1 = 900 instalaciones activas y 900 totales, todas con `client_id`; 0 terrenos, postes, frames, luminarias, posiciones, cuadros, órdenes, averías y media de FieldOps. Q2 todo 0; Q3, Q4 y Q5 vacías → B3 desbloqueado.
+- **Dominio (CLA-824):** LightAtlas vive en `https://service.claesen-verlichting.be`, raíz `/` (`fieldops.field_app_url`). `WorkOrderOperationalNotification` enlaza a los trabajadores a `{field_app_url}/app/tasks`. El callback de Microsoft hacia ese origen (rol sport) fija ahora `fieldops.client_app`, igual que `/auth/login/sport`; Filament, portal, Safety y orígenes desconocidos no lo fijan; `viewer` sigue bloqueado.
 - Los resultados de §4 deciden cómo se rellenan `complex_id`, `code` y `height_cm` en B3. **B1 y B2 no los necesitan; B3 sí.**
 
 ### 3.3 País en CAFCA
@@ -199,7 +201,7 @@ Cambios aprobados por el propietario en el GO de B0. **El prompt del frontend de
 
 ## 4. Consultas de solo lectura
 
-Para que las ejecute una persona con acceso de lectura. Solo `SELECT`; no modifican nada. Entregar el resultado antes de B3.
+Para que las ejecute una persona con acceso de lectura. Solo `SELECT`; no modifican nada. Entregar el resultado antes de B3. **Ejecutadas en producción el 2026-12-14: ver §3 (900 instalaciones, resto en 0, Q3–Q5 vacías).**
 
 ### 4.1 FieldOps (MySQL 8)
 
@@ -398,7 +400,7 @@ No usa: `POST /luminaires/{id}/replacement`, `DELETE /media/{id}`, `return`/`val
 |---|---|
 | B1 Fallos actuales | Sin el punto d (altura), que pasa a B3 (D2). B1e: país solo si `country_code` se conoce; hoy siempre `null` → sin país; probar el efecto en la caché de geocodificación |
 | B2 Acceso del técnico | Sin cambios de B0. **Hecho, pendiente de GO (CLA-814, 2026-12-13):** el administrador asigna clientes al técnico en el formulario de usuario (`FieldOpsClientAssignmentService`, capacidades fijas sin portal), el técnico ve solo sus órdenes, lee averías e historial de sus clientes (estadísticas acotadas a ellos, L22) y el cambio de rol borra las asignaciones; los técnicos de producción no tienen asignaciones aún: asignarlas tras el despliegue |
-| B3 Postes | Añade `height_cm` (D2) con relleno por rangos (Q4/Q5) y sincronización `height` ↔ `height_cm`; `complex_id` y `code` según Q1–Q3 |
+| B3 Postes | Añade `height_cm` (D2) con relleno por rangos (Q4/Q5) y sincronización `height` ↔ `height_cm`; `complex_id` y `code` según Q1–Q3. **Desbloqueado (CLA-824):** producción tiene 0 postes, así que no hay relleno que hacer; `code` es `P1, P2, P3...` sin terreno (placas futuras `C{complex_id}-{code}` + QR) |
 | B4 Frames | Regla de máximo 2 revocada (D1); actualizar el registro de decisiones |
 | B5 Contornos y archivo | Sin cambios |
 | B6 Mapa e instalaciones | `location_confirmed_at` (D7); nombre y dirección aceptados e ignorados (D3); `country_code` `null` (D6) |

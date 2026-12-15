@@ -74,4 +74,14 @@ class MicrosoftAuthRoleGateTest extends TestCase
 
         $this->assertNull($gate);
     }
+
+    public function test_lightatlas_root_origin_resolves_to_the_sport_gate_and_excludes_viewer(): void
+    {
+        Config::set('fieldops.field_app_url', 'https://service.claesen-verlichting.be/');
+
+        $gate = $this->roleGateForFrontend('https://service.claesen-verlichting.be/');
+
+        $this->assertSame('sport', $gate['appSource']);
+        $this->assertNotContains('viewer', $gate['roles']);
+    }
 }

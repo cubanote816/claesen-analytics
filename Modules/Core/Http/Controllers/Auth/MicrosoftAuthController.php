@@ -13,11 +13,12 @@ use Laravel\Socialite\Facades\Socialite;
 use Modules\Core\Http\Middleware\ResolveSessionCookieDomain;
 use Modules\Core\Models\Site;
 use Modules\Core\Models\User;
+use Modules\Core\Services\AccessAnalyticsService;
 use Modules\Core\Services\Auth\AzureRoleService;
 use Modules\Core\Services\Auth\FrontendRedirectService;
-use Modules\Core\Services\AccessAnalyticsService;
 use Modules\Core\Support\AuthenticatedVia;
 use Modules\Core\Support\ClaesenAppAccess;
+use Modules\FieldOps\Support\FieldOpsClientApp;
 
 class MicrosoftAuthController extends Controller
 {
@@ -204,6 +205,7 @@ class MicrosoftAuthController extends Controller
             $redirects = app(FrontendRedirectService::class);
             $intendedFrontendUrl = $redirects->resolve(session('custom_redirect_url')) ?? $redirects->fallback();
             $intendedSource = session('auth_source', 'frontend');
+            $roleGate = null;
 
             if ($intendedSource === 'filament') {
                 // Deny-list client/technician; every other existing role
@@ -253,6 +255,12 @@ class MicrosoftAuthController extends Controller
                 // After Auth::login(): its Login event clears the marker, and this is the
                 // only sign-in that sets it.
                 AuthenticatedVia::markMicrosoft($request->session());
+
+                // CLA-824: only a sign-in headed for the field app (LightAtlas) marks the
+                // session; the marker is derived server-side from the vetted origin.
+                if ($intendedSource !== 'filament' && ($roleGate['appSource'] ?? null) === 'sport') {
+                    FieldOpsClientApp::markFieldLogin($request, $user->getKey());
+                }
             }
 
             $source = session()->pull('auth_source', 'frontend');
