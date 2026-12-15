@@ -24,10 +24,10 @@
 
 | ID | Specs | Route | Status | Commit |
 |---|---|---|---|---|
-| T1 | S1-S9 | Service + policy + Filament action + lang (en/nl/fr/de) + tests + user guide en/nl | pending | |
-| T2 | S6 | Docs: context-map, known-risks, handoff | pending | |
+| T1 | S1-S9 | Service + policy + Filament action + lang (en/nl/fr/de) + tests + user guide en/nl | done (17/17; Safety filter 178 passed/1 skipped; Documentation+LangFileParity 301 passed; docs:check-modules OK) | f08f7d95 |
+| T2 | S6 | Docs: context-map, known-risks, handoff | done | 3fdc45d3 |
 | T3 | all | Independent verification (risk items 1, 2) + full suite | pending | |
-| T4 | S10 | CLA-827: `Inspection::project()` BelongsTo MirrorProject, "Project" column + infolist entry, lang en/nl/fr/de, tests, user guide | pending (after T1 commit: same files) | |
+| T4 | S10 | CLA-827: `Inspection::project()` BelongsTo MirrorProject, "Project" column + infolist entry, lang en/nl/fr/de, tests, user guide | in progress (inline: subagents unavailable, expired auth token) | |
 
 ## Log
 
@@ -36,3 +36,6 @@
 - **L3** First RED run failed on setup (`There is no role named project_manager`, the inspection owner's factory needs it); fixed the test setup, RED rerun.
 - **L4** RED: 16 failed (action `correct_date` not found, service missing), regression test passed. GREEN 1: 12/17; two causes: Filament's `assertHasFormErrors` reads `rule:params`, so messages with `:` are asserted on the error bag instead; `Gate::before` (`AppServiceProvider.php:73`) lets `super_admin` past `InspectionPolicy::correctDate`, so the action checks `trashed()` itself (visible + action). GREEN 2: 17/17 (153 assertions).
 - **L5** (user): "necesito tener estos cambios en produccion cuanto antes." Decisions: CLA-826 and CLA-827 ship together in one PR; after the full suite and the independent verification, push `feat/safety-improvements` and open the PR to main (merge and deploy stay with the user).
+- **L6** Slice boundary: T1 commit f08f7d95 is 525 lines (behavior + 17 tests + lang + guide kept together); docs in 3fdc45d3. The independent verifier failed to start: "Your authentication token has expired" (user asked to refresh). CLA-828 created for parallel tests (separate PR).
+- **L7** (user): "salta la verificacion independiente o la lanses ahora" → relaunched, then (user): "ejecutaremos la verificacion independiente en otro momento" → cancelled. Independent verification of CLA-826 is pending and must be stated in the PR and the final report.
+- **L8** CLA-827 RED: 6 failed (label, name, client fallback, name search, name sort, view), 2 passed (code fallback, code search: current behavior).

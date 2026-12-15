@@ -199,7 +199,7 @@
 **Modelos:**
 - `Checklist` — plantilla de checklist
 - `Question` — pregunta de checklist
-- `Inspection` — inspección realizada
+- `Inspection` — inspección realizada; `project()` → `MirrorProject` por `project_id` (CLA-827, nombre en la lista Filament)
 - `Answer` — respuesta con foto opcional
 - `SafetyAdoptionEvent` — registros en bruto de eventos de adopción
 - `SafetyAdoptionDailyRollup` — métricas agregadas diarias (MAU, fricción, etc)

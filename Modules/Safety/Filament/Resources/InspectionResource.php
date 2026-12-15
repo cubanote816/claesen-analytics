@@ -17,6 +17,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Textarea;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Filament\Actions\ViewAction;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -85,10 +86,22 @@ class InspectionResource extends Resource
                         'incident' => 'warning',
                         default => 'gray',
                     }),
+                // CLA-827: the project name on top, the CAFCA code underneath.
                 Tables\Columns\TextColumn::make('project_id')
-                    ->label(__('safety::inspections.columns.project_id'))
-                    ->searchable()
-                    ->sortable(),
+                    ->label(__('safety::inspections.columns.project'))
+                    ->formatStateUsing(fn (string $state, Inspection $record): string => $record->project?->display_name ?? $state)
+                    ->description(fn (Inspection $record): ?string => $record->project ? $record->project_id : null)
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(
+                        fn (Builder $query): Builder => $query
+                            ->where('project_id', 'like', "%{$search}%")
+                            ->orWhereHas('project', fn (Builder $project): Builder => $project
+                                ->where('descr', 'like', "%{$search}%")
+                                ->orWhere('name', 'like', "%{$search}%")),
+                    ))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy(
+                        DB::raw(self::projectNameSortExpression()),
+                        $direction,
+                    )),
                 Tables\Columns\TextColumn::make('user.name')
                     ->label(__('safety::inspections.columns.inspector'))
                     ->searchable()
@@ -264,7 +277,11 @@ class InspectionResource extends Resource
                                 'incident' => 'warning',
                                 default => 'gray',
                             }),
-                        TextEntry::make('project_id')->label(__('safety::inspections.columns.project_id')),
+                        TextEntry::make('project_id')
+                            ->label(__('safety::inspections.columns.project'))
+                            ->formatStateUsing(fn (string $state, Inspection $record): string => $record->project
+                                ? "{$record->project->display_name} ({$state})"
+                                : $state),
                         TextEntry::make('user.name')->label(__('safety::inspections.columns.reporter')),
                         TextEntry::make('incidentWorker.name')
                             ->label(__('safety::inspections.columns.involved_worker'))
@@ -340,6 +357,18 @@ class InspectionResource extends Resource
     public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
     {
         return parent::getEloquentQuery()
+            ->with('project')
             ->withoutGlobalScopes([SoftDeletingScope::class]);
+    }
+
+    /**
+     * CLA-827: sort by the name the column shows: MirrorProject::display_name (descr, then
+     * name), or the code when the project is not in the mirror.
+     */
+    private static function projectNameSortExpression(): string
+    {
+        return "COALESCE((SELECT COALESCE(NULLIF(TRIM(p.descr), ''), NULLIF(TRIM(p.name), ''))"
+            . ' FROM intelligence_mirror_projects p WHERE p.id = safety_inspections.project_id),'
+            . ' safety_inspections.project_id)';
     }
 }
