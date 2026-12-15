@@ -57,6 +57,8 @@ Selecteer checklists in de lijst en verwijder ze samen.
 
 [[label:safety::inspections.navigation]] toont elke inspectie en incidentmelding die uit de Safety-app verstuurd werd, de nieuwste eerst. Elke inspectie bewaart het project, de checklist, wie ze invulde, wie aanwezig was (of, bij een incident, wie betrokken was) en een antwoord per vraag: OK, NOK of N.V.T., met een optionele opmerking en foto.
 
+De kolom [[label:safety::inspections.columns.project]] toont de projectnaam uit CAFCA met de projectcode eronder; als het project niet gekend is in CAFCA, wordt alleen de code getoond. Zoek op de naam of op de code.
+
 Er is geen score. Een inspectie met minstens één NOK-antwoord heeft gebreken; filter erop om ze snel te vinden. De lijst toont ook korte statistieken over de laatste weken.
 
 ### De 30-dagenregel {#compliance}
@@ -68,7 +70,7 @@ Elk actief project hoort minstens om de 30 dagen een inspectie te krijgen. Een i
 
 ### Het pdf-rapport {#pdf-report}
 
-Nadat een inspectie ingediend is, wordt haar pdf-rapport op de achtergrond gemaakt, in het Nederlands, en één keer gemaild naar de ingestelde ontvangers.
+Nadat een inspectie ingediend is, wordt haar pdf-rapport op de achtergrond gemaakt, in het Nederlands, en één keer gemaild naar de ingestelde ontvangers. Het rapport en de e-mail tonen de projectnaam met de projectcode; het onderwerp van de e-mail behoudt de code.
 
 ### [[action:filament-actions::view.single.label]] {#action-inspection-view}
 
