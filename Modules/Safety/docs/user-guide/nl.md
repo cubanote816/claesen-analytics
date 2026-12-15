@@ -84,17 +84,6 @@ Opent het pdf-rapport in een nieuw tabblad. Getoond zodra er een rapport gemaakt
 
 Maakt het pdf-rapport opnieuw, bijvoorbeeld na een probleem bij het aanmaken. Een rapport dat al als gemaild gemarkeerd is, wordt niet opnieuw gemaild. Niet getoond voor gearchiveerde inspecties.
 
-### [[action:safety::inspections.actions.correct_date]] {#action-inspection-correct_date}
-
-Alleen voor super admins. Corrigeert de datum van een inspectie die vroeger uitgevoerd werd dan ze ingediend werd, bijvoorbeeld op papier of zonder verbinding. De getoonde datum is normaal het moment waarop de app de inspectie verstuurde.
-
-- De nieuwe datum mag nooit later zijn dan die indiening en hoogstens 3 maanden ervoor liggen.
-- Een reden is verplicht. Wie de datum wijzigde, de oude en nieuwe datum en de reden blijven één jaar bewaard in het activiteitenlogboek.
-- Er wordt een nieuw pdf-rapport gemaakt met de gecorrigeerde datum. Een rapport dat al gemaild werd, wordt niet opnieuw gemaild, en het vorige pdf-bestand blijft bewaard.
-- De [30-dagenregel](#compliance) en haar herinneringen gebruiken de gecorrigeerde datum, dus een datum naar achteren verplaatsen kan een project als achterstallig laten verschijnen.
-
-Niet getoond voor gearchiveerde inspecties.
-
 ### [[action:safety::inspections.actions.archive]] {#action-inspection-archive}
 
 Alleen voor super admins. Archiveert een inspectie: haar antwoorden, foto's en pdf blijven bewaard, maar de pdf en de foto's kunnen niet meer geopend worden tot ze hersteld is. Gearchiveerde inspecties tellen nog mee voor de maandagse herinnering van de [30-dagenregel](#compliance).

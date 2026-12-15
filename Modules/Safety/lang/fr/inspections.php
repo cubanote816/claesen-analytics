@@ -33,14 +33,6 @@ return [
         'archive_description' => "L'inspection sera masquée, mais les réponses, les photos et le PDF sont conservés.",
         'archive_confirm'     => 'Archiver',
         'group_label'         => 'Actions',
-        'correct_date'         => 'Corriger la date',
-        'correct_date_success' => 'Date corrigée. Le PDF est en cours de régénération.',
-    ],
-    'correct_date' => [
-        'description'      => 'À utiliser lorsque l\'inspection a été réalisée avant d\'être envoyée. La date peut précéder l\'envoi de 3 mois au maximum et ne peut jamais lui être postérieure.',
-        'reason'           => 'Motif',
-        'after_submission' => 'La date ne peut pas être postérieure à l\'envoi de l\'inspection (:submitted).',
-        'too_old'          => 'La date ne peut pas précéder l\'envoi de plus de 3 mois (:earliest).',
     ],
     'sections' => [
         'details' => 'Détails de l\'inspection',

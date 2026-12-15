@@ -694,16 +694,6 @@ La búsqueda híbrida de las guías (CLA-786) manda a Vertex, cuando `DOCS_SEARC
 
 Antes de encender `DOCS_SEARCH_EMBEDDINGS` en producción: confirmar el alcance del registro por abuso para embeddings (o el contrato), decidir si se apaga la caché del proyecto, confirmar con una llamada real que `gemini-embedding-001` responde en `europe-west1`, cargar su precio verificado y medir (CLA-786, S13).
 
-### Corrección de fecha de inspecciones Safety (CLA-826, 2026-12-15)
-
-La acción `correct_date` (solo `super_admin`) cambia `completed_at` de una inspección. Riesgos aceptados por el usuario:
-
-- **Cumplimiento:** `ComplianceService`, los recordatorios y los widgets leen `MAX(completed_at)`. Mover una fecha hacia atrás puede dejar un proyecto como no conforme.
-- **Auditoría limitada a un año:** el registro `safety_inspection_date_correction` se borra con `activitylog:clean` a los 365 días (`config/activitylog.php`). Si se necesita auditoría permanente, es otro ticket.
-- **PDF viejo en disco:** el nombre del PDF incluye la fecha, así que `GenerateSafetyPdfJob` escribe un archivo nuevo y el anterior queda sin uso en `safety-inspections/{id}/`.
-- **Mail no corregido:** el reporte ya enviado no se reenvía (`report_emailed_at`), así que quien lo recibió conserva la fecha vieja.
-- **Causa de fondo sin resolver:** la app Claesen-Safety no envía la fecha real; el backend usa `now()` al recibir (`InspectionController.php:61`). Un campo opcional `inspected_at` desde la app sería otro ticket.
-
 ## Decisiones pendientes
 
 | Decisión | Contexto | Responsable |
