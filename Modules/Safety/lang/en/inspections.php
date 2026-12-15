@@ -32,6 +32,14 @@ return [
         'archive_description' => "The inspection will be hidden, but answers, photos and PDF are preserved.",
         'archive_confirm'     => 'Archive',
         'group_label'         => 'Actions',
+        'correct_date'         => 'Correct date',
+        'correct_date_success' => 'Date corrected. The PDF is being regenerated.',
+    ],
+    'correct_date' => [
+        'description'      => 'Use this when the inspection was carried out earlier than it was submitted. The date can be at most 3 months before the submission and never later.',
+        'reason'           => 'Reason',
+        'after_submission' => 'The date cannot be later than when the inspection was submitted (:submitted).',
+        'too_old'          => 'The date cannot be more than 3 months before submission (:earliest).',
     ],
     'sections' => [
         'details' => 'Inspection Details',

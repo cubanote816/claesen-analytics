@@ -32,6 +32,14 @@ return [
         'archive_description' => "De inspectie wordt verborgen, maar antwoorden, foto's en PDF blijven bewaard.",
         'archive_confirm'     => 'Archiveren',
         'group_label'         => 'Acties',
+        'correct_date'         => 'Datum corrigeren',
+        'correct_date_success' => 'Datum gecorrigeerd. De PDF wordt opnieuw aangemaakt.',
+    ],
+    'correct_date' => [
+        'description'      => 'Gebruik dit wanneer de inspectie vroeger uitgevoerd werd dan ze ingediend werd. De datum mag hoogstens 3 maanden vóór de indiening liggen en nooit later.',
+        'reason'           => 'Reden',
+        'after_submission' => 'De datum mag niet later zijn dan het moment waarop de inspectie werd ingediend (:submitted).',
+        'too_old'          => 'De datum mag niet meer dan 3 maanden vóór de indiening liggen (:earliest).',
     ],
     'sections' => [
         'details' => 'Inspectie Details',

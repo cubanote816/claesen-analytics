@@ -32,6 +32,14 @@ return [
         'archive_description' => "Die Inspektion wird ausgeblendet, Antworten, Fotos und PDF bleiben jedoch erhalten.",
         'archive_confirm'     => 'Archivieren',
         'group_label'         => 'Aktionen',
+        'correct_date'         => 'Datum korrigieren',
+        'correct_date_success' => 'Datum korrigiert. Das PDF wird neu erstellt.',
+    ],
+    'correct_date' => [
+        'description'      => 'Verwenden Sie dies, wenn die Inspektion früher durchgeführt als eingereicht wurde. Das Datum darf höchstens 3 Monate vor der Einreichung liegen und nie danach.',
+        'reason'           => 'Grund',
+        'after_submission' => 'Das Datum darf nicht nach der Einreichung der Inspektion liegen (:submitted).',
+        'too_old'          => 'Das Datum darf nicht mehr als 3 Monate vor der Einreichung liegen (:earliest).',
     ],
     'sections' => [
         'details' => 'Inspektionsdetails',

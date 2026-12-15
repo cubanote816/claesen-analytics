@@ -82,6 +82,17 @@ Opens the PDF report in a new tab. Shown once a report has been made.
 
 Makes the PDF report again, for example after a problem while it was created. A report that is already marked as emailed is not emailed again. Not shown for archived inspections.
 
+### [[action:safety::inspections.actions.correct_date]] {#action-inspection-correct_date}
+
+Super admins only. Corrects the date of an inspection that was carried out earlier than it was submitted, for example on paper or without a connection. The date shown is normally the moment the app sent the inspection.
+
+- The new date can never be later than that submission and at most 3 months before it.
+- A reason is required. Who changed the date, the old and new date and the reason are kept in the activity log for one year.
+- A new PDF report is made with the corrected date. A report that was already emailed is not emailed again, and the previous PDF file is kept.
+- The [30-day rule](#compliance) and its reminders use the corrected date, so moving a date back can make a project show up as overdue.
+
+Not shown for archived inspections.
+
 ### [[action:safety::inspections.actions.archive]] {#action-inspection-archive}
 
 Super admins only. Archives an inspection: its answers, photos and PDF are kept, but its PDF and photos can no longer be opened until it is restored. Archived inspections still count for the Monday reminder of the [30-day rule](#compliance).

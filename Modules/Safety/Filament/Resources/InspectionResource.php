@@ -14,6 +14,9 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Textarea;
+use Illuminate\Support\Carbon;
 use Filament\Actions\ViewAction;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -26,6 +29,7 @@ use Filament\Notifications\Notification;
 use Modules\Safety\Filament\Resources\InspectionResource\Pages;
 use Modules\Safety\Models\Answer;
 use Modules\Safety\Models\Inspection;
+use Modules\Safety\Services\InspectionDateCorrectionService;
 
 class InspectionResource extends Resource
 {
@@ -166,6 +170,56 @@ class InspectionResource extends Resource
 
                                 \Illuminate\Support\Facades\Log::error("PDF Generation failed for inspection {$record->id}: " . $e->getMessage());
                             }
+                        }),
+
+                    // CLA-826: correct the date of an inspection submitted later than it was done.
+                    Action::make('correct_date')
+                        ->label(__('safety::inspections.actions.correct_date'))
+                        ->icon('heroicon-o-calendar-days')
+                        ->color('gray')
+                        // trashed() is checked here too: Gate::before lets super_admin past the policy.
+                        ->visible(fn (Inspection $record): bool => ! $record->trashed() && (bool) auth()->user()?->can('correctDate', $record))
+                        ->modalHeading(__('safety::inspections.actions.correct_date'))
+                        ->modalDescription(__('safety::inspections.correct_date.description'))
+                        ->fillForm(fn (Inspection $record): array => [
+                            'completed_at' => $record->completed_at,
+                        ])
+                        ->schema([
+                            DateTimePicker::make('completed_at')
+                                ->label(__('safety::inspections.columns.date'))
+                                ->seconds(false)
+                                ->required()
+                                // No minDate()/maxDate(): they add Filament's own validation messages;
+                                // the service owns the rules and their exact wording.
+                                ->rule(fn (Inspection $record): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
+                                    $violation = filled($value)
+                                        ? app(InspectionDateCorrectionService::class)->violation($record, Carbon::parse($value))
+                                        : null;
+
+                                    if ($violation !== null) {
+                                        $fail($violation);
+                                    }
+                                }),
+                            Textarea::make('reason')
+                                ->label(__('safety::inspections.correct_date.reason'))
+                                ->required()
+                                ->maxLength(500)
+                                ->rows(3),
+                        ])
+                        ->action(function (Inspection $record, array $data): void {
+                            abort_if($record->trashed() || ! auth()->user()?->can('correctDate', $record), 403);
+
+                            app(InspectionDateCorrectionService::class)->correct(
+                                $record,
+                                Carbon::parse($data['completed_at']),
+                                $data['reason'],
+                                auth()->user(),
+                            );
+
+                            Notification::make()
+                                ->title(__('safety::inspections.actions.correct_date_success'))
+                                ->success()
+                                ->send();
                         }),
 
                     Action::make('archive')
