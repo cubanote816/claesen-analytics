@@ -218,9 +218,9 @@
 
 **Rutas API** (`/v1/safety/*`):
 - `POST /v1/login`
-- `GET /v1/safety/inspections` — paginado + filtros
+- `GET /v1/safety/inspections` — paginado + filtros; cada item: `id`, `project` (código), `project_name` (opcional, CLA-830: `MirrorProject::display_name` o `null`), `category`, `date`, `status`, `type`
 - `POST /v1/safety/inspections` — crear inspección
-- `GET /v1/safety/inspections/{id}` — detalle
+- `GET /v1/safety/inspections/{id}` — detalle; `data.project_id` (código) y `data.project_name` (opcional, CLA-830, `null` si el proyecto no está en el mirror)
 - `GET /v1/safety/inspections/{id}/pdf` — descarga PDF
 - `GET /v1/safety/inspections/{id}/answers/{answer}/photo` — foto
 - `GET /v1/safety/checklists` — listar checklists
