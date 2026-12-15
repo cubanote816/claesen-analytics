@@ -18,6 +18,7 @@
   - Too old: EN "The date cannot be more than 3 months before submission (:earliest)." / NL "De datum mag niet meer dan 3 maanden vóór de indiening liggen (:earliest)."
   - Success: EN "Date corrected. The PDF is being regenerated." / NL "Datum gecorrigeerd. De PDF wordt opnieuw aangemaakt."
 - **S9** No change to the `/v1/safety/*` contract, no migration.
+- **S11** (CLA-827, user) "http://localhost:5173/safety/files/inspections/1/pdf en el pdf no aparece el nombre del proyecto solo el id". Decision (user): "PDF + cuerpo del mail": the PDF row "Project:" and the email body show "<name> (<code>)" (the email title shows the name with the code underneath); only the code when the project is not in the mirror; the email subject keeps the code. Inside CLA-827.
 - **S10** (CLA-827, user L2) "ok, ademas debemos cambiar Project Id por Project name." Decisions (user): header "Project" with the project name on top and the CAFCA code (e.g. `P20260044`) in grey underneath; searchable by name or code; the name is `MirrorProject::display_name` (same as the app's compliance), falling back to the code when the project is not in the mirror; changes in the table and in the inspection view (infolist). No API, PDF or mail change; no migration. Own commit.
 
 ## Tasks
@@ -26,8 +27,9 @@
 |---|---|---|---|---|
 | T1 | S1-S9 | Service + policy + Filament action + lang (en/nl/fr/de) + tests + user guide en/nl | done (17/17; Safety filter 178 passed/1 skipped; Documentation+LangFileParity 301 passed; docs:check-modules OK) | f08f7d95 |
 | T2 | S6 | Docs: context-map, known-risks, handoff | done | 3fdc45d3 |
-| T3 | all | Independent verification (risk items 1, 2) + full suite | pending | |
-| T4 | S10 | CLA-827: `Inspection::project()` BelongsTo MirrorProject, "Project" column + infolist entry, lang en/nl/fr/de, tests, user guide | in progress (inline: subagents unavailable, expired auth token) | |
+| T3 | all | Independent verification (risk items 1, 2) + full suite | verification deferred by user (L7); full suite after push (L10) | |
+| T5 | S11 | CLA-827: project name in the PDF row and the email body; subject keeps the code; tests + guide #pdf-report | done (RED 3/5 failed, 2 regression/fallback passed; GREEN in Safety filter 191 passed/1 skipped; Documentation+LangFileParity 301 passed; docs:check-modules OK) | see git log CLA-827 PDF |
+| T4 | S10 | CLA-827: `Inspection::project()` BelongsTo MirrorProject, "Project" column + infolist entry, lang en/nl/fr/de, tests, user guide | done (8/8 + CLA-826 file: 25 passed; inline: subagents unavailable) | e2a7c5ba |
 
 ## Log
 
@@ -38,4 +40,6 @@
 - **L5** (user): "necesito tener estos cambios en produccion cuanto antes." Decisions: CLA-826 and CLA-827 ship together in one PR; after the full suite and the independent verification, push `feat/safety-improvements` and open the PR to main (merge and deploy stay with the user).
 - **L6** Slice boundary: T1 commit f08f7d95 is 525 lines (behavior + 17 tests + lang + guide kept together); docs in 3fdc45d3. The independent verifier failed to start: "Your authentication token has expired" (user asked to refresh). CLA-828 created for parallel tests (separate PR).
 - **L7** (user): "salta la verificacion independiente o la lanses ahora" → relaunched, then (user): "ejecutaremos la verificacion independiente en otro momento" → cancelled. Independent verification of CLA-826 is pending and must be stated in the PR and the final report.
+- **L10** (user): "es necesario correr la suite completa necesito estos cambios en produccion cuanto antes. es seguro subirlos a produccion y luego correr la suit?" Decision: targeted checks (Safety filter, Documentation, LangFileParity, docs:check-modules, Pint), then push + PR; the full suite runs after the push, before the user merges. This waives project-protocol's full suite before push, by user decision. First S11 RED hit a half-migrated test DB left by the stopped suite (`ai_alert_deliveries already exists`) and a missing `super_admin` role: test DB dropped (`bin/wt-test --drop-db`), setup fixed.
+- **L9** Full suite (job-14) stopped after 16 min to free the shared test DB for S11; it has to run again after S11.
 - **L8** CLA-827 RED: 6 failed (label, name, client fallback, name search, name sort, view), 2 passed (code fallback, code search: current behavior).

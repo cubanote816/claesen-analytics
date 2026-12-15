@@ -70,7 +70,7 @@ Every active project should get an inspection at least every 30 days. An inciden
 
 ### The PDF report {#pdf-report}
 
-After an inspection is submitted, its PDF report is made in the background, in Dutch, and emailed once to the configured recipients.
+After an inspection is submitted, its PDF report is made in the background, in Dutch, and emailed once to the configured recipients. The report and the email show the project name with its project code; the email subject keeps the code.
 
 ### [[action:filament-actions::view.single.label]] {#action-inspection-view}
 

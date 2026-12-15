@@ -70,7 +70,7 @@ Elk actief project hoort minstens om de 30 dagen een inspectie te krijgen. Een i
 
 ### Het pdf-rapport {#pdf-report}
 
-Nadat een inspectie ingediend is, wordt haar pdf-rapport op de achtergrond gemaakt, in het Nederlands, en één keer gemaild naar de ingestelde ontvangers.
+Nadat een inspectie ingediend is, wordt haar pdf-rapport op de achtergrond gemaakt, in het Nederlands, en één keer gemaild naar de ingestelde ontvangers. Het rapport en de e-mail tonen de projectnaam met de projectcode; het onderwerp van de e-mail behoudt de code.
 
 ### [[action:filament-actions::view.single.label]] {#action-inspection-view}
 

@@ -44,8 +44,14 @@
             </p>
             <p style="margin:0 0 8px 0;font-size:26px;font-weight:bold;color:#111827;
                        line-height:1.1;letter-spacing:-0.3px;">
+              {{-- CLA-827: the project name, with the CAFCA code underneath. --}}
+              {{ $inspection->project?->display_name ?? $inspection->project_id }}
+            </p>
+            @if ($inspection->project)
+            <p style="margin:0 0 8px 0;font-size:13px;color:#6b7280;line-height:1.4;">
               {{ $inspection->project_id }}
             </p>
+            @endif
             <p style="margin:0;font-size:12px;color:#6b7280;line-height:1.4;">
               {{ $inspection->completed_at?->format('d/m/Y') }}
               &nbsp;&middot;&nbsp;
@@ -98,7 +104,7 @@
                            letter-spacing:0.6px;vertical-align:middle;">Project</td>
                 <td style="padding:11px 14px;border-bottom:1px solid #e5e7eb;font-size:13px;
                            color:#111827;font-weight:600;vertical-align:middle;">
-                  {{ $inspection->project_id }}
+                  {{ $inspection->project ? "{$inspection->project->display_name} ({$inspection->project_id})" : $inspection->project_id }}
                 </td>
               </tr>
 
