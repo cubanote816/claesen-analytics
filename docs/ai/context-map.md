@@ -208,6 +208,7 @@
 **Services:**
 - `ComplianceService` — calcula estado de compliance (30 días)
 - `SafetyAdoptionMetricsService` — agregador de adopción, MAU/DAU y purgador a 90 días
+- `InspectionDateCorrectionService` — corrige `completed_at` (CLA-826): nunca posterior a `created_at` ni más de 3 meses antes; motivo obligatorio; auditoría `activity('safety_inspection_date_correction')` con `from`/`to`/`reason`; encola `GenerateSafetyPdfJob`. Lo usa la acción Filament `correct_date` (solo `super_admin`, `InspectionPolicy::correctDate`, nunca en archivadas)
 
 **Jobs:**
 - `GenerateSafetyPdfJob` — genera PDF de inspección
