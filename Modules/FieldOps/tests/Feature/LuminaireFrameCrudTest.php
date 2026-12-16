@@ -77,7 +77,7 @@ class LuminaireFrameCrudTest extends TestCase
         $this->actingAs($this->user)
             ->postJson('/api/v1/fieldops/luminaire-frames', [
                 'luminaire_frame_type_id' => $frameType->id,
-                'structure_ids'           => [$structure->id],
+                'structure_ids' => [$structure->id],
             ])
             ->assertCreated()
             ->assertJsonPath('success', true)
@@ -85,7 +85,7 @@ class LuminaireFrameCrudTest extends TestCase
 
         $this->assertDatabaseHas('fo_luminaire_frames', [
             'luminaire_frame_type_id' => $frameType->id,
-            'created_by_user_id'      => $this->user->id,
+            'created_by_user_id' => $this->user->id,
         ]);
     }
 
@@ -101,7 +101,7 @@ class LuminaireFrameCrudTest extends TestCase
             ->assertJsonValidationErrors(['structure_ids']);
     }
 
-    public function test_store_fails_when_structure_already_has_two_frames(): void
+    public function test_store_allows_more_than_two_frames_per_structure(): void
     {
         $frameType = LuminaireFrameType::factory()->create();
         $structure = Structure::factory()->create();
@@ -112,21 +112,22 @@ class LuminaireFrameCrudTest extends TestCase
         $this->actingAs($this->user)
             ->postJson('/api/v1/fieldops/luminaire-frames', [
                 'luminaire_frame_type_id' => $frameType->id,
-                'structure_ids'           => [$structure->id],
+                'structure_ids' => [$structure->id],
             ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['structure_ids.0']);
+            ->assertCreated();
+
+        $this->assertSame(3, $structure->luminaireFrames()->count());
     }
 
     public function test_store_attaches_structure_ids(): void
     {
-        $frameType  = LuminaireFrameType::factory()->create();
+        $frameType = LuminaireFrameType::factory()->create();
         $structures = Structure::factory()->count(2)->create();
 
         $this->actingAs($this->user)
             ->postJson('/api/v1/fieldops/luminaire-frames', [
                 'luminaire_frame_type_id' => $frameType->id,
-                'structure_ids'           => $structures->pluck('id')->all(),
+                'structure_ids' => $structures->pluck('id')->all(),
             ])
             ->assertCreated();
 
@@ -150,7 +151,7 @@ class LuminaireFrameCrudTest extends TestCase
         $this->actingAs($this->user)
             ->postJson('/api/v1/fieldops/luminaire-frames', [
                 'luminaire_frame_type_id' => $frameType->id,
-                'structure_ids'           => [$structure->id, $structure->id],
+                'structure_ids' => [$structure->id, $structure->id],
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['structure_ids.0']);
@@ -183,8 +184,8 @@ class LuminaireFrameCrudTest extends TestCase
 
     public function test_update_changes_frame_type(): void
     {
-        $frame    = LuminaireFrame::factory()->create();
-        $newType  = LuminaireFrameType::factory()->create();
+        $frame = LuminaireFrame::factory()->create();
+        $newType = LuminaireFrameType::factory()->create();
 
         $this->actingAs($this->user)
             ->patchJson("/api/v1/fieldops/luminaire-frames/{$frame->id}", [
@@ -196,7 +197,7 @@ class LuminaireFrameCrudTest extends TestCase
 
     public function test_update_structure_ids_absent_does_not_change_pivots(): void
     {
-        $frame     = LuminaireFrame::factory()->create();
+        $frame = LuminaireFrame::factory()->create();
         $structure = Structure::factory()->create();
         $frame->structures()->attach($structure->id);
 
@@ -211,7 +212,7 @@ class LuminaireFrameCrudTest extends TestCase
 
     public function test_update_structure_ids_null_detaches_all(): void
     {
-        $frame     = LuminaireFrame::factory()->create();
+        $frame = LuminaireFrame::factory()->create();
         $structure = Structure::factory()->create();
         $frame->structures()->attach($structure->id);
 
@@ -226,9 +227,9 @@ class LuminaireFrameCrudTest extends TestCase
 
     public function test_update_structure_ids_array_syncs(): void
     {
-        $frame      = LuminaireFrame::factory()->create();
-        $oldStruct  = Structure::factory()->create();
-        $newStruct  = Structure::factory()->create();
+        $frame = LuminaireFrame::factory()->create();
+        $oldStruct = Structure::factory()->create();
+        $newStruct = Structure::factory()->create();
         $frame->structures()->attach($oldStruct->id);
 
         $this->actingAs($this->user)
@@ -242,9 +243,9 @@ class LuminaireFrameCrudTest extends TestCase
         $this->assertNotContains($oldStruct->id, $ids);
     }
 
-    public function test_update_fails_when_structure_already_has_two_frames(): void
+    public function test_update_allows_attaching_frame_when_structure_already_has_two_frames(): void
     {
-        $frame     = LuminaireFrame::factory()->create();
+        $frame = LuminaireFrame::factory()->create();
         $structure = Structure::factory()->create();
         LuminaireFrame::factory()->count(2)->create()->each(
             fn (LuminaireFrame $other) => $other->structures()->attach($structure->id)
@@ -254,13 +255,14 @@ class LuminaireFrameCrudTest extends TestCase
             ->patchJson("/api/v1/fieldops/luminaire-frames/{$frame->id}", [
                 'structure_ids' => [$structure->id],
             ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['structure_ids.0']);
+            ->assertOk();
+
+        $this->assertSame(3, $structure->luminaireFrames()->count());
     }
 
     public function test_update_keeps_own_existing_structure_without_counting_against_capacity(): void
     {
-        $frame     = LuminaireFrame::factory()->create();
+        $frame = LuminaireFrame::factory()->create();
         $structure = Structure::factory()->create();
         $otherFrame = LuminaireFrame::factory()->create();
         $otherFrame->structures()->attach($structure->id);

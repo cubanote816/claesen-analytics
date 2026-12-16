@@ -11,6 +11,7 @@ class LuminairePosition extends Model
 
     protected $fillable = [
         'luminaire_frame_id',
+        'terrain_id',
         'frame_position',
         'frame_x',
         'frame_y',
@@ -23,6 +24,7 @@ class LuminairePosition extends Model
     ];
 
     protected $casts = [
+        'terrain_id' => 'integer',
         'frame_position' => 'integer',
         'frame_x' => 'float',
         'frame_y' => 'float',
@@ -35,6 +37,11 @@ class LuminairePosition extends Model
     public function luminaireFrame()
     {
         return $this->belongsTo(LuminaireFrame::class, 'luminaire_frame_id');
+    }
+
+    public function terrain()
+    {
+        return $this->belongsTo(Terrain::class, 'terrain_id');
     }
 
     public function installations()

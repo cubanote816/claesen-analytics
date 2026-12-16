@@ -112,8 +112,8 @@ class LuminaireReplacementService
                 ]);
 
                 return [
-                    'previous' => $previous->fresh(['luminaireType', 'subgroup', 'position']),
-                    'current' => $current->fresh(['luminaireType', 'subgroup', 'position', 'createdBy']),
+                    'previous' => $previous->fresh(['luminaireType', 'subgroup', 'position', 'luminaireFrame']),
+                    'current' => $current->fresh(['luminaireType', 'subgroup', 'position', 'luminaireFrame', 'createdBy']),
                     'maintenance' => $maintenance->fresh(['maintenanceType', 'employee', 'createdBy']),
                 ];
             });

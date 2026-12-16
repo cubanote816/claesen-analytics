@@ -19,6 +19,7 @@ use Modules\FieldOps\Http\Resources\MaintenanceRecordResource;
 use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Models\LuminairePosition;
 use Modules\FieldOps\Services\FieldOpsTenantService;
+use Modules\FieldOps\Services\FrameTerrainService;
 use Modules\FieldOps\Services\LuminaireReplacementService;
 use Modules\FieldOps\Support\FieldOpsClientApp;
 
@@ -149,7 +150,7 @@ class LuminaireController extends Controller
 
     public function show(Luminaire $luminaire): JsonResponse
     {
-        $luminaire->load('luminaireType', 'subgroup', 'createdBy', 'position');
+        $luminaire->load('luminaireType', 'subgroup', 'createdBy', 'position', 'luminaireFrame');
 
         return response()->json([
             'success' => true,
@@ -160,14 +161,25 @@ class LuminaireController extends Controller
     public function store(StoreLuminaireRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $hasTerrainOverride = array_key_exists('terrain_override_id', $data);
+        $terrainOverrideId = $data['terrain_override_id'] ?? null;
+        unset($data['terrain_override_id']);
+
         $data['serial_number'] = $this->resolveSerialNumber($data['serial_number'] ?? null);
         $data = $this->applyPositionAuditMetadata($data, $this->resolveEditorSource($request), null, $request->user()?->id);
 
-        $create = function () use ($data, $request): Luminaire {
-            return Luminaire::create(array_merge(
+        $create = function () use ($data, $request, $hasTerrainOverride, $terrainOverrideId): Luminaire {
+            $luminaire = Luminaire::create(array_merge(
                 $data,
                 ['created_by_user_id' => $request->user()->id],
             ));
+
+            if ($hasTerrainOverride && $luminaire->luminaire_position_id) {
+                LuminairePosition::whereKey($luminaire->luminaire_position_id)
+                    ->update(['terrain_id' => $terrainOverrideId]);
+            }
+
+            return $luminaire;
         };
 
         $luminaire = isset($data['luminaire_position_id'])
@@ -182,8 +194,8 @@ class LuminaireController extends Controller
 
                 return $create();
             })
-            : $create();
-        $luminaire->load('luminaireType', 'subgroup', 'createdBy', 'position');
+            : DB::transaction($create);
+        $luminaire->load('luminaireType', 'subgroup', 'createdBy', 'position', 'luminaireFrame');
 
         return response()->json([
             'success' => true,
@@ -194,7 +206,13 @@ class LuminaireController extends Controller
     public function update(UpdateLuminaireRequest $request, Luminaire $luminaire): JsonResponse
     {
         $data = $request->validated();
+        $hasTerrainOverride = array_key_exists('terrain_override_id', $data);
+        $terrainOverrideId = $data['terrain_override_id'] ?? null;
+        unset($data['terrain_override_id']);
+
         $touchesPosition = array_key_exists('frame_x', $data) || array_key_exists('frame_y', $data);
+        $frameChanged = isset($data['luminaire_frame_id'])
+            && (int) $data['luminaire_frame_id'] !== (int) $luminaire->luminaire_frame_id;
 
         // Merge info translations locale-by-locale to avoid overwriting untouched locales
         if (isset($data['info'])) {
@@ -203,17 +221,41 @@ class LuminaireController extends Controller
 
         // When moving to a different frame without an explicit frame_position,
         // auto-assign max+1 within the destination frame.
-        if (isset($data['luminaire_frame_id'])
-            && (int) $data['luminaire_frame_id'] !== (int) $luminaire->luminaire_frame_id
-            && ! array_key_exists('frame_position', $data)
-        ) {
+        if ($frameChanged && ! array_key_exists('frame_position', $data)) {
             $max = LuminairePosition::where('luminaire_frame_id', $data['luminaire_frame_id'])->max('frame_position');
             $data['frame_position'] = $max ? $max + 1 : 1;
         }
 
+        $syncPositionTerrain = function (Luminaire $target) use ($hasTerrainOverride, $terrainOverrideId, $frameChanged): void {
+            if (! $target->luminaire_position_id) {
+                return;
+            }
+
+            if ($hasTerrainOverride) {
+                LuminairePosition::whereKey($target->luminaire_position_id)
+                    ->update(['terrain_id' => $terrainOverrideId]);
+
+                return;
+            }
+
+            if ($frameChanged) {
+                $position = LuminairePosition::find($target->luminaire_position_id);
+                if ($position) {
+                    app(FrameTerrainService::class)->pruneInvalidPositionTerrain($position);
+                }
+            }
+        };
+
         if (! $touchesPosition) {
-            $luminaire->update($data);
-            $luminaire->load('luminaireType', 'subgroup', 'createdBy', 'position');
+            DB::transaction(function () use ($luminaire, $data, $syncPositionTerrain): void {
+                if ($data !== []) {
+                    $luminaire->update($data);
+                }
+
+                $syncPositionTerrain($luminaire);
+            });
+
+            $luminaire->load('luminaireType', 'subgroup', 'createdBy', 'position', 'luminaireFrame');
 
             return response()->json([
                 'success' => true,
@@ -236,7 +278,7 @@ class LuminaireController extends Controller
             $luminaire->position?->position_version ?? $luminaire->position_version,
         ));
 
-        $result = DB::transaction(function () use ($luminaire, $data, $editorSource, $request, $expectedVersion) {
+        $result = DB::transaction(function () use ($luminaire, $data, $editorSource, $request, $expectedVersion, $syncPositionTerrain) {
             $locked = Luminaire::query()->lockForUpdate()->findOrFail($luminaire->getKey());
             $currentVersion = $this->normalizePositionVersion($locked->position?->position_version ?? $locked->position_version);
 
@@ -245,6 +287,7 @@ class LuminaireController extends Controller
             }
 
             $locked->update($this->applyPositionAuditMetadata($data, $editorSource, $locked, $request->user()?->id));
+            $syncPositionTerrain($locked);
 
             return ['conflict' => false, 'luminaire' => $locked];
         });
@@ -257,7 +300,7 @@ class LuminaireController extends Controller
         }
 
         $luminaire = $result['luminaire'];
-        $luminaire->load('luminaireType', 'subgroup', 'createdBy', 'position');
+        $luminaire->load('luminaireType', 'subgroup', 'createdBy', 'position', 'luminaireFrame');
 
         return response()->json([
             'success' => true,

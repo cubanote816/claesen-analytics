@@ -7,7 +7,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Modules\FieldOps\Http\Requests\StoreStructureRequest;
 use Modules\FieldOps\Http\Requests\UpdateStructureRequest;
@@ -15,6 +14,7 @@ use Modules\FieldOps\Http\Resources\StructureResource;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Services\FieldOpsTenantService;
+use Modules\FieldOps\Services\FrameTerrainService;
 use Modules\FieldOps\Services\StructureHeightSync;
 
 class StructureController extends Controller
@@ -110,7 +110,14 @@ class StructureController extends Controller
             // null    → explicit null sent         → detach all
             // array   → sync to the given IDs
             if ($request->has('terrain_ids')) {
-                $structure->terrains()->sync($validated['terrain_ids'] ?? []);
+                $previousTerrainIds = $structure->terrains()->pluck('fo_terrains.id')->map(fn ($id): int => (int) $id)->all();
+                $nextTerrainIds = collect($validated['terrain_ids'] ?? [])->map(fn ($id): int => (int) $id)->all();
+                $structure->terrains()->sync($nextTerrainIds);
+
+                $detached = array_values(array_diff($previousTerrainIds, $nextTerrainIds));
+                if ($detached !== []) {
+                    app(FrameTerrainService::class)->clearDetachedTerrainsForStructure($structure, $detached);
+                }
             }
         });
 
@@ -145,25 +152,7 @@ class StructureController extends Controller
     {
         DB::transaction(function () use ($structure, $terrain): void {
             $structure->terrains()->detach($terrain->id);
-
-            // B4 adds terrain_id to fo_luminaire_frames and fo_luminaire_positions;
-            // keep cleanup wired and safely guarded until B4 migrates those columns.
-            $frameIds = $structure->luminaireFrames()->pluck('fo_luminaire_frames.id');
-            if ($frameIds->isNotEmpty()) {
-                if (Schema::hasColumn('fo_luminaire_frames', 'terrain_id')) {
-                    DB::table('fo_luminaire_frames')
-                        ->whereIn('id', $frameIds)
-                        ->where('terrain_id', $terrain->id)
-                        ->update(['terrain_id' => null]);
-                }
-
-                if (Schema::hasColumn('fo_luminaire_positions', 'terrain_id')) {
-                    DB::table('fo_luminaire_positions')
-                        ->whereIn('luminaire_frame_id', $frameIds)
-                        ->where('terrain_id', $terrain->id)
-                        ->update(['terrain_id' => null]);
-                }
-            }
+            app(FrameTerrainService::class)->clearDetachedTerrainsForStructure($structure, [(int) $terrain->id]);
         });
 
         $structure->load('structureType', 'accessType', 'safetyType', 'terrains', 'createdBy', 'media');

@@ -13,6 +13,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Modules\FieldOps\Filament\Resources\LuminaireFrameResource;
 use Modules\FieldOps\Models\LuminaireFrame;
+use Modules\FieldOps\Services\FrameTerrainService;
 
 /**
  * Structure belongsToMany LuminaireFrame (fo_luminaire_frame_structure) — attach/detach
@@ -49,12 +50,19 @@ class LuminaireFramesRelationManager extends RelationManager
                 'record' => $record,
                 'via_structure' => $this->getOwnerRecord()->getKey(),
             ]))
+            ->defaultSort('sort_order')
             ->columns([
+                TextColumn::make('sort_order')
+                    ->label(__('fieldops::resource.luminaire_frames.fields.sort_order'))
+                    ->sortable(),
                 TextColumn::make('frameType.name')
                     ->label(__('fieldops::resource.luminaire_frames.fields.frame_type'))
                     ->formatStateUsing(fn ($record) => '#'.$record->id.' — '.$record->frameType?->name)
                     ->badge()
                     ->color('info'),
+                TextColumn::make('terrain.name')
+                    ->label(__('fieldops::resource.luminaire_frames.fields.default_terrain'))
+                    ->placeholder('—'),
                 TextColumn::make('luminaires_count')
                     ->label(__('fieldops::resource.luminaire_frames.fields.luminaires_count'))
                     ->counts('luminaires'),
@@ -65,24 +73,13 @@ class LuminaireFramesRelationManager extends RelationManager
                     ->button()
                     ->icon('heroicon-m-plus')
                     ->color('primary')
-                    ->visible(fn () => $this->getOwnerRecord()->hasLuminaireFrameCapacity())
                     // CLA-751: resolved at render, once Filament has set the owner record.
                     ->url(fn (): string => LuminaireFrameResource::getUrl('create', [
                         'structure_ids' => [$this->getOwnerRecord()->getKey()],
                     ])),
                 AttachAction::make()
-                    ->visible(fn () => $this->getOwnerRecord()->hasLuminaireFrameCapacity())
                     ->recordSelect(fn (Select $select) => $select
                         ->searchable()
-                        // Hiding the button above is UI-only — re-check here too, in case
-                        // the action is somehow reached with a stale page state.
-                        ->rule(function (): \Closure {
-                            return function (string $attribute, mixed $value, \Closure $fail): void {
-                                if (! $this->getOwnerRecord()->hasLuminaireFrameCapacity()) {
-                                    $fail(__('fieldops::resource.luminaire_frames.validation.structure_capacity_exceeded'));
-                                }
-                            };
-                        })
                         ->getSearchResultsUsing(fn (string $search) => LuminaireFrame::query()
                             ->whereHas('frameType', fn ($q) => $q->where('name', 'like', "%{$search}%"))
                             ->orWhere('id', 'like', "%{$search}%")
@@ -97,7 +94,8 @@ class LuminaireFramesRelationManager extends RelationManager
                         })),
             ])
             ->recordActions([
-                DetachAction::make(),
+                DetachAction::make()
+                    ->after(fn (LuminaireFrame $record) => app(FrameTerrainService::class)->pruneInvalidTerrainsForFrame($record)),
             ]);
     }
 }
