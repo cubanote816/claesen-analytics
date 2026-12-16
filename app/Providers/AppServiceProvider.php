@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Contracts\MarketingCampaignInterface;
+use App\Database\CafcaReadOnlyGuard;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Event;
@@ -19,6 +20,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // CLA-846: read-only safety net for every sqlsrv-driver connection (CAFCA ERP).
+        CafcaReadOnlyGuard::register();
+
         // CLA-532: fail-closed allow-list. config('app.mailing_driver') is the
         // single, config:cache-safe source; an unknown or unset value raises a
         // controlled MailConfigurationException before any send — there is no
