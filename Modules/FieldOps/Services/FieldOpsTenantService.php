@@ -83,6 +83,37 @@ class FieldOpsTenantService
     }
 
     /**
+     * CLA-847: global catalog AI endpoints have no route-bound equipment model
+     * for EnforceFieldOpsTenantAccess to authorize. Non-broad-access users
+     * (e.g. technicians) must hold at least one active assigned client or an
+     * open assigned work order (CLA-500) before invoking paid AI providers or
+     * persisting global catalog types.
+     */
+    public function hasActiveFieldOpsScope(User $user): bool
+    {
+        if ($this->isClientUser($user)) {
+            return false;
+        }
+
+        if ($this->hasBroadAccess($user)) {
+            return true;
+        }
+
+        if ($this->allowedClientIds($user)->isNotEmpty()) {
+            return true;
+        }
+
+        if (! $user->employee_id) {
+            return false;
+        }
+
+        return FoMaintenanceWorkOrder::query()
+            ->where('assigned_employee_id', $user->employee_id)
+            ->whereNotIn('status', [MaintenanceWorkOrderStatus::COMPLETED, MaintenanceWorkOrderStatus::CANCELLED])
+            ->exists();
+    }
+
+    /**
      * Whether $user's own organization is the one FieldOps belongs to
      * (config('organizations.owned_modules'), D9) — same derivation
      * Gate::before (app/Providers/AppServiceProvider.php, D5) and

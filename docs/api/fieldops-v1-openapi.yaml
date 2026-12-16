@@ -12,13 +12,13 @@ info:
 
     **Status markers.** Every operation carries `x-status: implemented | planned`; planned ones also carry `x-ticket: B1..B8`. Planned fields on implemented schemas carry the same two keys on the property. `x-planned-changes` documents a behaviour change of an implemented route/field. `x-permissions` is the TARGET matrix of plan §1.4; where the code differs today, `x-permissions-current` and the description say so.
 
-    **Envelope.** Most endpoints answer `{ "success": true, "data": … }`. Exceptions (documented per route): `/me`, `/auth/login/sport`, `/pin-catalog`, `/notifications*` and `/maintenance-requests/{id}/convert`.
+    **Envelope.** Most endpoints answer `{ "success": true, "data": … }`. Exceptions (documented per route): `/me`, `/auth/login/sport`, `/auth/activate`, `/auth/setup-password`, `/pin-catalog`, `/notifications*` and `/maintenance-requests/{id}/convert`.
 
-    **Auth.** Cookie session: GET /sanctum/csrf-cookie, POST /auth/login/sport (X-XSRF-TOKEN header), then send the session cookie. A Bearer token (POST /auth/login, not modelled) also works. Client-portal users are limited to GET plus the maintenance-request actions.
+    **Auth.** Cookie session: GET /sanctum/csrf-cookie, POST /auth/login/sport (X-XSRF-TOKEN header), then send the session cookie. A Bearer token (POST /auth/login, not modelled) also works. First-time activation from Microsoft OAuth (`?activation_code=...&setup_required=true`) or client-portal invitation uses `POST /api/v1/auth/activate` (returns a 10-minute `setup_token`) followed by `POST /api/v1/auth/setup-password` (`/register/activate/{token}` and `/register/finish/{token}` do not exist in this backend). Client-portal users are limited to GET plus the maintenance-request actions.
 
     **Technician access (B2, CLA-814, implemented).** An administrator assigns clients to a technician in the backoffice user form (table `fo_client_user`). The assignment gives read access to those clients' installations, maintenance requests (including internal messages) and maintenance history (statistics stay scoped to the assigned clients), plus the equipment of the technician's own open work orders. It never gives portal capabilities (`can_report`, `can_manage_contacts`): the technician cannot create or change requests (403). Work orders are only the technician's own. `GET /clients/{id}/contacts` (client portal) lists only users with the client role, never assigned technicians. Changing a user's role between technician, client and other removes the assignments.
 
-    **Errors.** 401 `{message}`, 403 `{message}`, 404 `{message}`, 409 `{message[, current_position_version]}`, 422 `{message, errors}`, 429 as 422. Send `Accept: application/json` or the API still renders JSON for /api/* only.
+    **Errors.** 401 `{message}`, 403 `{message}`, 404 `{message}`, 409 `{message[, current_position_version]}` (and C15 planned `{success: false, message, current_version, data}`), 422 `{message, errors}`, 429 as 422. Send `Accept: application/json` or the API still renders JSON for /api/* only.
 
     **Pagination as implemented.** Plain lists use `paginate(50)` but serialise only `data` (no meta, no links; use `?page=`). `GET /luminaires` and `GET /maintenance-work-orders/history` return Laravel links+meta (default 25, max 100). `GET /notifications` returns the raw paginator. B6 adds `meta {current_page,last_page,per_page,total}` to the plain lists without changing `data`.
 
@@ -112,6 +112,81 @@ paths:
               schema: {$ref: '#/components/schemas/LogoutResponse'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
+  /auth/activate:
+    post:
+      operationId: exchangeActivationCode
+      summary: Redeem an activation_code for a short-lived password-setup token
+      tags: [Auth]
+      x-status: implemented
+      description: >-
+        Public endpoint (`throttle:5,1`) that exchanges the 64-character `activation_code` appended by Microsoft OAuth callback
+        (`?activation_code=...&setup_required=true`, 10-minute TTL) or client-portal invitation email (7-day TTL) for a 10-minute Sanctum Bearer
+        token scoped to ability `setup:password`. Single-use: clears the code immediately inside a transaction. Note: `/register/activate/{token}`
+        and `/register/finish/{token}` do not exist; use this route followed by `POST /api/v1/auth/setup-password`.
+      servers:
+      - {url: /api/v1}
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ActivateCodeRequest'}
+      responses:
+        '200':
+          description: Activation code redeemed; use `setup_token` as Bearer token on `POST /api/v1/auth/setup-password`.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ActivateCodeResponse'}
+        '409':
+          description: Account already activated.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+        '422':
+          description: Validation error (invalid `code` format) or invalid/expired activation code / disallowed app access.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - {$ref: '#/components/schemas/ValidationError'}
+                - {$ref: '#/components/schemas/ErrorMessage'}
+        '429':
+          description: Too many attempts (`throttle:5,1`).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+  /auth/setup-password:
+    post:
+      operationId: setupPasswordWithToken
+      summary: Complete account activation by setting the initial password
+      tags: [Auth]
+      x-status: implemented
+      description: >-
+        Requires the short-lived Sanctum Bearer `setup_token` (ability `setup:password`) returned by `POST /api/v1/auth/activate`. Sets the
+        password, stamps `password_set_at`, and revokes all `password-setup` tokens.
+      servers:
+      - {url: /api/v1}
+      security:
+      - {bearerToken: []}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SetupPasswordRequest'}
+      responses:
+        '200':
+          description: Password set; the user can now sign in.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MessageResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409':
+          description: Account already activated.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
   /me:
     get:
       operationId: getMe
@@ -276,6 +351,13 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ComplexResponse'}
+        '409':
+          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current complex.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ComplexVersionConflict'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -307,6 +389,13 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ComplexResponse'}
+        '409':
+          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current complex.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ComplexVersionConflict'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -467,6 +556,13 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/TerrainResponse'}
+        '409':
+          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current terrain.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TerrainVersionConflict'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -490,6 +586,13 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/TerrainResponse'}
+        '409':
+          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current terrain.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TerrainVersionConflict'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -515,7 +618,9 @@ paths:
       tags: [Terrains]
       x-status: planned
       x-ticket: B5
-      description: Creates version N+1 and syncs terrain.lat/lng with the outline centre. Never moves structures.
+      description: >-
+        Creates version N+1 and syncs terrain.lat/lng with the outline centre (and bumps terrain.version from B7). Never moves structures. Optional
+        `base_version` (C15, implemented in B5) rejects stale edits with 409 and returns the current outline without creating a new version.
       x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/terrainId'}
@@ -530,6 +635,13 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/TerrainResponse'}
+        '409':
+          description: Stale `base_version`; no outline version was created and `data` carries the current outline.
+          x-status: planned
+          x-ticket: B5
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OutlineVersionConflict'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -694,6 +806,13 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/StructureResponse'}
+        '409':
+          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current structure.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StructureVersionConflict'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -717,6 +836,13 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/StructureResponse'}
+        '409':
+          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current structure.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StructureVersionConflict'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -869,6 +995,13 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/LuminaireFrameResponse'}
+        '409':
+          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current frame.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireFrameVersionConflict'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -892,6 +1025,13 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/LuminaireFrameResponse'}
+        '409':
+          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current frame.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireFrameVersionConflict'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -927,6 +1067,82 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+  /luminaire-frames/{frameId}/vision-suggestions:
+    post:
+      operationId: suggestLuminairesFromPhoto
+      summary: Identify luminaire types from a frame photo (AI vision)
+      tags: [Luminaire frames]
+      x-status: implemented
+      description: >-
+        Read-only AI suggestion against the internal LuminaireType catalog (`throttle:10,1`). Requires `fieldops.ai` and tenant visibility of
+        `{frameId}` (technicians only on assigned clients or open work orders). Never persists anything. When the AI provider is unavailable, the
+        controller degrades gracefully to HTTP 200 with `status: "unknown"` and `candidates: []` (upstream gateway failures may return 503).
+      x-permissions: {technician: 'yes (assigned clients or open orders + fieldops.ai)', project_manager: 'yes (fieldops.ai)', admin: 'yes (fieldops.ai)', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/frameId'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/VisionPhotoRequest'}
+      responses:
+        '200':
+          description: 'Identification candidates (or `status: "unknown"` if uncertain/provider unavailable).'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireVisionSuggestionResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429':
+          description: Rate-limited (`throttle:10,1` per user).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+        '503':
+          description: AI provider / upstream gateway unavailable.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+  /luminaire-frames/{frameId}/vision-luminaire-detections:
+    post:
+      operationId: detectLuminairesFromPhoto
+      summary: Detect luminaire positions and types in a frame photo (AI vision)
+      tags: [Luminaire frames]
+      x-status: implemented
+      description: >-
+        Read-only multi-luminaire detection (`throttle:10,1`). Requires `fieldops.ai` and tenant visibility of `{frameId}` (technicians only on
+        assigned clients or open work orders). Never creates luminaires; the technician confirms each detection via `POST /luminaires`. Provider
+        failures degrade gracefully to HTTP 200 with `status: "unknown"` and `detections: []` (upstream gateway failures may return 503).
+      x-permissions: {technician: 'yes (assigned clients or open orders + fieldops.ai)', project_manager: 'yes (fieldops.ai)', admin: 'yes (fieldops.ai)', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/frameId'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/VisionPhotoRequest'}
+      responses:
+        '200':
+          description: Detected fixtures and optional placeholder IDs for unidentified luminaires.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireDetectionVisionResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429':
+          description: Rate-limited (`throttle:10,1` per user).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+        '503':
+          description: AI provider / upstream gateway unavailable.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
   /luminaires:
     get:
       operationId: listLuminaires
@@ -1064,10 +1280,15 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/LuminaireResponse'}
         '409':
-          description: Stale `position_version` while changing frame_x/frame_y (optimistic concurrency).
+          description: >-
+            Stale `position_version` while changing frame_x/frame_y (implemented), or stale `expected_version` (planned B7 / C15). When both are
+            sent, both are checked and either can return 409.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/PositionConflict'}
+              schema:
+                oneOf:
+                - {$ref: '#/components/schemas/PositionConflict'}
+                - {$ref: '#/components/schemas/LuminaireVersionConflict'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -1092,10 +1313,15 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/LuminaireResponse'}
         '409':
-          description: Stale `position_version` while changing frame_x/frame_y (optimistic concurrency).
+          description: >-
+            Stale `position_version` while changing frame_x/frame_y (implemented), or stale `expected_version` (planned B7 / C15). When both are
+            sent, both are checked and either can return 409.
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/PositionConflict'}
+              schema:
+                oneOf:
+                - {$ref: '#/components/schemas/PositionConflict'}
+                - {$ref: '#/components/schemas/LuminaireVersionConflict'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -1216,6 +1442,13 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ElectricalBoardResponse'}
+        '409':
+          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current board.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ElectricalBoardVersionConflict'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -1239,6 +1472,13 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ElectricalBoardResponse'}
+        '409':
+          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current board.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ElectricalBoardVersionConflict'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -1399,6 +1639,135 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '422': {$ref: '#/components/responses/ValidationFailed'}
+  /luminaire-frame-types/vision-suggestions:
+    post:
+      operationId: suggestFrameTypeFromPhoto
+      summary: Identify a frame type from a photo (AI vision)
+      tags: [Catalogs]
+      x-status: implemented
+      description: >-
+        Read-only AI suggestion against the LuminaireFrameType catalog (`throttle:10,1`). Requires `fieldops.ai` and active FieldOps scope
+        (broad access, at least one assigned client, or an open assigned work order — CLA-847). Never creates records. Provider failures degrade
+        gracefully to HTTP 200 with `status: "unknown"` and `candidates: []` (upstream gateway failures may return 503).
+      x-permissions: {technician: 'yes (assigned client or open order + fieldops.ai)', project_manager: 'yes (fieldops.ai)', admin: 'yes (fieldops.ai)', read_only: 'no'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/VisionPhotoRequest'}
+      responses:
+        '200':
+          description: 'Frame-type candidates (or `status: "unknown"`).'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrameTypeVisionSuggestionResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429':
+          description: Rate-limited (`throttle:10,1` per user).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+        '503':
+          description: AI provider / upstream gateway unavailable.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+  /luminaire-frame-types/vision-generate:
+    post:
+      operationId: generateFrameTypeFromPhoto
+      summary: Generate a catalog-style frame illustration preview from a photo (AI)
+      tags: [Catalogs]
+      x-status: implemented
+      description: >-
+        Read-only AI image generation preview (`throttle:10,1`). Requires `fieldops.ai` and active FieldOps scope (broad access, at least one
+        assigned client, or an open assigned work order — CLA-847). Nothing is persisted until the user confirms via
+        `POST /luminaire-frame-types/from-generated`. Provider failures degrade gracefully to HTTP 200 with `status: "failed"` and null fields
+        (upstream gateway failures may return 503).
+      x-permissions: {technician: 'yes (assigned client or open order + fieldops.ai)', project_manager: 'yes (fieldops.ai)', admin: 'yes (fieldops.ai)', read_only: 'no'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/VisionPhotoRequest'}
+      responses:
+        '200':
+          description: 'Generated PNG preview (base64) and suggested name, or `status: "failed"`.'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FrameTypeVisionGenerateResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429':
+          description: Rate-limited (`throttle:10,1` per user).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+        '503':
+          description: AI provider / upstream gateway unavailable.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+  /luminaire-frame-types/from-generated:
+    post:
+      operationId: createLuminaireFrameTypeFromGenerated
+      summary: Persist a technician-confirmed AI-generated frame type
+      tags: [Catalogs]
+      x-status: implemented
+      description: >-
+        Persists the generated PNG to public storage and creates a `LuminaireFrameType` (`source=ai_generated`, `throttle:10,1`). Requires
+        `fieldops.ai`, `fieldops.create`, and active FieldOps scope (CLA-847).
+      x-permissions: {technician: 'yes (assigned client or open order + fieldops.ai + fieldops.create)', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FrameTypeFromGeneratedRequest'}
+      responses:
+        '201':
+          description: Created; `image` is a relative /storage path.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireFrameTypeResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429':
+          description: Rate-limited (`throttle:10,1` per user).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
+  /luminaire-types/from-suggestion:
+    post:
+      operationId: createLuminaireTypeFromSuggestion
+      summary: Persist a technician-confirmed out-of-catalog AI luminaire suggestion
+      tags: [Catalogs]
+      x-status: implemented
+      description: >-
+        Creates (or reuses case-insensitively) the subgroup (`brand`) and `LuminaireType` (`model_name`) marked `source=ai_suggestion`
+        (`throttle:10,1`). Requires `fieldops.ai`, `fieldops.create`, and active FieldOps scope (CLA-847).
+      x-permissions: {technician: 'yes (assigned client or open order + fieldops.ai + fieldops.create)', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LuminaireTypeFromSuggestionRequest'}
+      responses:
+        '201':
+          description: Created or existing deduplicated luminaire type.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LuminaireTypeResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429':
+          description: Rate-limited (`throttle:10,1` per user).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
   /pin-catalog:
     get:
       operationId: getPinCatalog
@@ -1432,11 +1801,25 @@ paths:
           multipart/form-data:
             schema: {$ref: '#/components/schemas/MediaUploadRequest'}
       responses:
+        '200':
+          description: Planned (B7 / C15) — idempotent retry matching an existing `client_uuid` for the same user and target model.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaUploadedResponse'}
         '201':
           description: Uploaded.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/MediaUploadedResponse'}
+        '409':
+          description: Planned (B7 / C15) — `client_uuid` already used by another user or another target model.
+          x-status: planned
+          x-ticket: B7
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorMessage'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
@@ -2660,6 +3043,11 @@ components:
         name: {type: string}
         url: {type: string}
         thumb_url: {type: [string, 'null']}
+        client_uuid: {type: [string, 'null'], format: uuid, x-status: planned, x-ticket: B7}
+        taken_at: {type: [string, 'null'], format: date-time, x-status: planned, x-ticket: B7}
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90, x-status: planned, x-ticket: B7}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180, x-status: planned, x-ticket: B7}
+        accuracy_m: {type: [number, 'null'], minimum: 0, x-status: planned, x-ticket: B7}
       required: [id, name, url, thumb_url]
     MediaDocument:
       type: object
@@ -2685,6 +3073,11 @@ components:
         size: {type: integer}
         url: {type: string}
         thumb_url: {type: [string, 'null']}
+        client_uuid: {type: [string, 'null'], format: uuid, x-status: planned, x-ticket: B7}
+        taken_at: {type: [string, 'null'], format: date-time, x-status: planned, x-ticket: B7}
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90, x-status: planned, x-ticket: B7}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180, x-status: planned, x-ticket: B7}
+        accuracy_m: {type: [number, 'null'], minimum: 0, x-status: planned, x-ticket: B7}
       required: [id, name, mime_type, size, url, thumb_url]
     WorkOrderStatus: {type: string, enum: [planned, assigned, in_progress, awaiting_validation, completed, cancelled]}
     WorkOrderPriority: {type: string, enum: [low, medium, high, urgent]}
@@ -2788,6 +3181,13 @@ components:
             Sport PUT only when the coordinates change. The CAFCA sync never sets or overwrites it. Existing rows start as null.
           x-status: planned
           x-ticket: B6
+        version:
+          type: integer
+          minimum: 1
+          readOnly: true
+          description: Optimistic-concurrency record version (starts at 1; incremented on API/backoffice changes, never on no-op CAFCA syncs).
+          x-status: planned
+          x-ticket: B7
       required:
       - id
       - name
@@ -2835,6 +3235,12 @@ components:
         lat: {type: [number, 'null'], minimum: -90, maximum: 90}
         lng: {type: [number, 'null'], minimum: -180, maximum: 180}
         zoom: {type: [number, 'null'], minimum: 1, maximum: 22}
+        expected_version:
+          type: integer
+          minimum: 1
+          description: Optional optimistic-concurrency guard (C15). When present and stale, returns 409 without writing. Omitted = last-write-wins.
+          x-status: planned
+          x-ticket: B7
       x-planned-changes:
       - ticket: B6
         change: >-
@@ -2893,6 +3299,12 @@ components:
         rotation_deg: {type: number, minimum: 0, exclusiveMaximum: 180}
         visible_on_imagery: {type: boolean, default: true}
         source: {$ref: '#/components/schemas/OutlineSource'}
+        base_version:
+          type: integer
+          minimum: 1
+          description: Optional current outline version the client edited against (C15, implemented in B5). Returns 409 if stale.
+          x-status: planned
+          x-ticket: B5
       required: [lat, lng, length_m, width_m, rotation_deg, source]
       x-status: planned
       x-ticket: B5
@@ -2933,6 +3345,13 @@ components:
           description: >-
             Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
             that belongs to another record/user answers 409.
+          x-status: planned
+          x-ticket: B7
+        version:
+          type: integer
+          minimum: 1
+          readOnly: true
+          description: Optimistic-concurrency record version (starts at 1; incremented on updates and new outline versions).
           x-status: planned
           x-ticket: B7
       required: [id, complex_id, name, lat, lng, photos, documents, translation_status]
@@ -2978,6 +3397,12 @@ components:
           description: 'Merged locale by locale: omitted locales keep their value.'
         lat: {type: [number, 'null'], minimum: -90, maximum: 90}
         lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        expected_version:
+          type: integer
+          minimum: 1
+          description: Optional optimistic-concurrency guard (C15). When present and stale, returns 409 without writing. Omitted = last-write-wins.
+          x-status: planned
+          x-ticket: B7
     TerrainCount:
       type: object
       properties:
@@ -3105,6 +3530,13 @@ components:
             that belongs to another record/user answers 409.
           x-status: planned
           x-ticket: B7
+        version:
+          type: integer
+          minimum: 1
+          readOnly: true
+          description: Optimistic-concurrency record version (starts at 1; incremented on updates and terrain attach/detach).
+          x-status: planned
+          x-ticket: B7
       required:
       - id
       - height
@@ -3204,6 +3636,12 @@ components:
           minItems: 0
           uniqueItems: true
           description: absent = untouched; array = sync (empty array allowed when the pole has complex_id).
+        expected_version:
+          type: integer
+          minimum: 1
+          description: Optional optimistic-concurrency guard (C15). When present and stale, returns 409 without writing. Omitted = last-write-wins.
+          x-status: planned
+          x-ticket: B7
     LuminaireFrameType:
       type: object
       properties:
@@ -3308,6 +3746,13 @@ components:
             that belongs to another record/user answers 409.
           x-status: planned
           x-ticket: B7
+        version:
+          type: integer
+          minimum: 1
+          readOnly: true
+          description: Optimistic-concurrency record version (starts at 1; independent of position_version).
+          x-status: planned
+          x-ticket: B7
       required:
       - id
       - luminaire_position_id
@@ -3362,6 +3807,13 @@ components:
             that belongs to another record/user answers 409.
           x-status: planned
           x-ticket: B7
+        version:
+          type: integer
+          minimum: 1
+          readOnly: true
+          description: Optimistic-concurrency record version (starts at 1).
+          x-status: planned
+          x-ticket: B7
       required: [id]
     LuminaireFrameCreateRequest:
       type: object
@@ -3396,6 +3848,12 @@ components:
           description: absent = untouched; null = detach all; array = sync.
         terrain_id: {type: [integer, 'null'], x-status: planned, x-ticket: B4}
         sort_order: {type: integer, x-status: planned, x-ticket: B4}
+        expected_version:
+          type: integer
+          minimum: 1
+          description: Optional optimistic-concurrency guard (C15). When present and stale, returns 409 without writing. Omitted = last-write-wins.
+          x-status: planned
+          x-ticket: B7
     LuminaireCreateRequest:
       type: object
       properties:
@@ -3463,6 +3921,12 @@ components:
         luminaire_type_id: {type: integer}
         luminaire_subgroup_id: {type: integer}
         serial_number: {type: string, maxLength: 50, description: Unique except for itself.}
+        expected_version:
+          type: integer
+          minimum: 1
+          description: Optional optimistic-concurrency guard (C15; independent of position_version). When present and stale, returns 409 without writing.
+          x-status: planned
+          x-ticket: B7
     LuminaireReplaceRequest:
       type: object
       properties:
@@ -3525,6 +3989,13 @@ components:
             required: [id]
         created_by: {$ref: '#/components/schemas/UserRef'}
         translation_status: {type: string}
+        version:
+          type: integer
+          minimum: 1
+          readOnly: true
+          description: Optimistic-concurrency record version (starts at 1).
+          x-status: planned
+          x-ticket: B7
       required: [id, lat, lng, location_description, photos, documents, translation_status]
     ElectricalBoardCreateRequest:
       type: object
@@ -3582,6 +4053,12 @@ components:
           items: {type: integer}
           uniqueItems: true
           description: same semantics
+        expected_version:
+          type: integer
+          minimum: 1
+          description: Optional optimistic-concurrency guard (C15). When present and stale, returns 409 without writing. Omitted = last-write-wins.
+          x-status: planned
+          x-ticket: B7
     MediaUploadRequest:
       type: object
       properties:
@@ -3590,6 +4067,38 @@ components:
           type: string
           format: binary
           description: 'photos: jpeg/jpg/png/webp ≤ 10 MB; documents: pdf ≤ 20 MB; videos: mp4/webm/mov/qt ≤ 100 MB.'
+        client_uuid:
+          type: [string, 'null']
+          format: uuid
+          description: Optional idempotency UUID (C15 / B7). Same uuid + same user + same target returns 200 with existing media; different user/target returns 409.
+          x-status: planned
+          x-ticket: B7
+        taken_at:
+          type: [string, 'null']
+          format: date-time
+          description: Optional EXIF capture timestamp preserved before client-side JPEG recompression (stored in media custom_properties).
+          x-status: planned
+          x-ticket: B7
+        lat:
+          type: [number, 'null']
+          minimum: -90
+          maximum: 90
+          description: Optional EXIF latitude preserved before recompression.
+          x-status: planned
+          x-ticket: B7
+        lng:
+          type: [number, 'null']
+          minimum: -180
+          maximum: 180
+          description: Optional EXIF longitude preserved before recompression.
+          x-status: planned
+          x-ticket: B7
+        accuracy_m:
+          type: [number, 'null']
+          minimum: 0
+          description: Optional GPS accuracy in metres.
+          x-status: planned
+          x-ticket: B7
       required: [collection, file]
     FrameTypeCustomRequest:
       type: object
@@ -4310,6 +4819,7 @@ components:
         location_confirmed_at: {type: [string, 'null'], format: date-time}
         counts: {$ref: '#/components/schemas/ComplexCounts'}
         open_requests: {type: integer}
+        version: {type: integer, minimum: 1, readOnly: true, x-status: planned, x-ticket: B7}
       required:
       - id
       - name
@@ -4338,6 +4848,7 @@ components:
           - {type: 'null'}
         archived_at: {type: [string, 'null'], format: date-time}
         photos_count: {type: integer}
+        version: {type: integer, minimum: 1, readOnly: true, x-status: planned, x-ticket: B7}
       required:
       - id
       - complex_id
@@ -4366,6 +4877,7 @@ components:
         position_version: {type: [integer, 'null']}
         is_current: {type: boolean}
         photos_count: {type: integer}
+        version: {type: integer, minimum: 1, readOnly: true, x-status: planned, x-ticket: B7}
       required:
       - id
       - luminaire_position_id
@@ -4390,6 +4902,7 @@ components:
         terrain_id: {type: [integer, 'null']}
         sort_order: {type: integer}
         photos_count: {type: integer}
+        version: {type: integer, minimum: 1, readOnly: true, x-status: planned, x-ticket: B7}
         luminaires:
           type: array
           items: {$ref: '#/components/schemas/LuminaireMapItem'}
@@ -4412,6 +4925,7 @@ components:
           type: array
           items: {type: integer}
         photos_count: {type: integer}
+        version: {type: integer, minimum: 1, readOnly: true, x-status: planned, x-ticket: B7}
         frames:
           type: array
           items: {$ref: '#/components/schemas/FrameMapItem'}
@@ -4444,6 +4958,7 @@ components:
           type: array
           items: {type: integer}
         photos_count: {type: integer}
+        version: {type: integer, minimum: 1, readOnly: true, x-status: planned, x-ticket: B7}
       required: [id, electrical_board_type_id, lat, lng, structure_ids, terrain_ids, photos_count]
       x-status: planned
       x-ticket: B6
@@ -4859,3 +5374,220 @@ components:
         success: {type: boolean, const: true}
         data: {$ref: '#/components/schemas/MaintenanceRecord'}
       required: [success, data]
+    ActivateCodeRequest:
+      type: object
+      properties:
+        code: {type: string, minLength: 64, maxLength: 64, description: 64-character activation_code from Microsoft OAuth redirect or client invitation.}
+      required: [code]
+    ActivateCodeResponse:
+      type: object
+      properties:
+        setup_token: {type: string, description: Short-lived Sanctum Bearer token with ability `setup:password`.}
+        expires_in: {type: integer, const: 600, description: Token lifetime in seconds.}
+      required: [setup_token, expires_in]
+    SetupPasswordRequest:
+      type: object
+      properties:
+        password: {type: string, minLength: 8}
+        password_confirmation: {type: string, minLength: 8}
+      required: [password, password_confirmation]
+    MessageResponse:
+      type: object
+      description: Non-envelope JSON success message (`{message}`).
+      properties:
+        message: {type: string}
+      required: [message]
+    VisionPhotoRequest:
+      type: object
+      properties:
+        photo:
+          type: string
+          format: binary
+          description: Photo of the frame/luminaires (`jpeg`/`jpg`/`png`/`webp`, max 10 MB / 10240 KB).
+      required: [photo]
+    LuminaireVisionCandidate:
+      type: object
+      properties:
+        catalog_id: {type: [integer, 'null']}
+        suggested_brand: {type: [string, 'null']}
+        suggested_model: {type: [string, 'null']}
+        confidence: {type: number, minimum: 0, maximum: 1}
+        evidence:
+          type: array
+          items: {type: string}
+        status: {type: string, enum: [identified, probable, unknown]}
+      required: [catalog_id, suggested_brand, suggested_model, confidence, evidence, status]
+    LuminaireVisionSuggestionResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: object
+          properties:
+            luminaire_frame_id: {type: integer}
+            status: {type: string, enum: [identified, probable, unknown]}
+            candidates:
+              type: array
+              items: {$ref: '#/components/schemas/LuminaireVisionCandidate'}
+          required: [luminaire_frame_id, status, candidates]
+      required: [success, data]
+    LuminaireDetectionItem:
+      type: object
+      properties:
+        x: {type: number}
+        y: {type: number}
+        catalog_id: {type: [integer, 'null']}
+        confidence: {type: number, minimum: 0, maximum: 1}
+        evidence:
+          type: array
+          items: {type: string}
+        status: {type: string, enum: [identified, probable, unknown]}
+      required: [x, y, catalog_id, confidence, evidence, status]
+    LuminaireDetectionPlaceholder:
+      type: object
+      properties:
+        luminaire_type_id: {type: integer}
+        luminaire_subgroup_id: {type: integer}
+      required: [luminaire_type_id, luminaire_subgroup_id]
+    LuminaireDetectionVisionResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: object
+          properties:
+            luminaire_frame_id: {type: integer}
+            status: {type: string, enum: [detected, unknown]}
+            detections:
+              type: array
+              items: {$ref: '#/components/schemas/LuminaireDetectionItem'}
+            placeholder:
+              oneOf:
+              - {$ref: '#/components/schemas/LuminaireDetectionPlaceholder'}
+              - {type: 'null'}
+          required: [luminaire_frame_id, status, detections, placeholder]
+      required: [success, data]
+    FrameTypeVisionCandidate:
+      type: object
+      properties:
+        catalog_id: {type: [integer, 'null']}
+        confidence: {type: number, minimum: 0, maximum: 1}
+        evidence:
+          type: array
+          items: {type: string}
+        status: {type: string, enum: [identified, probable, unknown]}
+      required: [catalog_id, confidence, evidence, status]
+    FrameTypeVisionSuggestionResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: object
+          properties:
+            status: {type: string, enum: [identified, probable, unknown]}
+            candidates:
+              type: array
+              items: {$ref: '#/components/schemas/FrameTypeVisionCandidate'}
+          required: [status, candidates]
+      required: [success, data]
+    FrameTypeVisionGenerateResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data:
+          type: object
+          properties:
+            status: {type: string, enum: [generated, failed]}
+            image_base64: {type: [string, 'null']}
+            mime_type: {type: [string, 'null']}
+            suggested_name: {type: [string, 'null']}
+          required: [status, image_base64, mime_type, suggested_name]
+      required: [success, data]
+    FrameTypeFromGeneratedRequest:
+      type: object
+      properties:
+        name: {type: string, maxLength: 255}
+        image_base64: {type: string, maxLength: 5000000, description: Base64-encoded image bytes validated via getimagesizefromstring().}
+      required: [name, image_base64]
+    LuminaireTypeFromSuggestionRequest:
+      type: object
+      properties:
+        brand: {type: string, maxLength: 255}
+        model_name: {type: string, maxLength: 255}
+      required: [brand, model_name]
+    LuminaireTypeResponse:
+      type: object
+      properties:
+        success: {type: boolean, const: true}
+        data: {$ref: '#/components/schemas/LuminaireType'}
+      required: [success, data]
+    ComplexVersionConflict:
+      type: object
+      x-status: planned
+      x-ticket: B7
+      properties:
+        success: {type: boolean, const: false}
+        message: {type: string}
+        current_version: {type: integer}
+        data: {$ref: '#/components/schemas/Complex'}
+      required: [success, message, current_version, data]
+    TerrainVersionConflict:
+      type: object
+      x-status: planned
+      x-ticket: B7
+      properties:
+        success: {type: boolean, const: false}
+        message: {type: string}
+        current_version: {type: integer}
+        data: {$ref: '#/components/schemas/Terrain'}
+      required: [success, message, current_version, data]
+    StructureVersionConflict:
+      type: object
+      x-status: planned
+      x-ticket: B7
+      properties:
+        success: {type: boolean, const: false}
+        message: {type: string}
+        current_version: {type: integer}
+        data: {$ref: '#/components/schemas/Structure'}
+      required: [success, message, current_version, data]
+    LuminaireFrameVersionConflict:
+      type: object
+      x-status: planned
+      x-ticket: B7
+      properties:
+        success: {type: boolean, const: false}
+        message: {type: string}
+        current_version: {type: integer}
+        data: {$ref: '#/components/schemas/LuminaireFrame'}
+      required: [success, message, current_version, data]
+    LuminaireVersionConflict:
+      type: object
+      x-status: planned
+      x-ticket: B7
+      properties:
+        success: {type: boolean, const: false}
+        message: {type: string}
+        current_version: {type: integer}
+        data: {$ref: '#/components/schemas/Luminaire'}
+      required: [success, message, current_version, data]
+    ElectricalBoardVersionConflict:
+      type: object
+      x-status: planned
+      x-ticket: B7
+      properties:
+        success: {type: boolean, const: false}
+        message: {type: string}
+        current_version: {type: integer}
+        data: {$ref: '#/components/schemas/ElectricalBoard'}
+      required: [success, message, current_version, data]
+    OutlineVersionConflict:
+      type: object
+      x-status: planned
+      x-ticket: B5
+      properties:
+        success: {type: boolean, const: false}
+        message: {type: string}
+        current_version: {type: integer}
+        data: {$ref: '#/components/schemas/TerrainOutline'}
+      required: [success, message, current_version, data]
