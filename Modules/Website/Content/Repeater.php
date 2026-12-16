@@ -7,6 +7,11 @@ namespace Modules\Website\Content;
 /**
  * A list of items inside a section (FAQ, reasons, steps, timeline). Items are
  * numbered from 1; their fields are addressed as "{repeater}.{field}".
+ *
+ * A positional list is tied, item by item, to data the website keeps locally (a
+ * sector card's slug, image and link; a method step's number, colour and image; a
+ * kennis group's id): its items can be edited but not reordered or deleted, which
+ * would move a text onto another item (CLA-798).
  */
 final readonly class Repeater
 {
@@ -19,7 +24,14 @@ final readonly class Repeater
         public int $min,
         public int $max,
         public array $fields,
+        public bool $positional = false,
     ) {}
+
+    /** The same list, tied to the website's items by position. */
+    public function positional(): self
+    {
+        return new self($this->key, $this->labelKey, $this->min, $this->max, $this->fields, true);
+    }
 
     /**
      * @param  array<int, Field>  $fields

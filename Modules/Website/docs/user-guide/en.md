@@ -119,13 +119,61 @@ Rebuilds the whole site.
 
 ## Website copy {#website-copy}
 
-Each web page has its own editor under **Content** (today: the home page). The page is split into sections, and lists such as the FAQ or the steps are repeaters: add, remove and reorder items with the buttons.
+Each web page has its own editor under **Content**. The page is split into sections, and lists such as the FAQ or the steps are repeaters: add, remove and reorder items with the buttons.
 
-- Edit the text **in Dutch (NL) only**. The AI translates FR, EN and DE when you save, and those translations wait in **Translation review** before they go live. Nothing else is shown for the other languages here.
+- Write each text **once, in Dutch, French, English or German**. When you save, the AI detects the language, places your text in it and translates the other three; those translations wait in **Translation review** before they go live. Nothing else is shown for the other languages here.
 - The switch **Review translations before publishing** decides whether each translation needs your approval (on, the default) or is used as soon as it is written.
 - Save from the bar that appears at the bottom, or discard to go back to what is stored. Saving only writes the fields you changed, so unchanged text is not translated again.
-- The first copy comes from the website itself: it was imported in Dutch (NL), and its French, English and German versions start in **Translation review** until you approve them. Until then the website keeps using its own copy (the same text).
+- The first copy comes from the website itself: it was imported in Dutch, and its French, English and German versions start in **Translation review** until you approve them. Until then the website keeps using its own copy (the same text).
 - Fields have a maximum length and accept plain text only (no `<` or `>`); links must start with `http://` or `https://`.
+
+### [[label:website.content.pages.home]]: [[action:website.publication.actions.publish_now]] {#action-home-content-page-publish_now}
+
+Rebuilds the whole site with the saved copy of every page. See [Publishing](#publishing).
+
+### [[label:website.content.pages.over-ons]]: [[action:website.publication.actions.publish_now]] {#action-about-content-page-publish_now}
+
+Rebuilds the whole site with the saved copy of every page. See [Publishing](#publishing).
+
+### [[label:website.content.pages.kennis]]: [[action:website.publication.actions.publish_now]] {#action-kennis-content-page-publish_now}
+
+Rebuilds the whole site with the saved copy of every page. See [Publishing](#publishing).
+
+### [[label:website.content.pages.sectoren]]: [[action:website.publication.actions.publish_now]] {#action-sectoren-content-page-publish_now}
+
+Rebuilds the whole site with the saved copy of every page. See [Publishing](#publishing).
+
+### [[label:website.content.pages.sector-sport]]: [[action:website.publication.actions.publish_now]] {#action-sector-sport-content-page-publish_now}
+
+Rebuilds the whole site with the saved copy of every page. See [Publishing](#publishing).
+
+### [[label:website.content.pages.sector-stadions]]: [[action:website.publication.actions.publish_now]] {#action-sector-stadions-content-page-publish_now}
+
+Rebuilds the whole site with the saved copy of every page. See [Publishing](#publishing).
+
+### [[label:website.content.pages.sector-industrie]]: [[action:website.publication.actions.publish_now]] {#action-sector-industrie-content-page-publish_now}
+
+Rebuilds the whole site with the saved copy of every page. See [Publishing](#publishing).
+
+### [[label:website.content.pages.sector-publiek]]: [[action:website.publication.actions.publish_now]] {#action-sector-publiek-content-page-publish_now}
+
+Rebuilds the whole site with the saved copy of every page. See [Publishing](#publishing).
+
+### [[label:website.content.pages.privacy]]: [[action:website.publication.actions.publish_now]] {#action-privacy-content-page-publish_now}
+
+Rebuilds the whole site with the saved copy of every page. See [Publishing](#publishing).
+
+### [[label:website.content.pages.privacy]]: [[action:website.content.privacy.version_action]] {#action-privacy-content-page-legal_version}
+
+Records the version number and effective date of the privacy policy shown on the website. It changes only that legal record, never the page copy.
+
+### [[label:website.content.pages.ui]]: [[action:website.publication.actions.publish_now]] {#action-ui-content-page-publish_now}
+
+Rebuilds the whole site with the saved copy of every page. See [Publishing](#publishing).
+
+### [[label:website.content.pages.notfound]]: [[action:website.publication.actions.publish_now]] {#action-not-found-content-page-publish_now}
+
+Rebuilds the whole site with the saved copy of every page. See [Publishing](#publishing).
 
 ## Projects {#projects}
 

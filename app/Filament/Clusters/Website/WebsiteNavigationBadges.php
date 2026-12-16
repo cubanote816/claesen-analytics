@@ -10,6 +10,7 @@ use Modules\Intelligence\Models\TranslationState;
 use Modules\Website\Models\Announcement;
 use Modules\Website\Models\ConsultationRequest;
 use Modules\Website\Models\ContentEntry;
+use Modules\Website\Models\LegalDocument;
 use Modules\Website\Models\PagePublication;
 use Modules\Website\Models\PublicationState;
 use Modules\Website\Models\SiteSetting;
@@ -51,6 +52,7 @@ final class WebsiteNavigationBadges
     private const CHANGE_SUBJECT_TYPES = [
         Announcement::class,
         ContentEntry::class,
+        LegalDocument::class,
         MediaSlot::class,
         Project::class,
     ];
@@ -142,7 +144,7 @@ final class WebsiteNavigationBadges
         $watermark = PublicationState::current($siteId)->last_published_activity_id;
         $ids = ContentEntry::query()->where('site_id', $siteId)->where('page', $page)->pluck('id');
 
-        return ActivityLogEntry::query()
+        $count = ActivityLogEntry::query()
             ->where('site_id', $siteId)
             ->where('subject_type', ContentEntry::class)
             ->when($watermark !== null, fn ($query) => $query->where('id', '>', $watermark))
@@ -152,6 +154,28 @@ final class WebsiteNavigationBadges
                     ->orWhere('attribute_changes->old->page', $page);
             })
             ->count();
+
+        // T7c: the privacy page also owns its LegalDocument's version and date (S5). An update
+        // logs only the changed columns (no doc_id), so the documents are the ones that exist now
+        // plus the ones whose logged attributes name the doc_id (a creation or a deletion carries
+        // the whole row): a deleted document keeps counting until the next publication.
+        $legal = 0;
+        if ($page === 'privacy') {
+            $logged = ActivityLogEntry::query()
+                ->where('site_id', $siteId)
+                ->where('subject_type', LegalDocument::class)
+                ->where(function ($query): void {
+                    $query->where('attribute_changes->attributes->doc_id', 'privacy')
+                        ->orWhere('attribute_changes->old->doc_id', 'privacy');
+                })
+                ->pluck('subject_id');
+            $documents = LegalDocument::query()->where('site_id', $siteId)->where('doc_id', 'privacy')->pluck('id')
+                ->merge($logged)->unique()->values()->all();
+
+            $legal = $documents === [] ? 0 : self::changesSincePublication($siteId, LegalDocument::class, $documents);
+        }
+
+        return $count + $legal;
     }
 
     /** Solicitudes nuevas: lo que la bandeja todavía no tomó. */

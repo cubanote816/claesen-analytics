@@ -174,4 +174,88 @@ final class LegalDocumentApiTest extends TestCase
 
         $this->assertNotNull($bertelsDoc->fresh());
     }
+
+    public function test_a_row_with_text_keeps_its_exact_json(): void
+    {
+        LegalDocument::create([
+            'site_id' => Site::claesenId(), 'doc_id' => 'privacy',
+            'title' => ['nl' => 'Privacyverklaring'], 'body' => ['nl' => "Paragraaf één.\n\nParagraaf twee."],
+            'version' => '2026-10-01', 'effective_date' => '2026-10-01',
+        ]);
+
+        $this->getJson('/v1/website/legal/privacy', ['Accept-Language' => 'nl'])->assertOk()->assertExactJson(['data' => [
+            'doc_id' => 'privacy', 'version' => '2026-10-01', 'effective_date' => '2026-10-01', 'locale' => 'nl',
+            'title' => 'Privacyverklaring', 'body' => "Paragraaf één.\n\nParagraaf twee.", 'translation_status' => 'machine',
+        ]]);
+
+        // Strict site, locale without text: null stays null (CLA-611 G9).
+        config(['website.public_api.strict_locale_site_keys' => [Site::find(Site::claesenId())->key]]);
+        $this->getJson('/v1/website/legal/privacy', ['Accept-Language' => 'fr'])->assertOk()->assertExactJson(['data' => [
+            'doc_id' => 'privacy', 'version' => '2026-10-01', 'effective_date' => '2026-10-01', 'locale' => 'fr',
+            'title' => null, 'body' => null, 'translation_status' => 'failed',
+        ]]);
+    }
+
+    public function test_a_metadata_only_row_serves_empty_strings_and_missing_in_every_locale(): void
+    {
+        LegalDocument::create([
+            'site_id' => Site::claesenId(), 'doc_id' => 'privacy', 'title' => [], 'body' => [],
+            'version' => 'v1', 'effective_date' => '2026-12-15',
+        ]);
+
+        foreach ([false, true] as $strict) {
+            config(['website.public_api.strict_locale_site_keys' => $strict ? [Site::find(Site::claesenId())->key] : []]);
+            foreach (['nl', 'fr', 'en', 'de'] as $locale) {
+                $this->getJson('/v1/website/legal/privacy', ['Accept-Language' => $locale])->assertOk()->assertExactJson(['data' => [
+                    'doc_id' => 'privacy', 'version' => 'v1', 'effective_date' => '2026-12-15', 'locale' => $locale,
+                    'title' => '', 'body' => '', 'translation_status' => 'missing',
+                ]]);
+            }
+        }
+    }
+
+    public function test_no_row_is_still_a_404(): void
+    {
+        $this->getJson('/v1/website/legal/privacy')->assertNotFound()->assertExactJson(['message' => 'Not found.']);
+    }
+
+    /** CLA-798 T7c: a blank body in a locale must not hide a non-blank title in the same locale. */
+    public function test_blank_body_cannot_hide_a_nonblank_title(): void
+    {
+        LegalDocument::withoutEvents(fn () => LegalDocument::create([
+            'site_id' => Site::claesenId(),
+            'doc_id' => 'privacy',
+            'title' => ['nl' => 'Title'],
+            'body' => ['nl' => " \t"],
+            'version' => 'v1',
+            'effective_date' => '2026-12-15',
+        ]));
+
+        foreach ([false, true] as $strict) {
+            config([
+                'website.public_api.strict_locale_site_keys' => $strict
+                    ? [Site::find(Site::claesenId())->key]
+                    : [],
+            ]);
+
+            foreach (['nl', 'fr', 'en', 'de'] as $locale) {
+                $missing = $strict && $locale !== 'nl';
+
+                $this->getJson('/v1/website/legal/privacy', ['Accept-Language' => $locale])
+                    ->assertOk()
+                    ->assertExactJson([
+                        'data' => [
+                            'doc_id' => 'privacy',
+                            'version' => 'v1',
+                            'effective_date' => '2026-12-15',
+                            'locale' => $locale,
+                            'title' => $missing ? null : 'Title',
+                            'body' => $missing ? null : " \t",
+                            'translation_status' => 'missing',
+                        ],
+                    ]);
+            }
+        }
+    }
 }
+

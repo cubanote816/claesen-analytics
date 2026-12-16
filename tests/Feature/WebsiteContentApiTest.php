@@ -102,6 +102,36 @@ final class WebsiteContentApiTest extends TestCase
         ]);
     }
 
+    /** T10: the proper noun is the same in every locale, the place follows the request locale. */
+    public function test_the_hero_credit_serves_the_name_everywhere_and_the_place_per_locale(): void
+    {
+        $this->entry('hero', 'credit_name', ['nl' => 'Ghelamco Arena']);
+        $this->entry('hero', 'credit_place', ['nl' => 'Gent', 'fr' => 'Gand', 'en' => 'Ghent', 'de' => 'Gent']);
+        $this->entry('hero', 'credit', ['nl' => 'Ghelamco Arena · Gent']);
+
+        $this->content('', 'fr')->assertOk()->assertExactJson([
+            'data' => ['home' => ['hero' => ['credit_name' => 'Ghelamco Arena', 'credit_place' => 'Gand']]],
+            'locale' => 'fr',
+        ]);
+        $this->content('?page=home', 'en')->assertOk()->assertExactJson([
+            'data' => ['home' => ['hero' => ['credit_name' => 'Ghelamco Arena', 'credit_place' => 'Ghent']]],
+            'locale' => 'en',
+        ]);
+    }
+
+    public function test_the_ui_announcement_labels_are_served_in_the_request_locale(): void
+    {
+        $this->entry('announcements', 'announcement_label', ['nl' => 'Mededeling', 'fr' => 'Annonce'], 0, ['page' => 'ui']);
+        $this->entry('announcements', 'announcement_play', ['nl' => 'Mededelingen afspelen', 'fr' => 'Reprendre les annonces'], 0, ['page' => 'ui']);
+
+        $this->content('?page=ui', 'fr')->assertOk()->assertExactJson([
+            'data' => ['ui' => ['announcements' => [
+                'announcement_label' => 'Annonce', 'announcement_play' => 'Reprendre les annonces',
+            ]]],
+            'locale' => 'fr',
+        ]);
+    }
+
     public function test_a_strict_site_never_serves_another_locales_text(): void
     {
         $strict = Site::factory()->create();
@@ -174,6 +204,47 @@ final class WebsiteContentApiTest extends TestCase
         $this->content('?page=home')->assertOk()->assertJsonPath('data.home.hero.kicker', 'Licht');
         $this->content('?page=nope')->assertNotFound();
         $this->content('?page[]=home')->assertNotFound();
+    }
+
+    public function test_over_ons_and_kennis_return_the_nested_shape(): void
+    {
+        $this->entry('head', 'kicker', ['nl' => 'Over ons'], 0, ['page' => 'over-ons']);
+        $this->entry('seo', 'meta_title', ['nl' => 'Meta'], 0, ['page' => 'over-ons']);
+        $this->entry('groups', 'groups.title', ['nl' => 'Tweede'], 2, ['page' => 'kennis']);
+        $this->entry('groups', 'groups.title', ['nl' => 'Eerste'], 1, ['page' => 'kennis']);
+        $this->entry('hero', 'kicker', ['nl' => 'Licht']);
+
+        $this->content('?page=over-ons')->assertOk()->assertExactJson([
+            'data' => ['over-ons' => ['head' => ['kicker' => 'Over ons'], 'seo' => ['meta_title' => 'Meta']]],
+            'locale' => 'nl',
+        ]);
+        $this->content('?page=kennis')->assertOk()->assertExactJson([
+            'data' => ['kennis' => ['groups' => ['groups' => [['title' => 'Eerste'], ['title' => 'Tweede']]]]],
+            'locale' => 'nl',
+        ]);
+        $this->assertSame(['home', 'over-ons', 'kennis'], array_keys($this->content()->assertOk()->json('data')), 'only pages with values appear');
+        $this->content('?page=about')->assertNotFound();
+    }
+
+    public function test_a_sector_page_and_sectoren_return_the_nested_shape(): void
+    {
+        $this->entry('hero', 'title', ['nl' => 'Sportverlichting'], 0, ['page' => 'sector-sport']);
+        $this->entry('challenges', 'challenges.title', ['nl' => 'Tweede'], 2, ['page' => 'sector-sport']);
+        $this->entry('challenges', 'challenges.title', ['nl' => 'Eerste'], 1, ['page' => 'sector-sport']);
+        $this->entry('norms', 'level_word', ['nl' => 'Klasse'], 0, ['page' => 'sectoren']);
+
+        $this->content('?page=sector-sport')->assertOk()->assertExactJson([
+            'data' => ['sector-sport' => [
+                'hero' => ['title' => 'Sportverlichting'],
+                'challenges' => ['challenges' => [['title' => 'Eerste'], ['title' => 'Tweede']]],
+            ]],
+            'locale' => 'nl',
+        ]);
+        $this->content('?page=sectoren')->assertOk()->assertExactJson([
+            'data' => ['sectoren' => ['norms' => ['level_word' => 'Klasse']]],
+            'locale' => 'nl',
+        ]);
+        $this->content('?page=sector-nope')->assertNotFound();
     }
 
     public function test_empty_values_sections_and_pages_are_omitted(): void
@@ -291,6 +362,23 @@ final class WebsiteContentApiTest extends TestCase
 
             ContentEntry::query()->delete();
         }
+    }
+
+    /** T7c / S5: ?page=privacy serves the sections list in order, a pending section as {} and omits items when empty. */
+    public function test_privacy_sections_keep_their_positions_with_holes(): void
+    {
+        $row = fn (string $key, int $index, array $value, string $mode = 'review') => $this->entry('body', "sections.{$key}", $value, $index, ['page' => 'privacy', 'translation_mode' => $mode]);
+
+        $this->entry('head', 'title', ['nl' => 'Privacyverklaring'], 0, ['page' => 'privacy']);
+        $row('heading', 1, ['nl' => 'Wie zijn we', 'fr' => 'Qui sommes-nous']);
+        $row('paragraphs', 1, ['nl' => "Eerste.\n\nTweede.", 'fr' => "Premier.\n\nDeuxième."]);
+        $row('heading', 3, ['nl' => 'Bewaring', 'fr' => 'Conservation']);
+        $row('items', 3, ['nl' => "Een\nTwee", 'fr' => "Un\nDeux"]);
+
+        $this->assertSame(
+            '{"data":{"privacy":{"head":{"title":"Privacyverklaring"},"body":{"sections":[{"heading":"Wie zijn we","paragraphs":"Eerste.\n\nTweede."},{},{"heading":"Bewaring","items":"Een\nTwee"}]}}},"locale":"nl"}',
+            $this->content('?page=privacy')->assertOk()->getContent(),
+        );
     }
 
     /** S6: a missing NL source is not replaced by another locale, even an approved one. */

@@ -11,6 +11,7 @@ use Illuminate\Support\Collection;
 use Modules\Core\Services\OrganizationContext;
 use Modules\Intelligence\Models\TranslationState;
 use Modules\Website\Content\ContentSchema;
+use Modules\Website\Content\Field;
 use Modules\Website\Models\ContentEntry;
 
 /**
@@ -35,9 +36,13 @@ use Modules\Website\Models\ContentEntry;
  * replace its French text with Dutch.
  *
  * Review gate (same rule as AnnouncementResource::translated): in `review` mode a
- * non-source locale whose TranslationState is not reviewed/published is not served.
+ * locale whose TranslationState is not reviewed/published is not served — whichever locale it
+ * is: the typed text may have been relocated (CLA-823), so nl can be a machine draft.
  * A locale without a state row was typed by a person and is served.
  * Non-translatable kinds return the stored value in every locale.
+ *
+ * Placeholders (CLA-798 T8, only fields with registered placeholders): a non-source locale whose `{name}` token set differs from the real
+ * source text (the slot with no translation state) is treated like an unapproved translation and omitted.
  */
 class ContentController extends Controller
 {
@@ -136,11 +141,33 @@ class ContentController extends Controller
 
         $value = $translations[$locale] ?? null;
 
-        return is_string($value) && trim($value) !== '' ? $value : null;
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        // T8/L20: only a field with registered placeholders is filtered: a translation that lost or
+        // invented a `{name}` token would print it raw (or crash the website's formatter), so it is
+        // served only when it keeps the source text's token set. Ordinary copy is served as stored.
+        if ($field->placeholders === []) {
+            return $value;
+        }
+
+        // Only these few fields read their translation states, so the N+1 stays bounded.
+        $states = $entry->translationStates();
+
+        if ($locale === $entry->sourceLocale($states)) {
+            return $value;
+        }
+
+        $source = $entry->sourceText($states);
+        $expected = is_string($source) && trim($source) !== '' ? Field::tokens($source) : $field->placeholders;
+        sort($expected);
+
+        return Field::tokens($value) === $expected ? $value : null;
     }
 
     /**
-     * For each review-mode entry, the non-source locales whose text is still an
+     * For each review-mode entry, the locales whose text is still an
      * unapproved AI draft. One query for the whole response.
      *
      * @param  Collection<int, ContentEntry>  $entries
@@ -160,7 +187,6 @@ class ContentController extends Controller
             ->where('translatable_type', $review->first()->getMorphClass())
             ->whereIn('translatable_id', $review->modelKeys())
             ->where('attribute', 'value')
-            ->where('locale', '!=', ContentEntry::SOURCE_LOCALE)
             ->whereNotIn('status', [TranslationState::STATUS_REVIEWED, TranslationState::STATUS_PUBLISHED])
             ->get(['translatable_id', 'locale'])
             ->each(function (TranslationState $state) use (&$blocked): void {

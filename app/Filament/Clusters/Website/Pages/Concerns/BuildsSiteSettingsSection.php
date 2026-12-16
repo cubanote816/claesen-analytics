@@ -219,7 +219,8 @@ trait BuildsSiteSettingsSection
             $value = $state[$key] ?? null;
 
             if ($type === SiteSetting::TYPE_TRANSLATABLE) {
-                $value = array_filter($value ?? [], fn ($v) => filled($v));
+                // CLA-823: un solo texto, el de origen. El idioma lo detecta el motor al guardar.
+                $value = is_string($value) ? trim($value) : '';
             }
 
             if ($key === 'address_structured') {
@@ -276,7 +277,13 @@ trait BuildsSiteSettingsSection
         return SiteSetting::query()
             ->where('site_id', $siteId)
             ->whereIn('key', array_keys(self::sectionKeys()))
-            ->pluck('value', 'key')
+            ->get()
+            // Una clave traducible se compara por su texto de origen, no por el mapa de idiomas.
+            ->mapWithKeys(fn (SiteSetting $setting): array => [
+                $setting->key => $setting->type === SiteSetting::TYPE_TRANSLATABLE
+                    ? $setting->sourceText()
+                    : $setting->value,
+            ])
             ->all();
     }
 
@@ -313,7 +320,9 @@ trait BuildsSiteSettingsSection
             $value = $setting?->value;
 
             $state[$key] = match ($type) {
-                SiteSetting::TYPE_TRANSLATABLE => is_array($value) ? $value : [],
+                // CLA-823: el texto de origen (el último guardado por una persona); en filas sin
+                // origen conocido, el nl, y si no, el primero que tenga texto.
+                SiteSetting::TYPE_TRANSLATABLE => $setting?->sourceText(),
                 SiteSetting::TYPE_JSON => match (true) {
                     // Las claves con forma propia se editan por partes, no como JSON.
                     $key === 'social_links',
@@ -339,14 +348,12 @@ trait BuildsSiteSettingsSection
 
         foreach (self::sectionKeys() as $key => $type) {
             if ($type === SiteSetting::TYPE_TRANSLATABLE) {
-                $fields[] = Section::make(__("website.site_settings.fields.{$key}"))
-                    ->schema([
-                        self::localeInput("{$key}.nl", 'NL', $key),
-                        self::localeInput("{$key}.en", 'EN', $key),
-                        self::localeInput("{$key}.fr", 'FR', $key),
-                        self::localeInput("{$key}.de", 'DE', $key),
-                    ])
-                    ->columns(2);
+                // CLA-823: UN input, sin prefijo de idioma. Se escribe en cualquiera de los cuatro
+                // idiomas: al guardar, la IA detecta cuál es, lo coloca en su idioma y traduce los
+                // otros tres, que esperan aprobación en Translation review.
+                $fields[] = TextInput::make($key)
+                    ->label(__("website.site_settings.fields.{$key}"))
+                    ->helperText(__('website.site_settings.translatable_hint'));
 
                 continue;
             }
@@ -466,23 +473,6 @@ trait BuildsSiteSettingsSection
      * Nota opcional por clave (por ejemplo la del domicilio que exige la decisión 2A). Se
      * devuelve sólo si la traducción existe — si no, `__()` filtraría la clave cruda a la UI.
      */
-    /**
-     * Un campo de un idioma: el código va **dentro** del input, como prefijo.
-     *
-     * La etiqueta por campo se esconde a propósito: repetiría el prefijo («Nl» arriba y «NL»
-     * adentro) y el nombre del campo ya está en el título del grupo. El `aria-label` conserva el
-     * nombre accesible, que es lo que no se puede perder al esconder la etiqueta.
-     */
-    private static function localeInput(string $path, string $locale, string $key): TextInput
-    {
-        return TextInput::make($path)
-            ->hiddenLabel()
-            ->prefix($locale)
-            ->extraInputAttributes([
-                'aria-label' => __("website.site_settings.fields.{$key}")." ({$locale})",
-            ]);
-    }
-
     private static function hintFor(string $key): ?string
     {
         $translationKey = "website.site_settings.hints.{$key}";
@@ -763,6 +753,14 @@ trait BuildsSiteSettingsSection
         // Sólo las claves de esta sección: guardar Contacto no escribe los horarios, y por lo tanto
         // no los marca como cambiados para nadie.
         foreach ($this->pendingShape() as $key => $value) {
+            if ($types[$key] === SiteSetting::TYPE_TRANSLATABLE) {
+                // El motor de traducción detecta el idioma, recoloca el texto y traduce los otros
+                // tres; un texto sin cambios no escribe nada y conserva traducciones y aprobaciones.
+                SiteSetting::saveSourceText($siteId, $key, (string) $value);
+
+                continue;
+            }
+
             SiteSetting::query()->updateOrCreate(
                 ['site_id' => $siteId, 'key' => $key],
                 ['value' => $value, 'type' => $types[$key]],

@@ -110,6 +110,18 @@ paths:
       description: >-
         Only config('website.site_settings.allowed_keys') keys ever appear.
         Never exposes id/site_id/type or any Site model field.
+        Translatable keys (`hours`, `address_country`) are typed once in the
+        backoffice; the AI detects the language, places the text in its locale
+        and translates the other three (CLA-823). Such a key is served in the
+        `Accept-Language` locale only when that locale is the human source text,
+        an approved translation (reviewed/published in Translation review) or a
+        text typed by a person (no translation state). A locale that still holds
+        an unapproved AI draft (machine, stale, needs_review, failed) counts as
+        missing under the site's locale policy: Claesen (tolerant) falls back to
+        nl, then en, then the first served locale; Electro Bertels (strict)
+        omits the key, also when the requested locale has no text yet (e.g.
+        before its translation lands). Every other key, and the shape of the response, are
+        unchanged.
       responses:
         "200":
           content:
@@ -140,12 +152,19 @@ paths:
         typed by a person and is served. Non-translatable fields (url, number, enum, ids)
         are served as stored in every locale. Rows whose address is no longer in
         ContentSchema are never served. `translation_mode` is not exposed.
+        Placeholders (T8): the filter applies only to fields with registered placeholders
+        (today the `ui` fields that use `{n}`, `{title}`, ...), not to whole pages; any other
+        field is served as stored and may contain braces freely. A translation (not the source text) of
+        such a field whose set of tokens differs from the source text (the locale typed by a person, nl for imported copy; a token lost, added or renamed; order is free) is
+        treated like an unapproved translation: it is NOT served and the consumer
+        keeps its local copy. The source text is served as stored (the editor already
+        rejects a value that changes the field's tokens).
       parameters:
         - name: page
           in: query
           required: false
           description: Only this page. Omitted = every page.
-          schema: { type: string, enum: [home] }
+          schema: { type: string, enum: [home, over-ons, kennis, sector-sport, sector-stadions, sector-industrie, sector-publiek, sectoren, privacy, ui, notfound] }
         - name: Accept-Language
           in: header
           required: false
@@ -258,6 +277,11 @@ paths:
         body is PLAIN TEXT — paragraphs separated by \n\n, no HTML.
         translation_status ∈ missing|machine|stale|needs_review|reviewed|published;
         consumers publish a locale only in reviewed|published.
+        A row with NO title and NO body text in any locale (it only carries
+        version/effective_date; the privacy text is CMS content, CLA-798 S5)
+        is served as 200 with title "" and body "" (never null, in every
+        locale, strict or tolerant) and translation_status "missing"; the
+        consumer keeps its local copy. Rows with text are unchanged.
       parameters:
         - name: docId
           in: path
