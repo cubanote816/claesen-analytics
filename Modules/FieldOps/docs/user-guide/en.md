@@ -140,7 +140,7 @@ In the electrical boards tab: removes the link. The board itself stays.
 
 ## Structures {#structures}
 
-A structure stands on one or more terrains, which should all belong to the same complex; when you link another terrain, only terrains of that complex are offered. Its page has the tabs [[label:fieldops::resource.terrains.navigation]], [[label:fieldops::resource.luminaire_frames.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]].
+A structure belongs to one complex, receives an automatic read-only [[label:fieldops::resource.structures.fields.code]] (`P1`, `P2`, `P3`…) that is never reused, and can be linked to zero, one or more terrains of that complex; when you link another terrain, only terrains of that complex are offered. Its [[label:fieldops::resource.structures.fields.height]] is stored in centimetres (300–8000 cm). Its page has the tabs [[label:fieldops::resource.terrains.navigation]], [[label:fieldops::resource.luminaire_frames.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]].
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.structures.model_label]] {#action-structure-create}
 

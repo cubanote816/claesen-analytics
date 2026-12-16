@@ -140,7 +140,7 @@ In het tabblad elektriciteitsborden: verwijdert de koppeling. Het bord zelf blij
 
 ## Structuren {#structures}
 
-Een structuur staat op één of meer terreinen, die allemaal bij hetzelfde complex horen; koppel je nog een terrein, dan worden alleen terreinen van dat complex aangeboden. De pagina heeft de tabbladen [[label:fieldops::resource.terrains.navigation]], [[label:fieldops::resource.luminaire_frames.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]].
+Een structuur hoort bij één complex, krijgt automatisch een niet-bewerkbare [[label:fieldops::resource.structures.fields.code]] (`P1`, `P2`, `P3`…) die nooit opnieuw wordt gebruikt, en kan aan nul, één of meer terreinen van dat complex gekoppeld zijn; koppel je nog een terrein, dan worden alleen terreinen van dat complex aangeboden. De [[label:fieldops::resource.structures.fields.height]] wordt in centimeter opgeslagen (300–8000 cm). De pagina heeft de tabbladen [[label:fieldops::resource.terrains.navigation]], [[label:fieldops::resource.luminaire_frames.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]].
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.structures.model_label]] {#action-structure-create}
 
