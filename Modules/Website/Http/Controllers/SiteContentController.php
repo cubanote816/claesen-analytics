@@ -6,6 +6,7 @@ namespace Modules\Website\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
+use Modules\Intelligence\Models\TranslationState;
 use Modules\Website\App\Http\Resources\AnnouncementResource;
 use Modules\Website\Models\Announcement;
 use Modules\Website\Models\SiteSetting;
@@ -40,8 +41,33 @@ class SiteContentController extends Controller
         // Se conservan las listas vacías y los valores falsy que sí significan algo
         // (`[]` es «ninguna», `0`/`false` son valores). Sólo se cae lo que no puede
         // distinguirse de «no hay dato».
+        //
+        // CLA-823: un ajuste traducible sólo sirve un idioma que sea el texto de origen o una
+        // traducción aprobada en Translation review (SiteSetting::publicValue). Esas filas se
+        // releen y sus estados se piden en UNA consulta: el caché guarda sólo el valor, y una
+        // traducción editada o aprobada no pasa por los eventos que lo invalidan.
+        $translatable = $settings->where('type', SiteSetting::TYPE_TRANSLATABLE);
+        $fresh = $translatable->isEmpty() ? collect() : SiteSetting::query()
+            ->whereIn('id', $translatable->modelKeys())
+            ->get()
+            ->keyBy('id');
+        $states = $translatable->isEmpty() ? collect() : TranslationState::query()
+            ->where('translatable_type', $translatable->first()->getMorphClass())
+            ->whereIn('translatable_id', $translatable->modelKeys())
+            ->where('attribute', 'value')
+            ->get()
+            ->groupBy('translatable_id');
+
         $payload = $settings
-            ->mapWithKeys(fn (SiteSetting $setting) => [$setting->key => $setting->resolvedValue()])
+            ->mapWithKeys(function (SiteSetting $setting) use ($fresh, $states): array {
+                if ($setting->type !== SiteSetting::TYPE_TRANSLATABLE) {
+                    return [$setting->key => $setting->resolvedValue()];
+                }
+
+                $current = $fresh->get($setting->getKey(), $setting);
+
+                return [$setting->key => $current->publicValue(($states->get($setting->getKey()) ?? collect())->keyBy('locale'))];
+            })
             ->reject(fn (mixed $value): bool => $value === null
                 || (is_string($value) && trim($value) === ''));
 

@@ -50,10 +50,12 @@ class SiteSettingSeeder extends Seeder
         }
 
         foreach ($this->settings() as $key => [$type, $value]) {
-            SiteSetting::query()->firstOrCreate(
+            // CLA-823: the four locales are all stored here (real data from the client's snapshot):
+            // nothing for the translator to do, so no job is queued for them.
+            SiteSetting::withoutAiTranslation(fn () => SiteSetting::query()->firstOrCreate(
                 ['site_id' => $site->getKey(), 'key' => $key],
                 ['type' => $type, 'value' => $value],
-            );
+            ));
         }
 
         $this->command?->info(sprintf(
