@@ -11,8 +11,8 @@ use Illuminate\Support\Collection;
 use Modules\Core\Services\OrganizationContext;
 use Modules\Intelligence\Models\TranslationState;
 use Modules\Website\Content\ContentSchema;
+use Modules\Website\Content\Field;
 use Modules\Website\Models\ContentEntry;
-use Modules\Website\Services\PublicLocalePolicy;
 
 /**
  * CLA-798 T2: GET /v1/website/content[?page=home] — the editable page copy of the
@@ -28,12 +28,21 @@ use Modules\Website\Services\PublicLocalePolicy;
  * BelongsToSite, inert while organizations.enforce is off). Only addresses that
  * ContentSchema still knows are served; an orphan row is skipped.
  *
+ * Locale (CLA-798 S6): a translatable field is served only in the requested
+ * locale, never in another one, on every site. A missing text is omitted so the
+ * website keeps its own local copy for that key ("Mientras no se aprueben, la web
+ * usa su copia local"). PublicLocalePolicy's fallback chain is deliberately not
+ * used here: the consumer has a complete local copy, and a nl fallback would
+ * replace its French text with Dutch.
+ *
  * Review gate (same rule as AnnouncementResource::translated): in `review` mode a
- * non-source locale whose TranslationState is not reviewed/published is not served
- * in that locale. It is treated as an absent translation, so PublicLocalePolicy
- * decides: tolerant sites (Claesen) fall back to nl, strict sites omit the key
- * (never another locale's text, CLA-611 G9). A locale without a state row was
- * typed by a person and is served. Non-translatable kinds return the stored value.
+ * locale whose TranslationState is not reviewed/published is not served — whichever locale it
+ * is: the typed text may have been relocated (CLA-823), so nl can be a machine draft.
+ * A locale without a state row was typed by a person and is served.
+ * Non-translatable kinds return the stored value in every locale.
+ *
+ * Placeholders (CLA-798 T8, only fields with registered placeholders): a non-source locale whose `{name}` token set differs from the real
+ * source text (the slot with no translation state) is treated like an unapproved translation and omitted.
  */
 class ContentController extends Controller
 {
@@ -75,7 +84,11 @@ class ContentController extends Controller
                     }
                 }
                 foreach ($section->repeaters as $repeater) {
+                    // Positions are kept: the website merges items by position over its local
+                    // copy, so an item with nothing served (pending, missing) is sent as {}
+                    // and the website keeps its local item there. Trailing empties are cut.
                     $items = [];
+                    $last = 0;
                     for ($index = 1; $index <= $repeater->max; $index++) {
                         $item = [];
                         foreach (array_keys($repeater->fields) as $field) {
@@ -84,12 +97,13 @@ class ContentController extends Controller
                                 $item[$field] = $value;
                             }
                         }
+                        $items[] = $item === [] ? new \stdClass : $item;
                         if ($item !== []) {
-                            $items[] = $item;
+                            $last = $index;
                         }
                     }
-                    if ($items !== []) {
-                        $served[$repeater->key] = $items;
+                    if ($last > 0) {
+                        $served[$repeater->key] = array_slice($items, 0, $last);
                     }
                 }
                 if ($served !== []) {
@@ -121,19 +135,39 @@ class ContentController extends Controller
             return is_scalar($value) && trim((string) $value) !== '' ? (string) $value : null;
         }
 
-        // Every unapproved locale goes, not only the requested one: the locale
-        // policy may fall back to another locale, and that text must be approved too.
-        foreach ($blocked as $blockedLocale) {
-            unset($translations[$blockedLocale]);
+        if (in_array($locale, $blocked, true)) {
+            return null;
         }
 
-        $value = PublicLocalePolicy::resolve($translations, $locale);
+        $value = $translations[$locale] ?? null;
 
-        return $value !== null && trim($value) !== '' ? $value : null;
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        // T8/L20: only a field with registered placeholders is filtered: a translation that lost or
+        // invented a `{name}` token would print it raw (or crash the website's formatter), so it is
+        // served only when it keeps the source text's token set. Ordinary copy is served as stored.
+        if ($field->placeholders === []) {
+            return $value;
+        }
+
+        // Only these few fields read their translation states, so the N+1 stays bounded.
+        $states = $entry->translationStates();
+
+        if ($locale === $entry->sourceLocale($states)) {
+            return $value;
+        }
+
+        $source = $entry->sourceText($states);
+        $expected = is_string($source) && trim($source) !== '' ? Field::tokens($source) : $field->placeholders;
+        sort($expected);
+
+        return Field::tokens($value) === $expected ? $value : null;
     }
 
     /**
-     * For each review-mode entry, the non-source locales whose text is still an
+     * For each review-mode entry, the locales whose text is still an
      * unapproved AI draft. One query for the whole response.
      *
      * @param  Collection<int, ContentEntry>  $entries
@@ -153,7 +187,6 @@ class ContentController extends Controller
             ->where('translatable_type', $review->first()->getMorphClass())
             ->whereIn('translatable_id', $review->modelKeys())
             ->where('attribute', 'value')
-            ->where('locale', '!=', ContentEntry::SOURCE_LOCALE)
             ->whereNotIn('status', [TranslationState::STATUS_REVIEWED, TranslationState::STATUS_PUBLISHED])
             ->get(['translatable_id', 'locale'])
             ->each(function (TranslationState $state) use (&$blocked): void {
