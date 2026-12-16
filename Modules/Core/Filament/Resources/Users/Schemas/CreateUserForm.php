@@ -12,6 +12,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
 use Modules\Cafca\Models\Employee;
 use Modules\Core\Models\User;
 use Modules\FieldOps\Models\FoClient;
@@ -114,16 +115,21 @@ class CreateUserForm
                             ->maxLength(255)
                             ->visible(fn (Get $get): bool => $get('account_type') === 'client'),
 
+                        // CLA-814: also offered to internal/external accounts when the technician
+                        // role is checked. Only a visibility convenience: the role is checked
+                        // again on the server (FieldOpsClientAssignmentService).
                         Select::make('client_ids')
                             ->label(__('users/resource.fields.clients'))
-                            ->helperText(__('users/resource.fields.clients_hint'))
+                            ->helperText(fn (Get $get): string => $get('account_type') === 'client'
+                                ? __('users/resource.fields.clients_hint')
+                                : __('users/resource.fields.clients_technician_hint'))
                             ->options(fn (): array => FoClient::query()->orderBy('name')->pluck('name', 'id')->all())
                             ->multiple()
                             ->searchable()
                             ->preload()
                             ->required(fn (Get $get): bool => $get('account_type') === 'client')
-                            ->minItems(1)
-                            ->visible(fn (Get $get): bool => $get('account_type') === 'client'),
+                            ->minItems(fn (Get $get): ?int => $get('account_type') === 'client' ? 1 : null)
+                            ->visible(fn (Get $get): bool => $get('account_type') === 'client' || self::technicianChecked($get)),
 
                         // CLA-553: bootstrap point for the client-managed contacts feature —
                         // ClientContactInvitationService::assertCanManageContacts() already
@@ -144,10 +150,19 @@ class CreateUserForm
                             ->options(fn (Get $get): array => self::roleOptions((string) $get('account_type')))
                             ->columns(2)
                             ->gridDirection('row')
+                            ->live()
                             ->required(fn (Get $get): bool => $get('account_type') !== 'client')
                             ->visible(fn (Get $get): bool => $get('account_type') !== 'client'),
                     ]),
             ]);
+    }
+
+    private static function technicianChecked(Get $get): bool
+    {
+        $technicianId = Role::query()->where('name', 'technician')->value('id');
+
+        return $technicianId !== null
+            && in_array((string) $technicianId, array_map('strval', (array) $get('role_ids')), true);
     }
 
     /**
@@ -161,7 +176,7 @@ class CreateUserForm
         return Role::orderBy('sort')
             ->when($accountType === 'external', fn ($query) => $query->whereNotIn('name', self::EXTERNAL_FORBIDDEN_ROLES))
             ->pluck('name', 'id')
-            ->map(fn ($name) => \Illuminate\Support\Str::headline($name))
+            ->map(fn ($name) => Str::headline($name))
             ->toArray();
     }
 }

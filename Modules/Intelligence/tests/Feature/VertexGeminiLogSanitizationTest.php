@@ -114,7 +114,7 @@ class VertexGeminiLogSanitizationTest extends TestCase
 
         $this->logged = [];
         $this->failWithException();
-        $this->assertSame('Audit mislukt: Systeemfout tijdens de audit.', $call()['user_display']);
+        $this->assertSame('Audit mislukt: API Fout.', $call()['user_display']);
         $this->assertStringContainsString('ConnectionException', implode("\n", $this->logged));
         $this->assertNothingSecretLogged();
     }

@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Modules\Performance\Models\ProjectInsight;
 use Modules\Cafca\Models\Employee;
-use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 
 class GenerateBudgetSimulationJob implements ShouldQueue
 {
@@ -31,7 +32,7 @@ class GenerateBudgetSimulationJob implements ShouldQueue
         $this->cacheKey = $cacheKey;
     }
 
-    public function handle(GeminiService $gemini)
+    public function handle(TextGenerationManager $manager)
     {
         try {
             $zipcode = $this->requestData['zipcode'] ?? '0000';
@@ -94,7 +95,9 @@ INSTRUCTIONS:
 Language: Translate your final response to exactly this locale: {$this->locale}
 PROMPT;
 
-            $result = $this->callAiNative($prompt, $gemini);
+            $result = $manager->generate(
+                new TextGenerationRequest(task: AiFeature::BudgetSimulation->task(), prompt: $prompt, temperature: 0.1)
+            )->text ?? 'No analysis returned.';
             
             // Store result in cache for 48 hours (48 * 60 * 60 seconds)
             Cache::put($this->cacheKey, $result, now()->addHours(48));
@@ -105,11 +108,5 @@ PROMPT;
         }
     }
 
-    private function callAiNative(string $prompt, GeminiService $gemini): string
-    {
-        return $gemini->generateText($prompt, [
-            'temperature' => 0.1,
-            'topK' => 10,
-        ], feature: AiFeature::BudgetSimulation) ?? 'No analysis returned.';
-    }
 }
+

@@ -20,7 +20,8 @@ use Modules\FieldOps\Models\FoMaintenanceWorkOrder;
 use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Notifications\ClientRequestNotification;
 use Modules\Intelligence\Enums\AiFeature;
-use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
 
@@ -39,7 +40,7 @@ class MaintenanceRequestService
 
     public function __construct(
         private readonly FieldOpsTenantService $tenants,
-        private readonly GeminiService $gemini,
+        private readonly TextGenerationManager $manager,
     ) {}
 
     public function create(User $user, Model $equipment, array $data): FoMaintenanceRequest
@@ -300,7 +301,10 @@ Return JSON with: category (light_out|flickering|physical_damage|electrical_issu
 Never infer a client, site, asset id, authorization, or work-order decision.
 PROMPT;
         try {
-            $result = $this->gemini->generateStructuredResponse($prompt."\nDescription: ".trim($description), AiFeature::MaintenanceIntake);
+            $text = $this->manager->generate(
+                new TextGenerationRequest(task: AiFeature::MaintenanceIntake->task(), prompt: $prompt."\nDescription: ".trim($description))
+            )->text ?? '';
+            $result = json_decode(str_replace(['```json', '```'], '', $text), true) ?? [];
         } catch (Throwable $exception) {
             Log::error('MaintenanceRequestService intake suggestion failed: '.class_basename($exception));
             $result = [];

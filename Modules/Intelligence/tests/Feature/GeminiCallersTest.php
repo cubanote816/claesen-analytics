@@ -16,7 +16,7 @@ use Modules\Intelligence\Jobs\GenerateBudgetSimulationJob;
 use Modules\Intelligence\Models\AiUsageEvent;
 use Modules\Intelligence\Models\OfferSimulation;
 use Modules\Intelligence\Services\BudgetAssistantService;
-use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
 use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
 use Modules\Intelligence\Services\MaterialIntelligenceService;
 use Modules\Intelligence\Services\ProjectSimilarityService;
@@ -31,7 +31,7 @@ final class GeminiCallersTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const URL = 'https://europe-west1-aiplatform.googleapis.com/v1/models/fake:generateContent';
+    private const URL = 'https://europe-west1-aiplatform.googleapis.com/v1/models/gemini-2.5-flash:generateContent';
 
     protected function setUp(): void
     {
@@ -84,8 +84,9 @@ final class GeminiCallersTest extends TestCase
         $this->assertTrue($learned);
         $this->assertSame('Masten', $material->category_ai);
         $this->assertSame(['LED', 'buiten'], $material->tags);
-        Http::assertSent(fn (Request $r) => $r->data()['generationConfig'] === ['response_mime_type' => 'application/json']
-            && ! isset($r->data()['system_instruction']));
+        Http::assertSent(fn (Request $r) => ! isset($r->data()['generationConfig'])
+            && ! isset($r->data()['system_instruction'])
+            && ! isset($r->data()['systemInstruction']));
     }
 
     public function test_material_learn_returns_false_on_http_failure(): void
@@ -136,8 +137,8 @@ final class GeminiCallersTest extends TestCase
         Http::assertSent(function (Request $r): bool {
             $body = $r->data();
 
-            return $body['generationConfig'] === ['response_mime_type' => 'application/json', 'temperature' => 0.1]
-                && str_contains($body['system_instruction']['parts'][0]['text'], 'Lead Architect')
+            return ($body['generationConfig'] ?? []) === ['temperature' => 0.1]
+                && str_contains($body['systemInstruction']['parts'][0]['text'] ?? '', 'Lead Architect')
                 && str_contains($body['contents'][0]['parts'][0]['text'], 'TECHNISCH ADN');
         });
     }
@@ -175,7 +176,7 @@ final class GeminiCallersTest extends TestCase
     private function runJob(): void
     {
         (new GenerateBudgetSimulationJob(['zipcode' => '2490', 'category' => 'Sport'], 'en', 'job-key'))
-            ->handle(app(GeminiService::class));
+            ->handle(app(TextGenerationManager::class));
     }
 
     public function test_budget_job_caches_plain_text_analysis(): void
@@ -186,18 +187,19 @@ final class GeminiCallersTest extends TestCase
         $this->runJob();
 
         $this->assertSame('Low risk.', Cache::get('job-key'));
-        Http::assertSent(fn (Request $r) => $r->data()['generationConfig'] === ['temperature' => 0.1, 'topK' => 10]
+        Http::assertSent(fn (Request $r) => ($r->data()['generationConfig']['temperature'] ?? null) === 0.1
             && ! isset($r->data()['system_instruction']));
     }
 
-    public function test_budget_job_defaults_text_when_answer_is_missing(): void
+    public function test_budget_job_caches_error_when_answer_is_missing(): void
     {
         $this->token();
         Http::fake([self::URL => Http::response(['candidates' => []])]);
 
         $this->runJob();
 
-        $this->assertSame('No analysis returned.', Cache::get('job-key'));
+        // generateContent() throws on empty answer (unlike the old generateText() null path).
+        $this->assertSame('Error during analysis execution.', Cache::get('job-key'));
     }
 
     public function test_budget_job_caches_a_fixed_error_on_http_failure(): void

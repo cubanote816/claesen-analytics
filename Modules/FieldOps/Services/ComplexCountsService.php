@@ -65,41 +65,66 @@ class ComplexCountsService
 
     private function structures(array $ids)
     {
-        return DB::table('fo_structure_terrain as st')
+        $owned = DB::table('fo_structures as s')
+            ->whereIn('s.complex_id', $ids)
+            ->whereNull('s.deleted_at')
+            ->select('s.complex_id as complex_id', 's.id as structure_id');
+
+        $legacy = DB::table('fo_structure_terrain as st')
             ->join('fo_terrains as t', 't.id', '=', 'st.terrain_id')
             ->join('fo_structures as s', 's.id', '=', 'st.structure_id')
+            ->whereNull('s.complex_id')
             ->whereIn('t.complex_id', $ids)
             ->whereNull('t.deleted_at')
             ->whereNull('s.deleted_at')
-            ->groupBy('t.complex_id')
-            ->selectRaw('t.complex_id as complex_id, count(distinct st.structure_id) as c')
+            ->select('t.complex_id as complex_id', 's.id as structure_id');
+
+        $pairs = $owned->union($legacy);
+
+        return DB::query()
+            ->fromSub($pairs, 'pairs')
+            ->groupBy('pairs.complex_id')
+            ->selectRaw('pairs.complex_id as complex_id, count(distinct pairs.structure_id) as c')
             ->pluck('c', 'complex_id');
     }
 
     private function luminaires(array $ids)
     {
-        return $this->luminaireToComplex(DB::table('fo_luminaires as l'), $ids)
+        $owned = DB::table('fo_luminaires as l')
+            ->join('fo_luminaire_frames as f', 'f.id', '=', 'l.luminaire_frame_id')
+            ->join('fo_luminaire_frame_structure as fs', 'fs.luminaire_frame_id', '=', 'f.id')
+            ->join('fo_structures as s', 's.id', '=', 'fs.structure_id')
+            ->whereIn('s.complex_id', $ids)
             ->whereNull('l.deleted_at')
             ->whereNull('l.removed_at')
             ->whereNotNull('l.active_position_id')
-            ->groupBy('t.complex_id')
-            ->selectRaw('t.complex_id as complex_id, count(distinct l.id) as c')
-            ->pluck('c', 'complex_id');
-    }
+            ->whereNull('f.deleted_at')
+            ->whereNull('s.deleted_at')
+            ->select('s.complex_id as complex_id', 'l.id as luminaire_id');
 
-    /** Une fo_luminaires (alias l) con fo_terrains (alias t) por frame → estructura → terreno. */
-    private function luminaireToComplex(Builder $query, array $ids): Builder
-    {
-        return $query
+        $legacy = DB::table('fo_luminaires as l')
             ->join('fo_luminaire_frames as f', 'f.id', '=', 'l.luminaire_frame_id')
             ->join('fo_luminaire_frame_structure as fs', 'fs.luminaire_frame_id', '=', 'f.id')
             ->join('fo_structures as s', 's.id', '=', 'fs.structure_id')
             ->join('fo_structure_terrain as st', 'st.structure_id', '=', 's.id')
             ->join('fo_terrains as t', 't.id', '=', 'st.terrain_id')
+            ->whereNull('s.complex_id')
             ->whereIn('t.complex_id', $ids)
+            ->whereNull('l.deleted_at')
+            ->whereNull('l.removed_at')
+            ->whereNotNull('l.active_position_id')
             ->whereNull('f.deleted_at')
             ->whereNull('s.deleted_at')
-            ->whereNull('t.deleted_at');
+            ->whereNull('t.deleted_at')
+            ->select('t.complex_id as complex_id', 'l.id as luminaire_id');
+
+        $pairs = $owned->union($legacy);
+
+        return DB::query()
+            ->fromSub($pairs, 'pairs')
+            ->groupBy('pairs.complex_id')
+            ->selectRaw('pairs.complex_id as complex_id, count(distinct pairs.luminaire_id) as c')
+            ->pluck('c', 'complex_id');
     }
 
     private function openWorkOrders(array $ids, User $user)
@@ -118,18 +143,26 @@ class ComplexCountsService
             return $q;
         };
 
-        // Par (complex_id, work_order_id) por cada ruta posible hasta el complejo.
-        $viaLuminaire = $openWorkOrders(DB::table('fo_maintenance_work_orders as wo'))
+        $luminaireBase = fn () => $openWorkOrders(DB::table('fo_maintenance_work_orders as wo'))
             ->where('wo.maintainable_type', Luminaire::class)
             ->join('fo_luminaires as l', 'l.id', '=', 'wo.maintainable_id')
             ->whereNull('l.deleted_at')
             ->join('fo_luminaire_frames as f', 'f.id', '=', 'l.luminaire_frame_id')
             ->join('fo_luminaire_frame_structure as fs', 'fs.luminaire_frame_id', '=', 'f.id')
             ->join('fo_structures as s', 's.id', '=', 'fs.structure_id')
+            ->whereNull('f.deleted_at')
+            ->whereNull('s.deleted_at');
+
+        $viaLuminaireOwned = $luminaireBase()
+            ->whereIn('s.complex_id', $ids)
+            ->select('s.complex_id as complex_id', 'wo.id as work_order_id');
+
+        $viaLuminaireLegacy = $luminaireBase()
+            ->whereNull('s.complex_id')
             ->join('fo_structure_terrain as st', 'st.structure_id', '=', 's.id')
             ->join('fo_terrains as t', 't.id', '=', 'st.terrain_id')
             ->whereIn('t.complex_id', $ids)
-            ->whereNull('f.deleted_at')->whereNull('s.deleted_at')->whereNull('t.deleted_at')
+            ->whereNull('t.deleted_at')
             ->select('t.complex_id as complex_id', 'wo.id as work_order_id');
 
         $boardBase = fn () => $openWorkOrders(DB::table('fo_maintenance_work_orders as wo'))
@@ -149,17 +182,30 @@ class ComplexCountsService
             ->whereIn('t.complex_id', $ids)
             ->select('t.complex_id as complex_id', 'wo.id as work_order_id');
 
-        $viaBoardStructure = $boardBase()
+        $viaBoardStructureOwned = $boardBase()
             ->join('fo_electrical_board_structure as ebs', 'ebs.electrical_board_id', '=', 'eb.id')
             ->join('fo_structures as s', 's.id', '=', 'ebs.structure_id')
             ->whereNull('s.deleted_at')
+            ->whereIn('s.complex_id', $ids)
+            ->select('s.complex_id as complex_id', 'wo.id as work_order_id');
+
+        $viaBoardStructureLegacy = $boardBase()
+            ->join('fo_electrical_board_structure as ebs', 'ebs.electrical_board_id', '=', 'eb.id')
+            ->join('fo_structures as s', 's.id', '=', 'ebs.structure_id')
+            ->whereNull('s.deleted_at')
+            ->whereNull('s.complex_id')
             ->join('fo_structure_terrain as st', 'st.structure_id', '=', 's.id')
             ->join('fo_terrains as t', 't.id', '=', 'st.terrain_id')
             ->whereNull('t.deleted_at')
             ->whereIn('t.complex_id', $ids)
             ->select('t.complex_id as complex_id', 'wo.id as work_order_id');
 
-        $pairs = $viaLuminaire->union($viaBoardComplex)->union($viaBoardTerrain)->union($viaBoardStructure);
+        $pairs = $viaLuminaireOwned
+            ->union($viaLuminaireLegacy)
+            ->union($viaBoardComplex)
+            ->union($viaBoardTerrain)
+            ->union($viaBoardStructureOwned)
+            ->union($viaBoardStructureLegacy);
 
         return DB::query()
             ->fromSub($pairs, 'pairs')

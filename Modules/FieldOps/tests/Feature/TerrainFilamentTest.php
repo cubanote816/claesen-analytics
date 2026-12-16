@@ -168,14 +168,15 @@ class TerrainFilamentTest extends TestCase
         Livewire::test(CreateStructure::class)
             ->set('terrainIds', [$terrain->id])
             ->set('data.structure_type_id', $type->id)
-            ->set('data.height', 900)
+            ->set('data.height_cm', 900)
             ->call('create')
             ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('fo_structures', [
             'created_by_user_id' => $user->id,
             'structure_type_id' => $type->id,
-            'height' => 900,
+            'height' => 9,
+            'height_cm' => 900,
         ]);
 
         $this->assertDatabaseHas('fo_structure_terrain', [
