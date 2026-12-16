@@ -6,9 +6,13 @@ namespace Modules\FieldOps\Tests\Feature;
 
 use Database\Factories\UserFactory;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\User as SocialiteUser;
+use Mockery;
 use Modules\Core\Models\User;
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\FoClient;
@@ -19,6 +23,7 @@ use Modules\FieldOps\Models\LuminaireType;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
 use Modules\Intelligence\Services\GeminiService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -44,7 +49,7 @@ class FieldOpsEditorSourceTest extends TestCase
         parent::setUp();
         $this->mock(GeminiService::class, fn ($m) => $m->shouldReceive('translateAndDetect')->andReturn(['translations' => [], 'detected_locale' => 'nl']));
 
-        foreach (['client', 'technician', 'project_manager', 'admin', 'super_admin'] as $role) {
+        foreach (['client', 'technician', 'project_manager', 'admin', 'super_admin', 'viewer'] as $role) {
             Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
         }
 
@@ -82,7 +87,7 @@ class FieldOpsEditorSourceTest extends TestCase
         ]);
     }
 
-    private function loginSport(User $user): \Illuminate\Testing\TestResponse
+    private function loginSport(User $user): TestResponse
     {
         return $this->postJson('/api/v1/auth/login/sport', [
             'email' => $user->email,
@@ -352,5 +357,143 @@ class FieldOpsEditorSourceTest extends TestCase
             ->patchJson("/api/v1/fieldops/luminaires/{$luminaire->id}", ['frame_x' => 0.42, 'frame_y' => 0.63])
             ->assertOk()
             ->assertJsonPath('data.position_source', 'frontend');
+    }
+
+    // ---- CLA-824 (S26): the Microsoft OAuth callback for the LightAtlas origin ----
+
+    private const LIGHTATLAS_URL = 'https://service.claesen-verlichting.be/';
+
+    private function configureFrontends(): void
+    {
+        config([
+            'fieldops.field_app_url' => self::LIGHTATLAS_URL,
+            'fieldops.safety_app_url' => 'https://safety.claesen-verlichting.be',
+            'fieldops.client_portal_url' => 'https://portal.claesen-verlichting.be',
+            'core.frontend_redirect_urls' => [
+                self::LIGHTATLAS_URL,
+                'https://safety.claesen-verlichting.be',
+                'https://portal.claesen-verlichting.be',
+                'https://other-frontend.example',
+            ],
+        ]);
+    }
+
+    /** Runs the real callback (Socialite faked) and returns the response. */
+    private function microsoftCallback(User $user, string $authSource, ?string $frontendUrl, array $session = []): TestResponse
+    {
+        $azureUser = (new SocialiteUser)->map([
+            'id' => 'azure-oid-824',
+            'name' => $user->name,
+            'email' => $user->email,
+        ]);
+        $azureUser->token = 'fake-token';
+        $azureUser->user = ['groups' => []];
+
+        $provider = Mockery::mock();
+        $provider->shouldReceive('redirectUrl')->andReturnSelf();
+        $provider->shouldReceive('user')->andReturn($azureUser);
+        Socialite::shouldReceive('driver')->with('azure')->andReturn($provider);
+
+        $session['auth_source'] = $authSource;
+        if ($frontendUrl !== null) {
+            $session['custom_redirect_url'] = $frontendUrl;
+        }
+
+        return $this->withSession($session)->get(route('auth.microsoft.callback'));
+    }
+
+    private function sessionCookieOf(TestResponse $response): string
+    {
+        $cookie = $response->getCookie(config('session.cookie'), false);
+        $this->assertNotNull($cookie);
+
+        return $cookie->getValue();
+    }
+
+    private function patchPositionWithCookie(Luminaire $luminaire, string $cookieValue): TestResponse
+    {
+        return $this->stateful()
+            ->withUnencryptedCookie(config('session.cookie'), $cookieValue)
+            ->patchJson("/api/v1/fieldops/luminaires/{$luminaire->id}", ['frame_x' => 0.42, 'frame_y' => 0.63]);
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function sportRoles(): array
+    {
+        return [
+            'technician' => ['technician'],
+            'project_manager' => ['project_manager'],
+            'admin' => ['admin'],
+        ];
+    }
+
+    #[DataProvider('sportRoles')]
+    public function test_microsoft_callback_for_the_lightatlas_origin_marks_the_session_as_the_field_app(string $role): void
+    {
+        $this->configureFrontends();
+        $user = $this->fieldUser($role);
+        $luminaire = $this->luminaire();
+
+        $response = $this->microsoftCallback($user, 'frontend', self::LIGHTATLAS_URL);
+
+        $response->assertRedirect(self::LIGHTATLAS_URL);
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame(['source' => 'sport', 'user_id' => $user->id], session()->get(self::MARKER));
+
+        $this->patchPositionWithCookie($luminaire, $this->sessionCookieOf($response))
+            ->assertOk()
+            ->assertJsonPath('data.position_source', 'frontend');
+
+        $fresh = $luminaire->fresh();
+        $this->assertSame('frontend', $fresh->position_source);
+        $this->assertNotNull($fresh->position_verified_at);
+        $this->assertSame($user->id, (int) $fresh->position_verified_by_user_id);
+    }
+
+    /** @return array<string, array{0: string, 1: string, 2: ?string, 3: bool}> [auth_source, role, frontend url, may edit positions] */
+    public static function nonSportDestinations(): array
+    {
+        return [
+            'filament backoffice' => ['filament', 'admin', null, true],
+            'client portal' => ['frontend', 'client', 'https://portal.claesen-verlichting.be/', false],
+            'safety' => ['frontend', 'project_manager', 'https://safety.claesen-verlichting.be/', true],
+            'unrecognised frontend origin' => ['frontend', 'technician', 'https://other-frontend.example/', true],
+        ];
+    }
+
+    #[DataProvider('nonSportDestinations')]
+    public function test_microsoft_callback_for_other_destinations_leaves_the_session_unmarked_and_clears_a_prior_marker(string $authSource, string $role, ?string $frontendUrl, bool $mayEditPositions): void
+    {
+        $this->configureFrontends();
+        $user = $this->fieldUser($role);
+        $luminaire = $this->luminaire();
+        $stale = [self::MARKER => ['source' => 'sport', 'user_id' => $user->id]];
+
+        $response = $this->microsoftCallback($user, $authSource, $frontendUrl, $stale);
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertNull(session()->get(self::MARKER));
+
+        if (! $mayEditPositions) {
+            return;
+        }
+
+        $this->patchPositionWithCookie($luminaire, $this->sessionCookieOf($response))
+            ->assertOk()
+            ->assertJsonPath('data.position_source', 'backoffice');
+
+        $this->assertNull($luminaire->fresh()->position_verified_at);
+    }
+
+    public function test_microsoft_callback_for_the_lightatlas_origin_blocks_a_viewer_before_login(): void
+    {
+        $this->configureFrontends();
+        $viewer = $this->fieldUser('viewer');
+
+        $response = $this->microsoftCallback($viewer, 'frontend', self::LIGHTATLAS_URL);
+
+        $response->assertRedirect('/login')->assertSessionHasErrors('microsoft');
+        $this->assertGuest();
+        $this->assertNull(session()->get(self::MARKER));
     }
 }
