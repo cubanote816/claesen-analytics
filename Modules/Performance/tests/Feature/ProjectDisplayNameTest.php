@@ -6,7 +6,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Mockery;
-use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
+use Modules\Intelligence\TextGeneration\TextGenerationResult;
 use Modules\Performance\Emails\VanguardImmediateAlertMail;
 use Modules\Performance\Models\Mirror\MirrorCost;
 use Modules\Performance\Models\Mirror\MirrorLabor;
@@ -54,14 +56,14 @@ class ProjectDisplayNameTest extends TestCase
         Log::shouldReceive('info', 'error')->zeroOrMoreTimes();
 
         $prompt = null;
-        $gemini = Mockery::mock(GeminiService::class);
-        $gemini->shouldReceive('generateStructuredResponse')->once()->andReturnUsing(function ($p) use (&$prompt) {
-            $prompt = $p;
+        $manager = Mockery::mock(TextGenerationManager::class);
+        $manager->shouldReceive('generate')->once()->andReturnUsing(function (TextGenerationRequest $request) use (&$prompt) {
+            $prompt = $request->prompt;
 
-            return [];
+            return new TextGenerationResult(text: null, json: null, provider: 'gemini', model: 'test', inputTokens: null, outputTokens: null, durationMs: 0);
         });
 
-        (new CashFlowWatchdogService($gemini))->generateRiskReport();
+        (new CashFlowWatchdogService($manager))->generateRiskReport();
 
         foreach ([$prompt, implode("\n", $logged)] as $text) {
             $this->assertStringContainsString('P20260050', $text);

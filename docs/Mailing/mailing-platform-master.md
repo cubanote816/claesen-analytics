@@ -525,6 +525,11 @@ Donde:
 - El endpoint de baja acepta requests POST automáticos (RFC 8058 one-click)
 - Se verifica con un cliente de correo que soporta one-click unsubscribe
 
+#### Limitación conocida (Microsoft Graph)
+- `MicrosoftGraphTransport` envía JSON, y Graph solo admite headers `x-` en `internetMessageHeaders`; el envío MIME descarta headers personalizados.
+- `List-Unsubscribe` se entrega mapeándolo a `singleValueExtendedProperties` `String 0x1045` (PidTagListUnsubscribe), que Exchange emite como header (Microsoft Q&A 2128545).
+- `List-Unsubscribe-Post` (RFC 8058 one-click) **no se puede enviar** vía Graph: el transport no lo reenvía, así que el one-click POST no está disponible hoy; solo funcionan los enlaces https/mailto.
+
 ---
 
 ### MAI-012 — Campaign workflow — estados + aprobación

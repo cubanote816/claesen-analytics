@@ -73,6 +73,14 @@ class OpportunitiesServiceProvider extends ServiceProvider
             $schedule->command('opportunities:fetch-notices --source=ted-works --since-days=30 --limit=2500')
                 ->dailyAt('06:30')
                 ->withoutOverlapping();
+
+            // CLA-804 — evaluation was manual only, so new tenders stayed
+            // unscored. After the loads (06:00, 06:30, works leads 07:15); the
+            // cap bounds the Gemini cost (~0.0024 USD each); expired tenders
+            // are skipped by the command before any call. BOSA: CLA-794.
+            $schedule->command('opportunities:evaluate --source=ted --limit=100 --only-pending')
+                ->dailyAt('07:30')
+                ->withoutOverlapping();
         });
     }
 

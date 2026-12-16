@@ -3,7 +3,9 @@
 namespace Modules\Intelligence\Services;
 
 use Modules\Intelligence\Enums\AiFeature;
-use Modules\Intelligence\Exceptions\GeminiProviderException;
+use Modules\Intelligence\Exceptions\TextGenerationException;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 use Illuminate\Support\Facades\Log;
 use Modules\Intelligence\Services\ProjectSimilarityService;
 use Modules\Performance\Models\Mirror\MirrorMaterial;
@@ -14,7 +16,7 @@ class BudgetAssistantService
 {
     protected ProjectSimilarityService $similarityService;
 
-    public function __construct(ProjectSimilarityService $similarityService, protected GeminiService $gemini)
+    public function __construct(ProjectSimilarityService $similarityService, protected TextGenerationManager $manager)
     {
         $this->similarityService = $similarityService;
     }
@@ -152,19 +154,16 @@ OUTPUT SCHEMA (JSON):
 EOT;
 
             try {
-                $rawText = $this->gemini->generateText(
-                    $userInputText,
-                    ['response_mime_type' => 'application/json', 'temperature' => 0.1],
-                    $systemText,
-                    AiFeature::BudgetAssistant,
-                );
+                $rawText = $this->manager->generate(
+                    new TextGenerationRequest(
+                        task: AiFeature::BudgetAssistant->task(),
+                        prompt: $userInputText,
+                        system: $systemText,
+                        temperature: 0.1,
+                    )
+                )->text ?? '';
 
-                if ($rawText === null) {
-                    // Before: reading the missing answer text raised, and the catch below answered.
-                    throw new \RuntimeException('Gemini response had no answer text.');
-                }
-
-                $result = json_decode($rawText, true) ?? [];
+                $result = json_decode(str_replace(['```json', '```'], '', $rawText), true) ?? [];
                 if (array_is_list($result) && !empty($result)) $result = $result[0];
 
                 // VALIDATION SAFETY NET
@@ -205,15 +204,9 @@ EOT;
                     'historical_context_ids' => collect($similarProjects)->pluck('id')->toArray(),
                 ]);
             
-            } catch (GeminiProviderException $e) {
-                // No token: fallback with the full context (as before). HTTP or
-                // transport failure: result stays null and the closing
-                // fallback below answers (as before).
-                if ($e->getCode() === GeminiProviderException::MISSING_TOKEN) {
-                    return $this->generateFallbackSimulation(['description' => $description, 'category' => $category, 'zipcode' => $zipcode, 'complexity' => $complexity, 'similar_projects' => $similarProjects]);
-                }
-                Log::error('Gemini Error: '.class_basename($e));
-                return $this->generateFallbackSimulation(['description' => $description]);
+            } catch (TextGenerationException $e) {
+                Log::error('BudgetAssistantService Error: '.class_basename($e));
+                return $this->generateFallbackSimulation(['description' => $description, 'category' => $category, 'zipcode' => $zipcode, 'complexity' => $complexity, 'similar_projects' => $similarProjects]);
             } catch (\Exception $e) {
                 Log::error('Gemini Error: '.class_basename($e));
                 return $this->generateFallbackSimulation(['description' => $description]);

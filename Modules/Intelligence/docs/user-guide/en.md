@@ -14,7 +14,7 @@ You find the screens in [[label:navigation.groups.intelligence_hub]]:
 - [[nav:navigation.groups.intelligence_hub > intelligence::billing.navigation_label]]: the monthly billing control.
 - [[nav:navigation.groups.intelligence_hub > intelligence::mirror_sync.navigation_label]]: the copy of the Cafca data.
 - [[nav:navigation.groups.intelligence_hub > intelligence::bi_config.navigation_label]]: names and thresholds.
-- [[nav:navigation.groups.intelligence_hub > intelligence::ai_providers.navigation_label]] and [[nav:navigation.groups.intelligence_hub > intelligence::ai_usage.navigation_label]]: the AI providers the platform uses, and what they cost.
+- [[nav:navigation.groups.intelligence_hub > navigation.ai_management > intelligence::ai_providers.navigation_label]] and [[nav:navigation.groups.intelligence_hub > navigation.ai_management > intelligence::ai_usage.navigation_label]]: the AI providers the platform uses, and what they cost.
 
 The short version: once a month the [billing check](#billing-guardian) looks for projects that still need an invoice or a payment, you [handle each alert](#alert-workflow), and the month [can be closed](#month-close) when nothing important is left.
 

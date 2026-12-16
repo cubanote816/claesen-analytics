@@ -20,6 +20,7 @@ return [
         'bertels_email_hint' => 'Un compte Microsoft requiert une adresse @:domain et se connecte avec Microsoft. Toute autre adresse est un compte local : elle reçoit un e-mail d\'activation pour définir son mot de passe.',
         'clients' => 'Clients autorisés',
         'clients_hint' => 'Les contacts client ne peuvent accéder qu\'aux données FieldOps appartenant à ces clients.',
+        'clients_technician_hint' => 'Les techniciens ne voient que les ordres de travail qui leur sont assignés. Pour ces clients, ils peuvent consulter l\'infrastructure et l\'historique, et créer ou modifier des équipements ; ils ne peuvent ni signaler de problèmes ni gérer les contacts.',
         'client_pivot_is_active' => 'Actif pour ce client',
         'client_pivot_is_active_hint' => 'La désactivation bloque l\'accès de ce contact aux données FieldOps de ce client, sans désactiver l\'ensemble du compte.',
         'client_can_view' => 'Peut consulter l\'infrastructure',
@@ -40,6 +41,11 @@ return [
         'unknown_channel' => 'Inconnu',
         'online' => 'En ligne',
         'offline' => 'Hors ligne',
+    ],
+    'client_assignment' => [
+        'role_not_allowed' => 'Seuls les contacts clients et les techniciens peuvent être assignés à des clients.',
+        'role_conflict' => 'Un technicien ne peut pas cumuler le rôle client, chef de projet, admin ou super admin et être assigné à des clients.',
+        'unknown_client' => 'Un ou plusieurs clients sélectionnés n\'existent pas.',
     ],
     'step_up' => [
         'description' => 'Pour votre sécurité, confirmez cette action avec votre application d\'authentification ou par code envoyé par e-mail.',

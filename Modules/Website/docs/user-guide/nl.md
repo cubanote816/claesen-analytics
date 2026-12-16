@@ -14,7 +14,7 @@ Elk beheerpaneel beheert zijn eigen website. Het Claesen-paneel beheert de site 
 
 Waar je de schermen vindt:
 
-- **Claesen-paneel:** één menu-item, [[nav:navigation.groups.content_website > website.cluster_label]], met alle schermen eronder.
+- **Claesen-paneel:** de menugroep [[nav:navigation.groups.content_website]], met vier onderdelen: [[label:website.nav_groups.publishing]], [[label:website.nav_groups.content]], [[label:website.nav_groups.site_settings]] en [[label:website.nav_groups.inbox]]. Daaronder linkt [[nav:navigation.groups.content_website > navigation.apps.label]] naar de andere Claesen-apps (FIELDOPS, Safety Hub, nog een demo, en Client); elke link opent in een nieuw tabblad.
 - **Electro Bertels-paneel:** vier menugroepen: [[label:website.nav_groups.publishing]], [[label:website.nav_groups.content]], [[label:website.nav_groups.site_settings]] en [[label:website.nav_groups.inbox]].
 
 Kort samengevat: wijzig een [instelling](#site-settings) of een [project](#projects), sla op en [publiceer](#publishing). Bezoekers zien een wijziging pas nadat ze gepubliceerd is.

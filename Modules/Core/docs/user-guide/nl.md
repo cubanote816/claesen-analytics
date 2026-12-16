@@ -76,7 +76,7 @@ De lijst toont per gebruiker de naam, de organisatie, of hij online is, wanneer 
    - [[label:users/resource.fields.internal_account]]: kies de [[label:users/resource.fields.employee]]. Alleen Cafca-medewerkers met een e-mailadres van het bedrijf die nog geen account hebben, staan in de lijst. Het [[label:users/resource.fields.email]] wordt voor je ingevuld.
    - [[label:users/resource.fields.external_account]]: vul [[label:users/resource.fields.name]] en [[label:users/resource.fields.email]] in. Een e-mailadres van het bedrijf wordt geweigerd: gebruik voor collega's het interne type.
    - [[label:users/resource.fields.client_account]]: vul naam en e-mail in, kies minstens één klant bij [[label:users/resource.fields.clients]] en kies of hij contacten mag beheren. De klantrol wordt automatisch toegekend.
-3. Kies voor interne en externe gebruikers minstens één rol bij [[label:users/resource.fields.roles]]. De rollen super admin en klant kun je hier niet toekennen.
+3. Kies voor interne en externe gebruikers minstens één rol bij [[label:users/resource.fields.roles]]. De rollen super admin en klant kun je hier niet toekennen. Vink je de rol technieker aan, dan verschijnt [[label:users/resource.fields.clients]]: zie [Klanten toewijzen aan een technieker](#technician-clients).
 4. Sla op. Een externe medewerker krijgt meteen de [activatiemail](#activation).
 
 Een e-mailadres kan maar één keer gebruikt worden.
@@ -85,7 +85,18 @@ Een e-mailadres kan maar één keer gebruikt worden.
 
 Wijzig de naam of het e-mailadres, of zet [[label:users/resource.fields.is_active]] uit. Uitzetten blokkeert meteen elke aanmelding, zonder het account te verwijderen.
 
-Rollen kun je in dit formulier niet wijzigen: gebruik [[action:users/resource.actions.change_roles]]. Bij klantcontacten toont het formulier ook hun klantkoppelingen en rechten.
+Rollen kun je in dit formulier niet wijzigen: gebruik [[action:users/resource.actions.change_roles]]. Bij klantcontacten toont het formulier ook hun klantkoppelingen en rechten; bij techniekers toont het [[label:users/resource.fields.clients]] (zie [Klanten toewijzen aan een technieker](#technician-clients)).
+
+### Klanten toewijzen aan een technieker {#technician-clients}
+
+In het gebruikersformulier (aanmaken of bewerken) heeft een technieker het veld [[label:users/resource.fields.clients]]. Kies de klanten voor wie deze technieker werkt.
+
+- De technieker ziet dan de installaties van die klanten, plus de uitrusting van zijn eigen openstaande werkbonnen. Meldingen en onderhoudshistoriek van die klanten zijn alleen-lezen (interne berichten inbegrepen); de technieker kan meldingen niet aanmaken, beantwoorden of wijzigen. Statistieken omvatten alleen de toegewezen klanten.
+- De technieker ziet nog steeds alleen zijn eigen werkbonnen, nooit die van collega's, ook niet voor een toegewezen klant.
+- Een toewijzing geeft nooit portaalrechten: de technieker kan geen storingen melden of contacten beheren, en de schakelaars voor klantcontacten gelden niet. De server legt dit vast, wat het formulier ook verstuurt.
+- Alleen klantcontacten en techniekers kunnen klanten krijgen. Een technieker die ook de rol klant, projectmanager, beheerder of superbeheerder heeft, wordt geweigerd.
+- Wie je van rol laat wisselen tussen technieker, klant of een andere rol (met [[action:users/resource.actions.change_roles]]), verliest alle toegewezen klanten, zodat niets als portaaltoegang wordt geërfd. Wijs ze zo nodig opnieuw toe.
+- Een technieker zonder toegewezen klanten ziet alleen de uitrusting van zijn openstaande werkbonnen.
 
 ### [[action:users/resource.actions.change_roles]] {#action-user-changeRoles}
 
