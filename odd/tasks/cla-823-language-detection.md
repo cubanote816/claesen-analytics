@@ -16,8 +16,8 @@ Read `## Specs` and `## Tasks` until `## Log`. One commit per task; a task whose
 | ID | Specs | Route | Task | Commit |
 |---|---|---|---|---|
 | T1 | S2 S3 S4 | worker | Site settings: translatable keys as one input; SiteSetting AI translation with detection/relocation and review; `/settings` serves approved locales only; Claesen + Bertels. Risk item 3 | 6aad1078 |
-| T2 | S3 S5 | worker | CMS editors (CLA-798): neutral input, the typed text is relocated to its detected locale; review flow unchanged. Risk item 3 | this commit |
-| T3 | L8 | inline | Website user guide (en/nl): document the content pages' publish_now and Privacy legal_version actions so ModuleGuideCoverageTest passes (pre-existing gap from CLA-798) | |
+| T2 | S3 S5 | worker | CMS editors (CLA-798): neutral input, the typed text is relocated to its detected locale; review flow unchanged. Risk item 3 | bd653f4e |
+| T3 | L8 | inline | Website user guide (en/nl): document the content pages' publish_now and Privacy legal_version actions so ModuleGuideCoverageTest passes (pre-existing gap from CLA-798) | this commit |
 
 ## Log
 
@@ -29,3 +29,4 @@ Read `## Specs` and `## Tasks` until `## Log`. One commit per task; a task whose
 - **L6** (2026-12-16, user decision on B1): "Pasan a \"stale\" y la IA las rehace (Recomendado)" — on a changed CMS source text, that row's approved translations become stale so the AI relocates and retranslates all three; review mode serves them only after approval again, auto mode keeps the old text until the new one lands. CMS only, engine unchanged.
 - **L7** (2026-12-16): B1 fixed per L6 (ContentEntry::markApprovedTranslationsStale from BuildsContentPage::save) plus A1 (states preloaded once) and A3; broad suite 811 passed, 1 pre-existing failure (ModuleGuideCoverageTest). Independent re-verify PASS, 0 blockers; L6 auto-mode test added (WebsiteContentEditorTest 32 passed). Open advisory A2: a placeholder entry with only a stated translation and no source text skips the token check.
 - **L8** (2026-12-16, user): GO commit T2 without push; fix the pre-existing ModuleGuideCoverageTest gap "Arreglarlo en CLA-823, commit aparte (Recomendado)".
+- **L9** (2026-12-16): T3 guide sections added (en/nl); Documentation|UserGuide|ModuleGuide|GuidesAndProcedures 309 passed.
