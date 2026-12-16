@@ -99,7 +99,7 @@ final class WebsiteContentPublicationTest extends TestCase
             FieldKind::Url => 'https://example.com/page',
             FieldKind::Number => '5',
             FieldKind::Enum => $f->options[0],
-            default => 'Tekst '.$f->key,
+            default => mb_substr('Tekst '.$f->key, 0, $f->maxLength),
         };
         $state = ['review_translations' => true];
 

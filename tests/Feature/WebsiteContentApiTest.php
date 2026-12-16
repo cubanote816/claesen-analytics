@@ -86,13 +86,48 @@ final class WebsiteContentApiTest extends TestCase
         ]);
     }
 
-    public function test_claesen_serves_the_requested_locale_and_falls_back_when_missing(): void
+    /**
+     * S6: "Mientras no se aprueben, la web usa su copia local (mismo texto)". A field with no
+     * text in the requested locale is omitted (never another locale's text, not even NL on the
+     * tolerant Claesen site), so the website falls back to its own local copy key by key.
+     */
+    public function test_a_missing_locale_is_omitted_so_the_website_keeps_its_local_copy(): void
     {
         $this->entry('hero', 'kicker', ['nl' => 'Licht', 'fr' => 'Lumière']);
         $this->entry('hero', 'title_lead', ['nl' => 'Veilig']);
 
         $this->content('', 'fr')->assertOk()->assertExactJson([
-            'data' => ['home' => ['hero' => ['kicker' => 'Lumière', 'title_lead' => 'Veilig']]],
+            'data' => ['home' => ['hero' => ['kicker' => 'Lumière']]],
+            'locale' => 'fr',
+        ]);
+    }
+
+    /** T10: the proper noun is the same in every locale, the place follows the request locale. */
+    public function test_the_hero_credit_serves_the_name_everywhere_and_the_place_per_locale(): void
+    {
+        $this->entry('hero', 'credit_name', ['nl' => 'Ghelamco Arena']);
+        $this->entry('hero', 'credit_place', ['nl' => 'Gent', 'fr' => 'Gand', 'en' => 'Ghent', 'de' => 'Gent']);
+        $this->entry('hero', 'credit', ['nl' => 'Ghelamco Arena · Gent']);
+
+        $this->content('', 'fr')->assertOk()->assertExactJson([
+            'data' => ['home' => ['hero' => ['credit_name' => 'Ghelamco Arena', 'credit_place' => 'Gand']]],
+            'locale' => 'fr',
+        ]);
+        $this->content('?page=home', 'en')->assertOk()->assertExactJson([
+            'data' => ['home' => ['hero' => ['credit_name' => 'Ghelamco Arena', 'credit_place' => 'Ghent']]],
+            'locale' => 'en',
+        ]);
+    }
+
+    public function test_the_ui_announcement_labels_are_served_in_the_request_locale(): void
+    {
+        $this->entry('announcements', 'announcement_label', ['nl' => 'Mededeling', 'fr' => 'Annonce'], 0, ['page' => 'ui']);
+        $this->entry('announcements', 'announcement_play', ['nl' => 'Mededelingen afspelen', 'fr' => 'Reprendre les annonces'], 0, ['page' => 'ui']);
+
+        $this->content('?page=ui', 'fr')->assertOk()->assertExactJson([
+            'data' => ['ui' => ['announcements' => [
+                'announcement_label' => 'Annonce', 'announcement_play' => 'Reprendre les annonces',
+            ]]],
             'locale' => 'fr',
         ]);
     }
@@ -133,10 +168,10 @@ final class WebsiteContentApiTest extends TestCase
         $this->state($published, 'fr', TranslationState::STATUS_PUBLISHED);
         $this->entry('hero', 'sub', ['nl' => 'Tekst', 'fr' => 'Texte'], 0, ['translation_mode' => 'review']); // no state row: human typed
 
-        // Tolerant site: the unreviewed locale falls back exactly like a missing one (to nl).
+        // The unreviewed locale is omitted like a missing one (no NL in its place).
         $this->content('', 'fr')->assertOk()->assertExactJson([
             'data' => ['home' => ['hero' => [
-                'kicker' => 'Licht', 'title_lead' => 'Sûr', 'title_accent' => 'Malin', 'sub' => 'Texte',
+                'title_lead' => 'Sûr', 'title_accent' => 'Malin', 'sub' => 'Texte',
             ]]],
             'locale' => 'fr',
         ]);
@@ -169,6 +204,47 @@ final class WebsiteContentApiTest extends TestCase
         $this->content('?page=home')->assertOk()->assertJsonPath('data.home.hero.kicker', 'Licht');
         $this->content('?page=nope')->assertNotFound();
         $this->content('?page[]=home')->assertNotFound();
+    }
+
+    public function test_over_ons_and_kennis_return_the_nested_shape(): void
+    {
+        $this->entry('head', 'kicker', ['nl' => 'Over ons'], 0, ['page' => 'over-ons']);
+        $this->entry('seo', 'meta_title', ['nl' => 'Meta'], 0, ['page' => 'over-ons']);
+        $this->entry('groups', 'groups.title', ['nl' => 'Tweede'], 2, ['page' => 'kennis']);
+        $this->entry('groups', 'groups.title', ['nl' => 'Eerste'], 1, ['page' => 'kennis']);
+        $this->entry('hero', 'kicker', ['nl' => 'Licht']);
+
+        $this->content('?page=over-ons')->assertOk()->assertExactJson([
+            'data' => ['over-ons' => ['head' => ['kicker' => 'Over ons'], 'seo' => ['meta_title' => 'Meta']]],
+            'locale' => 'nl',
+        ]);
+        $this->content('?page=kennis')->assertOk()->assertExactJson([
+            'data' => ['kennis' => ['groups' => ['groups' => [['title' => 'Eerste'], ['title' => 'Tweede']]]]],
+            'locale' => 'nl',
+        ]);
+        $this->assertSame(['home', 'over-ons', 'kennis'], array_keys($this->content()->assertOk()->json('data')), 'only pages with values appear');
+        $this->content('?page=about')->assertNotFound();
+    }
+
+    public function test_a_sector_page_and_sectoren_return_the_nested_shape(): void
+    {
+        $this->entry('hero', 'title', ['nl' => 'Sportverlichting'], 0, ['page' => 'sector-sport']);
+        $this->entry('challenges', 'challenges.title', ['nl' => 'Tweede'], 2, ['page' => 'sector-sport']);
+        $this->entry('challenges', 'challenges.title', ['nl' => 'Eerste'], 1, ['page' => 'sector-sport']);
+        $this->entry('norms', 'level_word', ['nl' => 'Klasse'], 0, ['page' => 'sectoren']);
+
+        $this->content('?page=sector-sport')->assertOk()->assertExactJson([
+            'data' => ['sector-sport' => [
+                'hero' => ['title' => 'Sportverlichting'],
+                'challenges' => ['challenges' => [['title' => 'Eerste'], ['title' => 'Tweede']]],
+            ]],
+            'locale' => 'nl',
+        ]);
+        $this->content('?page=sectoren')->assertOk()->assertExactJson([
+            'data' => ['sectoren' => ['norms' => ['level_word' => 'Klasse']]],
+            'locale' => 'nl',
+        ]);
+        $this->content('?page=sector-nope')->assertNotFound();
     }
 
     public function test_empty_values_sections_and_pages_are_omitted(): void
@@ -225,15 +301,105 @@ final class WebsiteContentApiTest extends TestCase
         $this->assertSame('{"data":{},"locale":"fr"}', $this->content('', 'fr')->assertOk()->getContent());
     }
 
-    /** S3: once that fallback locale is approved, it is served. */
-    public function test_an_approved_fallback_locale_is_served(): void
+    /** S3/S6: an approved locale is served for its own locale only, never in place of another. */
+    public function test_an_approved_locale_is_served_only_in_that_locale(): void
     {
         $entry = $this->entry('faq', 'questions.question', ['en' => 'Approved question'], 1, ['translation_mode' => 'review']);
         $this->state($entry, 'en', TranslationState::STATUS_REVIEWED);
 
-        $this->content('', 'fr')->assertOk()->assertExactJson([
+        $this->content('', 'en')->assertOk()->assertExactJson([
             'data' => ['home' => ['faq' => ['questions' => [['question' => 'Approved question']]]]],
-            'locale' => 'fr',
+            'locale' => 'en',
         ]);
+        $this->assertSame('{"data":{},"locale":"fr"}', $this->content('', 'fr')->assertOk()->getContent());
+    }
+
+    /**
+     * S1/S6: a repeater keeps item positions. The website merges items by position over its
+     * local copy, so a pending item is sent as {} (the website keeps its local item) instead
+     * of being dropped, which would shift the approved items onto the wrong local items.
+     */
+    public function test_pending_repeater_items_do_not_shift_approved_items(): void
+    {
+        $pending = $this->entry('faq', 'questions.question', [
+            'nl' => 'Bron 1', 'fr' => 'Brouillon', 'en' => 'Draft', 'de' => 'Entwurf',
+        ], 1, ['translation_mode' => 'review']);
+        $approved = $this->entry('faq', 'questions.question', [
+            'nl' => 'Bron 2', 'fr' => 'Approved 2', 'en' => 'Approved 2', 'de' => 'Approved 2',
+        ], 2, ['translation_mode' => 'review']);
+
+        foreach (['fr', 'en', 'de'] as $locale) {
+            $this->state($pending, $locale, TranslationState::STATUS_MACHINE);
+            $this->state($approved, $locale, TranslationState::STATUS_REVIEWED);
+
+            $body = $this->content('?page=home', $locale)->assertOk()->getContent();
+
+            $this->assertSame(
+                '{"data":{"home":{"faq":{"questions":[{},{"question":"Approved 2"}]}}},"locale":"'.$locale.'"}',
+                $body,
+            );
+        }
+
+    }
+
+    /** S1/S6: a hole inside the list stays as {}, a pending tail is cut. */
+    public function test_internal_holes_survive_and_a_pending_tail_is_cut(): void
+    {
+        foreach (['fr', 'en', 'de'] as $locale) {
+            foreach ([1, 3, 4] as $index) {
+                $entry = $this->entry('faq', 'questions.question',
+                    ['nl' => "Bron {$index}", $locale => "Approved {$index}"],
+                    $index, ['translation_mode' => 'review']);
+                $this->state($entry, $locale, $index === 4
+                    ? TranslationState::STATUS_MACHINE
+                    : TranslationState::STATUS_REVIEWED);
+            }
+
+            $this->assertSame(
+                '{"data":{"home":{"faq":{"questions":[{"question":"Approved 1"},{},{"question":"Approved 3"}]}}},"locale":"'.$locale.'"}',
+                $this->content('?page=home', $locale)->assertOk()->getContent(),
+            );
+
+            ContentEntry::query()->delete();
+        }
+    }
+
+    /** T7c / S5: ?page=privacy serves the sections list in order, a pending section as {} and omits items when empty. */
+    public function test_privacy_sections_keep_their_positions_with_holes(): void
+    {
+        $row = fn (string $key, int $index, array $value, string $mode = 'review') => $this->entry('body', "sections.{$key}", $value, $index, ['page' => 'privacy', 'translation_mode' => $mode]);
+
+        $this->entry('head', 'title', ['nl' => 'Privacyverklaring'], 0, ['page' => 'privacy']);
+        $row('heading', 1, ['nl' => 'Wie zijn we', 'fr' => 'Qui sommes-nous']);
+        $row('paragraphs', 1, ['nl' => "Eerste.\n\nTweede.", 'fr' => "Premier.\n\nDeuxième."]);
+        $row('heading', 3, ['nl' => 'Bewaring', 'fr' => 'Conservation']);
+        $row('items', 3, ['nl' => "Een\nTwee", 'fr' => "Un\nDeux"]);
+
+        $this->assertSame(
+            '{"data":{"privacy":{"head":{"title":"Privacyverklaring"},"body":{"sections":[{"heading":"Wie zijn we","paragraphs":"Eerste.\n\nTweede."},{},{"heading":"Bewaring","items":"Een\nTwee"}]}}},"locale":"nl"}',
+            $this->content('?page=privacy')->assertOk()->getContent(),
+        );
+    }
+
+    /** S6: a missing NL source is not replaced by another locale, even an approved one. */
+    public function test_a_missing_nl_does_not_use_an_approved_en(): void
+    {
+        $entry = $this->entry('hero', 'kicker', ['en' => 'Approved English'], 0, ['translation_mode' => 'review']);
+        $this->state($entry, 'en', TranslationState::STATUS_REVIEWED);
+
+        $this->assertSame('{"data":{},"locale":"nl"}', $this->content()->assertOk()->getContent());
+    }
+
+    /** A non-translatable "0" is a real value, served in every locale. */
+    public function test_a_non_translatable_zero_is_served_in_every_locale(): void
+    {
+        $this->entry('method', 'no_sub_figure', ['nl' => '0'], 0, ['translation_mode' => 'review']);
+
+        foreach (['nl', 'fr', 'en', 'de'] as $locale) {
+            $this->content('', $locale)->assertOk()->assertExactJson([
+                'data' => ['home' => ['method' => ['no_sub_figure' => '0']]],
+                'locale' => $locale,
+            ]);
+        }
     }
 }

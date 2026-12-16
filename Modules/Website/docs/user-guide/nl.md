@@ -119,12 +119,61 @@ Bouwt de hele site opnieuw op.
 
 ## Websiteteksten {#website-copy}
 
-Elke webpagina heeft een eigen editor onder **Content** (nu: de homepagina). De pagina is verdeeld in secties en lijsten zoals de FAQ of de stappen zijn herhaalbare blokken: voeg items toe, verwijder ze of wijzig de volgorde met de knoppen.
+Elke webpagina heeft een eigen editor onder **Content**. De pagina is verdeeld in secties en lijsten zoals de FAQ of de stappen zijn herhaalbare blokken: voeg items toe, verwijder ze of wijzig de volgorde met de knoppen.
 
-- Bewerk de tekst **alleen in het Nederlands (NL)**. De AI vertaalt FR, EN en DE bij het opslaan en die vertalingen wachten in **Translation review** voordat ze live gaan. Voor de andere talen wordt hier verder niets getoond.
+- Schrijf elke tekst **één keer, in het Nederlands, Frans, Engels of Duits**. Bij het opslaan herkent de AI de taal, plaatst uw tekst daar en vertaalt de andere drie; die vertalingen wachten in **Translation review** voordat ze live gaan. Voor de andere talen wordt hier verder niets getoond.
 - De schakelaar **Vertalingen controleren vóór publicatie** bepaalt of elke vertaling uw goedkeuring nodig heeft (aan, de standaard) of meteen gebruikt wordt zodra ze geschreven is.
 - Sla op via de balk onderaan, of maak ongedaan om terug te gaan naar wat is opgeslagen. Bij het opslaan worden alleen gewijzigde velden geschreven, dus ongewijzigde tekst wordt niet opnieuw vertaald.
+- De eerste tekst komt van de website zelf: ze is in het Nederlands geïmporteerd en de Franse, Engelse en Duitse versies staan eerst in **Translation review** tot u ze goedkeurt. Tot dan gebruikt de website haar eigen tekst (dezelfde tekst).
 - Velden hebben een maximale lengte en accepteren alleen platte tekst (geen `<` of `>`); links beginnen met `http://` of `https://`.
+
+### [[label:website.content.pages.home]]: [[action:website.publication.actions.publish_now]] {#action-home-content-page-publish_now}
+
+Bouwt de hele site opnieuw op met de opgeslagen teksten van alle pagina's. Zie [Publiceren](#publishing).
+
+### [[label:website.content.pages.over-ons]]: [[action:website.publication.actions.publish_now]] {#action-about-content-page-publish_now}
+
+Bouwt de hele site opnieuw op met de opgeslagen teksten van alle pagina's. Zie [Publiceren](#publishing).
+
+### [[label:website.content.pages.kennis]]: [[action:website.publication.actions.publish_now]] {#action-kennis-content-page-publish_now}
+
+Bouwt de hele site opnieuw op met de opgeslagen teksten van alle pagina's. Zie [Publiceren](#publishing).
+
+### [[label:website.content.pages.sectoren]]: [[action:website.publication.actions.publish_now]] {#action-sectoren-content-page-publish_now}
+
+Bouwt de hele site opnieuw op met de opgeslagen teksten van alle pagina's. Zie [Publiceren](#publishing).
+
+### [[label:website.content.pages.sector-sport]]: [[action:website.publication.actions.publish_now]] {#action-sector-sport-content-page-publish_now}
+
+Bouwt de hele site opnieuw op met de opgeslagen teksten van alle pagina's. Zie [Publiceren](#publishing).
+
+### [[label:website.content.pages.sector-stadions]]: [[action:website.publication.actions.publish_now]] {#action-sector-stadions-content-page-publish_now}
+
+Bouwt de hele site opnieuw op met de opgeslagen teksten van alle pagina's. Zie [Publiceren](#publishing).
+
+### [[label:website.content.pages.sector-industrie]]: [[action:website.publication.actions.publish_now]] {#action-sector-industrie-content-page-publish_now}
+
+Bouwt de hele site opnieuw op met de opgeslagen teksten van alle pagina's. Zie [Publiceren](#publishing).
+
+### [[label:website.content.pages.sector-publiek]]: [[action:website.publication.actions.publish_now]] {#action-sector-publiek-content-page-publish_now}
+
+Bouwt de hele site opnieuw op met de opgeslagen teksten van alle pagina's. Zie [Publiceren](#publishing).
+
+### [[label:website.content.pages.privacy]]: [[action:website.publication.actions.publish_now]] {#action-privacy-content-page-publish_now}
+
+Bouwt de hele site opnieuw op met de opgeslagen teksten van alle pagina's. Zie [Publiceren](#publishing).
+
+### [[label:website.content.pages.privacy]]: [[action:website.content.privacy.version_action]] {#action-privacy-content-page-legal_version}
+
+Legt het versienummer en de ingangsdatum vast van het privacybeleid dat op de website staat. Het wijzigt alleen dat juridische gegeven, nooit de paginateksten.
+
+### [[label:website.content.pages.ui]]: [[action:website.publication.actions.publish_now]] {#action-ui-content-page-publish_now}
+
+Bouwt de hele site opnieuw op met de opgeslagen teksten van alle pagina's. Zie [Publiceren](#publishing).
+
+### [[label:website.content.pages.notfound]]: [[action:website.publication.actions.publish_now]] {#action-not-found-content-page-publish_now}
+
+Bouwt de hele site opnieuw op met de opgeslagen teksten van alle pagina's. Zie [Publiceren](#publishing).
 
 ## Projecten {#projects}
 

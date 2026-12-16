@@ -129,6 +129,7 @@ final class WebsiteSettingsPagesTest extends TestCase
     public function test_each_section_loads_its_own_keys_into_the_form(): void
     {
         $this->actingAsSuperAdmin();
+        Queue::fake();
         SiteSetting::factory()->create(['key' => 'phone', 'value' => '+32 555', 'type' => SiteSetting::TYPE_TEXT]);
         SiteSetting::factory()->create([
             'key'   => 'hours',
@@ -138,9 +139,8 @@ final class WebsiteSettingsPagesTest extends TestCase
 
         Livewire::test(ContactSettingsPage::class)->assertFormSet(['phone' => '+32 555']);
 
-        Livewire::test(OpeningHoursSettingsPage::class)->assertFormSet([
-            'hours' => ['nl' => 'Ma-Vr: 9-17u', 'en' => null, 'fr' => null, 'de' => null],
-        ]);
+        // CLA-823: one input; its value is the source text.
+        Livewire::test(OpeningHoursSettingsPage::class)->assertFormSet(['hours' => 'Ma-Vr: 9-17u']);
     }
 
     public function test_mount_leaves_unset_keys_empty_instead_of_erroring(): void
@@ -200,12 +200,14 @@ final class WebsiteSettingsPagesTest extends TestCase
         $this->assertSame('+32 999', $this->stored('phone'));
     }
 
-    public function test_translatable_keys_are_trimmed_of_empty_locales(): void
+    public function test_a_translatable_key_stores_only_the_typed_text_in_one_locale(): void
     {
         $this->actingAsSuperAdmin();
+        Queue::fake();
+        app()->setLocale('nl');
 
         Livewire::test(OpeningHoursSettingsPage::class)
-            ->fillForm(['hours' => ['nl' => 'Ma-Vr: 9-17u', 'en' => '', 'fr' => '', 'de' => '']])
+            ->fillForm(['hours' => 'Ma-Vr: 9-17u'])
             ->call('save');
 
         $this->assertEquals(['nl' => 'Ma-Vr: 9-17u'], $this->stored('hours'));
