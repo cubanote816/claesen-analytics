@@ -418,6 +418,7 @@ return [
         'label' => 'Website-Einstellungen',
         'save' => 'Speichern',
         'saved' => 'Einstellungen gespeichert',
+        'translatable_hint' => 'Schreiben Sie den Text einmal, auf NL, FR, EN oder DE. Beim Speichern erkennt die KI die Sprache, legt den Text in dieser Sprache ab und übersetzt die anderen drei. Die Übersetzungen erscheinen erst auf der Website, wenn Sie sie in Translation review freigeben.',
         // Öffnungszeiten werden pro Tag bearbeitet, nicht als JSON: `hours: null` IST
         // "geschlossen" im Vertrag, daher wird der Schalter daraus abgeleitet.
         'opening_hours' => [
@@ -468,10 +469,10 @@ return [
     'content' => [
         'editor' => [
             'translation_title' => 'Übersetzungen',
-            'source_note' => 'Bearbeiten Sie auf Niederländisch (NL). Die KI übersetzt FR/EN/DE und die Übersetzungen warten vor der Veröffentlichung in Translation review.',
+            'source_note' => 'Schreiben Sie jeden Text einmal, auf Niederländisch, Französisch, Englisch oder Deutsch. Die KI erkennt die Sprache, ordnet den Text richtig zu und übersetzt in die anderen drei; die Übersetzungen warten vor der Veröffentlichung in Translation review.',
             'review_translations' => 'Übersetzungen vor der Veröffentlichung prüfen',
             'review_translations_helper' => 'An: Jede Übersetzung wartet in Translation review auf Freigabe. Aus: Übersetzungen werden verwendet, sobald die KI sie schreibt.',
-            'description' => 'Bearbeiten Sie die Seitentexte auf Niederländisch (NL), der Quellsprache.',
+            'description' => 'Bearbeiten Sie die Seitentexte in der Sprache Ihrer Wahl; die KI erkennt sie und ergänzt die anderen Sprachen.',
             'placeholders' => 'Verwenden Sie genau dieselben Platzhalter: :expected.',
             'placeholders_none' => 'Verwenden Sie keine Platzhalter in geschweiften Klammern.',
             'add_item' => 'Eintrag hinzufügen',

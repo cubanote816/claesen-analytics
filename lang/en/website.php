@@ -452,6 +452,7 @@ return [
         'label' => 'Site settings',
         'save' => 'Save',
         'saved' => 'Settings saved',
+        'translatable_hint' => 'Write the text once, in NL, FR, EN or DE. On save the AI detects the language, puts the text in that language and translates the other three. The translations only appear on the site once you approve them in Translation review.',
         'fields' => [
             'hours' => 'Opening hours',
             'phone' => 'Phone',
@@ -484,10 +485,10 @@ return [
     'content' => [
         'editor' => [
             'translation_title' => 'Translations',
-            'source_note' => 'Edit in Dutch (NL). AI translates FR/EN/DE and the translations wait in Translation review before publishing.',
+            'source_note' => 'Write each text once, in Dutch, French, English or German. The AI detects the language, places the text where it belongs and translates the other three; the translations wait in Translation review before publishing.',
             'review_translations' => 'Review translations before publishing',
             'review_translations_helper' => 'When on, each translation waits for approval in Translation review. When off, translations are used as soon as the AI writes them.',
-            'description' => 'Edit the page copy in Dutch (NL), the source language.',
+            'description' => 'Edit the page copy in whichever language you prefer; the AI detects it and fills in the other languages.',
             'placeholders' => 'Use exactly the same placeholders: :expected.',
             'placeholders_none' => 'Do not use placeholders in curly braces.',
             'add_item' => 'Add item',

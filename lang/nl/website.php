@@ -460,6 +460,7 @@ return [
         'label' => 'Site-instellingen',
         'save' => 'Opslaan',
         'saved' => 'Instellingen opgeslagen',
+        'translatable_hint' => 'Schrijf de tekst één keer, in het NL, FR, EN of DE. Bij het opslaan herkent de AI de taal, zet de tekst in die taal en vertaalt de andere drie. De vertalingen verschijnen pas op de site nadat je ze goedkeurt in Translation review.',
         'fields' => [
             'hours' => 'Openingstijden',
             'phone' => 'Telefoon',
@@ -492,10 +493,10 @@ return [
     'content' => [
         'editor' => [
             'translation_title' => 'Vertalingen',
-            'source_note' => 'Bewerk in het Nederlands (NL). AI vertaalt FR/EN/DE en de vertalingen wachten in Translation review voor publicatie.',
+            'source_note' => 'Schrijf elke tekst één keer, in het Nederlands, Frans, Engels of Duits. De AI herkent de taal, plaatst de tekst op de juiste plek en vertaalt de andere drie; de vertalingen wachten in Translation review voor publicatie.',
             'review_translations' => 'Vertalingen controleren vóór publicatie',
             'review_translations_helper' => 'Aan: elke vertaling wacht op goedkeuring in Translation review. Uit: vertalingen worden gebruikt zodra de AI ze schrijft.',
-            'description' => 'Bewerk de teksten van de pagina in het Nederlands (NL), de brontaal.',
+            'description' => 'Bewerk de teksten van de pagina in de taal die u wilt; de AI herkent die en vult de andere talen aan.',
             'placeholders' => 'Gebruik exact dezelfde plaatshouders: :expected.',
             'placeholders_none' => 'Gebruik geen plaatshouders tussen accolades.',
             'add_item' => 'Item toevoegen',
