@@ -1,3 +1,4 @@
+php artisan bertels:sync-cafca-mirror | expression=30 4 * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan fieldops:check-request-alerts | expression=0 * * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan fieldops:generate-maintenance-work-orders | expression=0 * * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no
 php artisan intelligence:ai-alerts | expression=30 7 * * * | timezone=Europe/Brussels | withoutOverlapping=yes | onOneServer=no

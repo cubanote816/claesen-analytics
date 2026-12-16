@@ -114,6 +114,27 @@ return [
             'login_timeout' => 3,
         ],
 
+        // CLA-838 — Electro Bertels' own CAFCA database. Same SQL Server as `sqlsrv`
+        // (same host and credentials unless a *_SQLSRV_BERTELS variant is set), other
+        // database. No default database on purpose: the bertels:sync-cafca-mirror command
+        // refuses to run without DB_DATABASE_SQLSRV_BERTELS. Read-only use only.
+        // Deliberately no 'url' key: a shared DATABASE_URL would override the
+        // database below and could silently point this connection at Claesen's data.
+        'sqlsrv_bertels' => [
+            'driver' => 'sqlsrv',
+            'host' => env('DB_HOST_SQLSRV_BERTELS', env('DB_HOST_SQLSRV', 'localhost')),
+            'port' => env('DB_PORT_SQLSRV_BERTELS', env('DB_PORT_SQLSRV', '1433')),
+            'database' => env('DB_DATABASE_SQLSRV_BERTELS'),
+            'username' => env('DB_USERNAME_SQLSRV_BERTELS', env('DB_USERNAME_SQLSRV', 'forge')),
+            'password' => env('DB_PASSWORD_SQLSRV_BERTELS', env('DB_PASSWORD_SQLSRV', '')),
+            'charset' => env('DB_CHARSET_SQLSRV_BERTELS', env('DB_CHARSET_SQLSRV', 'utf8')),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'encrypt' => env('DB_ENCRYPT_SQLSRV_BERTELS', env('DB_ENCRYPT_SQLSRV', 'no')),
+            'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE_SQLSRV_BERTELS', env('DB_TRUST_SERVER_CERTIFICATE_SQLSRV', 'true')),
+            'login_timeout' => 3,
+        ],
+
     ],
 
     /*

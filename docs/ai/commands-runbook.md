@@ -409,6 +409,31 @@ php artisan website:regenerate-media --project=<id>
 
 ---
 
+## Módulo BertelsCafca
+
+### `bertels:sync-cafca-mirror` (CLA-838)
+
+**Función:** Refleja la base CAFCA de Electro Bertels (SQL Server, conexión `sqlsrv_bertels`) en MySQL: proyectos activos (`bertels_mirror_projects`), clientes (`bertels_mirror_relations`) y empleados (`bertels_mirror_employees`, con `fl_active` para las bajas).
+
+```bash
+# Previsualizar: lee y cuenta cada tabla, no escribe ni registra corrida
+php artisan bertels:sync-cafca-mirror --dry-run
+
+# Sincronizar
+php artisan bertels:sync-cafca-mirror
+```
+
+**Códigos de salida:** `0` éxito, dry-run, u otra corrida ya en curso (se omite con aviso); `1` falta `DB_DATABASE_SQLSRV_BERTELS` (mensaje claro, no lee ni escribe nada) o falló la corrida.
+
+**Notas:**
+- Programado diario a las **04:30** con `withoutOverlapping` (después del sync de Claesen de las 04:00).
+- Solo lee de CAFCA (SELECT con columnas explícitas); nunca escribe ahí ni lee `CAFCASYSTEM`. No crea cuentas ni revoca accesos.
+- Corridas registradas en `bertels_mirror_sync_runs` (independiente de `intelligence_mirror_sync_runs`); lock contra corridas simultáneas.
+- Corrida en `running` hace más de **2 horas**: se marca fallida y deja pasar a la siguiente.
+- Tras una corrida completa, los proyectos que ya no están activos en CAFCA quedan `fl_active = false` (nunca se borran filas). Si CAFCA devuelve 0 proyectos activos, la corrida aborta sin desactivar nada.
+
+---
+
 ## Módulo Intelligence
 
 ### `intelligence:sync-mirror`
