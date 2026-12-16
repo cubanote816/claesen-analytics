@@ -470,10 +470,10 @@ return [
     'content' => [
         'editor' => [
             'translation_title' => 'Traductions',
-            'source_note' => 'Modifiez en néerlandais (NL). L\'IA traduit en FR/EN/DE et les traductions attendent dans Translation review avant publication.',
+            'source_note' => 'Rédigez chaque texte une seule fois, en néerlandais, français, anglais ou allemand. L\'IA détecte la langue, place le texte au bon endroit et traduit les trois autres ; les traductions attendent dans Translation review avant publication.',
             'review_translations' => 'Vérifier les traductions avant publication',
             'review_translations_helper' => 'Activé : chaque traduction attend son approbation dans Translation review. Désactivé : les traductions sont utilisées dès que l\'IA les écrit.',
-            'description' => 'Modifiez les textes de la page en néerlandais (NL), la langue source.',
+            'description' => 'Modifiez les textes de la page dans la langue de votre choix ; l\'IA la détecte et complète les autres langues.',
             'placeholders' => 'Utilisez exactement les mêmes variables : :expected.',
             'placeholders_none' => 'N’utilisez pas de variables entre accolades.',
             'add_item' => 'Ajouter un élément',

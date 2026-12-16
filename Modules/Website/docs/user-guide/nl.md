@@ -121,10 +121,10 @@ Bouwt de hele site opnieuw op.
 
 Elke webpagina heeft een eigen editor onder **Content** (nu: de homepagina). De pagina is verdeeld in secties en lijsten zoals de FAQ of de stappen zijn herhaalbare blokken: voeg items toe, verwijder ze of wijzig de volgorde met de knoppen.
 
-- Bewerk de tekst **alleen in het Nederlands (NL)**. De AI vertaalt FR, EN en DE bij het opslaan en die vertalingen wachten in **Translation review** voordat ze live gaan. Voor de andere talen wordt hier verder niets getoond.
+- Schrijf elke tekst **één keer, in het Nederlands, Frans, Engels of Duits**. Bij het opslaan herkent de AI de taal, plaatst uw tekst daar en vertaalt de andere drie; die vertalingen wachten in **Translation review** voordat ze live gaan. Voor de andere talen wordt hier verder niets getoond.
 - De schakelaar **Vertalingen controleren vóór publicatie** bepaalt of elke vertaling uw goedkeuring nodig heeft (aan, de standaard) of meteen gebruikt wordt zodra ze geschreven is.
 - Sla op via de balk onderaan, of maak ongedaan om terug te gaan naar wat is opgeslagen. Bij het opslaan worden alleen gewijzigde velden geschreven, dus ongewijzigde tekst wordt niet opnieuw vertaald.
-- De eerste tekst komt van de website zelf: ze is in het Nederlands (NL) geïmporteerd en de Franse, Engelse en Duitse versies staan eerst in **Translation review** tot u ze goedkeurt. Tot dan gebruikt de website haar eigen tekst (dezelfde tekst).
+- De eerste tekst komt van de website zelf: ze is in het Nederlands geïmporteerd en de Franse, Engelse en Duitse versies staan eerst in **Translation review** tot u ze goedkeurt. Tot dan gebruikt de website haar eigen tekst (dezelfde tekst).
 - Velden hebben een maximale lengte en accepteren alleen platte tekst (geen `<` of `>`); links beginnen met `http://` of `https://`.
 
 ## Projecten {#projects}

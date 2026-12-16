@@ -75,11 +75,12 @@ final class WebsiteContentUiTest extends TestCase
         return $state;
     }
 
-    private function nl(string $page, string $section, string $key): ?string
+    /** The text a person typed (CLA-823: the source slot — the panel locale for a new row), not the nl slot. */
+    private function source(string $page, string $section, string $key): ?string
     {
         return ContentEntry::query()
             ->where(['page' => $page, 'section' => $section, 'key' => $key, 'item_index' => 0])
-            ->first()?->getTranslations('value')['nl'] ?? null;
+            ->first()?->sourceText();
     }
 
     public function test_the_registry_addresses_the_chrome_by_its_website_key(): void
@@ -127,7 +128,7 @@ final class WebsiteContentUiTest extends TestCase
         Livewire::test(UiContentPage::class)
             ->assertFormExists()
             ->fillForm($state)->call('save')->assertHasNoFormErrors();
-        $this->assertSame('Mededelingen pauzeren', $this->nl('ui', 'announcements', 'announcement_pause'));
+        $this->assertSame('Mededelingen pauzeren', $this->source('ui', 'announcements', 'announcement_pause'));
         Livewire::test(UiContentPage::class)->assertFormSet(['announcements.announcement_pause' => 'Mededelingen pauzeren']);
     }
 
@@ -252,14 +253,14 @@ final class WebsiteContentUiTest extends TestCase
         Queue::fake();
 
         Livewire::test(UiContentPage::class)->fillForm($this->state('ui'))->call('save')->assertHasNoFormErrors();
-        $this->assertSame('proj_count {n} {total}', $this->nl('ui', 'projects', 'proj_count'));
-        $this->assertSame('nav_about', $this->nl('ui', 'nav', 'nav_about'));
+        $this->assertSame('proj_count {n} {total}', $this->source('ui', 'projects', 'proj_count'));
+        $this->assertSame('nav_about', $this->source('ui', 'nav', 'nav_about'));
         $this->assertSame(count(array_merge(...array_values($this->fields('ui')))), ContentEntry::query()->where('page', 'ui')->count());
 
         Livewire::test(UiContentPage::class)->assertFormSet(['projects.proj_count' => 'proj_count {n} {total}']);
 
         Livewire::test(NotFoundContentPage::class)->fillForm($this->state('notfound'))->call('save')->assertHasNoFormErrors();
-        $this->assertSame('link_home', $this->nl('notfound', 'message', 'link_home'));
+        $this->assertSame('link_home', $this->source('notfound', 'message', 'link_home'));
         $this->assertSame(6, ContentEntry::query()->where('page', 'notfound')->count());
     }
 
@@ -331,11 +332,12 @@ final class WebsiteContentUiTest extends TestCase
     {
         $this->actingAsRole('super_admin');
         Queue::fake();
+        app()->setLocale('nl'); // CLA-823: a new text is stored in the panel locale; this test types Dutch.
 
         Livewire::test(HomeContentPage::class)
             ->fillForm(array_replace_recursive($this->homeState(), ['hero' => ['kicker' => 'Lamp {type}']]))
             ->call('save')->assertHasNoFormErrors();
-        $this->assertSame('Lamp {type}', $this->nl('home', 'hero', 'kicker'));
+        $this->assertSame('Lamp {type}', $this->source('home', 'hero', 'kicker'));
 
         $entry = ContentEntry::query()->where(['page' => 'home', 'section' => 'hero', 'key' => 'kicker'])->firstOrFail();
         $entry->setTranslation('value', 'fr', 'Lampe {type}')->setTranslation('value', 'en', 'Lamp')->save();
@@ -364,7 +366,7 @@ final class WebsiteContentUiTest extends TestCase
             File::deleteDirectory($dir);
         }
 
-        $this->assertSame('Lamp {type}', $this->nl('home', 'hero', 'kicker'));
+        $this->assertSame('Lamp {type}', $this->source('home', 'hero', 'kicker'));
         $entry = ContentEntry::query()->where(['page' => 'home', 'section' => 'hero', 'key' => 'kicker'])->firstOrFail();
         $this->approve($entry, ['fr']);
         $this->getJson('/v1/website/content?page=home', ['Accept-Language' => 'fr'])

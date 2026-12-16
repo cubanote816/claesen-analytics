@@ -121,10 +121,10 @@ Rebuilds the whole site.
 
 Each web page has its own editor under **Content** (today: the home page). The page is split into sections, and lists such as the FAQ or the steps are repeaters: add, remove and reorder items with the buttons.
 
-- Edit the text **in Dutch (NL) only**. The AI translates FR, EN and DE when you save, and those translations wait in **Translation review** before they go live. Nothing else is shown for the other languages here.
+- Write each text **once, in Dutch, French, English or German**. When you save, the AI detects the language, places your text in it and translates the other three; those translations wait in **Translation review** before they go live. Nothing else is shown for the other languages here.
 - The switch **Review translations before publishing** decides whether each translation needs your approval (on, the default) or is used as soon as it is written.
 - Save from the bar that appears at the bottom, or discard to go back to what is stored. Saving only writes the fields you changed, so unchanged text is not translated again.
-- The first copy comes from the website itself: it was imported in Dutch (NL), and its French, English and German versions start in **Translation review** until you approve them. Until then the website keeps using its own copy (the same text).
+- The first copy comes from the website itself: it was imported in Dutch, and its French, English and German versions start in **Translation review** until you approve them. Until then the website keeps using its own copy (the same text).
 - Fields have a maximum length and accept plain text only (no `<` or `>`); links must start with `http://` or `https://`.
 
 ## Projects {#projects}

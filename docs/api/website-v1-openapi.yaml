@@ -154,11 +154,11 @@ paths:
         ContentSchema are never served. `translation_mode` is not exposed.
         Placeholders (T8): the filter applies only to fields with registered placeholders
         (today the `ui` fields that use `{n}`, `{title}`, ...), not to whole pages; any other
-        field is served as stored and may contain braces freely. A non-nl translation of
-        such a field whose set of tokens differs from the nl source (a token lost, added or renamed; order is free) is
+        field is served as stored and may contain braces freely. A translation (not the source text) of
+        such a field whose set of tokens differs from the source text (the locale typed by a person, nl for imported copy; a token lost, added or renamed; order is free) is
         treated like an unapproved translation: it is NOT served and the consumer
-        keeps its local copy. The nl value is served as stored (the editor already
-        rejects an nl value that changes the field's tokens).
+        keeps its local copy. The source text is served as stored (the editor already
+        rejects a value that changes the field's tokens).
       parameters:
         - name: page
           in: query
