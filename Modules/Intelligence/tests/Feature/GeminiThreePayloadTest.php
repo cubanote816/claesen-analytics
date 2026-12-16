@@ -146,6 +146,8 @@ final class GeminiThreePayloadTest extends TestCase
 
     public function test_translate_and_detect_with_3x_url_uses_minimal_thinking(): void
     {
+        config(['intelligence.ai.tasks.translation.model' => 'gemini-3.5-flash-lite']);
+        config(['intelligence.ai.providers.gemini.models' => ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-3.5-flash-lite']]);
         $result = $this->service('gemini-3.5-flash-lite')->translateAndDetect('hallo', ['en']);
 
         $this->assertSame('hi', $result['translations']['en']);
@@ -163,13 +165,11 @@ final class GeminiThreePayloadTest extends TestCase
         $this->assertArrayNotHasKey('temperature', $config);
     }
 
-    public function test_translate_batch_with_2x_url_keeps_temperature(): void
+    public function test_translate_batch_with_2x_url_sends_no_generation_config(): void
     {
         $this->service('gemini-2.5-flash')->translateBatch(['hallo'], 'en');
 
-        $config = $this->sentPayload()['generationConfig'];
-        $this->assertSame(0.2, $config['temperature']);
-        $this->assertArrayNotHasKey('thinkingConfig', $config);
+        $this->assertArrayNotHasKey('generationConfig', $this->sentPayload());
     }
 
     public function test_usage_still_records_the_called_model_for_3x(): void

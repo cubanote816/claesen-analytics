@@ -76,6 +76,7 @@ return [
             'attach' => 'Structuur koppelen',
         ],
         'fields' => [
+            'code' => 'Code',
             'structure_type' => 'Structuurtype',
             'height' => 'Hoogte (cm)',
             'lat' => 'Breedtegraad',
@@ -102,6 +103,8 @@ return [
             'terrain_helper' => 'Kies één of meer terreinen. Alle terreinen moeten tot hetzelfde complex behoren.',
             'min_terrain' => 'Een structuur moet altijd gekoppeld blijven aan minstens één terrein.',
             'terrain_same_complex' => 'Alle geselecteerde terreinen moeten tot hetzelfde complex behoren.',
+            'complex_or_terrain_required' => 'Een structuur moet tot een complex of minstens één terrein behoren.',
+            'terrain_required_without_complex' => 'Een structuur zonder complex moet gekoppeld blijven aan minstens één terrein.',
             'proximity_warning_title' => 'Mogelijke dubbele structuur',
             'proximity_warning_body' => 'Een bestaande structuur ligt binnen :distance m van de ingevoerde positie. Het kan om dezelfde structuur gaan. Bekijk ze, koppel de geselecteerde terreinen eraan of ga verder met een nieuwe structuur.',
             'proximity_review' => 'Structuur bekijken',

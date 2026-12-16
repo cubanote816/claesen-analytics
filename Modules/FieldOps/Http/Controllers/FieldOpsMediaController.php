@@ -60,6 +60,11 @@ class FieldOpsMediaController extends Controller
     {
         $this->assertFieldOpsMedia($media);
 
+        // CLA-813 (LightAtlas B1b): deleting a photo needs the same `media`
+        // ability as uploading one (in scope + fieldops.media); the tenant
+        // middleware only proves the owner is visible.
+        Gate::authorize('media', $media->model);
+
         $media->delete();
 
         return response()->noContent();

@@ -17,6 +17,7 @@ use Modules\Core\Models\Organization;
 use Modules\Core\Models\User;
 use Modules\Core\Services\PasswordResetService;
 use Modules\FieldOps\Models\FoClient;
+use Modules\FieldOps\Services\FieldOpsClientAssignmentService;
 use Spatie\Permission\Models\Role;
 
 class CreateUser extends CreateRecord
@@ -91,6 +92,8 @@ class CreateUser extends CreateRecord
             'password' => null,
             'password_set_at' => null,
             'role_ids' => $data['role_ids'] ?? [],   // preserved for handleRecordCreation()
+            // CLA-814: technicians only; the role is checked again in handleRecordCreation().
+            'client_ids' => collect($data['client_ids'] ?? [])->filter()->unique()->values()->all(),
         ];
     }
 
@@ -136,6 +139,11 @@ class CreateUser extends CreateRecord
             'password' => null,
             'password_set_at' => null,
             'role_ids' => $roleIds,
+            // CLA-814: kept only for a technician; for any other external role a posted
+            // client_ids is a forged leftover and is discarded (CLA-683 behaviour).
+            'client_ids' => Role::query()->whereKey($roleIds)->where('name', 'technician')->exists()
+                ? collect($data['client_ids'] ?? [])->filter()->unique()->values()->all()
+                : [],
         ];
     }
 
@@ -186,14 +194,12 @@ class CreateUser extends CreateRecord
             $user = User::create($data);
             $user->syncRoles($roleIds);     // failure here rolls back the User::create
 
-            if ($clientIds !== []) {
-                $user->fieldOpsClients()->attach($clientIds, [
-                    'is_active' => true,
-                    'can_view' => true,
-                    'can_report' => true,
-                    'can_manage_contacts' => $canManageContacts,
-                ]);
-            }
+            // CLA-814: the single writer of fo_client_user — checks the role on the
+            // server (client or technician only) and fixes a technician's capabilities.
+            // A refusal throws inside this transaction, so the user is not created.
+            app(FieldOpsClientAssignmentService::class)->sync($user, $clientIds, [
+                'can_manage_contacts' => $canManageContacts,
+            ]);
 
             return $user;
         });

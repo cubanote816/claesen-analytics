@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace Modules\Core\Tests\Feature;
 
 use Database\Factories\UserFactory;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Modules\Cafca\Models\Employee;
 use Modules\Core\Filament\Resources\Users\Pages\CreateUser;
 use Modules\Core\Filament\Resources\Users\Pages\EditUser;
 use Modules\Core\Models\Organization;
 use Modules\Core\Models\User;
 use Modules\FieldOps\Models\FoClient;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -128,11 +132,11 @@ class UserProvisioningTest extends TestCase
 
         // mutateFormDataBeforeCreate is protected; use Reflection to call it directly,
         // bypassing Livewire's __call magic so we test the actual validation logic.
-        $page = app(\Modules\Core\Filament\Resources\Users\Pages\CreateUser::class);
+        $page = app(CreateUser::class);
         $method = new \ReflectionMethod($page, 'mutateFormDataBeforeCreate');
         $method->setAccessible(true);
 
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->expectException(HttpException::class);
 
         $method->invoke($page, ['employee_id' => $inactive->id, 'role_ids' => [$this->pmRole->id]]);
     }
@@ -441,5 +445,318 @@ class UserProvisioningTest extends TestCase
             'fo_client_id' => $client->id,
             'can_manage_contacts' => false,
         ]);
+    }
+
+    // -----------------------------------------------------------------------
+    // CLA-814 (B2): technician client assignment
+    // -----------------------------------------------------------------------
+    private function roleId(string $name): int
+    {
+        return Role::firstOrCreate(['name' => $name, 'guard_name' => 'web'])->id;
+    }
+
+    private function invoke(object $page, string $method, mixed ...$args): mixed
+    {
+        $reflection = new \ReflectionMethod($page, $method);
+        $reflection->setAccessible(true);
+
+        return $reflection->invoke($page, ...$args);
+    }
+
+    private function internalCreationData(array $roleIds, array $clientIds, array $extra = []): array
+    {
+        $employee = $this->makeEmployee(['email' => fake()->unique()->userName().'@'.config('core.company_email_domain')]);
+
+        return [
+            'account_type' => 'internal',
+            'employee_id' => $employee->id,
+            'role_ids' => $roleIds,
+            'client_ids' => $clientIds,
+            ...$extra,
+        ];
+    }
+
+    public function test_internal_technician_is_created_with_the_fixed_capabilities_on_the_selected_clients(): void
+    {
+        $clients = FoClient::factory()->count(2)->create();
+        $page = app(CreateUser::class);
+
+        $data = $this->invoke($page, 'mutateFormDataBeforeCreate', $this->internalCreationData(
+            [$this->roleId('technician')],
+            $clients->pluck('id')->all(),
+            ['client_can_manage_contacts' => true],
+        ));
+        $this->assertEqualsCanonicalizing($clients->pluck('id')->all(), $data['client_ids']);
+
+        $user = $this->invoke($page, 'handleRecordCreation', $data);
+
+        $this->assertTrue($user->hasRole('technician'));
+        $this->assertEqualsCanonicalizing($clients->pluck('id')->all(), $user->fieldOpsClients()->pluck('fo_clients.id')->all());
+        foreach ($clients as $client) {
+            $this->assertDatabaseHas('fo_client_user', [
+                'user_id' => $user->id,
+                'fo_client_id' => $client->id,
+                'is_active' => true,
+                'can_view' => true,
+                'can_report' => false,
+                'can_manage_contacts' => false,
+            ]);
+        }
+    }
+
+    public function test_internal_non_technician_cannot_be_created_with_clients_and_nothing_is_stored(): void
+    {
+        $client = FoClient::factory()->create();
+        $page = app(CreateUser::class);
+        $before = User::count();
+
+        $data = $this->invoke($page, 'mutateFormDataBeforeCreate', $this->internalCreationData([$this->pmRole->id], [$client->id]));
+
+        try {
+            $this->invoke($page, 'handleRecordCreation', $data);
+            $this->fail('A validation error was expected.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('data.client_ids', $e->errors());
+        }
+
+        $this->assertSame($before, User::count());
+        $this->assertDatabaseCount('fo_client_user', 0);
+    }
+
+    public function test_internal_technician_with_a_broad_role_cannot_be_created_with_clients(): void
+    {
+        $client = FoClient::factory()->create();
+        $page = app(CreateUser::class);
+        $before = User::count();
+
+        $data = $this->invoke($page, 'mutateFormDataBeforeCreate', $this->internalCreationData(
+            [$this->roleId('technician'), $this->adminRole->id],
+            [$client->id],
+        ));
+
+        $this->expectException(ValidationException::class);
+
+        try {
+            $this->invoke($page, 'handleRecordCreation', $data);
+        } finally {
+            $this->assertSame($before, User::count());
+        }
+    }
+
+    public function test_editing_a_technician_saves_assignments_with_the_fixed_capabilities(): void
+    {
+        $a = FoClient::factory()->create();
+        $b = FoClient::factory()->create();
+        $user = UserFactory::new()->create(['employee_id' => null]);
+        $user->syncRoles([$this->roleId('technician')]);
+        $user->fieldOpsClients()->attach($a->id, ['is_active' => true, 'can_view' => true, 'can_report' => true, 'can_manage_contacts' => true]);
+
+        $page = app(EditUser::class);
+        $page->record = $user;
+
+        $this->invoke($page, 'handleRecordUpdate', $user, [
+            'name' => $user->name,
+            'email' => $user->email,
+            'is_active' => true,
+            'client_ids' => [$b->id],
+            'client_pivot_is_active' => false,
+            'client_can_view' => false,
+            'client_can_report' => true,
+            'client_can_manage_contacts' => true,
+        ]);
+
+        $this->assertSame([$b->id], $user->fieldOpsClients()->pluck('fo_clients.id')->all());
+        $this->assertDatabaseHas('fo_client_user', [
+            'user_id' => $user->id,
+            'fo_client_id' => $b->id,
+            'is_active' => true,
+            'can_view' => true,
+            'can_report' => false,
+            'can_manage_contacts' => false,
+        ]);
+    }
+
+    public function test_editing_a_non_technician_non_client_with_clients_is_rejected_and_nothing_changes(): void
+    {
+        $client = FoClient::factory()->create();
+        $user = UserFactory::new()->create(['employee_id' => null]);
+        $user->syncRoles([$this->pmRole->id]);
+
+        $page = app(EditUser::class);
+        $page->record = $user;
+
+        try {
+            $this->invoke($page, 'handleRecordUpdate', $user, [
+                'name' => 'Changed',
+                'email' => $user->email,
+                'is_active' => true,
+                'client_ids' => [$client->id],
+            ]);
+            $this->fail('A validation error was expected.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('data.client_ids', $e->errors());
+        }
+
+        $this->assertDatabaseCount('fo_client_user', 0);
+    }
+
+    public function test_client_field_is_shown_for_technicians_but_the_portal_toggles_stay_client_only(): void
+    {
+        $actor = $this->superAdminWithAppAuth();
+        $tech = UserFactory::new()->create(['employee_id' => null]);
+        $tech->syncRoles([$this->roleId('technician')]);
+        $pm = UserFactory::new()->create(['employee_id' => null]);
+        $pm->syncRoles([$this->pmRole->id]);
+        $this->actingAs($actor);
+
+        Livewire::test(EditUser::class, ['record' => $tech->getKey()])
+            ->assertFormFieldVisible('client_ids')
+            ->assertFormFieldHidden('client_can_report')
+            ->assertFormFieldHidden('client_can_manage_contacts');
+
+        Livewire::test(EditUser::class, ['record' => $pm->getKey()])
+            ->assertFormFieldHidden('client_ids');
+    }
+
+    public function test_create_form_shows_clients_for_internal_accounts_only_when_technician_is_checked(): void
+    {
+        $actor = $this->superAdminWithAppAuth();
+        $this->actingAs($actor);
+
+        Livewire::test(CreateUser::class)
+            ->fillForm(['account_type' => 'internal', 'role_ids' => [$this->pmRole->id]])
+            ->assertFormFieldHidden('client_ids')
+            ->fillForm(['account_type' => 'internal', 'role_ids' => [$this->roleId('technician')]])
+            ->assertFormFieldVisible('client_ids');
+    }
+
+    private function superAdminWithAppAuth(): User
+    {
+        $this->withoutVite();
+        $user = User::factory()->create(['is_active' => true, 'password_set_at' => now()]);
+        $user->assignRole('super_admin');
+        $appAuth = app(AppAuthentication::class);
+        $user->saveAppAuthenticationSecret($appAuth->generateSecret());
+        $user->save();
+
+        return $user->fresh();
+    }
+
+    /**
+     * @param  array<int, string>  $fromRoles
+     * @param  array<int, string>  $toRoles
+     */
+    private function changeRoles(array $fromRoles, array $toRoles): User
+    {
+        $actor = $this->superAdminWithAppAuth();
+        $target = UserFactory::new()->create(['employee_id' => null]);
+        $target->syncRoles(array_map(fn (string $r): int => $this->roleId($r), $fromRoles));
+        $target->fieldOpsClients()->attach(FoClient::factory()->create()->id, [
+            'is_active' => true, 'can_view' => true, 'can_report' => false, 'can_manage_contacts' => false,
+        ]);
+
+        $this->actingAs($actor);
+        $code = app(AppAuthentication::class)->getCurrentCode($actor, $actor->getAppAuthenticationSecret());
+
+        Livewire::test(EditUser::class, ['record' => $target->getKey()])
+            ->callAction('changeRoles', data: [
+                'code' => $code,
+                'roles' => array_map(fn (string $r): int => $this->roleId($r), $toRoles),
+            ])
+            ->assertHasNoActionErrors();
+
+        return $target->fresh();
+    }
+
+    public function test_a_user_who_stops_being_technician_loses_the_assignments(): void
+    {
+        $target = $this->changeRoles(['technician'], ['project_manager']);
+
+        $this->assertTrue($target->hasRole('project_manager'));
+        $this->assertSame(0, $target->fieldOpsClients()->count());
+    }
+
+    public function test_a_technician_turned_client_does_not_inherit_the_assignments(): void
+    {
+        $target = $this->changeRoles(['technician'], ['client']);
+
+        $this->assertTrue($target->hasRole('client'));
+        $this->assertSame(0, $target->fieldOpsClients()->count());
+    }
+
+    public function test_a_client_turned_technician_loses_the_portal_memberships(): void
+    {
+        $target = $this->changeRoles(['client'], ['technician']);
+
+        $this->assertTrue($target->hasRole('technician'));
+        $this->assertSame(0, $target->fieldOpsClients()->count());
+    }
+
+    public function test_a_technician_who_stays_technician_keeps_the_assignments(): void
+    {
+        $target = $this->changeRoles(['technician'], ['technician', 'viewer']);
+
+        $this->assertTrue($target->hasRole('technician'));
+        $this->assertSame(1, $target->fieldOpsClients()->count());
+    }
+
+    public function test_a_technician_who_gains_the_client_role_loses_the_assignments(): void
+    {
+        $target = $this->changeRoles(['technician'], ['technician', 'client']);
+
+        $this->assertTrue($target->hasRole('client'));
+        $this->assertSame(0, $target->fieldOpsClients()->count());
+    }
+
+    public function test_a_client_who_gains_the_technician_role_loses_the_portal_memberships(): void
+    {
+        $target = $this->changeRoles(['client'], ['client', 'technician']);
+
+        $this->assertTrue($target->hasRole('technician'));
+        $this->assertSame(0, $target->fieldOpsClients()->count());
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function broadRolesAddedToATechnician(): array
+    {
+        return [
+            'project_manager' => ['project_manager'],
+            'admin' => ['admin'],
+            'super_admin' => ['super_admin'],
+        ];
+    }
+
+    #[DataProvider('broadRolesAddedToATechnician')]
+    public function test_a_technician_who_gains_a_broad_role_loses_the_assignments(string $broad): void
+    {
+        $target = $this->changeRoles(['technician'], ['technician', $broad]);
+
+        $this->assertTrue($target->hasRole($broad));
+        $this->assertSame(0, $target->fieldOpsClients()->count());
+    }
+
+    public function test_a_refused_assignment_sync_rolls_back_the_other_user_fields(): void
+    {
+        $client = FoClient::factory()->create();
+        $user = UserFactory::new()->create(['employee_id' => null, 'name' => 'Original Name']);
+        $user->syncRoles([$this->pmRole->id]);
+
+        $page = app(EditUser::class);
+        $page->record = $user;
+
+        try {
+            $this->invoke($page, 'handleRecordUpdate', $user, [
+                'name' => 'Changed',
+                'email' => $user->email,
+                'is_active' => true,
+                'client_ids' => [$client->id],
+            ]);
+            $this->fail('A validation error was expected.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('data.client_ids', $e->errors());
+        }
+
+        $this->assertSame('Original Name', $user->fresh()->name);
+        $this->assertDatabaseCount('fo_client_user', 0);
     }
 }

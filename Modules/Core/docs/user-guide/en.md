@@ -76,7 +76,7 @@ The list shows each user's name, organization, whether they are online, when the
    - [[label:users/resource.fields.internal_account]]: pick the [[label:users/resource.fields.employee]]. Only Cafca employees with a company email address who have no account yet are listed. The [[label:users/resource.fields.email]] is filled in for you.
    - [[label:users/resource.fields.external_account]]: enter [[label:users/resource.fields.name]] and [[label:users/resource.fields.email]]. A company email address is refused: use the internal type for colleagues.
    - [[label:users/resource.fields.client_account]]: enter name and email, pick at least one client under [[label:users/resource.fields.clients]], and choose whether they may manage contacts. The client role is given automatically.
-3. For internal and external users, pick at least one role under [[label:users/resource.fields.roles]]. The super admin and client roles cannot be given here.
+3. For internal and external users, pick at least one role under [[label:users/resource.fields.roles]]. The super admin and client roles cannot be given here. When you tick the technician role, [[label:users/resource.fields.clients]] appears: see [Assigning clients to a technician](#technician-clients).
 4. Save. An external worker immediately receives the [activation email](#activation).
 
 An email address can only be used once.
@@ -85,7 +85,18 @@ An email address can only be used once.
 
 Change the name or email, or switch [[label:users/resource.fields.is_active]] off. Switching it off blocks every sign-in at once, without deleting the account.
 
-Roles cannot be changed in this form: use [[action:users/resource.actions.change_roles]]. For client contacts the form also shows their client links and rights.
+Roles cannot be changed in this form: use [[action:users/resource.actions.change_roles]]. For client contacts the form also shows their client links and rights; for technicians it shows [[label:users/resource.fields.clients]] (see [Assigning clients to a technician](#technician-clients)).
+
+### Assigning clients to a technician {#technician-clients}
+
+In the user form (create or edit) a technician has the field [[label:users/resource.fields.clients]]. Pick the clients this technician works for.
+
+- The technician then sees the installations of those clients, plus the equipment of their own open work orders. Requests and maintenance history of those clients are read-only (internal messages included); the technician cannot report, answer or change requests. Statistics only cover the assigned clients.
+- The technician still sees only their own work orders, never those of colleagues, even for an assigned client.
+- An assignment never gives portal rights: the technician cannot report faults or manage contacts, and the switches for client contacts do not apply. The server fixes this, whatever the form sends.
+- Only client contacts and technicians can be assigned clients. A technician who also has the client, project manager, admin or super admin role is refused.
+- Changing the role between technician, client or another role (with [[action:users/resource.actions.change_roles]]) removes all assigned clients, so nothing is inherited as portal access. Assign them again if needed.
+- A technician without assigned clients only sees the equipment of their open work orders.
 
 ### [[action:users/resource.actions.change_roles]] {#action-user-changeRoles}
 

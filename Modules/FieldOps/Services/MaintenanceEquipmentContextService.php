@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Modules\FieldOps\Services;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Modules\FieldOps\Models\ElectricalBoard;
 use Modules\FieldOps\Models\Luminaire;
+use Modules\FieldOps\Models\Structure;
 
 class MaintenanceEquipmentContextService
 {
@@ -17,12 +19,14 @@ class MaintenanceEquipmentContextService
             Luminaire::class => Luminaire::query()->with([
                 'luminaireType',
                 'position',
+                'luminaireFrame.structures.complex.client',
                 'luminaireFrame.structures.terrains.complex.client',
             ])->findOrFail($id),
             ElectricalBoard::class => ElectricalBoard::query()->with([
                 'electricalBoardType',
                 'complexes.client',
                 'terrains.complex.client',
+                'structures.complex.client',
                 'structures.terrains.complex.client',
             ])->findOrFail($id),
             default => throw ValidationException::withMessages([
@@ -46,20 +50,6 @@ class MaintenanceEquipmentContextService
         ];
     }
 
-    /**
-     * IDs para que el frontend pueda reconstruir la URL de detalle de la luminaria
-     * (complex-detail/:id/terrain-detail/:terrainId/structure-detail/:structureId/...).
-     *
-     * Solo resuelto para Luminaire. La cadena frame->structure->terrain permite M:N en el
-     * schema, pero es 1:1 en la práctica (confirmado contra datos reales: 0 frames con 2+
-     * estructuras, 0 estructuras con 2+ terrenos en el dataset de QA) — se toma el primero de
-     * cada colección, mismo criterio determinista que ya usan Structure::resolveTerrain()/
-     * LuminaireFrame::resolveStructure() para el caso raro de ambigüedad real.
-     *
-     * ElectricalBoard no se resuelve aquí: a diferencia de Luminaire no tiene una cadena
-     * única (puede colgar directo de complexes, de terrains, o de structures — 3 rutas de
-     * padre posibles sin jerarquía equivalente) — queda fuera de alcance por ahora.
-     */
     public function resolveLocationIds(Model $equipment): array
     {
         if (! $equipment instanceof Luminaire) {
@@ -72,9 +62,7 @@ class MaintenanceEquipmentContextService
         return [
             'structure_id' => $structure?->id,
             'terrain_id' => $terrain?->id,
-            'complex_id' => $terrain?->complex_id,
-            // El frontend usa lat/lng del terreno como segmentos de URL (no de geolocalización
-            // real) para la ruta de detalle de estructura — ver ROUTE_PATHS.
+            'complex_id' => $structure?->complex_id ?? $terrain?->complex_id,
             'lat' => $terrain?->lat,
             'lng' => $terrain?->lng,
         ];
@@ -84,10 +72,10 @@ class MaintenanceEquipmentContextService
     {
         $names = $equipment instanceof Luminaire
             ? $equipment->luminaireFrame?->structures
-                ?->flatMap(fn ($structure) => $structure->terrains->pluck('complex.name'))
+                ?->flatMap(fn (Structure $structure): Collection => $this->structureComplexNames($structure))
             : $equipment->complexes->pluck('name')
                 ->merge($equipment->terrains->pluck('complex.name'))
-                ->merge($equipment->structures->flatMap(fn ($structure) => $structure->terrains->pluck('complex.name')));
+                ->merge($equipment->structures->flatMap(fn (Structure $structure): Collection => $this->structureComplexNames($structure)));
 
         $unique = collect($names)->filter()->unique()->values();
 
@@ -116,10 +104,10 @@ class MaintenanceEquipmentContextService
     {
         $clientIds = $equipment instanceof Luminaire
             ? $equipment->luminaireFrame?->structures
-                ?->flatMap(fn ($structure) => $structure->terrains->pluck('complex.client_id'))
+                ?->flatMap(fn (Structure $structure): Collection => $this->structureClientIds($structure))
             : $equipment->complexes->pluck('client_id')
                 ->merge($equipment->terrains->pluck('complex.client_id'))
-                ->merge($equipment->structures->flatMap(fn ($structure) => $structure->terrains->pluck('complex.client_id')));
+                ->merge($equipment->structures->flatMap(fn (Structure $structure): Collection => $this->structureClientIds($structure)));
 
         $unique = collect($clientIds)->filter()->unique()->values();
 
@@ -136,5 +124,23 @@ class MaintenanceEquipmentContextService
         }
 
         return (int) $unique->first();
+    }
+
+    private function structureComplexNames(Structure $structure): Collection
+    {
+        if ($structure->complex_id !== null) {
+            return collect([$structure->complex?->name]);
+        }
+
+        return $structure->terrains->pluck('complex.name');
+    }
+
+    private function structureClientIds(Structure $structure): Collection
+    {
+        if ($structure->complex_id !== null) {
+            return collect([$structure->complex?->client_id]);
+        }
+
+        return $structure->terrains->pluck('complex.client_id');
     }
 }

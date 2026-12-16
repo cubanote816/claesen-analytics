@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Modules\Core\Models\User;
 use Modules\Core\Services\PasswordResetService;
 use Modules\Core\Services\StepUpAuthenticator;
+use Modules\FieldOps\Services\FieldOpsClientAssignmentService;
 use Spatie\Permission\Models\Role;
 
 /**
@@ -98,7 +99,17 @@ trait ManagesUserAccountActions
                 );
 
                 DB::transaction(function () use ($record, $roleIds): void {
+                    // CLA-814 (S21): a change of category must not carry fo_client_user rows
+                    // over — they would turn into portal access or stay as stale technician scope.
+                    $assignments = app(FieldOpsClientAssignmentService::class);
+                    $before = $assignments->categoryForRoles($record->getRoleNames());
+                    $after = $assignments->categoryForRoles(Role::query()->whereKey($roleIds)->pluck('name'));
+
                     $record->syncRoles($roleIds);
+
+                    if ($before !== $after) {
+                        $record->fieldOpsClients()->detach();
+                    }
                 });
 
                 Notification::make()

@@ -229,6 +229,6 @@ final class TextGenerationUsageRecordingTest extends TestCase
         $this->assertSame('2026-09-28', substr((string) $rows['claude-opus-5-5']->effective_from, 0, 10));
         $this->assertStringContainsString('checked 2026-11-29', $rows['claude-opus-5-5']->source);
 
-        $this->assertSame(0, DB::table('ai_model_prices')->whereIn('model', ['claude-haiku-5-5', 'gemini-2.5-pro'])->count());
+        // CLA-799 seeds claude-haiku-5-5 and gemini-2.5-pro in a later migration (ModelCatalogCla799Test).
     }
 }

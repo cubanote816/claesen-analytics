@@ -16,7 +16,7 @@ Kort samengevat:
 1. Aankondigingen komen vanzelf binnen vanaf de [aanbestedingsportalen](#data-sources).
 2. Elke aankondiging wordt [geëvalueerd](#evaluation) en krijgt een niveau en een fit-score.
 3. Je opent een kans bij [[label:opportunities::resource.opportunities.navigation]], leest de aankondiging en de evaluatie, en [geeft feedback](#action-opportunity-recordRelevance), [legt een Bid / No-Bid-beslissing vast](#action-opportunity-recordPursuitDecision) en later [de uitkomst](#action-opportunity-recordCommercialOutcome).
-4. De [wekelijkse digest](#weekly-digest) mailt de beste openstaande kansen.
+4. De [wekelijkse digest](#weekly-digest) kan de beste openstaande kansen mailen; hij wordt nog niet verstuurd.
 
 Alle schermen van deze module dragen een BETA-label. Beweeg erover om de uitleg te lezen: [[label:opportunities::resource.beta_tooltip]]
 
@@ -31,18 +31,19 @@ Niets in de module kan worden verwijderd. Beslissingen, feedback, uitkomsten en 
 Het systeem leest de openbare aankondigingen van deze portalen:
 
 - **TED**, het Europese aanbestedingsportaal. Openstaande aanbestedingen worden elke dag om 06:00 automatisch ingelezen. TED-gunningen voor werken en ontwerp worden elke dag om 06:30 automatisch ingelezen, over de voorbije 30 dagen; ze voeden [[label:opportunities::resource.works_award.navigation]].
-- **TenderNed**, het Nederlandse portaal.
-- **Vergabemarktplatz NRW**, het portaal van Noordrijn-Westfalen.
-- **Duitsland**, het Duitse portaal voor overheidsopdrachten (öffentlichevergabe).
-- **BOSA**, het Belgische publicatieportaal. Het voedt [[label:opportunities::belgian_market.navigation_label]].
+  Op basis van die gunningen worden elke dag om 07:15 automatisch werfleads aangemaakt.
+- **BOSA** (publicprocurement.be), het Belgische publicatieportaal. Het voedt [[label:opportunities::belgian_market.navigation_label]]. Het is één keer manueel geladen, met de aankondigingen sinds 1 januari 2026; het wordt nog niet volgens een planning ingelezen.
+- **TenderNed**, het Nederlandse portaal. Tot nu toe niet geladen.
+- **Vergabemarktplatz NRW** (evergabe.nrw.de), het portaal van Noordrijn-Westfalen. Tot nu toe niet geladen.
+- **Duitsland: federale aanbestedingen (BeschA, via Open Contracting)**: de aankoopgegevens van de Duitse federale aankoopdienst (Beschaffungsamt des BMI), gedownload als één bestand per jaar uit het Open Contracting Data Registry. Tot nu toe niet geladen.
 
-Alleen TED wordt volgens een planning ingelezen. De andere portalen worden op aanvraag geladen door een technisch beheerder, waardoor hun gegevens ouder kunnen zijn. Mis je een aanbesteding, vraag dan aan een technisch beheerder wanneer dat portaal voor het laatst is geladen.
+Alle tijden zijn Brusselse tijd. Alleen TED wordt volgens een planning ingelezen. De andere bronnen worden manueel geladen door een technisch beheerder, waardoor hun gegevens ouder kunnen zijn of ontbreken. Mis je een aanbesteding, vraag dan aan een technisch beheerder wanneer die bron voor het laatst is geladen.
 
 Een aanbesteding die opnieuw of gewijzigd wordt gepubliceerd, wordt een nieuwe aankondiging bij dezelfde kans. De schermen tonen altijd de laatste aankondiging.
 
 ## Hoe een kans wordt geëvalueerd {#evaluation}
 
-Een evaluatie wordt per aankondiging gemaakt. Niemand moet er iets voor invullen, maar ze wordt gestart door een technisch beheerder en niet door de toepassing zelf, waardoor een nieuwe kans een tijdje [[label:opportunities::resource.opportunities.no_evaluation]] kan tonen.
+Een evaluatie wordt per aankondiging gemaakt, en niemand moet er iets voor invullen. Nieuwe TED-aanbestedingen worden elke dag om 07:30 automatisch geëvalueerd, nadat ze zijn ingelezen. Aanbestedingen uit de andere bronnen worden geëvalueerd wanneer een technisch beheerder dat start, waardoor een nieuwe kans uit die bronnen een tijdje [[label:opportunities::resource.opportunities.no_evaluation]] kan tonen. Een aanbesteding waarvan de indieningstermijn al verstreken is, wordt niet geëvalueerd: ze blijft in de lijst en op [[label:opportunities::belgian_market.navigation_label]] staan, maar krijgt geen niveau of fit-score.
 
 De tekst van de aanbesteding wordt door AI gelezen, en elk scherm en elke e-mail met een evaluatie zegt dat ook: [[label:opportunities::resource.opportunities.ai_disclosure]] Beschouw het als een eerste lezing om na te kijken, niet als een beslissing.
 
@@ -205,4 +206,4 @@ De wekelijkse digest is een e-mail met de titel "Weekly qualified pipeline" (in 
 
 Elk item toont de titel, de omschrijving, de aanbestedende dienst, het land, de indieningstermijn, de waarde wanneer die bekend is, de fit-score, de bewijsdekking, de AI-extractiestatus en de risico's of ontbrekende gegevens. De mail vermeldt dat de evaluaties door AI zijn gegenereerd. Komt niets in aanmerking, dan staat dat erin.
 
-Alleen ontvangers die actief en bevestigd zijn, ontvangen ze, één keer per week. Er is in het paneel geen scherm om de ontvangers te beheren of de digest te versturen; een technisch beheerder doet dat. De toepassing plant de digest niet zelf in.
+Alleen ontvangers die actief en bevestigd zijn, ontvangen hem. Er is in het paneel geen scherm om de ontvangers te beheren of de digest te versturen; een technisch beheerder doet dat. De digest is niet ingepland en is tot nu toe niet verstuurd: er zijn nog geen ontvangers ingesteld, dus hij zou niemand bereiken. Vraag het aan een technisch beheerder als je hem wilt ontvangen.

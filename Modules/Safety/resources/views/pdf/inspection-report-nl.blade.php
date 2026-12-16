@@ -29,8 +29,9 @@
     <div class="details">
         <table>
             <tr>
-                <th>Project ID:</th>
-                <td>{{ $inspection->project_id }}</td>
+                {{-- CLA-827: project name with its CAFCA code; only the code when it is not in the mirror. --}}
+                <th>Project:</th>
+                <td>{{ $inspection->project ? "{$inspection->project->display_name} ({$inspection->project_id})" : $inspection->project_id }}</td>
                 <th>{{ $inspection->type === 'incident' ? 'Gemeld door' : 'Inspecteur' }}:</th>
                 <td>{{ $user->name ?? 'Onbekend' }}</td>
             </tr>

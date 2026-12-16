@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\FieldOps\Tests\Feature;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Core\Models\User;
 use Modules\FieldOps\Filament\Resources\ElectricalBoardResource;
@@ -300,5 +300,51 @@ class StructureFilamentTest extends TestCase
             ->assertSee("this.map.on('click', (event) => this.syncFromLatLng(event.latlng, true, true));")
             ->assertSee("this.centerLatInput.dispatchEvent(new Event('input', { bubbles: true }));")
             ->assertSee("this.centerLngInput.dispatchEvent(new Event('input', { bubbles: true }));");
+    }
+
+    public function test_structure_create_and_edit_sync_height_cm_and_assign_code(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $complex = Complex::factory()->create();
+        $terrain = Terrain::factory()->create(['complex_id' => $complex->id]);
+        $type = StructureType::factory()->create();
+
+        Livewire::withQueryParams(['terrain_ids' => [$terrain->id]])
+            ->test(CreateStructure::class)
+            ->fillForm([
+                'structure_type_id' => $type->id,
+                'terrain_ids' => [$terrain->id],
+                'height_cm' => 850,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $created = Structure::query()->latest('id')->firstOrFail();
+        $this->assertSame($complex->id, $created->complex_id);
+        $this->assertSame('P1', $created->code);
+        $this->assertSame(850, $created->height_cm);
+        $this->assertSame(9, $created->height);
+
+        Livewire::test(EditStructure::class, ['record' => $created->getRouteKey()])
+            ->set('data.height_cm', 1200)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $created->refresh();
+        $this->assertSame(1200, $created->height_cm);
+        $this->assertSame(12, $created->height);
+
+        Livewire::test(EditStructure::class, ['record' => $created->getRouteKey()])
+            ->set('data.height_cm', null)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $created->refresh();
+        $this->assertNull($created->height_cm);
+        $this->assertNull($created->height);
     }
 }
