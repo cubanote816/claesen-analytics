@@ -602,6 +602,11 @@ paths:
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       x-pagination: paginate(50); data only (meta planned B6)
       parameters:
+      - name: complex_id
+        in: query
+        required: false
+        description: Only poles belonging to this complex (falls back to terrains when complex_id is null).
+        schema: {type: integer}
       - name: terrain_id
         in: query
         required: false
@@ -734,10 +739,10 @@ paths:
       operationId: addStructureTerrain
       summary: Add a terrain to a pole (idempotent)
       tags: [Structures]
-      x-status: planned
+      x-status: implemented
       x-ticket: B3
       description: >-
-        The terrain must belong to the pole's complex. Repeating the call is a no-op. Response shape (the updated Structure) is a B0 proposal.
+        The terrain must belong to the pole's complex (422 otherwise). Repeating the call is a no-op.
       x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/structureId'}
@@ -751,15 +756,15 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
     delete:
       operationId: removeStructureTerrain
       summary: Remove a terrain from a pole
       tags: [Structures]
-      x-status: planned
+      x-status: implemented
       x-ticket: B3
       description: >-
-        Frames that used this terrain are left with terrain_id null. The pole stays in its complex even with no terrains. Response shape is a
-        B0 proposal.
+        Detaches the terrain idempotently. The pole stays in its complex even with no terrains (frame/position terrain_id cleanup activates in B4).
       x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/structureId'}
@@ -3070,18 +3075,18 @@ components:
             required: [id, luminaires]
           description: Present on GET /structures/{id} only.
         translation_status: {type: string}
-        complex_id: {type: integer, x-status: planned, x-ticket: B3, description: Instalación that owns the pole. Counts once per complex.}
+        complex_id: {type: [integer, 'null'], x-status: implemented, x-ticket: B3, description: Complex that owns the pole. Counts once per complex.}
         code:
-          type: string
+          type: [string, 'null']
           readOnly: true
           description: 'Server-generated, unique per complex: P1, P2, P3… Never reused, even after delete. Not editable.'
-          x-status: planned
+          x-status: implemented
           x-ticket: B3
         terrain_ids:
           type: array
           items: {type: integer}
           description: Terrains of the same complex the pole lights. May be empty.
-          x-status: planned
+          x-status: implemented
           x-ticket: B3
         height_cm:
           type: [integer, 'null']
@@ -3090,7 +3095,7 @@ components:
           description: >-
             OFFICIAL height in centimetres (300–8000). The server keeps height (metres) and height_cm in sync whoever changes them (Sport, backoffice,
             LightAtlas).
-          x-status: planned
+          x-status: implemented
           x-ticket: B3
         client_uuid:
           type: [string, 'null']
@@ -3124,7 +3129,7 @@ components:
           type: [integer, 'null']
           minimum: 300
           maximum: 8000
-          x-status: planned
+          x-status: implemented
           x-ticket: B3
           description: Official height in centimetres. Sending it makes the server update height (metres) too.
         lat: {type: [number, 'null'], minimum: -90, maximum: 90}
@@ -3143,18 +3148,16 @@ components:
         safety_certified: {type: [boolean, 'null']}
         cafca_material_id: {type: [integer, 'null']}
         complex_id:
-          type: integer
-          x-status: planned
+          type: [integer, 'null']
+          x-status: implemented
           x-ticket: B3
-          description: Required on create from B3. If an old client omits it, the server deduces it from terrain_ids.
+          description: Required on create unless terrain_ids is provided (deduced from terrain_ids for Sport).
         terrain_ids:
           type: array
           items: {type: integer}
-          minItems: 1
+          minItems: 0
           uniqueItems: true
-          description: 'Today: required, at least 1, all of the same complex.'
-          x-planned-changes:
-          - {ticket: B3, change: empty array allowed when complex_id is present}
+          description: 'May be empty or omitted when complex_id is present; all terrains must belong to complex_id.'
         client_uuid:
           type: [string, 'null']
           format: uuid
@@ -3163,11 +3166,7 @@ components:
             that belongs to another record/user answers 409.
           x-status: planned
           x-ticket: B7
-      required: [structure_type_id, terrain_ids]
-      x-planned-changes:
-      - ticket: B3
-        change: >-
-          complex_id required (deduced from terrain_ids for old clients); terrain_ids may be empty when complex_id is sent; height_cm accepted
+      required: [structure_type_id]
     StructureUpdateRequest:
       type: object
       description: All keys optional. `info` is merged locale by locale. Poles cannot move complex through this endpoint.
@@ -3181,7 +3180,7 @@ components:
           type: [integer, 'null']
           minimum: 300
           maximum: 8000
-          x-status: planned
+          x-status: implemented
           x-ticket: B3
           description: Official height in centimetres. Sending it makes the server update height (metres) too.
         lat: {type: [number, 'null'], minimum: -90, maximum: 90}
@@ -3202,15 +3201,9 @@ components:
         terrain_ids:
           type: array
           items: {type: integer}
-          minItems: 1
+          minItems: 0
           uniqueItems: true
-          description: absent = untouched; array = sync. Must have at least 1 today and all of one complex.
-          x-planned-changes:
-          - {ticket: B3, change: empty array allowed}
-      x-planned-changes:
-      - ticket: B3
-        change: >-
-          terrain_ids may be empty; height_cm accepted; use PUT/DELETE /structures/{id}/terrains/{terrainId} to add/remove one terrain
+          description: absent = untouched; array = sync (empty array allowed when the pole has complex_id).
     LuminaireFrameType:
       type: object
       properties:

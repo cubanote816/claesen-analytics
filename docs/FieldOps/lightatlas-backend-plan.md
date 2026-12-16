@@ -400,7 +400,7 @@ No usa: `POST /luminaires/{id}/replacement`, `DELETE /media/{id}`, `return`/`val
 |---|---|
 | B1 Fallos actuales | Sin el punto d (altura), que pasa a B3 (D2). B1e: país solo si `country_code` se conoce; hoy siempre `null` → sin país; probar el efecto en la caché de geocodificación |
 | B2 Acceso del técnico | Sin cambios de B0. **Hecho, pendiente de GO (CLA-814, 2026-12-13):** el administrador asigna clientes al técnico en el formulario de usuario (`FieldOpsClientAssignmentService`, capacidades fijas sin portal), el técnico ve solo sus órdenes, lee averías e historial de sus clientes (estadísticas acotadas a ellos, L22) y el cambio de rol borra las asignaciones; los técnicos de producción no tienen asignaciones aún: asignarlas tras el despliegue |
-| B3 Postes | Añade `height_cm` (D2) con relleno por rangos (Q4/Q5) y sincronización `height` ↔ `height_cm`; `complex_id` y `code` según Q1–Q3. **Desbloqueado (CLA-824):** producción tiene 0 postes, así que no hay relleno que hacer; `code` es `P1, P2, P3...` sin terreno (placas futuras `C{complex_id}-{code}` + QR) |
+| B3 Postes | **Implementado (CLA-836, 2026-12-16):** migración aditiva `complex_id`, `code` (`P1, P2…` con `lockForUpdate`), `height_cm` (300–8000 cm sincronizado con `height` m), rutas `PUT/DELETE /structures/{id}/terrains/{terrainId}` (hook B4 con `Schema::hasColumn`), propiedad por `complex_id` con respaldo de terrenos si `null` en todos los servicios y Filament. |
 | B4 Frames | Regla de máximo 2 revocada (D1); actualizar el registro de decisiones |
 | B5 Contornos y archivo | Sin cambios |
 | B6 Mapa e instalaciones | `location_confirmed_at` (D7); nombre y dirección aceptados e ignorados (D3); `country_code` `null` (D6) |

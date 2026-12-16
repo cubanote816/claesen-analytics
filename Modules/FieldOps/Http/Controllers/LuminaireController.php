@@ -4,17 +4,18 @@ namespace Modules\FieldOps\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 use Modules\FieldOps\Http\Requests\IndexLuminaireRequest;
 use Modules\FieldOps\Http\Requests\ReplaceLuminaireRequest;
 use Modules\FieldOps\Http\Requests\StoreLuminaireRequest;
 use Modules\FieldOps\Http\Requests\UpdateLuminaireRequest;
-use Modules\FieldOps\Http\Resources\MaintenanceRecordResource;
 use Modules\FieldOps\Http\Resources\LuminaireResource;
+use Modules\FieldOps\Http\Resources\MaintenanceRecordResource;
 use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Models\LuminairePosition;
 use Modules\FieldOps\Services\FieldOpsTenantService;
@@ -107,10 +108,17 @@ class LuminaireController extends Controller
 
         $query->when(
             $request->filled('complex_id'),
-            fn ($builder) => $builder->whereHas(
-                'luminaireFrame.structures.terrains.complex',
-                fn ($related) => $related->where('fo_complexes.id', $request->integer('complex_id'))
-            )
+            function ($builder) use ($request): void {
+                $complexId = $request->integer('complex_id');
+
+                $builder->whereHas('luminaireFrame.structures', function ($structures) use ($complexId): void {
+                    $structures->where('fo_structures.complex_id', $complexId)
+                        ->orWhere(function ($legacy) use ($complexId): void {
+                            $legacy->whereNull('fo_structures.complex_id')
+                                ->whereHas('terrains', fn ($terrains) => $terrains->where('fo_terrains.complex_id', $complexId));
+                        });
+                });
+            }
         );
 
         // "Equipment I serviced": anything this user's employee has an assigned
@@ -139,17 +147,17 @@ class LuminaireController extends Controller
             ->response();
     }
 
-    public function show(Luminaire $luminaire): \Illuminate\Http\JsonResponse
+    public function show(Luminaire $luminaire): JsonResponse
     {
         $luminaire->load('luminaireType', 'subgroup', 'createdBy', 'position');
 
         return response()->json([
             'success' => true,
-            'data'    => new LuminaireResource($luminaire),
+            'data' => new LuminaireResource($luminaire),
         ]);
     }
 
-    public function store(StoreLuminaireRequest $request): \Illuminate\Http\JsonResponse
+    public function store(StoreLuminaireRequest $request): JsonResponse
     {
         $data = $request->validated();
         $data['serial_number'] = $this->resolveSerialNumber($data['serial_number'] ?? null);
@@ -179,11 +187,11 @@ class LuminaireController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => new LuminaireResource($luminaire),
+            'data' => new LuminaireResource($luminaire),
         ], 201);
     }
 
-    public function update(UpdateLuminaireRequest $request, Luminaire $luminaire): \Illuminate\Http\JsonResponse
+    public function update(UpdateLuminaireRequest $request, Luminaire $luminaire): JsonResponse
     {
         $data = $request->validated();
         $touchesPosition = array_key_exists('frame_x', $data) || array_key_exists('frame_y', $data);
@@ -197,7 +205,7 @@ class LuminaireController extends Controller
         // auto-assign max+1 within the destination frame.
         if (isset($data['luminaire_frame_id'])
             && (int) $data['luminaire_frame_id'] !== (int) $luminaire->luminaire_frame_id
-            && !array_key_exists('frame_position', $data)
+            && ! array_key_exists('frame_position', $data)
         ) {
             $max = LuminairePosition::where('luminaire_frame_id', $data['luminaire_frame_id'])->max('frame_position');
             $data['frame_position'] = $max ? $max + 1 : 1;
@@ -209,7 +217,7 @@ class LuminaireController extends Controller
 
             return response()->json([
                 'success' => true,
-                'data'    => new LuminaireResource($luminaire),
+                'data' => new LuminaireResource($luminaire),
             ]);
         }
 
@@ -253,7 +261,7 @@ class LuminaireController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => new LuminaireResource($luminaire),
+            'data' => new LuminaireResource($luminaire),
         ]);
     }
 
@@ -279,7 +287,7 @@ class LuminaireController extends Controller
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
     private function applyPositionAuditMetadata(array $data, string $source, ?Luminaire $current, ?int $userId): array
@@ -357,7 +365,7 @@ class LuminaireController extends Controller
         );
     }
 
-    public function destroy(Luminaire $luminaire): \Illuminate\Http\Response
+    public function destroy(Luminaire $luminaire): Response
     {
         $luminaire->delete();
 
