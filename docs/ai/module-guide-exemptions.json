@@ -3,6 +3,10 @@
         "reason": "API ingest only (POST v1/events); no screens.",
         "type": "no-screens"
     },
+    "BertelsCafca": {
+        "reason": "Console command only (bertels:sync-cafca-mirror) and mirror tables; no screens. Runbook in docs/ai/commands-runbook.md.",
+        "type": "no-screens"
+    },
     "Cafca": {
         "covered_by": "Employee",
         "reason": "ERP data is shown inside the Employee screens and documented in the Employee guide.",

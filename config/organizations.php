@@ -1,5 +1,9 @@
 <?php
 
+use Modules\BertelsCafca\Models\BertelsMirrorEmployee;
+use Modules\BertelsCafca\Models\BertelsMirrorProject;
+use Modules\BertelsCafca\Models\BertelsMirrorRelation;
+use Modules\BertelsCafca\Models\BertelsMirrorSyncRun;
 use Modules\Cafca\Models\Employee;
 use Modules\Cafca\Models\EstimateItem;
 use Modules\Cafca\Models\FollowupCost;
@@ -199,6 +203,11 @@ return [
             'prospects',
             'cafca',
         ],
+        // CLA-838: Electro Bertels' own CAFCA mirror (second database, same server).
+        // The key is the organization slug, as for 'claesen'.
+        'electro-bertels' => [
+            'bertels-cafca',
+        ],
     ],
 
     'owned_models' => array_merge(
@@ -290,6 +299,12 @@ return [
             Project::class,
             ProjectEstimate::class,
         ], 'cafca'),
+        array_fill_keys([
+            BertelsMirrorEmployee::class,
+            BertelsMirrorProject::class,
+            BertelsMirrorRelation::class,
+            BertelsMirrorSyncRun::class,
+        ], 'bertels-cafca'),
     ),
 
     'platform_abilities' => [],

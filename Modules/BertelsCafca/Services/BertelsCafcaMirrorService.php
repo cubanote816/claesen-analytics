@@ -1,0 +1,250 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\BertelsCafca\Services;
+
+use Carbon\Carbon;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Modules\BertelsCafca\Models\BertelsMirrorEmployee;
+use Modules\BertelsCafca\Models\BertelsMirrorProject;
+use Modules\BertelsCafca\Models\BertelsMirrorRelation;
+use Modules\BertelsCafca\Models\BertelsMirrorSyncRun;
+use RuntimeException;
+
+/**
+ * CLA-838 — mirrors Electro Bertels' own CAFCA database (read only) into
+ * bertels_mirror_*. Mapping follows Modules\Intelligence\Services\SyncMirrorDataService,
+ * with three differences: connection `sqlsrv_bertels`, explicit column lists (never
+ * `select *`), and only the S3/S5/S6 columns (no category, no contract price, no HR data).
+ *
+ * COLUMN NAMES — the Claesen sync reads `select *` rows and falls back across alternative
+ * names (relation: zip/zipcode, btwnr/vat, contact/contact_name). A column list cannot
+ * fall back, so only the first name that the Claesen code path is known to hit is selected:
+ * relation.zipcode (also selected by its project sync), btwnr, contact, tel1; employee.email
+ * is new (no Claesen precedent). Validate all with `bertels:sync-cafca-mirror --dry-run`.
+ */
+class BertelsCafcaMirrorService
+{
+    public const CONNECTION = 'sqlsrv_bertels';
+
+    public const STALE_AFTER_HOURS = 2;
+
+    private const CHUNK = 500;
+
+    /** Same unconfirmed mapping as the Claesen relation mirror (see SyncMirrorDataService). */
+    private const RELATION_LANGUAGE_CODES = [1 => 'nl', 2 => 'fr', 3 => 'en', 4 => 'de'];
+
+    public function isConfigured(): bool
+    {
+        return trim((string) config('database.connections.'.self::CONNECTION.'.database')) !== '';
+    }
+
+    /**
+     * Run a tracked sync. Returns null when another run is in progress (skipped).
+     * On failure the run is marked failed, nothing is reconciled, and the error is rethrown.
+     */
+    public function sync(
+        string $triggerSource = BertelsMirrorSyncRun::SOURCE_SCHEDULED,
+        ?int $triggeredByUserId = null
+    ): ?BertelsMirrorSyncRun {
+        $run = $this->startRun($triggerSource, $triggeredByUserId);
+
+        if ($run === null) {
+            Log::warning('Bertels CAFCA mirror skipped: another run is already in progress.');
+
+            return null;
+        }
+
+        try {
+            $syncedAt = $run->started_at;
+
+            $seenProjectIds = $this->syncProjects($syncedAt);
+            if ($seenProjectIds === []) {
+                throw new RuntimeException('CAFCA returned 0 active projects; run aborted and nothing was deactivated.');
+            }
+            $this->syncRelations($syncedAt);
+            $this->syncEmployees($syncedAt);
+
+            // S4 — only reached when every table synced without error.
+            $this->deactivateUnseenProjects($seenProjectIds);
+
+            $run->update(['status' => BertelsMirrorSyncRun::STATUS_COMPLETED, 'finished_at' => now()]);
+        } catch (\Throwable $e) {
+            $run->update([
+                'status' => BertelsMirrorSyncRun::STATUS_FAILED,
+                'finished_at' => now(),
+                'error_message' => substr($e->getMessage(), 0, 1000),
+            ]);
+            Log::error('Bertels CAFCA mirror failed: '.$e->getMessage());
+
+            throw $e;
+        }
+
+        return $run->refresh();
+    }
+
+    /**
+     * Read and count only. Writes nothing and records no run.
+     *
+     * @return array{projects: int, relations: int, employees: int}
+     */
+    public function dryRun(): array
+    {
+        return [
+            'projects' => $this->source('project')->where('fl_active', 1)->count(),
+            'relations' => $this->source('relation')->count(),
+            'employees' => $this->source('employee')->count(),
+        ];
+    }
+
+    /**
+     * Atomically start a run, or return null if one is in progress. A run stuck in
+     * `running` for more than STALE_AFTER_HOURS is marked failed first (S8).
+     */
+    public function startRun(string $triggerSource, ?int $triggeredByUserId = null): ?BertelsMirrorSyncRun
+    {
+        $run = null;
+
+        DB::transaction(function () use (&$run, $triggerSource, $triggeredByUserId) {
+            BertelsMirrorSyncRun::where('status', BertelsMirrorSyncRun::STATUS_RUNNING)
+                ->where('started_at', '<', now()->subHours(self::STALE_AFTER_HOURS))
+                ->lockForUpdate()
+                ->get()
+                ->each(fn (BertelsMirrorSyncRun $stale) => $stale->update([
+                    'status' => BertelsMirrorSyncRun::STATUS_FAILED,
+                    'finished_at' => now(),
+                    'error_message' => 'Marked failed: stuck in running for more than '
+                        .self::STALE_AFTER_HOURS.' hours (stale run).',
+                ]));
+
+            $alreadyRunning = BertelsMirrorSyncRun::where('status', BertelsMirrorSyncRun::STATUS_RUNNING)
+                ->lockForUpdate()
+                ->exists();
+
+            if ($alreadyRunning) {
+                return;
+            }
+
+            $run = BertelsMirrorSyncRun::create([
+                'status' => BertelsMirrorSyncRun::STATUS_RUNNING,
+                'trigger_source' => $triggerSource,
+                'triggered_by_user_id' => $triggeredByUserId,
+                'started_at' => now(),
+            ]);
+        });
+
+        return $run;
+    }
+
+    /** @return list<string> ids of the active projects seen in CAFCA */
+    private function syncProjects(Carbon $syncedAt): array
+    {
+        $seen = [];
+
+        $this->source('project')
+            ->where('fl_active', 1)
+            ->select([
+                'id', 'name', 'descr', 'relation_id', 'type', 'state',
+                'date_start', 'date_end', 'fl_active', 'ts_modif', 'ts_crea',
+            ])
+            ->orderBy('id')
+            ->chunk(self::CHUNK, function ($projects) use (&$seen, $syncedAt) {
+                $relationIds = $projects->pluck('relation_id')->filter()->unique()->values();
+                $relations = $relationIds->isEmpty()
+                    ? collect()
+                    : $this->source('relation')
+                        ->whereIn('id', $relationIds)
+                        ->select('id', 'zipcode', 'city')
+                        ->get()
+                        ->keyBy('id');
+
+                foreach ($projects as $project) {
+                    $id = trim((string) $project->id);
+                    $relation = $relations->get($project->relation_id);
+                    $seen[] = $id;
+
+                    BertelsMirrorProject::updateOrCreate(['id' => $id], [
+                        'name' => trim((string) $project->name),
+                        'descr' => isset($project->descr) ? trim((string) $project->descr) : null,
+                        'relation_id' => $project->relation_id,
+                        'type' => $project->type,
+                        'state' => $project->state,
+                        'zipcode' => trim((string) ($relation?->zipcode ?? '')),
+                        'city' => trim((string) ($relation?->city ?? '')),
+                        'date_start' => $project->date_start,
+                        'date_end' => $project->date_end,
+                        'fl_active' => $project->fl_active,
+                        'last_modified_at' => $project->ts_modif ?? $project->ts_crea,
+                        'synced_at' => $syncedAt,
+                    ]);
+                }
+            });
+
+        return $seen;
+    }
+
+    private function syncRelations(Carbon $syncedAt): void
+    {
+        $this->source('relation')
+            ->select([
+                'id', 'name', 'zipcode', 'city', 'street', 'country', 'language',
+                'btwnr', 'email', 'tel1', 'contact', 'tp_customer',
+            ])
+            ->orderBy('id')
+            ->chunk(self::CHUNK, function ($relations) use ($syncedAt) {
+                foreach ($relations as $relation) {
+                    BertelsMirrorRelation::updateOrCreate(['id' => $relation->id], [
+                        'name' => trim((string) ($relation->name ?? '')),
+                        'zipcode' => trim((string) ($relation->zipcode ?? '')),
+                        'city' => trim((string) ($relation->city ?? '')),
+                        'street' => trim((string) ($relation->street ?? '')),
+                        'country' => trim((string) ($relation->country ?? 'BE')),
+                        'language' => self::RELATION_LANGUAGE_CODES[(int) ($relation->language ?? 0)] ?? 'nl',
+                        'vat_number' => trim((string) ($relation->btwnr ?? '')),
+                        'email' => trim((string) ($relation->email ?? '')),
+                        'phone' => trim((string) ($relation->tel1 ?? '')),
+                        'contact_name' => trim((string) ($relation->contact ?? '')),
+                        'tp_customer' => (bool) ($relation->tp_customer ?? false),
+                        'synced_at' => $syncedAt,
+                    ]);
+                }
+            });
+    }
+
+    private function syncEmployees(Carbon $syncedAt): void
+    {
+        $this->source('employee')
+            ->select(['id', 'name', 'functie', 'email', 'fl_active'])
+            ->orderBy('id')
+            ->chunk(self::CHUNK, function ($employees) use ($syncedAt) {
+                foreach ($employees as $employee) {
+                    BertelsMirrorEmployee::updateOrCreate(['id' => $employee->id], [
+                        'name' => trim((string) ($employee->name ?? '')),
+                        'specialty' => trim((string) ($employee->functie ?? 'Technician')),
+                        'email' => trim((string) ($employee->email ?? '')),
+                        'fl_active' => (bool) $employee->fl_active,
+                        'synced_at' => $syncedAt,
+                    ]);
+                }
+            });
+    }
+
+    /** @param list<string> $seenIds */
+    private function deactivateUnseenProjects(array $seenIds): void
+    {
+        $seen = array_flip($seenIds);
+
+        BertelsMirrorProject::where('fl_active', true)->pluck('id')
+            ->reject(fn (string $id) => isset($seen[$id]))
+            ->chunk(self::CHUNK)
+            ->each(fn ($ids) => BertelsMirrorProject::whereIn('id', $ids->all())->update(['fl_active' => false]));
+    }
+
+    private function source(string $table): Builder
+    {
+        return DB::connection(self::CONNECTION)->table($table);
+    }
+}

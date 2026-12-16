@@ -11,5 +11,6 @@
     "Safety": true,
     "FieldOps": true,
     "Employee": true,
-    "Knx": true
+    "Knx": true,
+    "BertelsCafca": true
 }
