@@ -94,7 +94,7 @@ class EnforceFieldOpsTenantAccess
                 if (in_array($parameter::class, self::INFRASTRUCTURE_MODELS, true)) {
                     $ability = match ($request->method()) {
                         'PUT', 'PATCH' => 'update',
-                        'DELETE' => 'delete',
+                        'DELETE' => $request->is('api/v1/fieldops/structures/*/terrains/*') ? 'update' : 'delete',
                         default => 'view', // GET/HEAD/POST unchanged — POST sub-actions
                         // (vision-suggestions, replacement, etc.) keep the same 'view'
                         // baseline they had before this ticket; any additional

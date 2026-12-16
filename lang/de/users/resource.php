@@ -20,6 +20,7 @@ return [
         'bertels_email_hint' => 'Ein Microsoft-Konto benötigt eine @:domain-Adresse und meldet sich mit Microsoft an. Jede andere Adresse ist ein lokales Konto: Sie erhält eine Aktivierungs-E-Mail, um ihr Passwort festzulegen.',
         'clients' => 'Autorisierte Kunden',
         'clients_hint' => 'Kundenkontakte können nur auf FieldOps-Daten dieser Kunden zugreifen.',
+        'clients_technician_hint' => 'Techniker sehen nur die ihnen zugewiesenen Arbeitsaufträge. Für diese Kunden können sie Infrastruktur und Historie einsehen sowie Anlagen anlegen oder bearbeiten; sie können weder Störungen melden noch Kontakte verwalten.',
         'client_pivot_is_active' => 'Für diesen Kunden aktiv',
         'client_pivot_is_active_hint' => 'Die Deaktivierung sperrt den Zugriff dieses Kontakts auf die FieldOps-Daten dieses Kunden, ohne das gesamte Konto zu deaktivieren.',
         'client_can_view' => 'Kann Infrastruktur einsehen',
@@ -40,6 +41,11 @@ return [
         'unknown_channel' => 'Unbekannt',
         'online' => 'Online',
         'offline' => 'Offline',
+    ],
+    'client_assignment' => [
+        'role_not_allowed' => 'Nur Kundenkontakte und Techniker können Kunden zugewiesen werden.',
+        'role_conflict' => 'Ein Techniker kann nicht zugleich die Rolle Kunde, Projektleiter, Admin oder Super-Admin haben und Kunden zugewiesen werden.',
+        'unknown_client' => 'Ein oder mehrere ausgewählte Kunden existieren nicht.',
     ],
     'step_up' => [
         'description' => 'Bestätigen Sie diese Aktion zu Ihrer Sicherheit mit Ihrer Authenticator-App oder per E-Mail-Code.',

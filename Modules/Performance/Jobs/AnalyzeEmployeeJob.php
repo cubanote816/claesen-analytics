@@ -6,7 +6,8 @@ use Modules\Performance\DTOs\EmployeeAiPayload;
 use Modules\Cafca\Models\Employee as LegacyEmployee;
 use Modules\Cafca\Models\Labor;
 use Modules\Performance\Models\EmployeeInsight;
-use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -31,7 +32,7 @@ class AnalyzeEmployeeJob implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(GeminiService $geminiService): void
+    public function handle(TextGenerationManager $manager): void
     {
         Log::info("AnalyzeEmployeeJob: Starting analysis for {$this->employeeId}");
 
@@ -105,7 +106,12 @@ class AnalyzeEmployeeJob implements ShouldQueue
 
         // 3. Request AI Analysis
         // We use Dutch by default as per PROJECT_CONTEXT
-        $result = $geminiService->analyzeEmployee($payload->toArray(), 'nl');
+        $payloadArray = $payload->toArray();
+        $prompt = 'Analyze this employee data: '.json_encode($payloadArray).'. Return JSON with archetype_label, archetype_icon, manager_insight, analysis in nl.';
+        $text = $manager->generate(
+            new TextGenerationRequest(task: 'employee_analysis', prompt: $prompt)
+        )->text ?? '{}';
+        $result = json_decode(str_replace(['```json', '```'], '', $text), true) ?? [];
 
         // 4. Update Database
         $insight->fill([

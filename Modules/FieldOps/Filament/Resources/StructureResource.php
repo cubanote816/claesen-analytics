@@ -4,7 +4,6 @@ namespace Modules\FieldOps\Filament\Resources;
 
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -15,8 +14,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\ViewField;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ViewField;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -25,7 +24,9 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Arr;
 use Modules\FieldOps\Filament\Resources\Structures\Pages\CreateStructure;
@@ -40,6 +41,7 @@ use Modules\FieldOps\Models\SafetyType;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\StructureType;
 use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Services\StructureHeightSync;
 
 class StructureResource extends Resource
 {
@@ -57,7 +59,7 @@ class StructureResource extends Resource
         return true;
     }
 
-    public static function getRecordTitle(?\Illuminate\Database\Eloquent\Model $record): string|\Illuminate\Contracts\Support\Htmlable|null
+    public static function getRecordTitle(?Model $record): string|Htmlable|null
     {
         if (! $record instanceof Structure) {
             return static::getModelLabel();
@@ -146,9 +148,11 @@ class StructureResource extends Resource
                                     ?: $terrain->getTranslation('name', 'nl', false),
                             ])
                             ->all()),
-                    TextInput::make('height')
+                    TextInput::make('height_cm')
                         ->label(__('fieldops::resource.structures.fields.height'))
-                        ->numeric()
+                        ->integer()
+                        ->minValue(StructureHeightSync::MIN_HEIGHT_CM)
+                        ->maxValue(StructureHeightSync::MAX_HEIGHT_CM)
                         ->nullable(),
                     Select::make('access_type_id')
                         ->label(__('fieldops::resource.structures.fields.access_type'))
@@ -240,7 +244,7 @@ class StructureResource extends Resource
     }
 
     /**
-     * @param array<int, int|string> $terrainIds
+     * @param  array<int, int|string>  $terrainIds
      * @return array{lat: float, lng: float, zoom: int, terrain_label: ?string}
      */
     protected static function resolveLocationDefaults(array $terrainIds = []): array
@@ -296,6 +300,10 @@ class StructureResource extends Resource
                     'eyebrow' => static::getModelLabel(),
                     'name' => static::getRecordTitle($record),
                     'chips' => array_values(array_filter([
+                        $record->code ? [
+                            'label' => $record->code,
+                            'color' => 'gray',
+                        ] : null,
                         $record->structureType ? [
                             'label' => $record->structureType->getTranslation('name', app()->getLocale(), false)
                                 ?: $record->structureType->getTranslation('name', 'nl', false),
@@ -313,7 +321,7 @@ class StructureResource extends Resource
                         ] : null,
                     ])),
                     'stat' => [
-                        'value' => $record->height ?? '—',
+                        'value' => $record->height_cm ?? '—',
                         'label' => __('fieldops::resource.structures.fields.height'),
                     ],
                 ])
@@ -365,7 +373,7 @@ class StructureResource extends Resource
                 'label' => $record->structureType?->getTranslation('name', app()->getLocale(), false)
                     ?: $record->structureType?->getTranslation('name', 'nl', false)
                     ?: '#'.$record->id,
-                'description' => $record->height ? __('fieldops::resource.structures.fields.height').': '.$record->height.' cm' : null,
+                'description' => $record->height_cm ? __('fieldops::resource.structures.fields.height').': '.$record->height_cm.' cm' : null,
                 'structureTypeCode' => $record->structureType?->code,
                 'structureTypeColor' => $record->structureType?->pin_color,
                 'lat' => $record->lat,
@@ -437,15 +445,19 @@ class StructureResource extends Resource
                 TextColumn::make('id')
                     ->label('ID')
                     ->sortable(),
+                TextColumn::make('code')
+                    ->label(__('fieldops::resource.structures.fields.code'))
+                    ->placeholder('—')
+                    ->sortable()
+                    ->searchable(),
                 TextColumn::make('structureType.name')
                     ->label(__('fieldops::resource.structures.fields.structure_type'))
-                    ->getStateUsing(fn ($record) =>
-                        $record->structureType?->getTranslation('name', app()->getLocale(), false)
+                    ->getStateUsing(fn ($record) => $record->structureType?->getTranslation('name', app()->getLocale(), false)
                         ?: $record->structureType?->getTranslation('name', 'nl', false)
                     )
                     ->badge()
                     ->color('info'),
-                TextColumn::make('height')
+                TextColumn::make('height_cm')
                     ->label(__('fieldops::resource.structures.fields.height'))
                     ->suffix(' cm')
                     ->sortable(),
@@ -477,7 +489,7 @@ class StructureResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['structureType', 'accessType', 'safetyType', 'terrains'])
+            ->with(['complex', 'structureType', 'accessType', 'safetyType', 'terrains'])
             ->withoutGlobalScope(SoftDeletingScope::class);
     }
 
@@ -493,10 +505,10 @@ class StructureResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index'  => ListStructures::route('/'),
+            'index' => ListStructures::route('/'),
             'create' => CreateStructure::route('/create'),
-            'view'   => ViewStructure::route('/{record}'),
-            'edit'   => EditStructure::route('/{record}/edit'),
+            'view' => ViewStructure::route('/{record}'),
+            'edit' => EditStructure::route('/{record}/edit'),
         ];
     }
 }

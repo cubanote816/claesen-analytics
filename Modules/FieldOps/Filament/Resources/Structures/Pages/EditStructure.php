@@ -7,6 +7,7 @@ use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 use Modules\FieldOps\Filament\Resources\StructureResource;
 use Modules\FieldOps\Filament\Support\FieldOpsBreadcrumbs;
+use Modules\FieldOps\Services\StructureHeightSync;
 
 class EditStructure extends EditRecord
 {
@@ -45,6 +46,11 @@ class EditStructure extends EditRecord
         }
 
         return $data;
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        return StructureHeightSync::applyToPayload($data);
     }
 
     protected function afterSave(): void

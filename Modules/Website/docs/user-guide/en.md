@@ -14,7 +14,7 @@ Each admin panel manages its own website. The Claesen panel manages the Claesen 
 
 Where to find the screens:
 
-- **Claesen panel:** one menu item, [[nav:navigation.groups.content_website > website.cluster_label]], with every screen below it.
+- **Claesen panel:** the menu group [[nav:navigation.groups.content_website]], with four sections: [[label:website.nav_groups.publishing]], [[label:website.nav_groups.content]], [[label:website.nav_groups.site_settings]] and [[label:website.nav_groups.inbox]]. Below them, [[nav:navigation.groups.content_website > navigation.apps.label]] links to the other Claesen apps (FIELDOPS, Safety Hub, still a demo, and Client); each opens in a new tab.
 - **Electro Bertels panel:** four menu groups: [[label:website.nav_groups.publishing]], [[label:website.nav_groups.content]], [[label:website.nav_groups.site_settings]] and [[label:website.nav_groups.inbox]].
 
 The short version: change a [setting](#site-settings) or a [project](#projects), save it, then [publish](#publishing). Visitors only see a change after it is published.

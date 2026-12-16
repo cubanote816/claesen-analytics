@@ -76,6 +76,7 @@ return [
             'attach' => 'Attach structure',
         ],
         'fields' => [
+            'code' => 'Code',
             'structure_type' => 'Structure type',
             'height' => 'Height (cm)',
             'lat' => 'Latitude',
@@ -102,6 +103,8 @@ return [
             'terrain_helper' => 'Choose one or more terrains. All terrains must belong to the same complex.',
             'min_terrain' => 'A structure must always stay attached to at least one terrain.',
             'terrain_same_complex' => 'All selected terrains must belong to the same complex.',
+            'complex_or_terrain_required' => 'A structure must belong to a complex or at least one terrain.',
+            'terrain_required_without_complex' => 'A structure without a complex must stay attached to at least one terrain.',
             'proximity_warning_title' => 'Possible duplicate structure',
             'proximity_warning_body' => 'An existing structure is within :distance m of the position you entered. It may be the same structure. Review it, attach the selected terrains to it, or continue creating a new structure.',
             'proximity_review' => 'Review structure',

@@ -6,11 +6,13 @@ use Filament\Actions\AttachAction;
 use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
-use Illuminate\Database\Eloquent\Builder;
-use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema as DbSchema;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Modules\FieldOps\Filament\Resources\TerrainResource;
@@ -65,7 +67,7 @@ class TerrainsRelationManager extends RelationManager
                     ->view('fieldops::filament.tables.terrain-detach-action')
                     ->viewData(fn (Terrain $record) => [
                         'terrainId' => $record->getKey(),
-                        'canDetach' => $this->getOwnerRecord()->terrains()->count() > 1,
+                        'canDetach' => $this->getOwnerRecord()->complex_id !== null || $this->getOwnerRecord()->terrains()->count() > 1,
                     ]),
             ])
             ->headerActions([
@@ -110,13 +112,35 @@ class TerrainsRelationManager extends RelationManager
 
     public function detachTerrain(int $terrainId): void
     {
-        if ($this->getOwnerRecord()->terrains()->count() <= 1) {
+        $owner = $this->getOwnerRecord();
+
+        if ($owner->complex_id === null && $owner->terrains()->count() <= 1) {
             throw ValidationException::withMessages([
                 'detach_action' => __('fieldops::resource.structures.validation.min_terrain'),
             ]);
         }
 
-        $this->getOwnerRecord()->terrains()->detach($terrainId);
+        DB::transaction(function () use ($owner, $terrainId): void {
+            $owner->terrains()->detach($terrainId);
+
+            $frameIds = $owner->luminaireFrames()->pluck('fo_luminaire_frames.id');
+            if ($frameIds->isNotEmpty()) {
+                if (DbSchema::hasColumn('fo_luminaire_frames', 'terrain_id')) {
+                    DB::table('fo_luminaire_frames')
+                        ->whereIn('id', $frameIds)
+                        ->where('terrain_id', $terrainId)
+                        ->update(['terrain_id' => null]);
+                }
+
+                if (DbSchema::hasColumn('fo_luminaire_positions', 'terrain_id')) {
+                    DB::table('fo_luminaire_positions')
+                        ->whereIn('luminaire_frame_id', $frameIds)
+                        ->where('terrain_id', $terrainId)
+                        ->update(['terrain_id' => null]);
+                }
+            }
+        });
+
         $this->resetTable();
     }
 

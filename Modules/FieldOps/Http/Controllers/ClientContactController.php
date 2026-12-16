@@ -50,7 +50,12 @@ class ClientContactController extends Controller
     {
         $tenants->assertCanManageContacts($foClient, $request->user());
 
-        $contacts = $foClient->users()->orderBy('name')->get();
+        // CLA-814 (S19): technicians assigned to this client are not contacts — never
+        // expose their name and email to the client's contact managers.
+        $contacts = $foClient->users()
+            ->whereHas('roles', fn ($roles) => $roles->where('name', 'client'))
+            ->orderBy('name')
+            ->get();
 
         return response()->json([
             'success' => true,

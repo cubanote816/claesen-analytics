@@ -670,7 +670,9 @@ final class TranslationEngineRobustnessTest extends TestCase
         $sent = 7;
         app(GeminiService::class)->translateBatch(['Een'], 'en', null, [], 0, $sent);
 
-        $this->assertSame(2, $sent, 'a connection retry sends the request twice');
+        // CLA-809: $sent now counts provider invocations (not underlying HTTP retries), so a
+        // connection retry that succeeds on the second attempt is still one provider call.
+        $this->assertSame(1, $sent, 'a successful provider call with an internal retry counts as one invocation');
     }
 
     public function test_no_post_is_counted_when_the_endpoint_is_missing(): void
@@ -685,7 +687,7 @@ final class TranslationEngineRobustnessTest extends TestCase
         try {
             app(GeminiService::class)->translateBatch(['Een'], 'en', null, [], 0, $sent);
             $this->fail('A missing endpoint must fail closed.');
-        } catch (\Modules\Intelligence\Exceptions\GeminiProviderException) {
+        } catch (\Modules\Intelligence\Exceptions\TextGenerationException) {
         }
 
         $this->assertSame(0, $sent);
@@ -704,7 +706,7 @@ final class TranslationEngineRobustnessTest extends TestCase
         try {
             app(GeminiService::class)->translateBatch(['Een'], 'en', null, [], 0, $sent);
             $this->fail('A missing token must fail closed.');
-        } catch (\Modules\Intelligence\Exceptions\GeminiProviderException) {
+        } catch (\Modules\Intelligence\Exceptions\TextGenerationException) {
         }
 
         $this->assertSame(0, $sent);

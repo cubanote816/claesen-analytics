@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Modules\Core\Models\Site;
 use Modules\Intelligence\Exceptions\GeminiProviderException;
+use Modules\Intelligence\Exceptions\TextGenerationException;
 use Modules\Intelligence\Jobs\TranslateModelAttributesJob;
 use Modules\Intelligence\Models\TranslationState;
 use Modules\Intelligence\Services\GeminiService;
@@ -199,7 +200,7 @@ final class TranslationEngineReliabilityTest extends TestCase
     {
         Http::fake(['*' => Http::response('boom', 500)]);
 
-        $this->expectException(GeminiProviderException::class);
+        $this->expectException(TextGenerationException::class);
         $this->expectExceptionMessage('HTTP 500');
 
         $this->service()->translateAndDetect('Hallo', ['en']);
@@ -214,8 +215,8 @@ final class TranslationEngineReliabilityTest extends TestCase
 
         try {
             $this->service()->translateAndDetect('Hallo', ['en']);
-            $this->fail('Expected GeminiProviderException.');
-        } catch (GeminiProviderException) {
+            $this->fail('Expected TextGenerationException.');
+        } catch (TextGenerationException) {
             // expected
         }
 
@@ -241,7 +242,7 @@ final class TranslationEngineReliabilityTest extends TestCase
 
         $this->assertNotNull($thrown, 'The job must rethrow the provider failure for the queue retry.');
         $this->assertSame(\RuntimeException::class, $thrown::class);
-        $this->assertSame('TranslateModelAttributesJob failed (GeminiProviderException).', $thrown->getMessage());
+        $this->assertSame('TranslateModelAttributesJob failed (TextGenerationException).', $thrown->getMessage());
         $this->assertNull($thrown->getPrevious());
 
         foreach (['en', 'fr', 'de'] as $locale) {
@@ -286,7 +287,7 @@ final class TranslationEngineReliabilityTest extends TestCase
 
         $this->assertNotNull($thrown, 'The job must rethrow the provider failure for the queue retry.');
         $this->assertSame(\RuntimeException::class, $thrown::class);
-        $this->assertSame('TranslateModelAttributesJob failed (GeminiProviderException).', $thrown->getMessage());
+        $this->assertSame('TranslateModelAttributesJob failed (TextGenerationException).', $thrown->getMessage());
         $this->assertNull($thrown->getPrevious());
 
         $doc->refresh();
@@ -355,7 +356,7 @@ final class TranslationEngineReliabilityTest extends TestCase
                     : $this->service()->translateBatch([11 => 'Hallo'], 'en');
 
                 $this->fail("Expected GeminiProviderException on the {$path} path.");
-            } catch (GeminiProviderException $e) {
+            } catch (TextGenerationException $e) {
                 $this->assertSame('Gemini response had no answer text.', $e->getMessage());
             }
         }
@@ -391,7 +392,7 @@ final class TranslationEngineReliabilityTest extends TestCase
 
         $this->assertNotNull($thrown, 'The job must rethrow the provider failure for the queue retry.');
         $this->assertSame(\RuntimeException::class, $thrown::class);
-        $this->assertSame('TranslateModelAttributesJob failed (GeminiProviderException).', $thrown->getMessage());
+        $this->assertSame('TranslateModelAttributesJob failed (TextGenerationException).', $thrown->getMessage());
         $this->assertNull($thrown->getPrevious());
 
         $provider->down = false;

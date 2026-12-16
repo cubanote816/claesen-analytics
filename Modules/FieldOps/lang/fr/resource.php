@@ -76,6 +76,7 @@ return [
             'attach' => 'Associer une structure',
         ],
         'fields' => [
+            'code' => 'Code',
             'structure_type' => 'Type de structure',
             'height' => 'Hauteur (cm)',
             'lat' => 'Latitude',
@@ -102,6 +103,8 @@ return [
             'terrain_helper' => 'Choisissez un ou plusieurs terrains. Tous les terrains doivent appartenir au même complexe.',
             'min_terrain' => 'Une structure doit toujours rester associée à au moins un terrain.',
             'terrain_same_complex' => 'Tous les terrains sélectionnés doivent appartenir au même complexe.',
+            'complex_or_terrain_required' => 'Une structure doit appartenir à un complexe ou à au moins un terrain.',
+            'terrain_required_without_complex' => 'Une structure sans complexe doit rester associée à au moins un terrain.',
             'proximity_warning_title' => 'Doublon possible de structure',
             'proximity_warning_body' => 'Une structure existante se trouve à moins de :distance m de la position que vous avez saisie. Il peut s\'agir de la même structure. Relisez-la, associez-lui les terrains sélectionnés, ou poursuivez la création d\'une nouvelle structure.',
             'proximity_review' => 'Relire la structure',
