@@ -245,6 +245,38 @@ final class TranslationSourceDetectionTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    /** CLA-823: a model may lower the word threshold (one-word country names, "By appointment"). */
+    public function test_a_model_that_lowers_the_word_threshold_relocates_a_one_word_text(): void
+    {
+        Queue::fake();
+        $model = ShortTextTerrainType::query()->find($this->makeType(['en' => 'Belgique'])->id);
+
+        $gemini = $this->gemini(['nl', 'fr', 'de'], ['nl' => 'België', 'fr' => 'Belgique', 'de' => 'Belgien'], 'high', 'fr');
+        (new TranslateModelAttributesJob(ShortTextTerrainType::class, $model->id, ['type'], 'en', true))->handle($gemini);
+
+        $raw = $this->raw($model);
+        $this->assertSame('Belgique', $raw['fr'], 'the original moves to the detected slot');
+        $this->assertSame('België', $raw['nl']);
+        $this->assertSame('Belgien', $raw['de']);
+        $this->assertNull($this->state($model, 'fr'), 'the detected slot is the source now');
+        $this->assertSame(TranslationState::STATUS_STALE, $this->state($model, 'en')?->status);
+        Queue::assertPushed(TranslateModelAttributesJob::class, fn (TranslateModelAttributesJob $job): bool => self::jobProperty($job, 'sourceLocale') === 'fr');
+    }
+
+    /** Without the hook the default threshold (4 words) still applies to the same one-word text. */
+    public function test_a_one_word_text_does_not_move_without_the_model_hook(): void
+    {
+        Queue::fake();
+        $model = $this->makeType(['en' => 'Belgique']);
+
+        $gemini = $this->gemini(['nl', 'fr', 'de'], ['nl' => 'België', 'fr' => 'Belgique', 'de' => 'Belgien'], 'high', 'fr');
+        $this->job($model, 'en')->handle($gemini);
+
+        $this->assertSame('Belgique', $this->raw($model)['en']);
+        $this->assertNull($this->state($model, 'en'), 'the panel slot stays the source');
+        Queue::assertNothingPushed();
+    }
+
     public function test_a_detected_slot_holding_a_kept_value_is_not_overwritten_and_the_panel_slot_goes_to_review(): void
     {
         Queue::fake();
@@ -380,5 +412,14 @@ final class TranslationSourceDetectionTest extends TestCase
         $this->assertSame('nl', $this->state($model, 'de')?->source_locale);
 
         Queue::assertNothingPushed();
+    }
+}
+
+/** A translatable model that opts in to relocating texts of a single word (CLA-823). */
+class ShortTextTerrainType extends TerrainType
+{
+    public function aiRelocationMinWords(): int
+    {
+        return 1;
     }
 }

@@ -418,6 +418,7 @@ return [
         'label' => 'Website-Einstellungen',
         'save' => 'Speichern',
         'saved' => 'Einstellungen gespeichert',
+        'translatable_hint' => 'Schreiben Sie den Text einmal, auf NL, FR, EN oder DE. Beim Speichern erkennt die KI die Sprache, legt den Text in dieser Sprache ab und übersetzt die anderen drei. Die Übersetzungen erscheinen erst auf der Website, wenn Sie sie in Translation review freigeben.',
         // Öffnungszeiten werden pro Tag bearbeitet, nicht als JSON: `hours: null` IST
         // "geschlossen" im Vertrag, daher wird der Schalter daraus abgeleitet.
         'opening_hours' => [
@@ -468,10 +469,12 @@ return [
     'content' => [
         'editor' => [
             'translation_title' => 'Übersetzungen',
-            'source_note' => 'Bearbeiten Sie auf Niederländisch (NL). Die KI übersetzt FR/EN/DE und die Übersetzungen warten vor der Veröffentlichung in Translation review.',
+            'source_note' => 'Schreiben Sie jeden Text einmal, auf Niederländisch, Französisch, Englisch oder Deutsch. Die KI erkennt die Sprache, ordnet den Text richtig zu und übersetzt in die anderen drei; die Übersetzungen warten vor der Veröffentlichung in Translation review.',
             'review_translations' => 'Übersetzungen vor der Veröffentlichung prüfen',
             'review_translations_helper' => 'An: Jede Übersetzung wartet in Translation review auf Freigabe. Aus: Übersetzungen werden verwendet, sobald die KI sie schreibt.',
-            'description' => 'Bearbeiten Sie die Seitentexte auf Niederländisch (NL), der Quellsprache.',
+            'description' => 'Bearbeiten Sie die Seitentexte in der Sprache Ihrer Wahl; die KI erkennt sie und ergänzt die anderen Sprachen.',
+            'placeholders' => 'Verwenden Sie genau dieselben Platzhalter: :expected.',
+            'placeholders_none' => 'Verwenden Sie keine Platzhalter in geschweiften Klammern.',
             'add_item' => 'Eintrag hinzufügen',
             'saved' => 'Inhalt gespeichert',
         ],
@@ -497,6 +500,8 @@ return [
             'sector-publiek' => 'Sektor Öffentlichkeit',
             'sectoren' => 'Sektoren (gemeinsamer Text)',
             'privacy' => 'Datenschutz',
+            'ui' => 'Website-Oberfläche (Menü, Fußzeile, Formulare)',
+            'notfound' => '404-Seite',
         ],
         'sections' => [
             'home' => [
@@ -577,6 +582,23 @@ return [
                 'chrome' => 'Seitenrahmen',
                 'seo' => 'Suchmaschinen (SEO)',
             ],
+            'ui' => [
+                'nav' => 'Menü und Schaltflächen',
+                'footer' => 'Fußzeile',
+                'a11y' => 'Barrierefreiheit',
+                'announcements' => 'Mitteilungen',
+                'projects' => 'Projekte und Lightbox',
+                'case' => 'Projektseite',
+                'form_quote' => 'Angebotsformular',
+                'form_errors' => 'Formularfehler',
+                'form_guide' => 'Leitfaden-Formular',
+                'tool' => 'Normen-Tool',
+                'meta' => 'SEO (Startseite, Projekte, Kontakt)',
+            ],
+            'notfound' => [
+                'head' => 'Titel und SEO',
+                'message' => 'Nachricht und Links',
+            ],
         ],
         'repeaters' => [
             'stats' => 'Kennzahlen',
@@ -596,7 +618,8 @@ return [
             'lead' => 'Einleitung',
             'alt' => 'Alt-Text des Bildes',
             'image_alt' => 'Alt-Text des Bildes',
-            'credit' => 'Bildnachweis',
+            'credit_name' => 'Bildnachweis: Name',
+            'credit_place' => 'Bildnachweis: Ort',
             'title_lead' => 'Titel (Anfang)',
             'title_accent' => 'Titel (Akzent)',
             'sub' => 'Untertitel',
@@ -672,6 +695,8 @@ return [
             'more_link' => 'Link zu allen Normen',
             'empty_text' => 'Text ohne Projekte',
             'all_link' => 'Link zu allen Projekten',
+            'link_home' => 'Link zur Startseite',
+            'link_projects' => 'Link zu den Projekten',
         ],
     ],
 ];

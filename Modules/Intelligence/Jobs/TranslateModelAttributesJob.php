@@ -226,7 +226,7 @@ class TranslateModelAttributesJob implements ShouldQueue
                 // provider's echo of it), but only when that slot is up for (re)translation
                 // (empty, stale or failed): a kept value, e.g. a human one now in needs_review,
                 // is never overwritten; the panel slot then goes to needs_review instead.
-                $detected = $this->reliableOtherSourceLocale($result, $sourceText);
+                $detected = $this->reliableOtherSourceLocale($result, $sourceText, $model);
 
                 if ($detected !== null && in_array($detected, $missingLocales, true)) {
                     $relocations[$attribute] = $detected;
@@ -443,7 +443,10 @@ class TranslateModelAttributesJob implements ShouldQueue
         )), [$this->sourceLocale]));
     }
 
-    /** CLA-780 S1: a detection counts only with confidence `high` and at least this many words. */
+    /**
+     * CLA-780 S1: a detection counts only with confidence `high` and at least this many words.
+     * CLA-823: a model may lower it with aiRelocationMinWords() (short texts such as country names).
+     */
     private const RELOCATION_MIN_WORDS = 4;
 
     /**
@@ -452,7 +455,7 @@ class TranslateModelAttributesJob implements ShouldQueue
      *
      * @param  array<string, mixed>  $result  translateAndDetect() result
      */
-    private function reliableOtherSourceLocale(array $result, string $sourceText): ?string
+    private function reliableOtherSourceLocale(array $result, string $sourceText, object $model): ?string
     {
         $detected = $result['detected_locale'] ?? null;
 
@@ -466,7 +469,11 @@ class TranslateModelAttributesJob implements ShouldQueue
 
         $words = preg_match_all('/[\p{L}\p{N}]+/u', strip_tags($sourceText));
 
-        return $words >= self::RELOCATION_MIN_WORDS ? $detected : null;
+        $minWords = method_exists($model, 'aiRelocationMinWords')
+            ? $model->aiRelocationMinWords()
+            : self::RELOCATION_MIN_WORDS;
+
+        return $words >= $minWords ? $detected : null;
     }
 
     private function allLocalesComplete(object $model): bool

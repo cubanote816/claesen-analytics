@@ -417,6 +417,7 @@ return [
         'label' => 'Paramètres du site',
         'save' => 'Enregistrer',
         'saved' => 'Paramètres enregistrés',
+        'translatable_hint' => 'Écrivez le texte une seule fois, en NL, FR, EN ou DE. À l’enregistrement, l’IA détecte la langue, place le texte dans cette langue et traduit les trois autres. Les traductions n’apparaissent sur le site qu’une fois approuvées dans Translation review.',
         // Les horaires s'éditent jour par jour, pas en JSON : `hours: null` EST
         // « fermé » dans le contrat, donc l'interrupteur en découle.
         'opening_hours' => [
@@ -467,10 +468,12 @@ return [
     'content' => [
         'editor' => [
             'translation_title' => 'Traductions',
-            'source_note' => 'Modifiez en néerlandais (NL). L\'IA traduit en FR/EN/DE et les traductions attendent dans Translation review avant publication.',
+            'source_note' => 'Rédigez chaque texte une seule fois, en néerlandais, français, anglais ou allemand. L\'IA détecte la langue, place le texte au bon endroit et traduit les trois autres ; les traductions attendent dans Translation review avant publication.',
             'review_translations' => 'Vérifier les traductions avant publication',
             'review_translations_helper' => 'Activé : chaque traduction attend son approbation dans Translation review. Désactivé : les traductions sont utilisées dès que l\'IA les écrit.',
-            'description' => 'Modifiez les textes de la page en néerlandais (NL), la langue source.',
+            'description' => 'Modifiez les textes de la page dans la langue de votre choix ; l\'IA la détecte et complète les autres langues.',
+            'placeholders' => 'Utilisez exactement les mêmes variables : :expected.',
+            'placeholders_none' => 'N’utilisez pas de variables entre accolades.',
             'add_item' => 'Ajouter un élément',
             'saved' => 'Contenu enregistré',
         ],
@@ -496,6 +499,8 @@ return [
             'sector-publiek' => 'Secteur Public',
             'sectoren' => 'Secteurs (texte partagé)',
             'privacy' => 'Confidentialité',
+            'ui' => 'Interface du site (menu, pied de page, formulaires)',
+            'notfound' => 'Page 404',
         ],
         'sections' => [
             'home' => [
@@ -576,6 +581,23 @@ return [
                 'chrome' => 'Éléments de page',
                 'seo' => 'Moteurs de recherche (SEO)',
             ],
+            'ui' => [
+                'nav' => 'Menu et boutons',
+                'footer' => 'Pied de page',
+                'a11y' => 'Accessibilité',
+                'announcements' => 'Annonces',
+                'projects' => 'Projets et lightbox',
+                'case' => 'Page projet',
+                'form_quote' => 'Formulaire de devis',
+                'form_errors' => 'Erreurs de formulaire',
+                'form_guide' => 'Formulaire du guide',
+                'tool' => 'Outil des normes',
+                'meta' => 'SEO (accueil, projets, contact)',
+            ],
+            'notfound' => [
+                'head' => 'Titre et SEO',
+                'message' => 'Message et liens',
+            ],
         ],
         'repeaters' => [
             'stats' => 'Chiffres',
@@ -595,7 +617,8 @@ return [
             'lead' => 'Texte d’introduction',
             'alt' => 'Texte alternatif de l’image',
             'image_alt' => 'Texte alternatif de l’image',
-            'credit' => 'Crédit photo',
+            'credit_name' => 'Crédit photo : nom',
+            'credit_place' => 'Crédit photo : lieu',
             'title_lead' => 'Titre (début)',
             'title_accent' => 'Titre (accent)',
             'sub' => 'Sous-titre',
@@ -671,6 +694,8 @@ return [
             'more_link' => 'Lien vers toutes les normes',
             'empty_text' => 'Texte sans projets',
             'all_link' => 'Lien vers tous les projets',
+            'link_home' => 'Lien vers l\'accueil',
+            'link_projects' => 'Lien vers les projets',
         ],
     ],
 ];

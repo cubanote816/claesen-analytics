@@ -17,7 +17,7 @@ final class WebsiteContentSchemaTest extends TestCase
     public function test_home_is_registered_with_its_sections(): void
     {
         $this->assertSame(
-            ['home', 'over-ons', 'kennis', 'sector-sport', 'sector-stadions', 'sector-industrie', 'sector-publiek', 'sectoren', 'privacy'],
+            ['home', 'over-ons', 'kennis', 'sector-sport', 'sector-stadions', 'sector-industrie', 'sector-publiek', 'sectoren', 'privacy', 'ui', 'notfound'],
             ContentSchema::pages(),
         );
         $this->assertSame(
@@ -25,6 +25,27 @@ final class WebsiteContentSchemaTest extends TestCase
             array_keys(ContentSchema::sections('home')),
         );
         $this->assertSame([], ContentSchema::sections('unknown'));
+    }
+
+    /** T10: the hero photo credit is a venue name (proper noun, not translated) plus a localized place. */
+    public function test_the_hero_credit_is_a_proper_noun_and_a_localized_place(): void
+    {
+        $name = ContentSchema::field('home', 'hero', 'credit_name');
+        $place = ContentSchema::field('home', 'hero', 'credit_place');
+        $this->assertNotNull($name);
+        $this->assertNotNull($place);
+        $this->assertSame([FieldKind::Text, false, true, 80], [$name->kind, $name->translatable, $name->required, $name->maxLength]);
+        $this->assertSame([FieldKind::Text, true, true, 60], [$place->kind, $place->translatable, $place->required, $place->maxLength]);
+        $this->assertGreaterThanOrEqual(strlen('Ghelamco Arena') * 2, $name->maxLength);
+
+        $this->assertTrue(ContentSchema::isValidAddress('home', 'hero', 'credit_name', 0));
+        $this->assertTrue(ContentSchema::isValidAddress('home', 'hero', 'credit_place', 0));
+        $this->assertFalse(ContentSchema::isValidAddress('home', 'hero', 'credit', 0));
+        $this->assertNull(ContentSchema::field('home', 'hero', 'credit'));
+
+        $entry = fn (string $key) => \Modules\Website\Models\ContentEntry::factory()->make(['section' => 'hero', 'key' => $key]);
+        $this->assertSame([], $entry('credit_name')->getAiTranslatableAttributes());
+        $this->assertSame(['value'], $entry('credit_place')->getAiTranslatableAttributes());
     }
 
     public function test_over_ons_and_kennis_register_their_own_copy_only(): void
@@ -275,7 +296,10 @@ final class WebsiteContentSchemaTest extends TestCase
             foreach (ContentSchema::sections($page) as $section) {
                 $keys[] = $section->labelKey;
                 foreach ($section->fields as $field) {
-                    $keys[] = $field->labelKey;
+                    // T8: a chrome field is labelled by its own (readable) key, not a lang entry.
+                    if ($field->label === null) {
+                        $keys[] = $field->labelKey;
+                    }
                 }
                 foreach ($section->repeaters as $repeater) {
                     $keys[] = $repeater->labelKey;

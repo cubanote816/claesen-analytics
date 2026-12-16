@@ -92,8 +92,8 @@ final class WebsiteContentPrivacyTest extends TestCase
 
         Livewire::test(PrivacyContentPage::class)->fillForm($this->state())->call('save')->assertHasNoFormErrors();
 
-        $this->assertSame('Tekst heading 2', ContentEntry::query()->where(['page' => 'privacy', 'key' => 'sections.heading', 'item_index' => 2])->first()->getTranslations('value')['nl']);
-        $this->assertSame("Tekst paragraphs 1\n\nTweede alinea", ContentEntry::query()->where(['page' => 'privacy', 'key' => 'sections.paragraphs', 'item_index' => 1])->first()->getTranslations('value')['nl']);
+        $this->assertSame('Tekst heading 2', ContentEntry::query()->where(['page' => 'privacy', 'key' => 'sections.heading', 'item_index' => 2])->first()->sourceText());
+        $this->assertSame("Tekst paragraphs 1\n\nTweede alinea", ContentEntry::query()->where(['page' => 'privacy', 'key' => 'sections.paragraphs', 'item_index' => 1])->first()->sourceText());
         $this->assertSame(['privacy'], ContentEntry::query()->distinct()->pluck('page')->all());
         $fresh = $document->fresh();
         $this->assertSame(['concept-1', '2026-01-01', $updated->toIso8601String()], [$fresh->version, $fresh->effective_date->toDateString(), $fresh->updated_at->toIso8601String()]);

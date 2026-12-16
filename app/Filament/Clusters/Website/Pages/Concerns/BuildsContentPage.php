@@ -21,6 +21,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Models\Site;
+use Modules\Intelligence\Models\TranslationState;
 use Modules\Website\Content\ContentSchema;
 use Modules\Website\Content\Field;
 use Modules\Website\Content\FieldKind;
@@ -29,11 +30,14 @@ use Modules\Website\Models\ContentEntry;
 /**
  * CLA-798 T3: the editor of one web page's copy, generated from `ContentSchema`.
  *
- * Editors only touch the NL source (S3): FR/EN/DE are written by the AI translator when a row is
- * saved through the model, and reviewed in Translation review. The form state is
+ * One neutral input per text (CLA-823): the editor types in any of the four languages. The text is
+ * saved in the slot of its most likely language (the row's current source, else the panel locale)
+ * and the AI engine, queued by the model event, detects the real language, relocates the text and
+ * writes the other three, which are reviewed in Translation review. A non-translatable field
+ * (url, number, enum, untranslated name) lives in nl. The form state is
  * `{section: {field: value, repeater: [{field: value}, ...]}}`; `flatten()` turns it (and the
- * stored rows) into `address => nl value`, the one shape that `hasUnsavedChanges()` and `save()`
- * both compare, so the bar and the save cannot disagree.
+ * stored rows, read through their source text) into `address => value`, the one shape that
+ * `hasUnsavedChanges()` and `save()` both compare, so the bar and the save cannot disagree.
  */
 trait BuildsContentPage
 {
@@ -147,7 +151,9 @@ trait BuildsContentPage
                 ->statePath($section->key)
                 ->schema($inner)
                 ->columns(2)
-                ->collapsible();
+                ->collapsible()
+                // The site chrome has ~130 fields: its sections start closed.
+                ->collapsed(static::contentPage() === 'ui');
         }
 
         return $schema->schema($components)->statePath('data');
@@ -156,7 +162,7 @@ trait BuildsContentPage
     /** One input per field, by kind; the rules are the registry's own (max length, url, no `<`/`>`). */
     private static function input(Field $field): TextInput|Textarea|Select
     {
-        $label = __($field->labelKey);
+        $label = $field->label();
 
         $input = match ($field->kind) {
             FieldKind::Paragraph => Textarea::make($field->key)->rows(3)->columnSpanFull(),
@@ -205,6 +211,8 @@ trait BuildsContentPage
         // real changes; the translator itself runs from the model events (HasAiTranslations).
         DB::transaction(function () use ($desired, $siteId, $page, $mode): void {
             $existing = $this->storedEntries($siteId);
+            $states = $this->statesOf($existing);
+            $texts = $this->textsOf($existing, $states);
             $order = 0;
 
             foreach ($desired as $address => $value) {
@@ -219,22 +227,33 @@ trait BuildsContentPage
 
                 if ($entry === null) {
                     [$section, $key, $item] = explode('|', $address);
-                    ContentEntry::query()->create([
+                    $slot = self::slotFor($page, $section, $key, null);
+                    self::inLocale($slot, fn () => ContentEntry::query()->create([
                         'site_id' => $siteId, 'page' => $page, 'section' => $section, 'key' => $key,
-                        'item_index' => (int) $item, 'value' => [ContentEntry::SOURCE_LOCALE => $value],
+                        'item_index' => (int) $item, 'value' => [$slot => $value],
                         'translation_mode' => $mode, 'sort' => $order,
-                    ]);
+                    ]));
 
                     continue;
                 }
 
-                if (($entry->getTranslations('value')[ContentEntry::SOURCE_LOCALE] ?? null) !== $value) {
-                    $entry->setTranslation('value', ContentEntry::SOURCE_LOCALE, $value);
+                // The text lives in the entry's source slot; the save runs with that slot as the
+                // app locale because the engine invalidates and translates relative to it.
+                $translatable = ContentSchema::field($page, $entry->section, $entry->key)?->translatable === true;
+                $rowStates = ($states->get($entry->getKey()) ?? collect())->keyBy('locale');
+                $slot = self::slotFor($page, $entry->section, $entry->key, $translatable ? $entry->sourceLocale($rowStates) : null);
+                if (($texts[$address] ?? null) !== $value) {
+                    // L6: a changed text sends its approved translations back to the AI (stale), which
+                    // relocates and retranslates them; unchanged rows and non-translatable fields keep their states.
+                    if ($translatable) {
+                        $entry->markApprovedTranslationsStale($slot, $rowStates);
+                    }
+                    $entry->setTranslation('value', $slot, $value);
                 }
                 $entry->translation_mode = $mode;
 
                 if ($entry->isDirty()) {
-                    $entry->save();
+                    self::inLocale($slot, fn () => $entry->save());
                 }
             }
 
@@ -250,20 +269,21 @@ trait BuildsContentPage
     private function fillFromStored(): void
     {
         $entries = $this->storedEntries(Site::forPanelOrFail()->id);
+        $texts = $this->textsOf($entries);
         $state = [
             'review_translations' => $this->storedReview($entries),
         ];
 
         foreach (ContentSchema::sections(static::contentPage()) as $section) {
             foreach ($section->fields as $field) {
-                $state[$section->key][$field->key] = self::nlOf($entries->get(self::address($section->key, $field->key, ContentEntry::NO_ITEM)));
+                $state[$section->key][$field->key] = $texts[self::address($section->key, $field->key, ContentEntry::NO_ITEM)] ?? null;
             }
 
             foreach ($section->repeaters as $repeater) {
                 $rows = [];
                 foreach ($entries as $entry) {
                     if ($entry->section === $section->key && str_starts_with($entry->key, "{$repeater->key}.")) {
-                        $rows[$entry->item_index][substr($entry->key, strlen($repeater->key) + 1)] = self::nlOf($entry);
+                        $rows[$entry->item_index][substr($entry->key, strlen($repeater->key) + 1)] = $texts[self::address($entry->section, $entry->key, $entry->item_index)] ?? null;
                     }
                 }
                 ksort($rows);
@@ -290,7 +310,7 @@ trait BuildsContentPage
     /** @return array<string, ?string> */
     private function storedValues(): array
     {
-        return $this->storedEntries(Site::forPanelOrFail()->id)->map(fn (ContentEntry $e): ?string => self::nlOf($e))->all();
+        return $this->textsOf($this->storedEntries(Site::forPanelOrFail()->id));
     }
 
     /** Review unless some stored row is explicitly auto; a page with no rows defaults to review. */
@@ -344,8 +364,61 @@ trait BuildsContentPage
         return $value === '' ? null : $value;
     }
 
-    private static function nlOf(?ContentEntry $entry): ?string
+    /**
+     * `address => the text the editor sees`: the source text of a translatable field, the nl value
+     * of any other. The translation states of every row load in one query.
+     *
+     * @param  \Illuminate\Support\Collection<string, ContentEntry>  $entries
+     * @return array<string, ?string>
+     */
+    private function textsOf(\Illuminate\Support\Collection $entries, ?\Illuminate\Support\Collection $states = null): array
     {
-        return $entry?->getTranslations('value')[ContentEntry::SOURCE_LOCALE] ?? null;
+        $states ??= $this->statesOf($entries);
+
+        return $entries->map(function (ContentEntry $e) use ($states): ?string {
+            if (ContentSchema::field($e->page, $e->section, $e->key)?->translatable !== true) {
+                return $e->getTranslations('value')[ContentEntry::SOURCE_LOCALE] ?? null;
+            }
+
+            return $e->sourceText(($states->get($e->getKey()) ?? collect())->keyBy('locale'));
+        })->all();
+    }
+
+    /** @return \Illuminate\Support\Collection<int, \Illuminate\Support\Collection<int, TranslationState>> the `value` states of every row, by row id, in one query */
+    private function statesOf(\Illuminate\Support\Collection $entries): \Illuminate\Support\Collection
+    {
+        return TranslationState::query()
+            ->where('translatable_type', (new ContentEntry)->getMorphClass())
+            ->whereIn('translatable_id', $entries->modelKeys())
+            ->where('attribute', 'value')
+            ->get()
+            ->groupBy('translatable_id');
+    }
+
+    /** The slot a text is stored in: the source of an existing row, else the panel locale, else nl. */
+    private static function slotFor(string $page, string $section, string $key, ?string $source): string
+    {
+        if (ContentSchema::field($page, $section, $key)?->translatable !== true) {
+            return ContentEntry::SOURCE_LOCALE;
+        }
+
+        if ($source !== null) {
+            return $source;
+        }
+
+        return in_array(app()->getLocale(), ContentEntry::LOCALES, true) ? app()->getLocale() : ContentEntry::SOURCE_LOCALE;
+    }
+
+    /** Run `$callback` with `$locale` as the app locale (the engine's source locale), then restore it. */
+    private static function inLocale(string $locale, \Closure $callback): mixed
+    {
+        $previous = app()->getLocale();
+        app()->setLocale($locale);
+
+        try {
+            return $callback();
+        } finally {
+            app()->setLocale($previous);
+        }
     }
 }

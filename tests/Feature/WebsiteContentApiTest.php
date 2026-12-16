@@ -102,6 +102,36 @@ final class WebsiteContentApiTest extends TestCase
         ]);
     }
 
+    /** T10: the proper noun is the same in every locale, the place follows the request locale. */
+    public function test_the_hero_credit_serves_the_name_everywhere_and_the_place_per_locale(): void
+    {
+        $this->entry('hero', 'credit_name', ['nl' => 'Ghelamco Arena']);
+        $this->entry('hero', 'credit_place', ['nl' => 'Gent', 'fr' => 'Gand', 'en' => 'Ghent', 'de' => 'Gent']);
+        $this->entry('hero', 'credit', ['nl' => 'Ghelamco Arena · Gent']);
+
+        $this->content('', 'fr')->assertOk()->assertExactJson([
+            'data' => ['home' => ['hero' => ['credit_name' => 'Ghelamco Arena', 'credit_place' => 'Gand']]],
+            'locale' => 'fr',
+        ]);
+        $this->content('?page=home', 'en')->assertOk()->assertExactJson([
+            'data' => ['home' => ['hero' => ['credit_name' => 'Ghelamco Arena', 'credit_place' => 'Ghent']]],
+            'locale' => 'en',
+        ]);
+    }
+
+    public function test_the_ui_announcement_labels_are_served_in_the_request_locale(): void
+    {
+        $this->entry('announcements', 'announcement_label', ['nl' => 'Mededeling', 'fr' => 'Annonce'], 0, ['page' => 'ui']);
+        $this->entry('announcements', 'announcement_play', ['nl' => 'Mededelingen afspelen', 'fr' => 'Reprendre les annonces'], 0, ['page' => 'ui']);
+
+        $this->content('?page=ui', 'fr')->assertOk()->assertExactJson([
+            'data' => ['ui' => ['announcements' => [
+                'announcement_label' => 'Annonce', 'announcement_play' => 'Reprendre les annonces',
+            ]]],
+            'locale' => 'fr',
+        ]);
+    }
+
     public function test_a_strict_site_never_serves_another_locales_text(): void
     {
         $strict = Site::factory()->create();

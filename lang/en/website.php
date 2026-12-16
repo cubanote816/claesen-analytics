@@ -452,6 +452,7 @@ return [
         'label' => 'Site settings',
         'save' => 'Save',
         'saved' => 'Settings saved',
+        'translatable_hint' => 'Write the text once, in NL, FR, EN or DE. On save the AI detects the language, puts the text in that language and translates the other three. The translations only appear on the site once you approve them in Translation review.',
         'fields' => [
             'hours' => 'Opening hours',
             'phone' => 'Phone',
@@ -484,10 +485,12 @@ return [
     'content' => [
         'editor' => [
             'translation_title' => 'Translations',
-            'source_note' => 'Edit in Dutch (NL). AI translates FR/EN/DE and the translations wait in Translation review before publishing.',
+            'source_note' => 'Write each text once, in Dutch, French, English or German. The AI detects the language, places the text where it belongs and translates the other three; the translations wait in Translation review before publishing.',
             'review_translations' => 'Review translations before publishing',
             'review_translations_helper' => 'When on, each translation waits for approval in Translation review. When off, translations are used as soon as the AI writes them.',
-            'description' => 'Edit the page copy in Dutch (NL), the source language.',
+            'description' => 'Edit the page copy in whichever language you prefer; the AI detects it and fills in the other languages.',
+            'placeholders' => 'Use exactly the same placeholders: :expected.',
+            'placeholders_none' => 'Do not use placeholders in curly braces.',
             'add_item' => 'Add item',
             'saved' => 'Content saved',
         ],
@@ -513,6 +516,8 @@ return [
             'sector-publiek' => 'Sector Public',
             'sectoren' => 'Sectors (shared text)',
             'privacy' => 'Privacy',
+            'ui' => 'Website interface (menu, footer, forms)',
+            'notfound' => '404 page',
         ],
         'sections' => [
             'home' => [
@@ -593,6 +598,23 @@ return [
                 'chrome' => 'Page chrome',
                 'seo' => 'Search engines (SEO)',
             ],
+            'ui' => [
+                'nav' => 'Menu and buttons',
+                'footer' => 'Footer',
+                'a11y' => 'Accessibility',
+                'announcements' => 'Announcements',
+                'projects' => 'Projects and lightbox',
+                'case' => 'Project page',
+                'form_quote' => 'Quote form',
+                'form_errors' => 'Form errors',
+                'form_guide' => 'Guide form',
+                'tool' => 'Standards tool',
+                'meta' => 'SEO (home, projects, contact)',
+            ],
+            'notfound' => [
+                'head' => 'Title and SEO',
+                'message' => 'Message and links',
+            ],
         ],
         'repeaters' => [
             'stats' => 'Stats',
@@ -612,7 +634,8 @@ return [
             'lead' => 'Lead text',
             'alt' => 'Image alt text',
             'image_alt' => 'Image alt text',
-            'credit' => 'Photo credit',
+            'credit_name' => 'Photo credit: name',
+            'credit_place' => 'Photo credit: place',
             'title_lead' => 'Title (lead)',
             'title_accent' => 'Title (accent)',
             'sub' => 'Subtitle',
@@ -688,6 +711,8 @@ return [
             'more_link' => 'Link to all standards',
             'empty_text' => 'Text without projects',
             'all_link' => 'Link to all projects',
+            'link_home' => 'Link to the homepage',
+            'link_projects' => 'Link to the projects',
         ],
     ],
 ];
