@@ -33,7 +33,9 @@ jobs:
     services:
       mysql:
         # Matches the MySQL 8.4 used locally (docker-compose) and on the host.
-        image: mysql:8.4
+        # Pulled via AWS ECR Public's official Docker library mirror to avoid
+        # Docker Hub anonymous IP rate limits on shared GitHub Actions runners (CLA-851).
+        image: public.ecr.aws/docker/library/mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: password
           MYSQL_DATABASE: claesen_analytics_web_testing
