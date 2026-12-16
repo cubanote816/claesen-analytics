@@ -5,6 +5,7 @@ namespace Modules\FieldOps\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Storage;
+use Modules\FieldOps\Http\Requests\StoreCustomLuminaireFrameTypeRequest;
 use Modules\FieldOps\Http\Requests\StoreLuminaireFrameTypeFromGeneratedRequest;
 use Modules\FieldOps\Http\Requests\StoreLuminaireTypeFromSuggestionRequest;
 use Modules\FieldOps\Http\Resources\AccessTypeResource;
@@ -65,12 +66,11 @@ class CatalogController extends Controller
      * solo super_admin), estos quedan asociados al usuario que los creo. La columna
      * created_by_user_id ya distinguia este caso desde el diseño original de la tabla.
      */
-    public function storeCustomLuminaireFrameType(Request $request): \Illuminate\Http\JsonResponse
+    // CLA-813 (LightAtlas B1f): authorization (fieldops.create) and rules
+    // live in StoreCustomLuminaireFrameTypeRequest.
+    public function storeCustomLuminaireFrameType(StoreCustomLuminaireFrameTypeRequest $request): \Illuminate\Http\JsonResponse
     {
-        $validated = $request->validate([
-            'name'  => ['required', 'string', 'max:255'],
-            'photo' => ['required', 'image', 'max:10240'],
-        ]);
+        $validated = $request->validated();
 
         $path = $request->file('photo')->store('luminaire-frame-types', 'public');
 

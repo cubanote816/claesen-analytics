@@ -53,6 +53,12 @@ class Inspection extends Model
         return $this->belongsToMany(\Modules\Cafca\Models\Employee::class, 'safety_inspection_workers', 'inspection_id', 'worker_id')->withTimestamps();
     }
 
+    /** CLA-827: the CAFCA project from the Intelligence mirror; null when it is not synced. */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(\Modules\Performance\Models\Mirror\MirrorProject::class, 'project_id');
+    }
+
     public function checklist(): BelongsTo
     {
         return $this->belongsTo(Checklist::class);

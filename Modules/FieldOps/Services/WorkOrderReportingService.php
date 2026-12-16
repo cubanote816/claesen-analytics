@@ -237,20 +237,25 @@ class WorkOrderReportingService
             'maintainable',
             [Luminaire::class, ElectricalBoard::class],
             function (Builder $morphQuery, string $type) use ($complexId): void {
+                $structureInComplex = function (Builder $structures) use ($complexId): void {
+                    $structures->where('fo_structures.complex_id', $complexId)
+                        ->orWhere(function (Builder $legacy) use ($complexId): void {
+                            $legacy->whereNull('fo_structures.complex_id')
+                                ->whereHas('terrains', fn (Builder $terrains) => $terrains->where('fo_terrains.complex_id', $complexId));
+                        });
+                };
+
                 if ($type === Luminaire::class) {
-                    $morphQuery->whereHas(
-                        'luminaireFrame.structures.terrains.complex',
-                        fn (Builder $builder) => $builder->where('fo_complexes.id', $complexId)
-                    );
+                    $morphQuery->whereHas('luminaireFrame.structures', $structureInComplex);
 
                     return;
                 }
 
-                $morphQuery->where(function (Builder $builder) use ($complexId): void {
+                $morphQuery->where(function (Builder $builder) use ($complexId, $structureInComplex): void {
                     $builder
                         ->whereHas('complexes', fn (Builder $related) => $related->where('fo_complexes.id', $complexId))
                         ->orWhereHas('terrains.complex', fn (Builder $related) => $related->where('fo_complexes.id', $complexId))
-                        ->orWhereHas('structures.terrains.complex', fn (Builder $related) => $related->where('fo_complexes.id', $complexId));
+                        ->orWhereHas('structures', $structureInComplex);
                 });
             }
         );

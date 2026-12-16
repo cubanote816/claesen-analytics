@@ -30,6 +30,7 @@ The campaign manager and marketer roles only add Mailing rights. To open the adm
 | [[action:filament-actions::create.single.label?label=mailing::resource.campaign.model_label]] and [[action:mailing::resource.actions.submit_review]] | Admin, campaign manager, marketer |
 | [[action:mailing::resource.actions.approve]] and [[action:mailing::resource.actions.send_now]] | Admin, campaign manager |
 | [[action:mailing::resource.actions.cancel]] | Admin only |
+| [[action:mailing::suppression.actions.suppress]] | Admin only |
 | Manage email templates | Everyone with access |
 
 A super admin can do everything. A marketer can never approve a campaign: a campaign created by a marketer always needs a campaign manager or admin. A button you are not allowed to use is simply not shown.
@@ -265,6 +266,14 @@ Log a call, mail or visit straight from the list: date and time (not in the futu
 ### [[action:mailing::hot_leads.actions.ai_summary]] {#action-hot-leads-page-ai_summary}
 
 Asks the AI why this prospect is a hot lead, what to do next and for a draft follow-up mail. The summary is written in your language, the draft mail in the club's language. It appears above the list with a button to copy the mail. Check it before you use it: nothing is sent and nothing is stored. The AI does not get the club name (it is filled in afterwards) and only gets the sport, region, score and its reasons, how many campaign mails the club received and the date of the last contact, never e-mail addresses, phone numbers, names, notes or the text of the campaign. The action is not offered for personal contacts from the website form. Which AI is used is set on the AI providers screen.
+
+## Suppression list {#suppression-list}
+
+[[nav:navigation.groups.growth_acquisition > mailing::suppression.navigation_label]] lists every address that never receives campaign mail again, with the reason, the campaign it came from, notes, when and by whom it was added. Only admins see it. Every campaign checks this list just before it sends each email, so a suppressed address is skipped whatever the audience is. The audience preview counts by prospect, so it can still show an address that will be skipped.
+
+### [[action:mailing::suppression.actions.suppress]] {#action-suppression-list-page-suppress}
+
+Add an address by hand, for example after a bounce report arrives in the mailbox: the email address, the reason (hard bounce, spam complaint or manual), optionally the campaign it came from and a note. Spaces and capitals do not matter. A hard bounce or a spam complaint is permanent: you cannot change it to a lighter reason, and addresses cannot be removed from the list here.
 
 ## Background jobs {#background-jobs}
 

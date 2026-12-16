@@ -187,6 +187,8 @@ class ModuleGuideCoverageTest extends TestCase
             // CLA-713: Hot leads page.
             'action-hot-leads-page-ai_summary',
             'action-hot-leads-page-mark_contacted',
+            // Manual suppression page.
+            'action-suppression-list-page-suppress',
         ], array_keys(ModuleActionInventory::anchors(base_path('Modules/Mailing'))));
     }
 }

@@ -5,13 +5,23 @@ declare(strict_types=1);
 namespace Modules\FieldOps\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Models\LuminaireType;
 
 class ReplaceLuminaireRequest extends FormRequest
 {
+    /**
+     * CLA-813 (LightAtlas B1a): a replacement mutates an existing luminaire,
+     * so it needs `update` on it (in scope + fieldops.update). The tenant
+     * middleware only checks `view` for POST, which let read-only users
+     * replace luminaires. Also covers the backoffice twin route.
+     */
     public function authorize(): bool
     {
-        return true;
+        $luminaire = $this->route('luminaire');
+
+        return $luminaire instanceof Luminaire
+            && (bool) $this->user()?->can('update', $luminaire);
     }
 
     public function rules(): array

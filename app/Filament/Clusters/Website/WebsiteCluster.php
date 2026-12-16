@@ -35,8 +35,8 @@ class WebsiteCluster extends Cluster
     /**
      * El clúster se descubre en dos paneles. Sólo el de Electro Bertels dibuja el sidebar del
      * prototipo (odd/tasks/bertels-sidebar.reference.html): cuatro grupos de primer nivel con las
-     * páginas planas. El panel de Claesen conserva su forma de siempre —un ítem «Website» con el
-     * submenú colgado—, así que nada de lo de abajo cambia allí.
+     * páginas planas. El panel de Claesen cuelga los cuatro grupos, con sus páginas, dentro de
+     * «Content & Website» (CLA-808).
      */
     private static function usesFlatSidebar(): bool
     {
@@ -44,7 +44,8 @@ class WebsiteCluster extends Cluster
     }
 
     /**
-     * El submenú, **dentro del sidebar**, colgado del ítem Website.
+     * El submenú, **dentro del sidebar**: en Claesen los cuatro grupos dentro de «Content &
+     * Website» (CLA-808; antes colgaban de un ítem «Website» que ya no se publica).
      *
      * Filament corta a propósito el registro de las páginas de un clúster
      * (`Page::registerNavigationItems()` sale temprano si hay clúster), así que sus ítems **nunca**
@@ -54,9 +55,9 @@ class WebsiteCluster extends Cluster
      * registro. Así que los ítems se piden a los componentes y se cuelgan como `childItems` del
      * ítem del clúster. El sidebar **recursiona** sobre `childItems` (renderiza cada hijo con el
      * mismo componente), y `NavigationManager` **preserva** los `childItems` ya puestos al fusionar
-     * los que declaran `parentItem`. Con eso, «Website» queda con sus cuatro grupos y cada grupo
-     * con sus ítems y sus badges, y todo dentro de «Content & Website» — sin registrar nada a mano
-     * en el panel ni duplicar etiquetas, iconos u órdenes que ya declara cada componente.
+     * los que declaran `parentItem`. Con eso, cada grupo queda con sus ítems y sus badges, y
+     * todo dentro de «Content & Website» — sin registrar nada a mano en el panel ni duplicar
+     * etiquetas, iconos u órdenes que ya declara cada componente.
      */
     public static function getNavigationItems(): array
     {
@@ -98,7 +99,12 @@ class WebsiteCluster extends Cluster
     }
 
     /**
-     * Claesen: el ítem del clúster con los grupos y sus páginas colgados como `childItems`.
+     * Claesen (CLA-808): los cuatro grupos como ítems de primer nivel de «Content & Website»,
+     * cada uno con sus páginas como `childItems`. El ítem «Website» del clúster ya no se publica:
+     * su portada sigue en su URL, pero no en el menú (decisión del usuario).
+     *
+     * Los grupos no llevan URL, así que el sidebar dibuja sus páginas siempre, no sólo cuando
+     * una está activa.
      *
      * @return array<NavigationItem>
      */
@@ -110,7 +116,7 @@ class WebsiteCluster extends Cluster
             ->flatMap(fn (string $component): array => $component::getNavigationItems())
             ->groupBy(fn (NavigationItem $item): string => (string) $item->getGroup());
 
-        $children = $groups
+        return $groups
             ->map(function (string $group) use ($itemsByGroup): ?NavigationItem {
                 $items = $itemsByGroup->get(WebsiteNavigationGroups::label($group));
 
@@ -119,6 +125,7 @@ class WebsiteCluster extends Cluster
                 }
 
                 return NavigationItem::make(WebsiteNavigationGroups::label($group))
+                    ->group(static::getNavigationGroup())
                     ->icon(WebsiteNavigationGroups::icon($group))
                     ->sort(self::groupSort($group))
                     ->childItems(
@@ -128,11 +135,6 @@ class WebsiteCluster extends Cluster
             ->filter()
             ->values()
             ->all();
-
-        return array_map(
-            fn (NavigationItem $item): NavigationItem => $item->childItems($children),
-            parent::getNavigationItems(),
-        );
     }
 
     private static function groupSort(string $group): int

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Opportunities\Console\Commands;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Modules\Opportunities\Jobs\EvaluateOpportunityJob;
@@ -31,6 +32,11 @@ use Throwable;
  * notice (same ordering the job uses: observed_at desc, id desc). A newer
  * notice revision without an evaluation makes it pending again. `--force`
  * skips that check. The limit counts evaluations attempted, not skipped rows.
+ *
+ * CLA-804: it is scheduled daily for TED (`--source=ted --limit=100
+ * --only-pending`, see the service provider). A latest notice whose structured
+ * deadline is before today (Europe/Brussels) is counted as `expired` and never
+ * evaluated, with or without `--force`, and does not consume the limit.
  */
 class EvaluateOpportunitiesCommand extends Command
 {
@@ -80,7 +86,10 @@ class EvaluateOpportunitiesCommand extends Command
         $force = (bool) $this->option('force');
         $evaluated = 0;
         $skipped = 0;
+        $expired = 0;
         $failed = 0;
+        // CLA-804 (S2): "today" is the Brussels calendar date, like the scheduler.
+        $startOfToday = CarbonImmutable::now('Europe/Brussels')->startOfDay();
 
         $ids = Opportunity::query()
             ->where('opportunity_source_id', $source->id)
@@ -96,7 +105,18 @@ class EvaluateOpportunitiesCommand extends Command
                 ->where('opportunity_id', $opportunityId)
                 ->orderByDesc('observed_at')
                 ->orderByDesc('id')
-                ->first(['id']);
+                ->first(['id', 'submission_deadline_at']);
+
+            // Before any extraction or Gemini call: a structured deadline that
+            // is already past is not worth a call. Null deadlines still go through
+            // (the date may only be in free text); today's deadline is still open.
+            if ($latest !== null
+                && $latest->submission_deadline_at !== null
+                && $latest->submission_deadline_at->lessThan($startOfToday)) {
+                $expired++;
+
+                continue;
+            }
 
             if ($latest === null
                 || (! $force && OpportunityEvaluation::query()->where('opportunity_notice_id', $latest->id)->exists())) {
@@ -119,7 +139,7 @@ class EvaluateOpportunitiesCommand extends Command
             }
         }
 
-        $this->info("Evaluation of [{$namespace}] finished — evaluated: {$evaluated}, skipped: {$skipped}, failed: {$failed}");
+        $this->info("Evaluation of [{$namespace}] finished — evaluated: {$evaluated}, skipped: {$skipped}, expired: {$expired}, failed: {$failed}");
 
         // A failure must be visible to whoever ran the command, not only in the
         // log: the batch still completes, but the exit code reports it.

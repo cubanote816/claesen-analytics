@@ -38,6 +38,8 @@ use Modules\FieldOps\Services\MaintenanceRequestService;
 use Modules\FieldOps\Services\MaintenanceWorkOrderService;
 use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationResult;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -59,7 +61,17 @@ class MaintenanceRequestTest extends TestCase
                 'translations' => [],
                 'detected_locale' => 'nl',
             ]);
-            $mock->shouldReceive('generateStructuredResponse')->byDefault()->andReturn([]);
+        });
+        $this->mock(TextGenerationManager::class, function ($mock): void {
+            $mock->shouldReceive('generate')->byDefault()->andReturn(new TextGenerationResult(
+                text: '{}',
+                json: null,
+                provider: 'gemini',
+                model: 'gemini-2.5-flash',
+                inputTokens: null,
+                outputTokens: null,
+                durationMs: 0,
+            ));
         });
     }
 
@@ -192,17 +204,19 @@ class MaintenanceRequestTest extends TestCase
     {
         $topology = $this->topology('Board Client');
         [, $token] = $this->clientUser($topology['client']);
-        $gemini = Mockery::mock(GeminiService::class);
-        $gemini->shouldReceive('generateStructuredResponse')->once()->withArgs(
-            fn (string $prompt): bool => str_contains($prompt, 'Cabinet makes a buzzing sound'),
-        )->andReturn([
-            'category' => 'electrical_issue',
-            'impact' => 'high',
-            'summary' => 'Buzzing electrical cabinet',
-            'clarification_questions' => ['Is there smoke?', 'Is power still on?'],
-            'client_id' => 999999,
-        ]);
-        $this->app->instance(GeminiService::class, $gemini);
+        $manager = Mockery::mock(TextGenerationManager::class);
+        $manager->shouldReceive('generate')->once()->withArgs(
+            fn ($request): bool => str_contains($request->prompt, 'Cabinet makes a buzzing sound'),
+        )->andReturn(new TextGenerationResult(
+            text: '{"category":"electrical_issue","impact":"high","summary":"Buzzing electrical cabinet","clarification_questions":["Is there smoke?","Is power still on?"],"client_id":999999}',
+            json: null,
+            provider: 'gemini',
+            model: 'gemini-2.5-flash',
+            inputTokens: null,
+            outputTokens: null,
+            durationMs: 100,
+        ));
+        $this->app->instance(TextGenerationManager::class, $manager);
 
         $this->withToken($token)->postJson('/api/v1/fieldops/maintenance-requests/intake/suggest', [
             'maintainable_type' => ElectricalBoard::class,
@@ -226,11 +240,19 @@ class MaintenanceRequestTest extends TestCase
     {
         $topology = $this->topology('Feature Client');
         [, $token] = $this->clientUser($topology['client']);
-        $gemini = Mockery::mock(GeminiService::class);
-        $gemini->shouldReceive('generateStructuredResponse')->once()->withArgs(
-            fn (string $prompt, ?AiFeature $feature = null): bool => $feature === AiFeature::MaintenanceIntake,
-        )->andReturn([]);
-        $this->app->instance(GeminiService::class, $gemini);
+        $manager = Mockery::mock(TextGenerationManager::class);
+        $manager->shouldReceive('generate')->once()->withArgs(
+            fn ($request): bool => $request->task === AiFeature::MaintenanceIntake->task(),
+        )->andReturn(new TextGenerationResult(
+            text: '{}',
+            json: null,
+            provider: 'gemini',
+            model: 'gemini-2.5-flash',
+            inputTokens: null,
+            outputTokens: null,
+            durationMs: 0,
+        ));
+        $this->app->instance(TextGenerationManager::class, $manager);
 
         $this->withToken($token)->postJson('/api/v1/fieldops/maintenance-requests/intake/suggest', [
             'maintainable_type' => ElectricalBoard::class,
@@ -243,9 +265,9 @@ class MaintenanceRequestTest extends TestCase
     {
         $topology = $this->topology('Failing Intake Client');
         [, $token] = $this->clientUser($topology['client']);
-        $gemini = Mockery::mock(GeminiService::class);
-        $gemini->shouldReceive('generateStructuredResponse')->once()->andThrow(new \RuntimeException('secret-msg-xyz'));
-        $this->app->instance(GeminiService::class, $gemini);
+        $manager = Mockery::mock(TextGenerationManager::class);
+        $manager->shouldReceive('generate')->once()->andThrow(new \RuntimeException('secret-msg-xyz'));
+        $this->app->instance(TextGenerationManager::class, $manager);
 
         Exceptions::fake();
         $logged = [];
