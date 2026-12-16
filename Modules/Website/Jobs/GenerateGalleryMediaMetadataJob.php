@@ -8,7 +8,9 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\Enums\AiFeature;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 use Modules\Website\Models\Project;
 use Modules\Website\Services\StaticSitePublicationService;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -21,7 +23,7 @@ class GenerateGalleryMediaMetadataJob implements ShouldQueue
 
     public function __construct(private readonly int $mediaId) {}
 
-    public function handle(GeminiService $gemini): void
+    public function handle(TextGenerationManager $manager): void
     {
         $notifyFrontend = false;
         $siteId = null;
@@ -81,7 +83,35 @@ class GenerateGalleryMediaMetadataJob implements ShouldQueue
                 'description' => $project->getTranslation('description', 'nl') ?: $project->getTranslation('description', 'en'),
             ];
 
-            $result = $gemini->generateMediaMetadata($projectContext, $userCaption, $userAlt, self::LOCALES);
+            $localesList = implode(', ', self::LOCALES);
+            $contextStr = json_encode($projectContext, JSON_UNESCAPED_UNICODE);
+            $captionInstruction = ! empty(trim((string) $userCaption))
+                ? "Caption source (translate only, do not change meaning): \"{$userCaption}\""
+                : 'Generate a concise, descriptive caption (max 15 words) based on the project context.';
+            $altInstruction = ! empty(trim((string) $userAlt))
+                ? "Alt text source (translate only, do not change meaning): \"{$userAlt}\""
+                : 'Generate a concise SEO-friendly alt text (max 12 words) based on the project context.';
+
+            $prompt = <<<PROMPT
+You are writing image metadata for a Belgian exterior lighting contractor's portfolio website.
+Project context: {$contextStr}
+
+Task 1 — Caption: {$captionInstruction}
+Task 2 — Alt text: {$altInstruction}
+
+Return JSON exactly like this, with all {$localesList} locales filled:
+{"caption":{"nl":"...","en":"...","fr":"...","de":"..."},"alt":{"nl":"...","en":"...","fr":"...","de":"..."}}
+PROMPT;
+
+            $text = $manager->generate(
+                new TextGenerationRequest(task: AiFeature::GalleryMetadata->task(), prompt: $prompt)
+            )->text ?? '';
+            $raw = json_decode(str_replace(['```json', '```'], '', $text), true) ?? [];
+            $empty = array_fill_keys(self::LOCALES, '');
+            $result = [
+                'caption' => array_merge($empty, (isset($raw['caption']) && is_array($raw['caption'])) ? $raw['caption'] : []),
+                'alt'     => array_merge($empty, (isset($raw['alt'])     && is_array($raw['alt']))     ? $raw['alt']     : []),
+            ];
 
             $media->setCustomProperty('caption', $result['caption']);
             $media->setCustomProperty('alt', $result['alt']);

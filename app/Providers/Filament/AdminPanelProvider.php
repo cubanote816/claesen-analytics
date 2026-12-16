@@ -244,12 +244,17 @@ HTML
                 NavigationGroup::make('Safety & VCA')
                     ->label(fn () => __('navigation.groups.safety_vca'))
                     ->icon('heroicon-o-shield-check'),
+                // CLA-808: no group icon on purpose. With a group icon and a collapsible sidebar,
+                // Filament strips every item's icon (sidebar/group.blade.php), and this group's
+                // parents (Publishing, Content, Site settings, Inbox, Apps) must show theirs. The
+                // expanded sidebar hides group icons anyway (sidebar-density); collapsed, each
+                // item shows its own icon instead of a group dropdown.
                 NavigationGroup::make('Content & Website')
-                    ->label(fn () => __('navigation.groups.content_website'))
-                    ->icon('heroicon-o-globe-alt'),
+                    ->label(fn () => __('navigation.groups.content_website')),
+                // CLA-810: no group icon, like Content & Website (CLA-808): with one, Filament strips
+                // the item icons and the AI Management parent would lose its own.
                 NavigationGroup::make('Intelligence Hub')
-                    ->label(fn () => __('navigation.groups.intelligence_hub'))
-                    ->icon('heroicon-o-sparkles'),
+                    ->label(fn () => __('navigation.groups.intelligence_hub')),
                 NavigationGroup::make('Field Operations')
                     ->label(fn () => __('navigation.groups.field_operations'))
                     ->icon('heroicon-o-wrench-screwdriver'),
@@ -370,16 +375,30 @@ HTML
             ->spaUrlExceptions(['*/switch-panel/*'])
             ->defaultThemeMode(\Filament\Enums\ThemeMode::Dark)
             ->navigationItems([
-                NavigationItem::make(fn () => __('website.v1_demo_link'))
-                    ->url('https://backend.claesen-verlichting.be/', shouldOpenInNewTab: true)
-                    ->icon('heroicon-o-arrow-top-right-on-square')
+                // CLA-808: the other Claesen apps, after the four Website groups. No URL on the
+                // parent, so the sidebar always shows its links. Replaces the old loose
+                // "Website V1 (Demo)" and "Claesen safety" links.
+                NavigationItem::make(fn () => __('navigation.apps.label'))
+                    ->icon('heroicon-o-squares-2x2')
                     ->group(fn () => __('navigation.groups.content_website'))
-                    ->sort(10),
-                NavigationItem::make(fn () => __('website.safety_pwa_link'))
-                    ->url('https://service.claesen-verlichting.be/', shouldOpenInNewTab: true)
-                    ->icon('heroicon-o-shield-check')
-                    ->group(fn () => __('navigation.groups.content_website'))
-                    ->sort(11),
+                    ->sort(10)
+                    ->childItems([
+                        NavigationItem::make('FIELDOPS')
+                            ->url('https://service.claesen-verlichting.be/app/login', shouldOpenInNewTab: true)
+                            ->icon('heroicon-o-wrench-screwdriver')
+                            ->sort(1),
+                        NavigationItem::make('Safety Hub')
+                            ->url('https://safety.claesen-verlichting.be/', shouldOpenInNewTab: true)
+                            ->icon('heroicon-o-shield-check')
+                            ->badge(fn () => __('navigation.apps.demo'), color: 'warning')
+                            ->sort(2),
+                        NavigationItem::make('Client')
+                            ->url('https://client.claesen-verlichting.be/', shouldOpenInNewTab: true)
+                            ->icon('heroicon-o-building-office-2')
+                            ->sort(3),
+                    ]),
+                // CLA-810: Intelligence Hub › AI Management › AI Providers, AI Usage & Costs.
+                \Modules\Intelligence\Filament\Navigation\AiManagementNavigation::item(),
                 // CLA-644: switching panels lives in the company selector in the topbar,
                 // not among navigation items. The audited route and guard are unchanged.
             ]);

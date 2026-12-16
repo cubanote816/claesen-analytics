@@ -14,21 +14,25 @@ class StructureProximityService
      * @param  array<int, int|string>  $terrainIds
      * @return array{structure: Structure, distance_meters: float, radius_meters: int}|null
      */
-    public function findNearbyStructure(array $terrainIds, ?float $lat, ?float $lng, int $radiusMeters): ?array
+    public function findNearbyStructure(array $terrainIds, ?float $lat, ?float $lng, int $radiusMeters, ?int $complexId = null): ?array
     {
         if ($lat === null || $lng === null) {
             return null;
         }
 
-        $terrainIds = $this->normalizeIds($terrainIds);
+        if ($complexId === null) {
+            $terrainIds = $this->normalizeIds($terrainIds);
 
-        if ($terrainIds->isEmpty()) {
-            return null;
+            if ($terrainIds->isEmpty()) {
+                return null;
+            }
+
+            $resolved = Terrain::query()
+                ->whereIn('id', $terrainIds)
+                ->value('complex_id');
+
+            $complexId = $resolved === null ? null : (int) $resolved;
         }
-
-        $complexId = Terrain::query()
-            ->whereIn('id', $terrainIds)
-            ->value('complex_id');
 
         if ($complexId === null) {
             return null;
@@ -37,7 +41,13 @@ class StructureProximityService
         $candidate = Structure::query()
             ->whereNotNull('lat')
             ->whereNotNull('lng')
-            ->whereHas('terrains', fn ($query) => $query->where('complex_id', $complexId))
+            ->where(function ($query) use ($complexId): void {
+                $query->where('fo_structures.complex_id', $complexId)
+                    ->orWhere(function ($legacy) use ($complexId): void {
+                        $legacy->whereNull('fo_structures.complex_id')
+                            ->whereHas('terrains', fn ($terrains) => $terrains->where('complex_id', $complexId));
+                    });
+            })
             ->with(['structureType', 'terrains'])
             ->get()
             ->map(function (Structure $structure) use ($lat, $lng): array {

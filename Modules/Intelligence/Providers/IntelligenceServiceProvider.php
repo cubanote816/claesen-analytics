@@ -47,8 +47,10 @@ class IntelligenceServiceProvider extends ServiceProvider
         $this->app->singleton(
             \Modules\Intelligence\TextGeneration\TextGenerationManager::class,
             fn ($app) => new \Modules\Intelligence\TextGeneration\TextGenerationManager($app, [
-                new \Modules\Intelligence\TextGeneration\ScreenTaskSettingsSource,
-                new \Modules\Intelligence\TextGeneration\ConfigTaskSettingsSource,
+                new \Modules\Intelligence\TextGeneration\ScreenTaskSettingsSource,    // per-task (most specific)
+                new \Modules\Intelligence\TextGeneration\ScreenModuleSettingsSource,  // per-module (CLA-805)
+                new \Modules\Intelligence\TextGeneration\ScreenGlobalSettingsSource,  // global (CLA-805)
+                new \Modules\Intelligence\TextGeneration\ConfigTaskSettingsSource,    // task config from code
             ])
         );
     }

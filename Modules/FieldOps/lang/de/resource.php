@@ -76,6 +76,7 @@ return [
             'attach' => 'Struktur zuordnen',
         ],
         'fields' => [
+            'code' => 'Code',
             'structure_type' => 'Strukturtyp',
             'height' => 'Höhe (cm)',
             'lat' => 'Breitengrad',
@@ -102,6 +103,8 @@ return [
             'terrain_helper' => 'Wählen Sie ein oder mehrere Spielfelder. Alle Spielfelder müssen zur selben Anlage gehören.',
             'min_terrain' => 'Eine Struktur muss immer mindestens einem Spielfeld zugeordnet bleiben.',
             'terrain_same_complex' => 'Alle ausgewählten Spielfelder müssen zur selben Anlage gehören.',
+            'complex_or_terrain_required' => 'Eine Struktur muss zu einer Anlage oder mindestens einem Spielfeld gehören.',
+            'terrain_required_without_complex' => 'Eine Struktur ohne Anlage muss mindestens einem Spielfeld zugeordnet bleiben.',
             'proximity_warning_title' => 'Mögliche doppelte Struktur',
             'proximity_warning_body' => 'Eine bestehende Struktur liegt innerhalb von :distance m der eingegebenen Position. Es könnte sich um dieselbe Struktur handeln. Prüfen Sie sie, ordnen Sie ihr die ausgewählten Spielfelder zu oder legen Sie trotzdem eine neue Struktur an.',
             'proximity_review' => 'Struktur prüfen',

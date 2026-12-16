@@ -6,6 +6,7 @@ return [
     'plural_model_label' => 'Inspektionen',
     'columns' => [
         'project_id'      => 'Projekt-ID',
+        'project'         => 'Projekt',
         'inspector'       => 'Inspektor',
         'checklist'       => 'Checkliste',
         'date'            => 'Datum',

@@ -9,7 +9,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
-use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationResult;
 use Modules\Website\App\Enums\PublicationStatus;
 use Modules\Website\Jobs\GenerateGalleryMediaMetadataJob;
 use Modules\Website\Jobs\TriggerStaticSiteRebuildJob;
@@ -19,8 +20,8 @@ use Tests\TestCase;
 
 /**
  * Tests for GenerateGalleryMediaMetadataJob.
- * Covers WEB-009 — Gemini caption/alt generation for gallery images.
- * Gemini is always mocked; no real API calls are made.
+ * Covers WEB-009 — caption/alt generation for gallery images.
+ * TextGenerationManager is always mocked; no real API calls are made.
  */
 class GalleryMetadataJobTest extends TestCase
 {
@@ -36,8 +37,23 @@ class GalleryMetadataJobTest extends TestCase
         Storage::fake('public');
     }
 
+    private function metadataResult(array $caption, array $alt): TextGenerationResult
+    {
+        $json = json_encode(['caption' => $caption, 'alt' => $alt]);
+
+        return new TextGenerationResult(
+            text: $json,
+            json: null,
+            provider: 'gemini',
+            model: 'gemini-2.5-flash',
+            inputTokens: null,
+            outputTokens: null,
+            durationMs: 100,
+        );
+    }
+
     // =========================================================================
-    // Happy path — Gemini returns metadata; media is persisted
+    // Happy path — manager returns metadata; media is persisted
     // =========================================================================
 
     public function test_job_persists_caption_and_alt_from_gemini(): void
@@ -47,16 +63,16 @@ class GalleryMetadataJobTest extends TestCase
         $file  = UploadedFile::fake()->image('gallery.jpg', 800, 600);
         $media = $project->addMedia($file)->toMediaCollection('gallery');
 
-        $gemini = $this->mock(GeminiService::class, function ($mock): void {
-            $mock->shouldReceive('generateMediaMetadata')
+        $manager = $this->mock(TextGenerationManager::class, function ($mock): void {
+            $mock->shouldReceive('generate')
                 ->once()
-                ->andReturn([
-                    'caption' => ['nl' => 'NL caption', 'en' => 'EN caption', 'fr' => 'FR caption', 'de' => 'DE caption'],
-                    'alt'     => ['nl' => 'NL alt',     'en' => 'EN alt',     'fr' => 'FR alt',     'de' => 'DE alt'],
-                ]);
+                ->andReturn($this->metadataResult(
+                    ['nl' => 'NL caption', 'en' => 'EN caption', 'fr' => 'FR caption', 'de' => 'DE caption'],
+                    ['nl' => 'NL alt',     'en' => 'EN alt',     'fr' => 'FR alt',     'de' => 'DE alt'],
+                ));
         });
 
-        (new GenerateGalleryMediaMetadataJob($media->id))->handle($gemini);
+        (new GenerateGalleryMediaMetadataJob($media->id))->handle($manager);
 
         $media->refresh();
 
@@ -76,18 +92,18 @@ class GalleryMetadataJobTest extends TestCase
         $file    = UploadedFile::fake()->image('gallery2.jpg');
         $media   = $project->addMedia($file)->toMediaCollection('gallery');
 
-        $gemini = $this->mock(GeminiService::class, function ($mock): void {
-            $mock->shouldReceive('generateMediaMetadata')
+        $manager = $this->mock(TextGenerationManager::class, function ($mock): void {
+            $mock->shouldReceive('generate')
                 ->once()
-                ->andReturn([
-                    'caption' => ['nl' => 'x', 'en' => 'x', 'fr' => 'x', 'de' => 'x'],
-                    'alt'     => ['nl' => 'x', 'en' => 'x', 'fr' => 'x', 'de' => 'x'],
-                ]);
+                ->andReturn($this->metadataResult(
+                    ['nl' => 'x', 'en' => 'x', 'fr' => 'x', 'de' => 'x'],
+                    ['nl' => 'x', 'en' => 'x', 'fr' => 'x', 'de' => 'x'],
+                ));
         });
 
         config(['static_site.enabled' => true]);
         Queue::fake(); // Reset captures from addMedia above
-        (new GenerateGalleryMediaMetadataJob($media->id))->handle($gemini);
+        (new GenerateGalleryMediaMetadataJob($media->id))->handle($manager);
 
         // Deliberate publishing (2026-10-06): the job records that content changed and
         // never asks for a rebuild. Generating a caption is not a publication decision.
@@ -96,7 +112,7 @@ class GalleryMetadataJobTest extends TestCase
     }
 
     // =========================================================================
-    // Gemini is skipped when all locales are already complete
+    // AI is skipped when all locales are already complete
     // =========================================================================
 
     public function test_job_skips_gemini_when_all_locales_already_filled(): void
@@ -110,11 +126,11 @@ class GalleryMetadataJobTest extends TestCase
         $media->setCustomProperty('alt',     ['nl' => 'A', 'en' => 'B', 'fr' => 'C', 'de' => 'D']);
         $media->saveQuietly();
 
-        $gemini = $this->mock(GeminiService::class, function ($mock): void {
-            $mock->shouldNotReceive('generateMediaMetadata');
+        $manager = $this->mock(TextGenerationManager::class, function ($mock): void {
+            $mock->shouldNotReceive('generate');
         });
 
-        (new GenerateGalleryMediaMetadataJob($media->id))->handle($gemini);
+        (new GenerateGalleryMediaMetadataJob($media->id))->handle($manager);
     }
 
     // =========================================================================
@@ -126,8 +142,8 @@ class GalleryMetadataJobTest extends TestCase
         $project = Project::factory()->create();
         $media = $project->addMedia(UploadedFile::fake()->image('gallery4.jpg'))->toMediaCollection('gallery');
 
-        $gemini = $this->mock(GeminiService::class, function ($mock): void {
-            $mock->shouldReceive('generateMediaMetadata')
+        $manager = $this->mock(TextGenerationManager::class, function ($mock): void {
+            $mock->shouldReceive('generate')
                 ->once()
                 ->andThrow(new \RuntimeException('secret-msg-xyz'));
         });
@@ -139,7 +155,7 @@ class GalleryMetadataJobTest extends TestCase
             });
         }
 
-        (new GenerateGalleryMediaMetadataJob($media->id))->handle($gemini);
+        (new GenerateGalleryMediaMetadataJob($media->id))->handle($manager);
 
         $all = implode("\n", $logged);
         $this->assertStringContainsString('RuntimeException', $all);
@@ -153,11 +169,11 @@ class GalleryMetadataJobTest extends TestCase
 
     public function test_job_handles_missing_media_gracefully(): void
     {
-        $gemini = $this->mock(GeminiService::class, function ($mock): void {
-            $mock->shouldNotReceive('generateMediaMetadata');
+        $manager = $this->mock(TextGenerationManager::class, function ($mock): void {
+            $mock->shouldNotReceive('generate');
         });
 
         // Should not throw — job just returns early
-        (new GenerateGalleryMediaMetadataJob(99999))->handle($gemini);
+        (new GenerateGalleryMediaMetadataJob(99999))->handle($manager);
     }
 }

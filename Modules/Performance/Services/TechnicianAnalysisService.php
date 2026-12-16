@@ -6,11 +6,12 @@ use Modules\Intelligence\Enums\AiFeature;
 use Modules\Cafca\Models\Labor;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
-use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 
 class TechnicianAnalysisService
 {
-    public function __construct(protected GeminiService $gemini)
+    public function __construct(protected TextGenerationManager $manager)
     {
     }
 
@@ -40,10 +41,9 @@ class TechnicianAnalysisService
             $prompt = $this->buildPrompt($locale, $employeeName, json_encode($historyData));
 
             try {
-                $text = $this->gemini->generateText($prompt, [
-                    'temperature'      => 0.1,
-                    'responseMimeType' => 'application/json',
-                ], feature: AiFeature::TechnicianArchetype) ?? '{}';
+                $text = $this->manager->generate(
+                    new TextGenerationRequest(task: AiFeature::TechnicianArchetype->task(), prompt: $prompt, temperature: 0.1)
+                )->text ?? '{}';
                 $text = str_replace(['```json', '```'], '', $text);
 
                 return json_decode(trim($text), true) ?? static::fallbackProfile();

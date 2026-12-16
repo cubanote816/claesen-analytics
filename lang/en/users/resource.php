@@ -20,6 +20,7 @@ return [
         'bertels_email_hint' => 'A Microsoft account needs an @:domain address and signs in with Microsoft. Any other address is a local account: it receives an activation email to set its password.',
         'clients' => 'Authorized clients',
         'clients_hint' => 'Client contacts can only access FieldOps data belonging to these clients.',
+        'clients_technician_hint' => 'Technicians see only the work orders assigned to them. For these clients they can read the infrastructure and history, and create or edit equipment; they cannot report or manage contacts.',
         'client_pivot_is_active' => 'Active for this client',
         'client_pivot_is_active_hint' => 'Deactivating blocks this contact\'s access to this client\'s FieldOps data, without deactivating the whole account.',
         'client_can_view' => 'Can view infrastructure',
@@ -40,6 +41,11 @@ return [
         'unknown_channel' => 'Unknown',
         'online' => 'Online',
         'offline' => 'Offline',
+    ],
+    'client_assignment' => [
+        'role_not_allowed' => 'Only client contacts and technicians can be assigned to clients.',
+        'role_conflict' => 'A technician cannot also hold the client, project manager, admin or super admin role and be assigned to clients.',
+        'unknown_client' => 'One or more selected clients do not exist.',
     ],
     'step_up' => [
         'description' => 'For your security, confirm this action with your authenticator app or e-mail code.',

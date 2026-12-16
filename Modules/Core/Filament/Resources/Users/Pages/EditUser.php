@@ -5,9 +5,11 @@ namespace Modules\Core\Filament\Resources\Users\Pages;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Modules\Core\Filament\Resources\Users\Concerns\ManagesUserAccountActions;
 use Modules\Core\Filament\Resources\Users\UserResource;
 use Modules\Core\Models\User;
+use Modules\FieldOps\Services\FieldOpsClientAssignmentService;
 
 class EditUser extends EditRecord
 {
@@ -63,17 +65,15 @@ class EditUser extends EditRecord
             $data['client_can_manage_contacts'],
         );
 
-        $record->update($data);
+        // CLA-814 (S20): update and sync commit together; a refused sync rolls the update back.
+        DB::transaction(function () use ($record, $data, $clientIds, $pivotData): void {
+            $record->update($data);
 
-        // Only client-role users carry FieldOps client memberships — an internal
-        // account's client_ids is always empty (the fields are hidden for them),
-        // so this sync would otherwise be a harmless no-op; the role check just
-        // makes the intent explicit and matches the fields' own ->visible() gate.
-        if ($record->hasRole('client')) {
-            $record->fieldOpsClients()->sync(
-                collect($clientIds)->mapWithKeys(fn ($id) => [$id => $pivotData])->all(),
-            );
-        }
+            // CLA-814: client contacts and technicians carry FieldOps client memberships;
+            // the service checks the role on the server (other roles with client ids are
+            // refused) and forces a technician's capabilities, ignoring the toggles.
+            app(FieldOpsClientAssignmentService::class)->sync($record, $clientIds, $pivotData);
+        });
 
         return $record;
     }

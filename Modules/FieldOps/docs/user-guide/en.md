@@ -17,7 +17,7 @@ The short version: a client [reports a problem](#service-requests), you [create 
 
 - Admins and super admins use every FieldOps screen except the catalogs.
 - Only a super admin sees the [catalogs](#catalogs).
-- Technicians only see [[label:fieldops::resource.work_orders.my_work_orders.navigation]] and this guide. Admins do not see that screen unless they also have the technician role.
+- Technicians only see [[label:fieldops::resource.work_orders.my_work_orders.navigation]] and this guide. Admins do not see that screen unless they also have the technician role. In the field app a technician sees only the installations of the clients assigned to them (plus the equipment of their own open work orders), reads their requests and history without changing them, and sees only their own work orders. An administrator assigns the clients in the user form: see «Assigning clients to a technician» in the Users and access guide.
 - Clients do not use the admin panel: they will report and follow their requests in the client portal once it is live.
 
 ## How the installations are organised {#hierarchy}
@@ -140,7 +140,7 @@ In the electrical boards tab: removes the link. The board itself stays.
 
 ## Structures {#structures}
 
-A structure stands on one or more terrains, which should all belong to the same complex; when you link another terrain, only terrains of that complex are offered. Its page has the tabs [[label:fieldops::resource.terrains.navigation]], [[label:fieldops::resource.luminaire_frames.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]].
+A structure belongs to one complex, receives an automatic read-only [[label:fieldops::resource.structures.fields.code]] (`P1`, `P2`, `P3`…) that is never reused, and can be linked to zero, one or more terrains of that complex; when you link another terrain, only terrains of that complex are offered. Its [[label:fieldops::resource.structures.fields.height]] is stored in centimetres (300–8000 cm). Its page has the tabs [[label:fieldops::resource.terrains.navigation]], [[label:fieldops::resource.luminaire_frames.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]].
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.structures.model_label]] {#action-structure-create}
 

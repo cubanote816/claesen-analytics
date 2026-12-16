@@ -14,6 +14,11 @@ return [
         'guides_procedures' => 'Anleitungen & Verfahren',
         'documentation' => 'Dokumentation',
     ],
+    'ai_management' => 'KI-Verwaltung',
+    'apps' => [
+        'label' => 'Apps',
+        'demo' => 'Demo',
+    ],
     'knx' => 'KNX',
     'switch_to_bertels' => 'Zu Electro Bertels wechseln',
     'organization_indicator_hint' => 'Unternehmen, an dem dieses Panel gerade arbeitet',
