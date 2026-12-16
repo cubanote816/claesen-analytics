@@ -20,7 +20,6 @@ return new class extends Migration
             $table->string('vat_number', 30)->nullable();
             $table->string('email')->nullable();
             $table->string('phone', 30)->nullable();
-            $table->string('contact_name')->nullable();
             $table->boolean('tp_customer')->default(false)->index();
             $table->timestamp('synced_at')->nullable()->index();
             $table->timestamps();

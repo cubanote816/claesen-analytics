@@ -22,9 +22,9 @@ use RuntimeException;
  *
  * COLUMN NAMES — the Claesen sync reads `select *` rows and falls back across alternative
  * names (relation: zip/zipcode, btwnr/vat, contact/contact_name). A column list cannot
- * fall back, so only the first name that the Claesen code path is known to hit is selected:
- * relation.zipcode (also selected by its project sync), btwnr, contact, tel1; employee.email
- * is new (no Claesen precedent). Validate all with `bertels:sync-cafca-mirror --dry-run`.
+ * fall back, so the names below were checked against Electro Bertels' CAFCA schema
+ * (INFORMATION_SCHEMA, 2026-12-16): relation has `vat` (no `btwnr`) and no contact column
+ * at all, so no contact name is mirrored. `bertels:sync-cafca-mirror --dry-run` re-checks them.
  */
 class BertelsCafcaMirrorService
 {
@@ -191,7 +191,7 @@ class BertelsCafcaMirrorService
         $this->source('relation')
             ->select([
                 'id', 'name', 'zipcode', 'city', 'street', 'country', 'language',
-                'btwnr', 'email', 'tel1', 'contact', 'tp_customer',
+                'vat', 'email', 'tel1', 'tp_customer',
             ])
             ->orderBy('id')
             ->chunk(self::CHUNK, function ($relations) use ($syncedAt) {
@@ -203,10 +203,9 @@ class BertelsCafcaMirrorService
                         'street' => trim((string) ($relation->street ?? '')),
                         'country' => trim((string) ($relation->country ?? 'BE')),
                         'language' => self::RELATION_LANGUAGE_CODES[(int) ($relation->language ?? 0)] ?? 'nl',
-                        'vat_number' => trim((string) ($relation->btwnr ?? '')),
+                        'vat_number' => trim((string) ($relation->vat ?? '')),
                         'email' => trim((string) ($relation->email ?? '')),
                         'phone' => trim((string) ($relation->tel1 ?? '')),
-                        'contact_name' => trim((string) ($relation->contact ?? '')),
                         'tp_customer' => (bool) ($relation->tp_customer ?? false),
                         'synced_at' => $syncedAt,
                     ]);

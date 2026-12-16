@@ -59,10 +59,9 @@ class BertelsCafcaMirrorTest extends TestCase
             $t->string('street')->nullable();
             $t->string('country')->nullable();
             $t->integer('language')->nullable();
-            $t->string('btwnr')->nullable();
+            $t->string('vat')->nullable();
             $t->string('email')->nullable();
             $t->string('tel1')->nullable();
-            $t->string('contact')->nullable();
             $t->integer('tp_customer')->nullable();
         });
         $cafca->create('employee', function ($t): void {
@@ -83,9 +82,9 @@ class BertelsCafcaMirrorTest extends TestCase
 
         DB::connection('sqlsrv_bertels')->table('relation')->insert([
             ['id' => 10, 'name' => 'Club A ', 'zipcode' => '2000', 'city' => 'Antwerpen', 'street' => 'Straat 1', 'country' => 'BE',
-                'language' => 2, 'btwnr' => 'BE0123', 'email' => 'a@club.be', 'tel1' => '03 123', 'contact' => 'Jan', 'tp_customer' => 1],
+                'language' => 2, 'vat' => 'BE0123', 'email' => 'a@club.be', 'tel1' => '03 123', 'tp_customer' => 1],
             ['id' => 11, 'name' => 'Club B', 'zipcode' => '3000', 'city' => 'Leuven', 'street' => null, 'country' => 'BE',
-                'language' => 1, 'btwnr' => null, 'email' => null, 'tel1' => null, 'contact' => null, 'tp_customer' => 0],
+                'language' => 1, 'vat' => null, 'email' => null, 'tel1' => null, 'tp_customer' => 0],
         ]);
         DB::connection('sqlsrv_bertels')->table('employee')->insert([
             ['id' => 1, 'name' => 'Tom Tech', 'functie' => 'Technieker', 'email' => 'tom@electrobertels.be', 'fl_active' => 1,
@@ -176,9 +175,11 @@ class BertelsCafcaMirrorTest extends TestCase
         $this->assertSame(2, BertelsMirrorRelation::count());
         $a = BertelsMirrorRelation::findOrFail(10);
         $this->assertSame(
-            ['Club A', '2000', 'Antwerpen', 'Straat 1', 'BE', 'fr', 'BE0123', 'a@club.be', '03 123', 'Jan', true],
-            [$a->name, $a->zipcode, $a->city, $a->street, $a->country, $a->language, $a->vat_number, $a->email, $a->phone, $a->contact_name, $a->tp_customer],
+            ['Club A', '2000', 'Antwerpen', 'Straat 1', 'BE', 'fr', 'BE0123', 'a@club.be', '03 123', true],
+            [$a->name, $a->zipcode, $a->city, $a->street, $a->country, $a->language, $a->vat_number, $a->email, $a->phone, $a->tp_customer],
         );
+        // Electro Bertels' CAFCA `relation` has no contact column (checked 2026-12-16).
+        $this->assertNotContains('contact_name', Schema::getColumnListing('bertels_mirror_relations'));
         $this->assertSame('nl', BertelsMirrorRelation::findOrFail(11)->language);
         $this->assertFalse(BertelsMirrorRelation::findOrFail(11)->tp_customer);
         $this->assertNotNull($a->synced_at);
@@ -234,6 +235,40 @@ class BertelsCafcaMirrorTest extends TestCase
             $this->assertMatchesRegularExpression('/^\s*select\s/i', $sql, "Not a SELECT: {$sql}");
             $this->assertDoesNotMatchRegularExpression('/^\s*select\s+(\*|"?\w+"?\.\*)/i', $sql, "select * is forbidden: {$sql}");
         }
+    }
+
+    public function test_every_selected_column_exists_in_the_cafca_tables(): void
+    {
+        // SQLite turns an unknown double-quoted identifier into a string literal, so a
+        // misspelled CAFCA column would silently select its own name instead of failing.
+        // The fixture tables use Electro Bertels' real CAFCA column names (2026-12-16).
+        $queries = [];
+        DB::connection('sqlsrv_bertels')->listen(function ($query) use (&$queries): void {
+            if ($query->connectionName === 'sqlsrv_bertels') {
+                $queries[] = $query->sql;
+            }
+        });
+
+        $this->sync();
+        Artisan::call('bertels:sync-cafca-mirror', ['--dry-run' => true]);
+
+        $checked = 0;
+        foreach ($queries as $sql) {
+            if (! preg_match('/^\s*select\s+(.+?)\s+from\s+"(\w+)"/i', $sql, $match)) {
+                continue;
+            }
+            $columns = Schema::connection('sqlsrv_bertels')->getColumnListing($match[2]);
+            foreach (explode(',', $match[1]) as $expression) {
+                if (str_contains($expression, '(')) {
+                    continue; // aggregates such as count(*)
+                }
+                preg_match('/"?(\w+)"?\s*$/', trim($expression), $column);
+                $this->assertContains($column[1], $columns, "CAFCA {$match[2]} has no column {$column[1]}: {$sql}");
+                $checked++;
+            }
+        }
+
+        $this->assertGreaterThan(20, $checked);
     }
 
     public function test_a_concurrent_run_is_skipped(): void
