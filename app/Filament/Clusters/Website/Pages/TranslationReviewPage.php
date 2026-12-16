@@ -24,6 +24,7 @@ use Filament\Tables\Table;
 use Modules\Core\Models\Site;
 use Modules\Intelligence\Jobs\TranslateModelAttributesJob;
 use Modules\Intelligence\Models\TranslationState;
+use Modules\Website\Models\SiteSetting;
 use Modules\Intelligence\Services\TranslationStateService;
 use Modules\Intelligence\Support\LockedTranslationWriter;
 
@@ -127,7 +128,9 @@ class TranslationReviewPage extends Page implements HasTable
             ->columns([
                 TextColumn::make('translatable_label')
                     ->label(__('website.translation_review.fields.subject'))
-                    ->getStateUsing(fn (TranslationState $record): string => class_basename($record->translatable_type).' #'.$record->translatable_id),
+                    ->getStateUsing(fn (TranslationState $record): string => class_basename($record->translatable_type).' #'.$record->translatable_id
+                        // CLA-850: a site setting is named by its key (hours, address_country).
+                        .($record->translatable instanceof SiteSetting ? ' · '.$record->translatable->key : '')),
                 TextColumn::make('attribute')
                     ->label(__('website.translation_review.fields.attribute'))
                     ->badge(),
