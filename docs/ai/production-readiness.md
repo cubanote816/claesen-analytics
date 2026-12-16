@@ -127,6 +127,18 @@ sudo systemctl reload php8.4-fpm   # obligatorio — ver nota opcache abajo
 
 ---
 
+## Checklist específico — Espejo CAFCA de Electro Bertels (CLA-838)
+
+> `.env.example` **no se pudo actualizar** (la ruta está bloqueada por el harness): los nombres de variable viven aquí.
+
+1. **Variables en `shared/.env`** (solo nombres; los valores no van al repo). Obligatoria: `DB_DATABASE_SQLSRV_BERTELS` (nombre de la base `CAFCA`; sin ella el comando sale con error claro y no hace nada). Opcionales, por defecto toman el valor de la conexión `sqlsrv` de Claesen (mismo servidor y credenciales): `DB_HOST_SQLSRV_BERTELS`, `DB_PORT_SQLSRV_BERTELS`, `DB_USERNAME_SQLSRV_BERTELS`, `DB_PASSWORD_SQLSRV_BERTELS`, `DB_CHARSET_SQLSRV_BERTELS`, `DB_ENCRYPT_SQLSRV_BERTELS`, `DB_TRUST_SERVER_CERTIFICATE_SQLSRV_BERTELS`. Después de editar: `infrastructure/scripts/reload-config.sh`.
+2. **DBA:** `SELECT` sobre la base `CAFCA` para el login de la app, y nada más (ni escritura ni acceso a `CAFCASYSTEM`).
+3. **Migraciones:** `php artisan migrate --force` crea `bertels_mirror_projects`, `bertels_mirror_relations`, `bertels_mirror_employees` y `bertels_mirror_sync_runs` (MySQL local, no tocan SQL Server).
+4. **Primer paso en producción, antes de dejar actuar al scheduler:** `php artisan bertels:sync-cafca-mirror --dry-run`. Valida los nombres de columna de CAFCA, que no tienen precedente verificado: clientes `zipcode`, `btwnr`, `contact`, `tel1`; empleados `email`. Si alguno no existe, el dry-run falla y hay que corregir el servicio antes de sincronizar. Luego una corrida real manual y revisar `bertels_mirror_sync_runs`.
+5. **Rollback:** quitar `DB_DATABASE_SQLSRV_BERTELS` y recargar config; el comando queda inerte. Ninguna tabla de Claesen cambia.
+
+---
+
 ## Checklist específico — Módulo Mailing
 
 ### Migraciones Fase 2 (ya aplicadas si estás en `main`)
