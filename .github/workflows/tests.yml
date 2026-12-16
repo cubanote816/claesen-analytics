@@ -32,8 +32,10 @@ jobs:
 
     services:
       mysql:
-        # Matches the MySQL 8.4 used locally (docker-compose) and on the host.
-        image: mysql:8.4
+        # Matches the MySQL 8.4 used locally (docker-compose) and on the host. Pulled from the
+        # official public ECR mirror of Docker Hub's library image (CLA-852): runner pulls from
+        # Docker Hub failed with "authentication required".
+        image: public.ecr.aws/docker/library/mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: password
           MYSQL_DATABASE: claesen_analytics_web_testing
