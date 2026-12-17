@@ -409,6 +409,44 @@ php artisan website:regenerate-media --project=<id>
 
 ---
 
+### `website:import-content` (CLA-798, `--refresh` CLA-854)
+
+**Función:** Importa los textos del sitio web (export `claesen.json` del repo del website) como filas de `website_content_entries`: NL como fuente, FR/EN/DE en *Translation review* (estado `machine`). Valida todo el archivo antes de escribir (todo o nada) y nunca encola traducción IA.
+
+```bash
+# Sin --refresh: crea las filas que faltan y omite las existentes (nunca pisa una edición)
+php artisan website:import-content Modules/Website/database/data/content/claesen.json [--dry-run]
+
+# Con --refresh: además actualiza las filas existentes que nadie editó
+php artisan website:import-content Modules/Website/database/data/content/claesen.json --refresh [--previous=<export anterior>] [--dry-run]
+```
+
+**`--refresh`:** el export anterior es `--previous` (por defecto `<archivo>.previous.json` junto al archivo, p. ej. `claesen.json` → `claesen.previous.json`; debe ser el export con el que se sembró/actualizó la base; `--previous` sin `--refresh` falla sin escribir). Por cada dirección del archivo nuevo:
+- NL guardado = NL nuevo → `unchanged`. Aun así, por cada idioma FR/EN/DE cuyo texto guardado sigue igual al del export anterior, que TIENE un estado machine/stale/missing/failed y para el que el export nuevo trae otro texto, se actualiza ese idioma como borrador `machine` → `translations_refreshed` (cuenta idiomas). Un idioma sin estado (escrito por una persona o fuente reubicada), needs_review, reviewed/published o cambiado por una persona no se toca. Un campo opcional que el export trae sin NL tampoco se toca.
+- NL guardado = NL del export anterior y el nuevo difiere (nadie lo editó) → `refreshed`: el valor se REEMPLAZA entero (un idioma que el export nuevo no trae desaparece, con su estado), FR/EN/DE quedan `machine` (NL sin estado) y la fila pasa a modo `review`, así esos borradores no se sirven en la API hasta aprobarlos.
+- NL guardado distinto del anterior, o dirección ausente del export anterior (lo editó una persona o no se sabe) → `edited`: no se toca y se lista por dirección.
+- Dirección que falta en la base → `created`, como sin `--refresh`.
+- Filas de la base que el archivo no trae no se borran; se cuentan como `not_in_export`. Otros sites no se tocan ni se cuentan.
+
+Salida: `Refresh: unchanged N, refreshed N, translations_refreshed N, edited N, created N, not_in_export N` y, si hay, la lista `Edited by people, left untouched:`. Sale con código ≠ 0 y sin escribir si algún archivo no es válido. Todo ocurre en una transacción. El sitio se marca como "cambios pendientes de publicar" sólo si se escribió algo (`--dry-run` no escribe nada).
+
+**Secuencia en producción:**
+1. Backup de las DOS tablas completas (`website_content_entries` y `ai_translation_states`, la de estados de todos los modelos). No usar `--where`: el volcado trae `DROP TABLE` y restaurarlo borraría los estados de los demás modelos. Restaurar reemplaza ambas tablas enteras.
+   ```bash
+   mysqldump --skip-extended-insert -u <user> -p <db> website_content_entries ai_translation_states > content_refresh_backup.sql
+   ```
+   Antes de seguir, comprobar que el volcado trae todas las filas (`--skip-extended-insert` = un `INSERT` por fila). Los conteos por tabla deben coincidir con los de `tinker` (`withoutGlobalScopes()`: `ContentEntry` filtra por site y el volcado trae todos los sites):
+   ```bash
+   grep -c '^INSERT INTO `website_content_entries`' content_refresh_backup.sql
+   grep -c '^INSERT INTO `ai_translation_states`' content_refresh_backup.sql
+   php artisan tinker --execute="echo Modules\\Website\\Models\\ContentEntry::withoutGlobalScopes()->count().PHP_EOL.Modules\\Intelligence\\Models\\TranslationState::count().PHP_EOL;"
+   ```
+2. `php artisan website:import-content Modules/Website/database/data/content/claesen.json --refresh --dry-run` y revisar los conteos y la lista `edited`.
+3. Mismo comando sin `--dry-run`.
+4. Aprobar en *Translation review* las traducciones refrescadas; hasta entonces el sitio conserva su copia local de FR/EN/DE.
+
+---
+
 ## Módulo BertelsCafca
 
 ### `bertels:sync-cafca-mirror` (CLA-838)

@@ -116,21 +116,22 @@ final class ContentSchema
     private static function home(): array
     {
         $p = 'home';
-        $head = fn (): array => [Field::text('kicker', 60), Field::text('title', 120), Field::paragraph('lead')];
+        // CLA-854: the home kickers were dropped from the website (main), so they are optional; reasons and featured still require theirs.
+        $head = fn (): array => [Field::text('kicker', 60, true, false), Field::text('title', 120), Field::paragraph('lead')];
 
         $sections = [
             Section::make($p, 'hero', [
                 Field::text('alt', 200), Field::text('credit_name', 80, false), Field::text('credit_place', 60),
-                Field::text('kicker', 80),
+                Field::text('kicker', 80, true, false),
                 Field::text('title_lead', 120), Field::text('title_accent', 120), Field::paragraph('sub'),
                 Field::text('cta_primary', 80), Field::text('cta_secondary', 80),
             ]),
             Section::make($p, 'hero_stats', [], [Repeater::make('stats', 1, 8, [
                 Field::text('stat_value', 20, false), Field::text('stat_unit', 20, true, false), Field::text('stat_label', 100),
             ])]),
-            Section::make($p, 'sectors', [Field::text('kicker', 60), Field::text('title', 120), Field::paragraph('lead')], [
+            Section::make($p, 'sectors', [Field::text('kicker', 60, true, false), Field::text('title', 120), Field::paragraph('lead')], [
                 Repeater::make('cards', 1, 8, [
-                    Field::text('badge', 40), Field::text('title', 120), Field::paragraph('text'),
+                    Field::text('badge', 40, true, false), Field::text('title', 120), Field::paragraph('text'),
                     Field::text('link', 80), Field::text('alt', 200),
                 ])->positional(),
             ]),
@@ -139,18 +140,25 @@ final class ContentSchema
                 Field::text('no_sub_figure', 10, false, false), Field::text('no_sub_label', 60, true, false),
                 Field::paragraph('no_sub_text', 600, false), Field::text('no_sub_cta', 80, true, false),
             ], [Repeater::make('steps', 1, 10, [
-                Field::text('title', 120), Field::paragraph('text'), Field::text('pill', 40), Field::text('alt', 200),
+                Field::text('title', 120), Field::paragraph('text'), Field::text('pill', 40, true, false), Field::text('alt', 200),
             ])->positional()]),
             Section::make($p, 'reasons', [
                 Field::text('kicker', 60), Field::text('title', 120),
                 Field::text('statement_lead', 160), Field::text('statement_accent', 200),
-            ], [Repeater::make('reasons', 1, 8, [Field::text('title', 120), Field::paragraph('text')])]),
+                // #waarom-compare lanes (CLA-854 S5)
+                Field::text('typical_label', 40), Field::text('typical_meta', 40), Field::text('typical_footer', 120),
+                Field::text('claesen_label', 40), Field::text('claesen_meta', 40), Field::text('claesen_footer', 120),
+            ], [
+                Repeater::make('reasons', 1, 8, [Field::text('title', 120), Field::paragraph('text'), Field::text('tag', 60)]),
+                Repeater::make('typical_steps', 4, 4, [Field::text('text', 60)])->positional(),
+                Repeater::make('claesen_steps', 4, 4, [Field::text('text', 60)])->positional(),
+            ]),
             Section::make($p, 'faq', $head(), [Repeater::make('questions', 1, 20, [
                 Field::text('question', 200), Field::paragraph('answer', 1200),
                 Field::text('tag_1', 40, true, false), Field::text('tag_2', 40, true, false),
             ])]),
             Section::make($p, 'about', [
-                Field::text('kicker', 60), Field::text('title', 120), Field::paragraph('lead'), Field::text('image_alt', 200),
+                Field::text('kicker', 60, true, false), Field::text('title', 120), Field::paragraph('lead'), Field::text('image_alt', 200),
             ]),
             Section::make($p, 'timeline', [], [Repeater::make('entries', 1, 20, [
                 Field::text('year', 12, false), Field::text('year_label', 40, true, false), Field::paragraph('text'),
@@ -162,14 +170,14 @@ final class ContentSchema
                 Field::text('badge', 40, false), Field::paragraph('quote', 400), Field::text('role', 120), Field::text('org', 120, false),
             ]),
             Section::make($p, 'funding', [
-                Field::text('kicker', 60), Field::text('title', 160), Field::paragraph('lead'),
+                Field::text('kicker', 60, true, false), Field::text('title', 160), Field::paragraph('lead'),
                 Field::text('guide_kicker', 60), Field::text('guide_title', 120), Field::paragraph('guide_text'),
             ], [Repeater::make('dates', 1, 6, [Field::text('date', 20, false), Field::text('label', 160)])]),
             Section::make($p, 'tool', [
-                Field::text('kicker', 60), Field::text('title', 120), Field::paragraph('lead'), Field::text('cta', 80),
+                Field::text('kicker', 60, true, false), Field::text('title', 120), Field::paragraph('lead'), Field::text('cta', 80),
             ]),
             Section::make($p, 'featured', [
-                Field::text('kicker', 60), Field::text('title', 120), Field::paragraph('lead'),
+                Field::text('kicker', 60), Field::text('title', 120), Field::paragraph('lead'), Field::text('catalog_title', 120),
                 Field::text('badge_suffix', 40), Field::text('cta_case', 80), Field::text('cta_all', 80),
             ]),
             Section::make($p, 'contact', [
@@ -203,7 +211,7 @@ final class ContentSchema
             Section::make($p, 'head', [
                 ...$block(), Field::text('breadcrumb_label', 40), Field::text('breadcrumb_home', 40),
             ]),
-            Section::make($p, 'history', [...$block(), Field::text('source_heading', 40)]),
+            Section::make($p, 'history', [...$block(), Field::text('source_heading', 40, true, false)]),
             Section::make($p, 'inhouse', $block()),
             Section::make($p, 'team', $block('text')),
             Section::make($p, 'cta', [Field::text('title', 120), Field::paragraph('text'), Field::text('button', 80)]),
@@ -276,7 +284,7 @@ final class ContentSchema
             Section::make($p, 'norms', [
                 Field::text('kicker', 60), Field::text('level_word', 40), Field::text('col_level', 40), Field::text('col_value', 80),
                 Field::text('col_source', 40), Field::text('col_tv', 40), Field::text('table_caption', 80),
-                Field::text('unverified_badge', 60), Field::text('no_source', 80), Field::text('more_link', 120),
+                Field::text('unverified_badge', 60, true, false), Field::text('no_source', 80), Field::text('more_link', 120),
             ]),
             Section::make($p, 'projects', [
                 Field::text('kicker', 60), Field::text('title', 120), Field::paragraph('empty_text', 300), Field::text('all_link', 80),
