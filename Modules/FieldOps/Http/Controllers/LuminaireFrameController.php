@@ -14,6 +14,7 @@ use Modules\FieldOps\Http\Resources\LuminaireResource;
 use Modules\FieldOps\Models\LuminaireFrame;
 use Modules\FieldOps\Services\FieldOpsTenantService;
 use Modules\FieldOps\Services\FrameTerrainService;
+use Modules\FieldOps\Support\FieldOpsPagination;
 
 class LuminaireFrameController extends Controller
 {
@@ -28,6 +29,7 @@ class LuminaireFrameController extends Controller
         return response()->json([
             'success' => true,
             'data' => LuminaireFrameResource::collection($frames),
+            'meta' => FieldOpsPagination::meta($frames),
         ]);
     }
 

@@ -34,11 +34,17 @@ return [
             'street' => 'Rue',
             'city' => 'Ville',
             'zipcode' => 'Code postal',
+            'country_code' => 'Code pays',
             'client' => 'Client',
             'lat' => 'Latitude',
             'lng' => 'Longitude',
             'zoom' => 'Niveau de zoom',
+            'location_confirmed' => 'Statut de localisation',
             'terrains_count' => 'Terrains',
+        ],
+        'status' => [
+            'location_confirmed' => 'Localisation confirmée',
+            'location_unconfirmed' => 'Localisation non confirmée',
         ],
     ],
 

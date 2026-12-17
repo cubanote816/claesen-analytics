@@ -41,8 +41,10 @@ Route::middleware(['auth:sanctum', SetLocaleFromHeader::class, EnforceFieldOpsTe
         Route::get('/clients/{foClient}/contacts', [ClientContactController::class, 'index']);
         Route::patch('/clients/{foClient}/contacts/{user}', [ClientContactController::class, 'update']);
 
-        // Complexes
+        // Complexes (literal /map MUST stay registered before /{complex})
+        Route::get('/complexes/map', [ComplexController::class, 'map']);
         Route::get('/complexes', [ComplexController::class, 'index']);
+        Route::get('/complexes/{complex}/map', [ComplexController::class, 'detailMap']);
         Route::get('/complexes/{complex}', [ComplexController::class, 'show']);
         Route::put('/complexes/{complex}', [ComplexController::class, 'update']);
         Route::patch('/complexes/{complex}', [ComplexController::class, 'update']);

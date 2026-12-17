@@ -48,7 +48,7 @@ Opent het complex met de kaart en de tabbladen.
 
 ### [[action:filament-actions::edit.single.label]] {#action-complex-edit}
 
-Wijzig de [[label:fieldops::resource.complexes.fields.name]], de positie en zoom op de kaart, en de foto's en documenten.
+Wijzig de [[label:fieldops::resource.complexes.fields.name]], de positie en zoom op de kaart, en de foto's en documenten. Wanneer je hier kaartcoördinaten bewaart, krijgt het complex de status [[label:fieldops::resource.complexes.status.location_confirmed]] (nachtelijke synchronisaties overschrijven bevestigde coördinaten nooit).
 
 ### [[action:filament-actions::restore.single.label]] {#action-complex-restore}
 

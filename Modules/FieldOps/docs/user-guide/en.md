@@ -48,7 +48,7 @@ Opens the complex with its map and its tabs.
 
 ### [[action:filament-actions::edit.single.label]] {#action-complex-edit}
 
-Change the [[label:fieldops::resource.complexes.fields.name]], the map position and zoom, and the photos and documents.
+Change the [[label:fieldops::resource.complexes.fields.name]], the map position and zoom, and the photos and documents. Saving map coordinates here marks the complex as [[label:fieldops::resource.complexes.status.location_confirmed]] (nightly imports never overwrite confirmed coordinates).
 
 ### [[action:filament-actions::restore.single.label]] {#action-complex-restore}
 

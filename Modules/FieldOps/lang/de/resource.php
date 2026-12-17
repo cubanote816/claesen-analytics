@@ -34,11 +34,17 @@ return [
             'street' => 'Straße',
             'city' => 'Ort',
             'zipcode' => 'Postleitzahl',
+            'country_code' => 'Ländercode',
             'client' => 'Kunde',
             'lat' => 'Breitengrad',
             'lng' => 'Längengrad',
             'zoom' => 'Zoomstufe',
+            'location_confirmed' => 'Standortstatus',
             'terrains_count' => 'Spielfelder',
+        ],
+        'status' => [
+            'location_confirmed' => 'Standort bestätigt',
+            'location_unconfirmed' => 'Standort nicht bestätigt',
         ],
     ],
 

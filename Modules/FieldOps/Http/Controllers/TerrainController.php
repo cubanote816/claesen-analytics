@@ -18,6 +18,7 @@ use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Models\TerrainType;
 use Modules\FieldOps\Services\FieldOpsTenantService;
 use Modules\FieldOps\Services\TerrainOutlineService;
+use Modules\FieldOps\Support\FieldOpsPagination;
 
 class TerrainController extends Controller
 {
@@ -36,9 +37,12 @@ class TerrainController extends Controller
             $query->where('complex_id', $request->integer('complex_id'));
         }
 
+        $terrains = $query->paginate(50);
+
         return response()->json([
             'success' => true,
-            'data' => TerrainResource::collection($query->paginate(50)),
+            'data' => TerrainResource::collection($terrains),
+            'meta' => FieldOpsPagination::meta($terrains),
         ]);
     }
 

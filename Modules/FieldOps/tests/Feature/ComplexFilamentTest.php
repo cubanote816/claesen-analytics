@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace Modules\FieldOps\Tests\Feature;
 
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Modules\Core\Models\User;
-use Modules\FieldOps\Filament\Resources\ElectricalBoardResource;
+use Modules\FieldOps\Filament\Resources\Complexes\Pages\EditComplex;
 use Modules\FieldOps\Filament\Resources\Complexes\Pages\ViewComplex;
 use Modules\FieldOps\Filament\Resources\Complexes\RelationManagers\TerrainsRelationManager;
+use Modules\FieldOps\Filament\Resources\ElectricalBoardResource;
+use Modules\FieldOps\Filament\Resources\FoClientResource;
+use Modules\FieldOps\Filament\Resources\TerrainResource;
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\ElectricalBoard;
 use Modules\FieldOps\Models\FoClient;
@@ -86,11 +90,11 @@ class ComplexFilamentTest extends TestCase
 
         $html = $this->get("/complexes/{$complex->id}")->assertOk()->getContent();
 
-        $terrainLinkPos = strpos($html, 'href="'.\Modules\FieldOps\Filament\Resources\TerrainResource::getUrl('view', ['record' => $terrain]).'"');
+        $terrainLinkPos = strpos($html, 'href="'.TerrainResource::getUrl('view', ['record' => $terrain]).'"');
         $this->assertNotFalse($terrainLinkPos, 'Map panel rail item for the terrain should be present.');
         $this->assertStringContainsString('wire:navigate', substr($html, $terrainLinkPos, 200));
 
-        $clientChipLinkPos = strpos($html, 'href="'.\Modules\FieldOps\Filament\Resources\FoClientResource::getUrl('view', ['record' => $client]).'"');
+        $clientChipLinkPos = strpos($html, 'href="'.FoClientResource::getUrl('view', ['record' => $client]).'"');
         $this->assertNotFalse($clientChipLinkPos, 'Profile header client chip should be present.');
         $this->assertStringContainsString('wire:navigate', substr($html, $clientChipLinkPos, 200));
     }
@@ -174,5 +178,32 @@ class ComplexFilamentTest extends TestCase
             'ownerRecord' => $complex,
             'pageClass' => ViewComplex::class,
         ])->assertSee(__('fieldops::resource.terrains.actions.create'));
+    }
+
+    public function test_saving_complex_coordinates_in_filament_sets_location_confirmed_at(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $complex = Complex::factory()->create([
+            'lat' => 50.9000,
+            'lng' => 5.3000,
+            'zoom' => 17,
+            'location_confirmed_at' => null,
+        ]);
+
+        Livewire::test(EditComplex::class, ['record' => $complex->getRouteKey()])
+            ->set('data.lat', 50.9123)
+            ->set('data.lng', 5.3456)
+            ->set('data.zoom', 18)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $complex->refresh();
+        $this->assertEquals(50.9123, $complex->lat);
+        $this->assertEquals(5.3456, $complex->lng);
+        $this->assertNotNull($complex->location_confirmed_at);
     }
 }

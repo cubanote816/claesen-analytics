@@ -13,7 +13,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 class Complex extends Model implements HasMedia
 {
-    use HasFactory, SoftDeletes, InteractsWithMedia, HasFieldOpsMedia {
+    use HasFactory, HasFieldOpsMedia, InteractsWithMedia, SoftDeletes {
         HasFieldOpsMedia::registerMediaCollections insteadof InteractsWithMedia;
         HasFieldOpsMedia::registerMediaConversions insteadof InteractsWithMedia;
     }
@@ -29,15 +29,18 @@ class Complex extends Model implements HasMedia
         'street',
         'city',
         'zipcode',
+        'country_code',
         'lat',
         'lng',
         'zoom',
+        'location_confirmed_at',
     ];
 
     protected $casts = [
-        'lat'  => 'float',
-        'lng'  => 'float',
+        'lat' => 'float',
+        'lng' => 'float',
         'zoom' => 'float',
+        'location_confirmed_at' => 'datetime',
     ];
 
     protected static function newFactory(): ComplexFactory
