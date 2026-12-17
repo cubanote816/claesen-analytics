@@ -168,6 +168,54 @@ class BertelsCafcaMirrorTest extends TestCase
         $this->assertStringContainsString('0 active projects', $last->error_message);
     }
 
+    public function test_full_mirrors_closed_projects_too_with_their_cafca_state(): void
+    {
+        $this->assertSame(0, Artisan::call('bertels:sync-cafca-mirror', ['--full' => true]));
+
+        $this->assertSame(['P-1', 'P-2', 'P-OLD'], BertelsMirrorProject::orderBy('id')->pluck('id')->all());
+        $old = BertelsMirrorProject::findOrFail('P-OLD');
+        $this->assertSame('Closed', $old->name);
+        $this->assertFalse((bool) $old->fl_active);
+        $this->assertNotNull($old->synced_at);
+        $this->assertTrue((bool) BertelsMirrorProject::findOrFail('P-1')->fl_active);
+        $this->assertSame(BertelsMirrorSyncRun::STATUS_COMPLETED, BertelsMirrorSyncRun::latest('id')->first()->status);
+    }
+
+    public function test_a_daily_run_after_the_full_load_keeps_the_history(): void
+    {
+        Artisan::call('bertels:sync-cafca-mirror', ['--full' => true]);
+
+        $this->assertSame(0, $this->sync());
+
+        $this->assertSame(3, BertelsMirrorProject::count());
+        $this->assertFalse((bool) BertelsMirrorProject::findOrFail('P-OLD')->fl_active);
+        $this->assertSame(2, BertelsMirrorProject::where('fl_active', true)->count());
+    }
+
+    public function test_full_with_no_projects_in_cafca_fails_and_changes_nothing(): void
+    {
+        $this->sync();
+        DB::connection('sqlsrv_bertels')->table('project')->delete();
+
+        $this->assertNotSame(0, Artisan::call('bertels:sync-cafca-mirror', ['--full' => true]));
+
+        $this->assertSame(['P-1', 'P-2'], BertelsMirrorProject::orderBy('id')->pluck('id')->all());
+        $this->assertSame(2, BertelsMirrorProject::where('fl_active', true)->count());
+        $this->assertSame(BertelsMirrorSyncRun::STATUS_FAILED, BertelsMirrorSyncRun::latest('id')->first()->status);
+    }
+
+    public function test_full_dry_run_counts_every_project_and_writes_nothing(): void
+    {
+        $this->assertSame(0, Artisan::call('bertels:sync-cafca-mirror', ['--dry-run' => true, '--full' => true]));
+
+        $output = Artisan::output();
+        $this->assertStringContainsString('projects: 3', $output);
+        $this->assertStringContainsString('relations: 2', $output);
+        $this->assertStringContainsString('employees: 2', $output);
+        $this->assertSame(0, BertelsMirrorProject::count() + BertelsMirrorRelation::count() + BertelsMirrorEmployee::count());
+        $this->assertSame(0, BertelsMirrorSyncRun::count());
+    }
+
     public function test_relations_are_fully_mirrored_with_the_whitelisted_columns(): void
     {
         $this->sync();
@@ -229,6 +277,8 @@ class BertelsCafcaMirrorTest extends TestCase
 
         $this->sync();
         Artisan::call('bertels:sync-cafca-mirror', ['--dry-run' => true]);
+        Artisan::call('bertels:sync-cafca-mirror', ['--full' => true]);
+        Artisan::call('bertels:sync-cafca-mirror', ['--dry-run' => true, '--full' => true]);
 
         $this->assertNotEmpty($queries);
         foreach ($queries as $sql) {
@@ -251,6 +301,8 @@ class BertelsCafcaMirrorTest extends TestCase
 
         $this->sync();
         Artisan::call('bertels:sync-cafca-mirror', ['--dry-run' => true]);
+        Artisan::call('bertels:sync-cafca-mirror', ['--full' => true]);
+        Artisan::call('bertels:sync-cafca-mirror', ['--dry-run' => true, '--full' => true]);
 
         $checked = 0;
         foreach ($queries as $sql) {

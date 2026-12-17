@@ -12,6 +12,7 @@ class SyncBertelsCafcaMirrorCommand extends Command
 {
     protected $signature = 'bertels:sync-cafca-mirror
                             {--dry-run : Read and count each table; write nothing and record no run}
+                            {--full : Also mirror closed projects (one-off history load; the daily run reads active projects only)}
                             {--source=scheduled : Trigger source recorded on the run (scheduled|manual)}
                             {--triggered-by= : User ID that triggered a manual run}';
 
@@ -28,7 +29,7 @@ class SyncBertelsCafcaMirrorCommand extends Command
         try {
             if ($this->option('dry-run')) {
                 $this->info('Dry run: nothing is written.');
-                foreach ($service->dryRun() as $table => $count) {
+                foreach ($service->dryRun((bool) $this->option('full')) as $table => $count) {
                     $this->line("{$table}: {$count}");
                 }
 
@@ -40,7 +41,11 @@ class SyncBertelsCafcaMirrorCommand extends Command
                 : BertelsMirrorSyncRun::SOURCE_SCHEDULED;
             $triggeredBy = $this->option('triggered-by');
 
-            $run = $service->sync($source, $triggeredBy !== null && $triggeredBy !== '' ? (int) $triggeredBy : null);
+            $run = $service->sync(
+                $source,
+                $triggeredBy !== null && $triggeredBy !== '' ? (int) $triggeredBy : null,
+                (bool) $this->option('full'),
+            );
         } catch (\Throwable $e) {
             $this->error('Bertels CAFCA mirror failed: '.$e->getMessage());
 
