@@ -1,0 +1,11 @@
+{
+    "name": "BertelsCafca",
+    "alias": "bertelscafca",
+    "description": "Electro Bertels' own read-only CAFCA mirror (active projects, clients, employees).",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\BertelsCafca\\Providers\\BertelsCafcaServiceProvider"
+    ],
+    "files": []
+}

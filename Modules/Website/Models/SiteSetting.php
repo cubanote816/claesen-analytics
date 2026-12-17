@@ -309,10 +309,13 @@ class SiteSetting extends Model
                         ->delete();
                 }
 
-                return static::query()->updateOrCreate(
+                $write = fn (): self => static::query()->updateOrCreate(
                     ['site_id' => $siteId, 'key' => $key],
                     ['value' => $text === '' ? [] : [$guess => $text], 'type' => self::TYPE_TRANSLATABLE],
                 );
+
+                // CLA-850: a cleared setting has nothing to translate, so no job is queued.
+                return $text === '' ? self::withoutAiTranslation($write) : $write();
             });
         } finally {
             app()->setLocale($previousLocale);
@@ -352,7 +355,9 @@ class SiteSetting extends Model
             return null;
         }
 
-        if (filled($all[$locale] ?? null) && ! array_key_exists($locale, $served)) {
+        // CLA-850: also when the requested slot is empty but has a state (failed): not the app's
+        // fallback_locale setting.
+        if (! array_key_exists($locale, $served) && (filled($all[$locale] ?? null) || $states->has($locale))) {
             return PublicLocalePolicy::resolve($served, $locale);
         }
 

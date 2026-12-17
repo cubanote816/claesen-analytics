@@ -116,4 +116,20 @@ final class ContentEntrySourceLocaleTest extends TestCase
             }
         }
     }
+
+    /** CLA-850: without a human source text the registered placeholders are the reference. */
+    public function test_placeholders_are_checked_against_the_field_when_there_is_no_source_text(): void
+    {
+        Queue::fake();
+        $broken = ContentEntry::factory()->review()->create(['page' => 'ui', 'section' => 'projects', 'key' => 'proj_count', 'value' => ['fr' => '{n} sur {x}']]);
+        $this->state($broken, 'fr', TranslationState::STATUS_REVIEWED, 'nl');
+
+        $this->getJson('/v1/website/content?page=ui', ['Accept-Language' => 'fr'])
+            ->assertOk()->assertExactJson(['data' => [], 'locale' => 'fr']);
+
+        ContentEntry::withoutAiTranslation(fn () => $broken->forceFill(['value' => ['fr' => '{n} sur {total}']])->save());
+
+        $this->getJson('/v1/website/content?page=ui', ['Accept-Language' => 'fr'])
+            ->assertOk()->assertExactJson(['data' => ['ui' => ['projects' => ['proj_count' => '{n} sur {total}']]], 'locale' => 'fr']);
+    }
 }

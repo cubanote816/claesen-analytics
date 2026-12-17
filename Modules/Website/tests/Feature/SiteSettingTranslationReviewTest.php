@@ -361,4 +361,25 @@ final class SiteSettingTranslationReviewTest extends TestCase
 
         Queue::assertNothingPushed();
     }
+
+    /**
+     * CLA-850: an empty failed locale on Claesen falls back by PublicLocalePolicy (nl, then en, then
+     * the first served one), never by the app's fallback_locale setting.
+     */
+    public function test_claesen_falls_back_nl_then_en_when_the_requested_locale_failed_empty(): void
+    {
+        Queue::fake();
+        $siteId = Site::claesenId();
+        $hours = $this->setting($siteId, 'hours', SiteSetting::TYPE_TRANSLATABLE, [
+            'nl' => 'Op afspraak',
+            'en' => 'By appointment',
+        ]);
+        $this->state($hours, 'en', TranslationState::STATUS_REVIEWED, 'nl');
+        $this->state($hours, 'fr', TranslationState::STATUS_FAILED, 'nl');
+
+        config(['app.fallback_locale' => 'en']);
+        $this->getJson('/v1/website/settings', ['Accept-Language' => 'fr'])
+            ->assertOk()
+            ->assertExactJson(['data' => ['hours' => 'Op afspraak']]);
+    }
 }

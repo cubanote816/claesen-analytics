@@ -192,4 +192,38 @@ final class WebsiteSettingsSingleInputTest extends TestCase
         Livewire::test(OpeningHoursSettingsPage::class)->assertSee(__('website.site_settings.translatable_hint'));
         $this->assertStringContainsString('Translation review', __('website.site_settings.translatable_hint'));
     }
+
+    /** CLA-850: clearing a translatable setting queues no translation job (nothing to translate). */
+    public function test_clearing_a_translatable_setting_queues_no_translation(): void
+    {
+        $siteId = Site::claesenId();
+        SiteSetting::query()->create(['site_id' => $siteId, 'key' => 'hours', 'type' => 'translatable', 'value' => ['nl' => 'Op afspraak']]);
+        Queue::fake();
+
+        $cleared = SiteSetting::saveSourceText($siteId, 'hours', '');
+
+        $this->assertSame([], $cleared->fresh()->getTranslations('value'));
+        Queue::assertNotPushed(TranslateModelAttributesJob::class);
+    }
+
+    /** CLA-850: a stored value with surrounding spaces does not leave the unsaved-changes bar on. */
+    public function test_a_stored_value_with_surrounding_spaces_is_not_an_unsaved_change(): void
+    {
+        $this->onPanel('admin');
+        SiteSetting::query()->create(['site_id' => Site::claesenId(), 'key' => 'hours', 'type' => 'translatable', 'value' => ['nl' => '  Op afspraak  ']]);
+
+        $this->assertFalse(Livewire::test(OpeningHoursSettingsPage::class)->instance()->hasUnsavedChanges());
+    }
+
+    /** CLA-850: Translation review names the setting (hours, address_country), not only its id. */
+    public function test_translation_review_shows_the_setting_key(): void
+    {
+        $this->onPanel('admin');
+        $hours = SiteSetting::query()->create(['site_id' => Site::claesenId(), 'key' => 'hours', 'type' => 'translatable', 'value' => ['nl' => 'Op afspraak', 'en' => 'By appointment']]);
+        app(\Modules\Intelligence\Services\TranslationStateService::class)
+            ->recordState($hours, 'value', 'en', TranslationState::STATUS_MACHINE, 'nl');
+
+        Livewire::test(\App\Filament\Clusters\Website\Pages\TranslationReviewPage::class)
+            ->assertSee('SiteSetting #'.$hours->id.' · hours');
+    }
 }

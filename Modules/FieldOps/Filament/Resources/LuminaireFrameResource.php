@@ -10,6 +10,7 @@ use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ViewField;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Resource;
@@ -21,7 +22,9 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\FieldOps\Filament\Resources\LuminaireFrames\Pages\CreateLuminaireFrame;
 use Modules\FieldOps\Filament\Resources\LuminaireFrames\Pages\EditLuminaireFrame;
@@ -36,6 +39,7 @@ use Modules\FieldOps\Models\LuminairePosition;
 use Modules\FieldOps\Models\LuminaireType;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Services\FrameTerrainService;
 
 class LuminaireFrameResource extends Resource
 {
@@ -50,7 +54,7 @@ class LuminaireFrameResource extends Resource
         return true;
     }
 
-    public static function getRecordTitle(?\Illuminate\Database\Eloquent\Model $record): string|\Illuminate\Contracts\Support\Htmlable|null
+    public static function getRecordTitle(?Model $record): string|Htmlable|null
     {
         if (! $record instanceof LuminaireFrame) {
             return static::getModelLabel();
@@ -126,71 +130,102 @@ class LuminaireFrameResource extends Resource
             Section::make(__('fieldops::resource.luminaire_frames.sections.location'))
                 ->description(__('fieldops::resource.luminaire_frames.sections.location_description'))
                 ->schema([
-                    // A luminaire frame can never be orphaned: it must resolve to at least
-                    // one real Structure. complex_id/terrain_id are pure UI scaffolding
-                    // (dehydrated(false), no DB column) that narrow the `structures`
-                    // options — same pattern as LuminaireResource's frame_assignment
-                    // section. Required only on create: frames that were already
-                    // orphaned before this rule existed must stay editable.
+                    // A luminaire frame can never be orphaned on create: it must resolve
+                    // to at least one real Structure. complex_id is UI scaffolding
+                    // (dehydrated(false), no DB column) that narrows the `structures`
+                    // options; terrain_id and sort_order are persisted B4 columns.
                     Select::make('complex_id')
                         ->label(__('fieldops::resource.luminaire_frames.fields.complex'))
                         ->options(fn () => Complex::orderBy('name')->pluck('name', 'id'))
                         ->searchable()
                         ->live()
                         ->dehydrated(false)
-                        // Derived from the contextual structure_ids query param (below) so the
-                        // cascade doesn't start disabled — a disabled field is NOT dehydrated
-                        // by Filament, so without this the prefilled `structures` value would
-                        // silently fail to save on create.
-                        ->default(fn () => static::contextualTerrain()?->complex_id)
-                        ->afterStateUpdated(fn (Set $set) => $set('terrain_id', null))
-                        ->required(fn (string $operation): bool => $operation === 'create'),
-                    Select::make('terrain_id')
-                        ->label(__('fieldops::resource.luminaire_frames.fields.terrain'))
-                        ->options(fn (Get $get) => $get('complex_id')
-                            ? Terrain::where('complex_id', $get('complex_id'))->get()->mapWithKeys(fn ($t) => [$t->id => $t->name])
-                            : [])
-                        ->searchable()
-                        ->live()
-                        ->dehydrated(false)
-                        ->default(fn () => static::contextualTerrain()?->id)
-                        ->disabled(fn (Get $get) => blank($get('complex_id')))
+                        ->default(fn () => static::contextualComplexId())
+                        ->afterStateUpdated(function (Set $set): void {
+                            $set('structures', []);
+                            $set('terrain_id', null);
+                        })
                         ->required(fn (string $operation): bool => $operation === 'create'),
                     Select::make('structures')
                         ->label(__('fieldops::resource.luminaire_frames.fields.structures'))
                         ->relationship(
                             name: 'structures',
                             titleAttribute: 'id',
-                            modifyQueryUsing: fn (Builder $query, Get $get) => $get('terrain_id')
-                                ? $query->whereHas('terrains', fn (Builder $q) => $q->where('fo_terrains.id', $get('terrain_id')))
+                            modifyQueryUsing: fn (Builder $query, Get $get) => $get('complex_id')
+                                ? $query->where(function (Builder $sub) use ($get): void {
+                                    $complexId = (int) $get('complex_id');
+                                    $sub->where('fo_structures.complex_id', $complexId)
+                                        ->orWhere(function (Builder $legacy) use ($complexId): void {
+                                            $legacy->whereNull('fo_structures.complex_id')
+                                                ->whereHas('terrains', fn (Builder $q) => $q->where('fo_terrains.complex_id', $complexId));
+                                        });
+                                })
                                 : $query->whereRaw('1 = 0'),
                         )
-                        ->getOptionLabelFromRecordUsing(fn (Structure $record) => "#{$record->id} — {$record->structureType?->name}")
+                        ->getOptionLabelFromRecordUsing(fn (Structure $record) => ($record->code ? "{$record->code} — " : "#{$record->id} — ").($record->structureType?->name ?? ''))
                         ->multiple()
+                        ->live()
+                        ->afterStateUpdated(function (?array $state, Get $get, Set $set): void {
+                            $currentTerrainId = $get('terrain_id');
+                            if ($currentTerrainId === null || $currentTerrainId === '') {
+                                return;
+                            }
+
+                            if (! app(FrameTerrainService::class)->terrainBelongsToStructures((int) $currentTerrainId, $state ?? [])) {
+                                $set('terrain_id', null);
+                            }
+                        })
                         ->searchable()
                         ->preload()
                         // Prefills when reached from Structure -> Luminaire frames -> Create
                         // (LuminaireFramesRelationManager passes ?structure_ids[]=...).
                         ->default(fn () => static::contextualStructureIds())
-                        ->disabled(fn (Get $get) => blank($get('terrain_id')))
-                        ->required(fn (string $operation): bool => $operation === 'create')
-                        // ->rule() on a multiple() select validates the whole array as one
-                        // value, not per-item — loop here instead of reusing the API's
-                        // per-item StructureHasFrameCapacity Rule (which expects a single id).
-                        ->rule(function (?LuminaireFrame $record): \Closure {
-                            return function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
-                                foreach ((array) $value as $structureId) {
-                                    $structure = Structure::find($structureId);
+                        ->disabled(fn (Get $get) => blank($get('complex_id')))
+                        ->required(fn (string $operation): bool => $operation === 'create'),
+                    Select::make('terrain_id')
+                        ->label(__('fieldops::resource.luminaire_frames.fields.default_terrain'))
+                        ->options(function (Get $get): array {
+                            $structureIds = (array) ($get('structures') ?? []);
+                            if ($structureIds === []) {
+                                return [];
+                            }
 
-                                    if ($structure && ! $structure->hasLuminaireFrameCapacity($record?->id)) {
-                                        $fail(__('fieldops::resource.luminaire_frames.validation.structure_capacity_exceeded'));
+                            $allowedIds = app(FrameTerrainService::class)
+                                ->allowedTerrainIdsForStructureIds($structureIds)
+                                ->all();
 
-                                        return;
-                                    }
+                            if ($allowedIds === []) {
+                                return [];
+                            }
+
+                            return Terrain::whereIn('id', $allowedIds)
+                                ->get()
+                                ->mapWithKeys(fn (Terrain $t) => [$t->id => $t->name])
+                                ->all();
+                        })
+                        ->searchable()
+                        ->nullable()
+                        ->default(fn () => static::contextualTerrain()?->id)
+                        ->rule(function (Get $get): \Closure {
+                            return function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+                                if ($value === null || $value === '') {
+                                    return;
+                                }
+
+                                $structureIds = (array) ($get('structures') ?? []);
+                                if (! app(FrameTerrainService::class)->terrainBelongsToStructures((int) $value, $structureIds)) {
+                                    $fail(__('fieldops::resource.luminaire_frames.validation.terrain_not_on_structures'));
                                 }
                             };
                         }),
-                ])->columns(3)->columnSpanFull(),
+                    TextInput::make('sort_order')
+                        ->label(__('fieldops::resource.luminaire_frames.fields.sort_order'))
+                        ->numeric()
+                        ->integer()
+                        ->minValue(0)
+                        ->default(0)
+                        ->required(),
+                ])->columns(2)->columnSpanFull(),
         ]);
     }
 
@@ -203,6 +238,19 @@ class LuminaireFrameResource extends Resource
             (array) request()->query('structure_ids'),
             fn ($value) => $value !== null && $value !== '',
         ));
+    }
+
+    protected static function contextualComplexId(): ?int
+    {
+        $structureIds = static::contextualStructureIds();
+
+        if ($structureIds === []) {
+            return null;
+        }
+
+        $structure = Structure::with('terrains')->find($structureIds[0]);
+
+        return $structure?->complex_id ?? $structure?->terrains->first()?->complex_id;
     }
 
     protected static function contextualTerrain(): ?Terrain
@@ -413,7 +461,7 @@ class LuminaireFrameResource extends Resource
                     'left' => round(max(0.0, min(100.0, ($frameX ?? 0.5) * 100)), 1),
                     'top' => round(max(0.0, min(100.0, ($frameY ?? 0.5) * 100)), 1),
                     'highlighted' => request()->integer('vacant_position') === (int) $position->getKey(),
-                    'historyUrl' => \Modules\FieldOps\Filament\Resources\FoMaintenanceRecordResource::getUrl('index', [
+                    'historyUrl' => FoMaintenanceRecordResource::getUrl('index', [
                         'luminaire' => $lastInstallation?->id,
                         'position' => $position->getKey(),
                         ...$context,
@@ -449,16 +497,16 @@ class LuminaireFrameResource extends Resource
                 'imageUrl' => $imageUrl,
                 'hasImage' => $imageUrl !== $placeholderImage,
                 'flagged' => $hasOpenIssue,
-                'url' => \Modules\FieldOps\Filament\Resources\LuminaireResource::getUrl('view', [
+                'url' => LuminaireResource::getUrl('view', [
                     'record' => $luminaire,
                     ...$context,
                 ]),
-                'maintenanceCreateUrl' => \Modules\FieldOps\Filament\Resources\FoMaintenanceWorkOrderResource::getUrl('create', [
+                'maintenanceCreateUrl' => FoMaintenanceWorkOrderResource::getUrl('create', [
                     'maintainable_type' => Luminaire::class,
                     'maintainable_id' => $luminaire->id,
                     ...$context,
                 ]),
-                'maintenanceIndexUrl' => \Modules\FieldOps\Filament\Resources\FoMaintenanceRecordResource::getUrl('index', [
+                'maintenanceIndexUrl' => FoMaintenanceRecordResource::getUrl('index', [
                     'luminaire' => $luminaire->id,
                     'position' => $luminaire->luminaire_position_id,
                     ...$context,
@@ -634,7 +682,7 @@ class LuminaireFrameResource extends Resource
                 'hasImage' => $imageUrl !== $placeholderImage,
                 'flagged' => $hasOpenIssue,
                 'selected' => $selectedLuminaireId !== null && $luminaire->id === $selectedLuminaireId,
-                'url' => \Modules\FieldOps\Filament\Resources\LuminaireResource::getUrl('edit', [
+                'url' => LuminaireResource::getUrl('edit', [
                     'record' => $luminaire,
                     ...$context,
                 ]),
@@ -653,6 +701,12 @@ class LuminaireFrameResource extends Resource
                     ->label(__('fieldops::resource.luminaire_frames.fields.frame_type'))
                     ->badge()
                     ->color('info'),
+                TextColumn::make('terrain.name')
+                    ->label(__('fieldops::resource.luminaire_frames.fields.default_terrain'))
+                    ->placeholder('—'),
+                TextColumn::make('sort_order')
+                    ->label(__('fieldops::resource.luminaire_frames.fields.sort_order'))
+                    ->sortable(),
                 TextColumn::make('luminaires_count')
                     ->label(__('fieldops::resource.luminaire_frames.fields.luminaires_count'))
                     ->counts('luminaires')

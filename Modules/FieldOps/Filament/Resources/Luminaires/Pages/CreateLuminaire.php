@@ -5,6 +5,7 @@ namespace Modules\FieldOps\Filament\Resources\Luminaires\Pages;
 use Filament\Resources\Pages\CreateRecord;
 use Modules\FieldOps\Filament\Resources\LuminaireResource;
 use Modules\FieldOps\Filament\Support\FieldOpsBreadcrumbs;
+use Modules\FieldOps\Models\LuminairePosition;
 use Modules\FieldOps\Models\LuminaireType;
 use Modules\FieldOps\Models\Structure;
 
@@ -15,6 +16,10 @@ class CreateLuminaire extends CreateRecord
     public ?int $contextStructureId = null;
 
     public ?int $contextTerrainId = null;
+
+    protected bool $hasTerrainOverride = false;
+
+    protected ?int $pendingTerrainOverrideId = null;
 
     public function mount(): void
     {
@@ -44,6 +49,12 @@ class CreateLuminaire extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        $this->hasTerrainOverride = array_key_exists('terrain_override_id', $data);
+        $this->pendingTerrainOverrideId = ($data['terrain_override_id'] ?? null) !== null && ($data['terrain_override_id'] ?? null) !== ''
+            ? (int) $data['terrain_override_id']
+            : null;
+        unset($data['terrain_override_id']);
+
         $data['luminaire_subgroup_id'] = isset($data['luminaire_type_id'])
             ? LuminaireType::find($data['luminaire_type_id'])?->luminaire_subgroup_id
             : null;
@@ -55,6 +66,14 @@ class CreateLuminaire extends CreateRecord
         $data['position_verified_by_user_id'] = null;
 
         return $data;
+    }
+
+    protected function afterCreate(): void
+    {
+        if ($this->hasTerrainOverride && $this->record->luminaire_position_id) {
+            LuminairePosition::whereKey($this->record->luminaire_position_id)
+                ->update(['terrain_id' => $this->pendingTerrainOverrideId]);
+        }
     }
 
     // See CreateLuminaireFrame::getRedirectUrlParameters() — same reasoning,

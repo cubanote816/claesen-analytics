@@ -199,6 +199,19 @@ Dos cosas que el tenant compartido **empeora**, y que hay que tratar como parte 
 1. **Alcance del permiso de envío.** `Mail.Send` de aplicación, sin acotar, permite a la app enviar **como cualquier buzón del tenant**. Es preexistente, pero con dos empresas dentro el impacto cambia: un error en la resolución del From mandaría correo *como Claesen* desde un flujo de Bertels, o al revés. Mitigación: **Application Access Policy** de Exchange restringida a un grupo de seguridad con exactamente los buzones que la app puede usar, y el From resuelto siempre desde configuración del sitio, nunca desde entrada del usuario. Verificar el estado actual del permiso antes de añadir el buzón de Bertels.
 2. **Login de Azure y el fallback a `viewer`.** Si los usuarios de Bertels también viven en el tenant compartido —lo natural, pero **pendiente de confirmar explícitamente** (pregunta 2)—, entran por la misma app registration. Y `AzureRoleService` asigna `viewer` cuando ningún grupo coincide, rol que **está en la allowlist de acceso al panel**: un empleado de Bertels que entre por Microsoft aterrizaría hoy en el panel de **Claesen**. Esto deja de ser hipotético y convierte P5a (`canAccessPanel` por organización + redirección al panel propio) en prerrequisito duro del alta de usuarios de Bertels, además de exigir grupos de Azure propios de Bertels si sus roles difieren.
 
+### D12 — Electro Bertels tiene su propio espejo de CAFCA, de solo lectura (decisión del usuario, 2026-12-16, CLA-838)
+
+Respuestas del usuario: los datos de Bertels están en el **mismo servidor SQL Server** que los de Claesen pero en **otra base** («misma conexión, distintas bases de datos»; CAFCA/CAFCASYSTEM = Bertels); los clientes están **separados**; las bajas de empleados son **solo aviso al `super_admin`**; KNX y Safety quedan fuera de alcance.
+
+**Reabre D9, D10 y la afirmación de D11 «de todos los módulos de Claesen, el único que se comparte es Mailing»** únicamente para datos CAFCA, y solo en esta forma: no se comparte ningún módulo de Claesen. Se crea un módulo **propio de Bertels**, `Modules/BertelsCafca` (propiedad declarada a nivel de módulo en `config/organizations.php`, clave `electro-bertels`), que lee la base `CAFCA` por una conexión nueva `sqlsrv_bertels` (base en `DB_DATABASE_SQLSRV_BERTELS`) y la refleja en tablas MySQL propias `bertels_mirror_projects` (solo `fl_active = 1`), `bertels_mirror_relations`, `bertels_mirror_employees` y `bertels_mirror_sync_runs`. `intelligence_mirror_*` y `Modules/Intelligence`/`Modules/Cafca` no cambian.
+
+**Reglas:**
+- **Solo lectura sobre CAFCA:** SELECT con columnas explícitas, nunca `select *`; un test falla ante cualquier otra sentencia. `CAFCASYSTEM` no se lee.
+- **Sin cuentas ni bajas automáticas:** el sync no crea usuarios ni revoca accesos; un empleado inactivo solo queda marcado `fl_active = false`. Las cuentas `/bertels` las sigue creando el `super_admin` (D10, addendum CLA-704).
+- **Sin datos de RRHH ni de costo** en empleados (solo `id`, `name`, `specialty`, `email`, `fl_active`).
+- Proyectos cerrados: tras una corrida completa quedan `fl_active = false`; nunca se borran filas.
+- Horario diario 04:30 (después del sync de Claesen de las 04:00).
+
 ## 3. Consecuencias
 
 **Positivas**
@@ -312,3 +325,4 @@ El puerto 3310 evita el 3308 que ocupa otro worktree. `PanelAccessMatrixTest` ll
 | Fecha | Decisión | Referencia |
 |---|---|---|
 | 2026-11-18 | **Adelantar el alta de usuarios de Electro Bertels antes de P5/P7** (decisión del usuario: «si vamos a crearlo ahora»). Sección Users en `/bertels` solo para `super_admin`, acotada a la organización de Bertels; dos tipos de cuenta (Microsoft `@electrobertels.be` / local con 2FA); roles `viewer` y `admin`; Microsoft por panel. La frontera con las APIs de Claesen se aplica ya, sin depender de `ORGANIZATIONS_ENFORCE`. Pendientes: viewer de solo lectura, KNX para usuarios de Bertels, activar el flag, grupo de Azure de Bertels sin confirmar. | D10 (addendum CLA-704), CLA-704 |
+| 2026-12-16 | **Espejo CAFCA propio de Electro Bertels** (decisión del usuario: misma conexión y servidor, base distinta; clientes separados; bajas solo aviso; KNX/Safety fuera). Módulo `Modules/BertelsCafca`, conexión `sqlsrv_bertels`, solo lectura, sin cuentas ni revocaciones, `CAFCASYSTEM` no se lee. Reabre D9/D10 y «solo Mailing se comparte» (D11) solo para datos CAFCA. | D12, CLA-838 |

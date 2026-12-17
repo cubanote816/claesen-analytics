@@ -142,14 +142,16 @@ return [
             'structures_count' => 'Structuren',
             'complex' => 'Complex',
             'terrain' => 'Terrein',
+            'default_terrain' => 'Standaardterrein',
+            'sort_order' => 'Volgorde',
             'structures' => 'Structuren',
         ],
         'sections' => [
             'location' => 'Locatie',
-            'location_description' => 'Een verlichtingsframe moet aan een echte fysieke structuur gekoppeld zijn — kies het complex en terrein om te bepalen op welke structuren het gemonteerd kan worden.',
+            'location_description' => 'Een verlichtingsframe moet aan een echte fysieke structuur gekoppeld zijn — kies het complex en de structuren waarop het gemonteerd is.',
         ],
         'validation' => [
-            'structure_capacity_exceeded' => 'Deze structuur heeft al het maximum van 2 verlichtingsframes.',
+            'terrain_not_on_structures' => 'Het gekozen terrein moet gekoppeld zijn aan minstens één van de structuren van dit frame.',
         ],
         'view' => [
             'eyebrow' => 'Ruimtelijke framelay-out',
@@ -231,6 +233,9 @@ return [
         'no_maintenance' => 'Nog geen onderhoud geregistreerd.',
         'view_full_history' => 'Volledige geschiedenis bekijken',
         'position_conflict' => 'Een andere gebruiker heeft deze positie gewijzigd. De laatst opgeslagen positie is hersteld.',
+        'validation' => [
+            'terrain_override_not_on_frame' => 'De terreinuitzondering moet gekoppeld zijn aan een van de structuren van dit frame.',
+        ],
         'sections' => [
             'identity' => 'Product en identificatie',
             'identity_description' => 'Identificeer het geïnstalleerde product en beheer de operationele notities op één plaats.',
@@ -306,6 +311,8 @@ return [
             'frame_position_free' => 'Er zijn nog geen posities bezet op dit frame.',
             'frame_position_occupied' => 'Posities die al bezet zijn op dit frame: :positions.',
             'frame_position_conflict' => 'Deze positie is al bezet op dit frame. Gebruik "Armatuur vervangen" om het geïnstalleerde armatuur te vervangen.',
+            'terrain_override' => 'Terreinuitzondering',
+            'terrain_override_helper' => 'Optioneel: verlicht een ander terrein van deze structuur dan het standaardterrein van het frame. Blijft behouden bij vervanging.',
             'serial_number' => 'Serienummer',
             'frame_x' => 'X-positie',
             'frame_y' => 'Y-positie',

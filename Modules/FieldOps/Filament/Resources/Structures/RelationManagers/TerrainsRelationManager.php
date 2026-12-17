@@ -12,11 +12,11 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema as DbSchema;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Modules\FieldOps\Filament\Resources\TerrainResource;
 use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Services\FrameTerrainService;
 
 /**
  * Structure belongsToMany Terrain (fo_structure_terrain) — a pole can sit on the
@@ -122,23 +122,7 @@ class TerrainsRelationManager extends RelationManager
 
         DB::transaction(function () use ($owner, $terrainId): void {
             $owner->terrains()->detach($terrainId);
-
-            $frameIds = $owner->luminaireFrames()->pluck('fo_luminaire_frames.id');
-            if ($frameIds->isNotEmpty()) {
-                if (DbSchema::hasColumn('fo_luminaire_frames', 'terrain_id')) {
-                    DB::table('fo_luminaire_frames')
-                        ->whereIn('id', $frameIds)
-                        ->where('terrain_id', $terrainId)
-                        ->update(['terrain_id' => null]);
-                }
-
-                if (DbSchema::hasColumn('fo_luminaire_positions', 'terrain_id')) {
-                    DB::table('fo_luminaire_positions')
-                        ->whereIn('luminaire_frame_id', $frameIds)
-                        ->where('terrain_id', $terrainId)
-                        ->update(['terrain_id' => null]);
-                }
-            }
+            app(FrameTerrainService::class)->clearDetachedTerrainsForStructure($owner, [$terrainId]);
         });
 
         $this->resetTable();

@@ -155,11 +155,15 @@ class ContentController extends Controller
         // Only these few fields read their translation states, so the N+1 stays bounded.
         $states = $entry->translationStates();
 
-        if ($locale === $entry->sourceLocale($states)) {
+        // CLA-850: only a human source (a slot without a translation state) is the reference; when
+        // every filled slot is a translation, the field's registered placeholders are.
+        $sourceLocale = $entry->sourceLocale($states);
+        $source = $sourceLocale !== null && ! $states->has($sourceLocale) ? $entry->sourceText($states) : null;
+
+        if ($source !== null && $locale === $sourceLocale) {
             return $value;
         }
 
-        $source = $entry->sourceText($states);
         $expected = is_string($source) && trim($source) !== '' ? Field::tokens($source) : $field->placeholders;
         sort($expected);
 

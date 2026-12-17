@@ -52,7 +52,7 @@ trait ResolvesSourceLocale
         }
 
         $states ??= $this->translationStates();
-        $filled = array_values(array_intersect(array_merge(static::LOCALES, $filled), $filled));
+        $filled = array_values(array_unique(array_intersect(array_merge(static::LOCALES, $filled), $filled)));
         $withoutState = array_values(array_filter($filled, fn (string $locale): bool => ! $states->has($locale)));
 
         if (count($withoutState) === 1) {
