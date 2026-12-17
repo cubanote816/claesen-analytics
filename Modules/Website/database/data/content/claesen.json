@@ -2,7 +2,7 @@
   "version": 1,
   "site": "claesen",
   "source_locale": "nl",
-  "generated_from": "sha256:d2de33ee2814",
+  "generated_from": "sha256:afdf32f3a387",
   "pages": {
     "home": {
       "nl": {
@@ -10,10 +10,9 @@
           "alt": "Ghelamco Arena bij nacht vanuit de lucht",
           "credit_name": "Ghelamco Arena",
           "credit_place": "Gent",
-          "kicker": "Terreinverlichting · sinds 1936",
           "title_lead": "Licht dat de norm haalt.",
           "title_accent": "Van clubveld tot Pro League.",
-          "sub": "We ontwerpen, bouwen en onderhouden verlichting voor sportterreinen, stadions en industriële sites, volledig in eigen beheer: van lichtstudie en sleuf tot mast en eindmeting. Eén ploeg, één aanspreekpunt.",
+          "sub": "Sinds 1936 ontwerpen, bouwen en onderhouden we verlichting voor sportterreinen, stadions en industriële sites, volledig in eigen beheer: van lichtstudie en sleuf tot mast en eindmeting. Eén ploeg, één aanspreekpunt.",
           "cta_primary": "Vraag een gratis lichtstudie aan",
           "cta_secondary": "Bekijk projecten"
         },
@@ -39,13 +38,12 @@
             {
               "stat_value": "24",
               "stat_unit": "u",
-              "stat_label": "antwoord op je aanvraag"
+              "stat_label": "antwoord op uw aanvraag"
             }
           ]
         },
         "sectors": {
-          "kicker": "Sectoren",
-          "title": "Kies jouw terrein",
+          "title": "Kies uw terrein",
           "lead": "Een clubbestuur denkt aan budget en licentie, een stadionmanager aan tv-normen, een facility manager aan veiligheid en uptime. Elk terrein krijgt zijn eigen aanpak.",
           "cards": [
             {
@@ -63,7 +61,7 @@
               "alt": "Bosuilstadion met verlichting aan"
             },
             {
-              "badge": "Industrieel",
+              "badge": "Industrie",
               "title": "Industrie & infra",
               "text": "Terminals, spoor, havens en logistiek. 24/7 betrouwbaar, volgens VCA*.",
               "link": "Bekijk industrieprojecten →",
@@ -79,38 +77,32 @@
           ]
         },
         "method": {
-          "kicker": "Werkwijze",
           "title": "Van sleuf tot schakelkast",
           "lead": "Elke stap met eigen mensen en eigen materieel. Daarom klopt onze planning, en ook onze prijs.",
           "steps": [
             {
               "title": "Lichtstudie",
               "text": "Terreinbezoek, meting en 3D-simulatie volgens de juiste norm.",
-              "pill": "Gratis",
-              "alt": "Ingenieurs bekijken een lichtsimulatie"
+              "alt": "Lichtstudieplan van een sportveld met masten en lux-niveaus in kleurvlakken"
             },
             {
               "title": "Grondwerken",
               "text": "Sleuven en funderingen met eigen graafmachines.",
-              "pill": "Eigen machines",
               "alt": "Wapening voor een mastfundering"
             },
             {
               "title": "Masten",
               "text": "Plaatsen of hergebruiken, met eigen kranen en heftoestellen.",
-              "pill": "Eigen kranen",
               "alt": "Twee kranen plaatsen een lichtmast"
             },
             {
               "title": "Installatie",
               "text": "Bekabeling, armaturen, sturing en afstelling per lichtpunt.",
-              "pill": "Eigen technici",
               "alt": "Technicus in hoogwerker aan de top van een mast"
             },
             {
               "title": "Eindmeting",
               "text": "Officiële meting volgens de norm en een onderhoudscontract.",
-              "pill": "10 jaar garantie",
               "alt": "Stadion met nieuwe mast en verlichting aan"
             }
           ],
@@ -127,24 +119,61 @@
           "reasons": [
             {
               "title": "Eigen machines en kranen",
-              "text": "Sleuven, funderingen en masten plaatsen we zelf. Geen wachten op derden, één planning."
+              "text": "Sleuven, funderingen en masten plaatsen we zelf. Geen wachten op derden, één planning.",
+              "tag": "100% EIGEN VLOOT"
             },
             {
               "title": "Tv-normen in huis",
-              "text": "Verticale verlichtingssterkte, uniformiteit en flikkervrij licht voor uitzendingen volgens FIFA en UEFA."
+              "text": "Verticale verlichtingssterkte, uniformiteit en flikkervrij licht voor uitzendingen volgens FIFA en UEFA.",
+              "tag": "FIFA · UEFA TV-NORM"
             },
             {
               "title": "Van sport tot spoor",
-              "text": "Dezelfde ploeg verlicht stadions, perrons, terminals, gevels en publieke ruimtes."
+              "text": "Dezelfde ploeg verlicht stadions, perrons, terminals, gevels en publieke ruimtes.",
+              "tag": "SPORT · SPOOR · PUBLIEK"
             },
             {
-              "title": "Eén verantwoordelijke",
-              "text": "Lichtstudie, uitvoering, eindmeting en onderhoud bij één partner. VCA*, 10 jaar garantie."
+              "title": "Één verantwoordelijke",
+              "text": "Lichtstudie, uitvoering, eindmeting en onderhoud bij één partner. VCA*, 10 jaar garantie.",
+              "tag": "VCA* · 10 JAAR GARANTIE"
             }
-          ]
+          ],
+          "typical_label": "Standaard installateur",
+          "typical_meta": "4+ partijen",
+          "typical_steps": [
+            {
+              "text": "Grondwerken extern"
+            },
+            {
+              "text": "Kraanverhuur"
+            },
+            {
+              "text": "Armatuurmontage"
+            },
+            {
+              "text": "Aparte lichtmeting"
+            }
+          ],
+          "typical_footer": "Wachttijden · Meerdere planningen · Gedeelde aansprakelijkheid",
+          "claesen_label": "Claesen",
+          "claesen_meta": "1 ploeg · 1 planning",
+          "claesen_steps": [
+            {
+              "text": "Lichtstudie"
+            },
+            {
+              "text": "Eigen kranen & masten"
+            },
+            {
+              "text": "Eindmeting ter plaatse"
+            },
+            {
+              "text": "VCA* · 10 jaar garantie"
+            }
+          ],
+          "claesen_footer": "Eén contract · Geen wachten op derden"
         },
         "faq": {
-          "kicker": "Kennis",
           "title": "Veelgestelde vragen",
           "lead": "Normen, subsidies en lichthinder, uitgelegd door onze ingenieurs.",
           "questions": [
@@ -156,7 +185,7 @@
             },
             {
               "question": "Wat met onze gaslampen na februari 2027?",
-              "answer": "De uitzondering die de verkoop nog toelaat vervalt. Bestaande lampen mogen blijven branden, maar vervangstukken worden schaarser en duurder.",
+              "answer": "De uitzondering die de verkoop nog toelaat (RoHS 4(e)) zou aflopen op 24.02.2027. Er is een verlengingsaanvraag ingediend; zolang die loopt, blijft de uitzondering gelden. Bestaande lampen mogen blijven branden, maar vervangstukken worden schaarser en duurder.",
               "tag_1": "RoHS",
               "tag_2": "Metaalhalogeen"
             },
@@ -181,8 +210,7 @@
           ]
         },
         "about": {
-          "kicker": "Over ons",
-          "title": "Sinds 1936. Eén vak.",
+          "title": "Sinds 1936. Één vak.",
           "lead": "Wat begon met verlichting voor de mijnen en de staalindustrie, staat vandaag in de stadions van de Pro League en op de perrons van Infrabel.",
           "image_alt": "Claesen-technicus op de werf naast een kraan"
         },
@@ -190,28 +218,28 @@
           "entries": [
             {
               "year": "1936",
-              "text": "Begin met verlichting voor de mijnen en de staalindustrie.",
+              "text": "We beginnen met verlichting voor de mijnen en de staalindustrie.",
               "source_kind": "company",
               "source_label": "Claesen Verlichting (eigen verklaring)"
             },
             {
               "year": "1964",
-              "text": "Eerste sportverlichtingsprojecten.",
+              "text": "Onze eerste sportverlichtingsprojecten.",
               "source_kind": "company",
               "source_label": "Claesen Verlichting (eigen verklaring)"
             },
             {
               "year": "1974",
-              "text": "Oprichting van de huidige vennootschap, in het ondernemingsregister onder nummer BE0413.993.228.",
+              "text": "We richten de huidige vennootschap op (ondernemingsnummer BE0413.993.228).",
               "source_kind": "external",
               "source_name": "Companyweb",
               "source_date": "01-03-1974",
               "source_url": "https://www.companyweb.be/en/0413993228/claesen"
             },
             {
-              "year": "–2007",
-              "year_label": "Tot 2007",
-              "text": "Onder Jos Claesen groeit het bedrijf in Mopertingen uit tot specialist in terreinverlichting en masten: de stadions van Anderlecht, Genk, GBA en Mechelen, het spoor en het Deurganckdok.",
+              "year": "1974–2007",
+              "year_label": "1974 tot 2007",
+              "text": "Onder Jos Claesen groeien we in Mopertingen uit tot specialist in terreinverlichting en masten: de stadions van Anderlecht, Genk, GBA en Mechelen, het spoor en het Deurganckdok.",
               "source_kind": "external",
               "source_name": "made-in.be · Kurt Meers",
               "source_date": "14-10-2011",
@@ -219,7 +247,7 @@
             },
             {
               "year": "2007",
-              "text": "Electro Bertels uit Balen neemt Claesen over.",
+              "text": "We worden deel van Electro Bertels in Balen.",
               "source_kind": "external",
               "source_name": "made-in.be · Kurt Meers",
               "source_date": "14-10-2011",
@@ -250,16 +278,15 @@
           "org": "Royal Antwerp FC"
         },
         "funding": {
-          "kicker": "Planning 2027",
-          "title": "Gaslampen verdwijnen. Subsidies lopen af.",
-          "lead": "De Europese uitzondering voor metaalhalogeenlampen vervalt. De oproep van Sport Vlaanderen voor bovenlokale sportinfrastructuur sluit. Wie nu plant, schakelt rustig over.",
+          "title": "2027: einde gasontlading",
+          "lead": "De Europese uitzondering (RoHS 4(e)) zou aflopen op 24.02.2027; er is een verlengingsaanvraag ingediend en zolang die loopt, blijft de uitzondering gelden. De oproep van Sport Vlaanderen voor bovenlokale sportinfrastructuur sluit op 31.03.2027. Plan tijdig, zonder druk.",
           "guide_kicker": "Gratis gids",
           "guide_title": "Sportverlichting 2027",
-          "guide_text": "Normen, subsidies en het einde van de gaslamp. Voor clubbesturen, schepenen en sportdiensten.",
+          "guide_text": "Normen, subsidies en de uitfasering van de gaslamp. Voor clubbesturen, schepenen en sportdiensten.",
           "dates": [
             {
               "date": "24.02.2027",
-              "label": "Einde uitzondering gaslampen (RoHS)"
+              "label": "Geplande einddatum uitzondering (RoHS 4(e))"
             },
             {
               "date": "31.03.2027",
@@ -268,23 +295,22 @@
           ]
         },
         "tool": {
-          "kicker": "Normenwijzer",
-          "title": "Hoeveel licht heeft jouw veld nodig?",
-          "lead": "Kies je sport en je niveau en zie meteen welke norm geldt. Haalt jouw installatie dat? Wij meten het en maken gratis een lichtstudie op maat.",
-          "cta": "Laat je veld doorrekenen"
+          "title": "De norm voor uw veld",
+          "lead": "Kies uw sport en uw niveau en zie meteen welke norm geldt. Haalt uw installatie dat? Wij meten het en maken gratis een lichtstudie op maat.",
+          "cta": "Laat uw veld doorrekenen"
         },
         "featured": {
           "kicker": "Projecten",
-          "title": "Gemeten, niet beloofd",
-          "lead": "Onze projecten per sector, met locatie, jaartal en foto’s van de werf.",
+          "title": "Gebouwd & gemeten",
+          "lead": "Een selectie uit meer dan 500 projecten, per sector gerangschikt.",
+          "catalog_title": "Gemeten, niet beloofd",
           "badge_suffix": "uitgelicht",
           "cta_case": "Bekijk de case →",
           "cta_all": "Alle projecten →"
         },
         "contact": {
-          "kicker": "Contact",
-          "title": "Vraag je gratis lichtstudie aan",
-          "lead": "Binnen 24 uur bellen we je terug om een terreinbezoek in te plannen.",
+          "title": "Gratis lichtstudie",
+          "lead": "Binnen 24 uur bellen we u terug om een terreinbezoek in te plannen.",
           "phone_label": "Telefoon",
           "email_label": "E-mail",
           "address_label": "Adres",
@@ -298,10 +324,9 @@
         "hero": {
           "alt": "La Ghelamco Arena de nuit, vue aérienne",
           "credit_place": "Gand",
-          "kicker": "Éclairage de terrains · depuis 1936",
           "title_lead": "Une lumière conforme à la norme.",
           "title_accent": "Du terrain de club à la Pro League.",
-          "sub": "Nous concevons, installons et entretenons l’éclairage de terrains de sport, de stades et de sites industriels, entièrement en interne : de l’étude d’éclairage et des tranchées jusqu’au mât et à la mesure finale. Une équipe, un seul interlocuteur.",
+          "sub": "Depuis 1936, nous concevons, installons et entretenons l’éclairage de terrains de sport, de stades et de sites industriels, entièrement en interne : de l’étude d’éclairage et des tranchées jusqu’au mât et à la mesure finale. Une équipe, un seul interlocuteur.",
           "cta_primary": "Demandez une étude d’éclairage gratuite",
           "cta_secondary": "Voir les projets"
         },
@@ -327,7 +352,6 @@
           ]
         },
         "sectors": {
-          "kicker": "Secteurs",
           "title": "Choisissez votre terrain",
           "lead": "Un comité de club pense budget et licence, un gestionnaire de stade pense normes TV, un facility manager pense sécurité et disponibilité. Chaque terrain a son approche.",
           "cards": [
@@ -346,7 +370,7 @@
               "alt": "Le Bosuilstadion avec l’éclairage allumé"
             },
             {
-              "badge": "Industriel",
+              "badge": "Industrie",
               "title": "Industrie & infra",
               "text": "Terminaux, rail, ports et logistique. Fiable 24 h/24, 7 j/7, selon VCA*.",
               "link": "Voir les projets industriels →",
@@ -362,38 +386,32 @@
           ]
         },
         "method": {
-          "kicker": "Méthode",
           "title": "De la tranchée à l’armoire",
           "lead": "Chaque étape avec nos propres équipes et notre propre matériel. C’est pourquoi notre planning tient, et notre prix aussi.",
           "steps": [
             {
               "title": "Étude d’éclairage",
               "text": "Visite du terrain, mesure et simulation 3D selon la norme applicable.",
-              "pill": "Gratuit",
-              "alt": "Des ingénieurs examinent une simulation d’éclairage"
+              "alt": "Plan d’étude d’éclairage d’un terrain de sport avec mâts et niveaux de lux en aplats de couleur"
             },
             {
               "title": "Terrassement",
               "text": "Tranchées et fondations avec nos propres excavatrices.",
-              "pill": "Nos machines",
               "alt": "Armature d’une fondation de mât"
             },
             {
               "title": "Mâts",
               "text": "Pose ou réutilisation, avec nos propres grues et engins de levage.",
-              "pill": "Nos grues",
               "alt": "Deux grues posent un mât d’éclairage"
             },
             {
               "title": "Installation",
               "text": "Câblage, luminaires, commande et réglage de chaque point lumineux.",
-              "pill": "Nos techniciens",
               "alt": "Technicien dans une nacelle en haut d’un mât"
             },
             {
               "title": "Mesure finale",
               "text": "Mesure officielle selon la norme et contrat d’entretien.",
-              "pill": "10 ans de garantie",
               "alt": "Stade avec nouveau mât et éclairage allumé"
             }
           ],
@@ -409,24 +427,61 @@
           "reasons": [
             {
               "title": "Nos propres machines et grues",
-              "text": "Nous réalisons nous-mêmes les tranchées, les fondations et la pose des mâts. Pas d’attente de tiers, un seul planning."
+              "text": "Nous réalisons nous-mêmes les tranchées, les fondations et la pose des mâts. Pas d’attente de tiers, un seul planning.",
+              "tag": "100% FLOTTE PROPRE"
             },
             {
               "title": "Normes TV en interne",
-              "text": "Éclairement vertical, uniformité et lumière sans scintillement pour les retransmissions selon la FIFA et l’UEFA."
+              "text": "Éclairement vertical, uniformité et lumière sans scintillement pour les retransmissions selon la FIFA et l’UEFA.",
+              "tag": "NORMES TV FIFA · UEFA"
             },
             {
               "title": "Du sport au rail",
-              "text": "La même équipe éclaire stades, quais, terminaux, façades et espaces publics."
+              "text": "La même équipe éclaire stades, quais, terminaux, façades et espaces publics.",
+              "tag": "SPORT · RAIL · PUBLIC"
             },
             {
               "title": "Un seul responsable",
-              "text": "Étude d’éclairage, exécution, mesure finale et entretien chez un seul partenaire. VCA*, 10 ans de garantie."
+              "text": "Étude d’éclairage, exécution, mesure finale et entretien chez un seul partenaire. VCA*, 10 ans de garantie.",
+              "tag": "VCA* · 10 ANS GARANTIE"
             }
-          ]
+          ],
+          "typical_label": "Installateur classique",
+          "typical_meta": "4+ intervenants",
+          "typical_steps": [
+            {
+              "text": "Génie civil externe"
+            },
+            {
+              "text": "Location de grue"
+            },
+            {
+              "text": "Pose des luminaires"
+            },
+            {
+              "text": "Mesure séparée"
+            }
+          ],
+          "typical_footer": "Délais d’attente · Plannings multiples · Responsabilité divisée",
+          "claesen_label": "Claesen",
+          "claesen_meta": "1 équipe · 1 planning",
+          "claesen_steps": [
+            {
+              "text": "Étude d’éclairage"
+            },
+            {
+              "text": "Propres grues & mâts"
+            },
+            {
+              "text": "Mesure finale sur site"
+            },
+            {
+              "text": "VCA* · 10 ans garantie"
+            }
+          ],
+          "claesen_footer": "Un seul contrat · Sans attente de tiers"
         },
         "faq": {
-          "kicker": "Savoir",
           "title": "Questions fréquentes",
           "lead": "Normes, subsides et gêne lumineuse, expliqués par nos ingénieurs.",
           "questions": [
@@ -438,7 +493,7 @@
             },
             {
               "question": "Que faire de nos lampes à décharge après février 2027 ?",
-              "answer": "L’exemption qui autorise encore la vente prend fin. Les lampes existantes peuvent rester en service, mais les pièces de rechange deviendront plus rares et plus chères.",
+              "answer": "L’exemption qui autorise encore leur vente (RoHS 4(e)) devait prendre fin le 24.02.2027. Une demande de prolongation a été introduite ; tant qu’elle est examinée, l’exemption reste d’application. Les lampes existantes peuvent rester en service, mais les pièces de rechange deviendront plus rares et plus chères.",
               "tag_1": "RoHS",
               "tag_2": "Halogénures métalliques"
             },
@@ -463,7 +518,6 @@
           ]
         },
         "about": {
-          "kicker": "À propos",
           "title": "Depuis 1936. Un métier.",
           "lead": "Ce qui a commencé par l’éclairage des mines et de la sidérurgie se trouve aujourd’hui dans les stades de la Pro League et sur les quais d’Infrabel.",
           "image_alt": "Technicien Claesen sur le chantier, à côté d’une grue"
@@ -471,22 +525,22 @@
         "timeline": {
           "entries": [
             {
-              "text": "Début avec l’éclairage pour les mines et la sidérurgie.",
+              "text": "Nous commençons par l’éclairage des mines et de la sidérurgie.",
               "source_label": "Claesen Verlichting (déclaration de l’entreprise)"
             },
             {
-              "text": "Premiers projets d’éclairage sportif.",
+              "text": "Nos premiers projets d’éclairage sportif.",
               "source_label": "Claesen Verlichting (déclaration de l’entreprise)"
             },
             {
-              "text": "Constitution de la société actuelle, inscrite sous le numéro BE0413.993.228."
+              "text": "Nous constituons la société actuelle (numéro d’entreprise BE0413.993.228)."
             },
             {
-              "year_label": "Jusqu’en 2007",
-              "text": "Sous Jos Claesen, l’entreprise de Mopertingen devient spécialiste de l’éclairage de terrains et des mâts: les stades d’Anderlecht, de Genk, du GBA et de Malines, le rail et le Deurganckdok."
+              "year_label": "De 1974 à 2007",
+              "text": "Sous la direction de Jos Claesen, nous devenons à Mopertingen spécialistes de l’éclairage de terrains et des mâts : les stades d’Anderlecht, de Genk, du GBA et de Malines, le rail et le Deurganckdok."
             },
             {
-              "text": "Electro Bertels, de Balen, reprend Claesen."
+              "text": "Nous rejoignons Electro Bertels, à Balen."
             },
             {
               "text": "Première mondiale: nous sommes les premiers à éclairer un terrain de sport avec des projecteurs LED de Philips, un court de tennis à Merendree."
@@ -501,15 +555,14 @@
           "role": "Responsable des infrastructures"
         },
         "funding": {
-          "kicker": "Planning 2027",
-          "title": "Les lampes à décharge disparaissent. Les subsides se terminent.",
-          "lead": "L’exemption européenne pour les lampes aux halogénures métalliques prend fin. L’appel de Sport Vlaanderen pour les infrastructures sportives supralocales se clôture. Qui planifie dès maintenant fait la transition sereinement.",
+          "title": "2027 : fin des halogénures",
+          "lead": "L’exemption européenne (RoHS 4(e)) devait prendre fin le 24.02.2027 ; une demande de prolongation a été introduite et, tant qu’elle est examinée, l’exemption reste d’application. L’appel de Sport Vlaanderen pour les infrastructures sportives supralocales se clôture le 31.03.2027. Planifiez à temps, sans pression.",
           "guide_kicker": "Guide gratuit",
           "guide_title": "Éclairage sportif 2027",
-          "guide_text": "Normes, subsides et fin de la lampe à décharge. Pour les comités de club, les échevins et les services des sports.",
+          "guide_text": "Normes, subsides et sortie progressive de la lampe à décharge. Pour les comités de club, les échevins et les services des sports.",
           "dates": [
             {
-              "label": "Fin de l’exemption pour les lampes à décharge (RoHS)"
+              "label": "Échéance prévue de l’exemption (RoHS 4(e))"
             },
             {
               "label": "Date limite du subside Sport Vlaanderen"
@@ -517,22 +570,21 @@
           ]
         },
         "tool": {
-          "kicker": "Guide des normes",
-          "title": "De combien de lumière votre terrain a-t-il besoin ?",
+          "title": "La norme de votre terrain",
           "lead": "Choisissez votre sport et votre niveau et voyez tout de suite quelle norme s’applique. Votre installation l’atteint-elle ? Nous mesurons et réalisons gratuitement une étude d’éclairage sur mesure.",
           "cta": "Faites calculer votre terrain"
         },
         "featured": {
           "kicker": "Projets",
-          "title": "Mesuré, pas promis",
-          "lead": "Nos projets par secteur, avec le lieu, l’année et des photos du chantier.",
+          "title": "Construit & mesuré",
+          "lead": "Une sélection parmi plus de 500 projets, classés par secteur.",
+          "catalog_title": "Mesuré, pas promis",
           "badge_suffix": "à la une",
           "cta_case": "Voir le projet →",
           "cta_all": "Tous les projets →"
         },
         "contact": {
-          "kicker": "Contact",
-          "title": "Demandez votre étude d’éclairage gratuite",
+          "title": "Étude d’éclairage gratuite",
           "lead": "Nous vous rappelons dans les 24 heures pour planifier une visite.",
           "phone_label": "Téléphone",
           "email_label": "E-mail",
@@ -547,10 +599,9 @@
         "hero": {
           "alt": "Aerial view of the Ghelamco Arena at night",
           "credit_place": "Ghent",
-          "kicker": "Outdoor lighting · since 1936",
           "title_lead": "Light that meets the standard.",
           "title_accent": "From club pitches to pro stadiums.",
-          "sub": "We design, install and maintain lighting for sports grounds, stadiums and industrial sites, entirely in-house: from lighting study and trenching to mast and final measurement. One team, one point of contact.",
+          "sub": "Since 1936 we have designed, installed and maintained lighting for sports grounds, stadiums and industrial sites, entirely in-house: from lighting study and trenching to mast and final measurement. One team, one point of contact.",
           "cta_primary": "Request a free lighting study",
           "cta_secondary": "View projects"
         },
@@ -576,7 +627,6 @@
           ]
         },
         "sectors": {
-          "kicker": "Sectors",
           "title": "Choose your field",
           "lead": "A club board thinks about budget and licensing, a stadium manager about broadcast standards, a facility manager about safety and uptime. Every site gets its own approach.",
           "cards": [
@@ -595,7 +645,7 @@
               "alt": "Bosuil stadium with the floodlights on"
             },
             {
-              "badge": "Industrial",
+              "badge": "Industry",
               "title": "Industry & infrastructure",
               "text": "Terminals, rail, ports and logistics. Reliable 24/7, in line with VCA*.",
               "link": "View industrial projects →",
@@ -611,38 +661,32 @@
           ]
         },
         "method": {
-          "kicker": "Our method",
           "title": "From trench to switchboard",
           "lead": "Every step with our own people and our own equipment. That is why our schedule holds, and so does our price.",
           "steps": [
             {
               "title": "Lighting study",
               "text": "Site visit, measurement and 3D simulation to the right standard.",
-              "pill": "Free",
-              "alt": "Engineers review a lighting simulation"
+              "alt": "Lighting study plan of a sports pitch with mast positions and lux levels as colour zones"
             },
             {
               "title": "Groundwork",
               "text": "Trenches and foundations with our own excavators.",
-              "pill": "Own machines",
               "alt": "Reinforcement for a mast foundation"
             },
             {
               "title": "Masts",
               "text": "Erect or reuse them, with our own cranes and lifting equipment.",
-              "pill": "Own cranes",
               "alt": "Two cranes erect a floodlight mast"
             },
             {
               "title": "Installation",
               "text": "Cabling, fixtures, controls and aiming for every light point.",
-              "pill": "Own technicians",
               "alt": "Technician in an aerial lift at the top of a mast"
             },
             {
               "title": "Final measurement",
               "text": "Official measurement to the standard and a maintenance contract.",
-              "pill": "10-year warranty",
               "alt": "Stadium with a new mast and the lights on"
             }
           ],
@@ -658,24 +702,61 @@
           "reasons": [
             {
               "title": "Our own machines and cranes",
-              "text": "We dig the trenches, pour the foundations and erect the masts ourselves. No waiting for third parties, one schedule."
+              "text": "We dig the trenches, pour the foundations and erect the masts ourselves. No waiting for third parties, one schedule.",
+              "tag": "100% IN-HOUSE FLEET"
             },
             {
               "title": "Broadcast standards in-house",
-              "text": "Vertical illuminance, uniformity and flicker-free light for broadcasts according to FIFA and UEFA."
+              "text": "Vertical illuminance, uniformity and flicker-free light for broadcasts according to FIFA and UEFA.",
+              "tag": "FIFA · UEFA BROADCAST"
             },
             {
               "title": "From sport to rail",
-              "text": "The same team lights stadiums, platforms, terminals, façades and public spaces."
+              "text": "The same team lights stadiums, platforms, terminals, façades and public spaces.",
+              "tag": "SPORT · RAIL · PUBLIC"
             },
             {
               "title": "One point of responsibility",
-              "text": "Lighting study, execution, final measurement and maintenance with one partner. VCA*, 10-year warranty."
+              "text": "Lighting study, execution, final measurement and maintenance with one partner. VCA*, 10-year warranty.",
+              "tag": "VCA* · 10-YR WARRANTY"
             }
-          ]
+          ],
+          "typical_label": "Typical installer",
+          "typical_meta": "4+ parties",
+          "typical_steps": [
+            {
+              "text": "Civil subcontractor"
+            },
+            {
+              "text": "External crane hire"
+            },
+            {
+              "text": "Fixture installer"
+            },
+            {
+              "text": "Separate light audit"
+            }
+          ],
+          "typical_footer": "Handoff delays · Multiple schedules · Split liability",
+          "claesen_label": "Claesen",
+          "claesen_meta": "1 team · 1 schedule",
+          "claesen_steps": [
+            {
+              "text": "Lighting study"
+            },
+            {
+              "text": "Own cranes & masts"
+            },
+            {
+              "text": "Measured on site"
+            },
+            {
+              "text": "VCA* · 10-yr warranty"
+            }
+          ],
+          "claesen_footer": "One contract · Zero third-party wait"
         },
         "faq": {
-          "kicker": "Knowledge",
           "title": "Frequently asked questions",
           "lead": "Standards, subsidies and light nuisance, explained by our engineers.",
           "questions": [
@@ -687,7 +768,7 @@
             },
             {
               "question": "What about our metal halide lamps after February 2027?",
-              "answer": "The exemption that still allows their sale expires. Existing lamps may stay in use, but replacement parts will become scarcer and more expensive.",
+              "answer": "The exemption that still allows their sale (RoHS 4(e)) was due to expire on 24.02.2027. A renewal application has been filed; while it is under review, the exemption stays in force. Existing lamps may stay in use, but replacement parts will become scarcer and more expensive.",
               "tag_1": "RoHS",
               "tag_2": "Metal halide"
             },
@@ -712,7 +793,6 @@
           ]
         },
         "about": {
-          "kicker": "About us",
           "title": "Since 1936. One craft.",
           "lead": "What started with lighting for the mines and the steel industry now stands in Pro League stadiums and on Infrabel platforms.",
           "image_alt": "Claesen technician on site next to a crane"
@@ -720,22 +800,22 @@
         "timeline": {
           "entries": [
             {
-              "text": "Start with lighting for the mines and the steel industry.",
+              "text": "We start out lighting the mines and the steel industry.",
               "source_label": "Claesen Verlichting (company statement)"
             },
             {
-              "text": "First sports lighting projects.",
+              "text": "Our first sports lighting projects.",
               "source_label": "Claesen Verlichting (company statement)"
             },
             {
-              "text": "Incorporation of the current company, registered under number BE0413.993.228."
+              "text": "We incorporate the current company (company number BE0413.993.228)."
             },
             {
-              "year_label": "Until 2007",
-              "text": "Under Jos Claesen the company in Mopertingen becomes a specialist in field lighting and masts: the stadiums of Anderlecht, Genk, GBA and Mechelen, the railway and the Deurganckdok."
+              "year_label": "1974 to 2007",
+              "text": "Under Jos Claesen we grow in Mopertingen into specialists in field lighting and masts: the stadiums of Anderlecht, Genk, GBA and Mechelen, the railway and the Deurganckdok."
             },
             {
-              "text": "Electro Bertels from Balen takes over Claesen."
+              "text": "We become part of Electro Bertels in Balen."
             },
             {
               "text": "World first: we are the first to light a sports field with Philips LED floodlights, a tennis court in Merendree."
@@ -746,19 +826,18 @@
           ]
         },
         "quote": {
-          "quote": "They worked between matches and we lost not a single matchday. One team that arranges everything itself, you notice that.",
+          "quote": "They worked between matches and we didn't miss a single matchday. One team that handles everything itself, and you notice it.",
           "role": "Infrastructure manager"
         },
         "funding": {
-          "kicker": "Planning 2027",
-          "title": "Metal halide is disappearing. Subsidies are closing.",
-          "lead": "The European exemption for metal halide lamps expires. The Sport Vlaanderen call for supra-local sports infrastructure closes. Plan now and switch over without pressure.",
+          "title": "2027: metal halide ends",
+          "lead": "The European exemption (RoHS 4(e)) was due to expire on 24.02.2027; a renewal application has been filed and the exemption stays in force while it is under review. The Sport Vlaanderen call for supra-local sports infrastructure closes on 31.03.2027. Plan in good time, without pressure.",
           "guide_kicker": "Free guide",
           "guide_title": "Sports lighting 2027",
-          "guide_text": "Standards, subsidies and the end of metal halide. For club boards, aldermen and sports departments.",
+          "guide_text": "Standards, subsidies and the phase-out of metal halide. For club boards, aldermen and sports departments.",
           "dates": [
             {
-              "label": "End of the metal halide exemption (RoHS)"
+              "label": "Scheduled end of the exemption (RoHS 4(e))"
             },
             {
               "label": "Sport Vlaanderen subsidy deadline"
@@ -766,22 +845,21 @@
           ]
         },
         "tool": {
-          "kicker": "Standards guide",
-          "title": "How much light does your pitch need?",
+          "title": "Your pitch standard",
           "lead": "Choose your sport and level and see straight away which standard applies. Does your installation meet it? We measure it and make a tailored lighting study for free.",
           "cta": "Have your pitch calculated"
         },
         "featured": {
           "kicker": "Projects",
-          "title": "Measured, not promised",
-          "lead": "Our projects by sector, with location, year and photos from site.",
+          "title": "Built & measured",
+          "lead": "A selection from more than 500 projects, organised by sector.",
+          "catalog_title": "Measured, not promised",
           "badge_suffix": "featured",
           "cta_case": "View the case →",
           "cta_all": "All projects →"
         },
         "contact": {
-          "kicker": "Contact",
-          "title": "Request your free lighting study",
+          "title": "Free lighting study",
           "lead": "We call you back within 24 hours to schedule a site visit.",
           "phone_label": "Phone",
           "email_label": "Email",
@@ -796,10 +874,9 @@
         "hero": {
           "alt": "Luftaufnahme der Ghelamco Arena bei Nacht",
           "credit_place": "Gent",
-          "kicker": "Flutlicht und Außenbeleuchtung · seit 1936",
           "title_lead": "Licht, das die Norm erfüllt.",
           "title_accent": "Vom Vereinsplatz bis zur Pro League.",
-          "sub": "Wir planen, installieren und warten Beleuchtung für Sportplätze, Stadien und Industrieanlagen – komplett in Eigenregie: von der Lichtplanung und dem Graben bis zum Mast und zur Endmessung. Ein Team, ein Ansprechpartner.",
+          "sub": "Seit 1936 planen, installieren und warten wir Beleuchtung für Sportplätze, Stadien und Industrieanlagen – komplett in Eigenregie: von der Lichtplanung und dem Graben bis zum Mast und zur Endmessung. Ein Team, ein Ansprechpartner.",
           "cta_primary": "Kostenlose Lichtplanung anfragen",
           "cta_secondary": "Projekte ansehen"
         },
@@ -825,7 +902,6 @@
           ]
         },
         "sectors": {
-          "kicker": "Sektoren",
           "title": "Wählen Sie Ihr Gelände",
           "lead": "Ein Vereinsvorstand denkt an Budget und Lizenz, ein Stadionbetreiber an TV-Normen, ein Facility Manager an Sicherheit und Verfügbarkeit. Jedes Gelände bekommt seinen eigenen Ansatz.",
           "cards": [
@@ -860,38 +936,32 @@
           ]
         },
         "method": {
-          "kicker": "Arbeitsweise",
           "title": "Vom Graben bis zum Schaltschrank",
           "lead": "Jeder Schritt mit eigenem Personal und eigenem Gerät. Deshalb hält unser Zeitplan, und unser Preis auch.",
           "steps": [
             {
               "title": "Lichtplanung",
               "text": "Ortstermin, Messung und 3D-Simulation nach der passenden Norm.",
-              "pill": "Kostenlos",
-              "alt": "Ingenieure betrachten eine Lichtsimulation"
+              "alt": "Lichtplanung eines Sportfelds mit Mastpositionen und Lux-Werten als Farbflächen"
             },
             {
               "title": "Erdarbeiten",
               "text": "Gräben und Fundamente mit eigenen Baggern.",
-              "pill": "Eigene Maschinen",
               "alt": "Bewehrung für ein Mastfundament"
             },
             {
               "title": "Masten",
               "text": "Aufstellen oder weiterverwenden, mit eigenen Kränen und Hebezeugen.",
-              "pill": "Eigene Kräne",
               "alt": "Zwei Kräne stellen einen Lichtmast auf"
             },
             {
               "title": "Installation",
               "text": "Verkabelung, Leuchten, Steuerung und Ausrichtung jedes Lichtpunkts.",
-              "pill": "Eigene Techniker",
               "alt": "Techniker in einer Hubarbeitsbühne an der Mastspitze"
             },
             {
               "title": "Endmessung",
               "text": "Offizielle Messung nach der Norm und ein Wartungsvertrag.",
-              "pill": "10 Jahre Garantie",
               "alt": "Stadion mit neuem Mast und eingeschaltetem Flutlicht"
             }
           ],
@@ -907,24 +977,61 @@
           "reasons": [
             {
               "title": "Eigene Maschinen und Kräne",
-              "text": "Gräben, Fundamente und Masten erledigen wir selbst. Kein Warten auf Dritte, ein Zeitplan."
+              "text": "Gräben, Fundamente und Masten erledigen wir selbst. Kein Warten auf Dritte, ein Zeitplan.",
+              "tag": "100% EIGENER FUHRPARK"
             },
             {
               "title": "TV-Normen im Haus",
-              "text": "Vertikale Beleuchtungsstärke, Gleichmäßigkeit und flimmerfreies Licht für Übertragungen nach FIFA und UEFA."
+              "text": "Vertikale Beleuchtungsstärke, Gleichmäßigkeit und flimmerfreies Licht für Übertragungen nach FIFA und UEFA.",
+              "tag": "FIFA · UEFA TV-NORM"
             },
             {
               "title": "Vom Sport bis zur Schiene",
-              "text": "Dasselbe Team beleuchtet Stadien, Bahnsteige, Terminals, Fassaden und öffentliche Räume."
+              "text": "Dasselbe Team beleuchtet Stadien, Bahnsteige, Terminals, Fassaden und öffentliche Räume.",
+              "tag": "SPORT · SCHIENE · ÖFFENTLICH"
             },
             {
               "title": "Ein Verantwortlicher",
-              "text": "Lichtplanung, Ausführung, Endmessung und Wartung bei einem Partner. VCA*, 10 Jahre Garantie."
+              "text": "Lichtplanung, Ausführung, Endmessung und Wartung bei einem Partner. VCA*, 10 Jahre Garantie.",
+              "tag": "VCA* · 10 JAHRE GARANTIE"
             }
-          ]
+          ],
+          "typical_label": "Standard-Installateur",
+          "typical_meta": "4+ Parteien",
+          "typical_steps": [
+            {
+              "text": "Tiefbau extern"
+            },
+            {
+              "text": "Kranmiete extern"
+            },
+            {
+              "text": "Leuchtenmontage"
+            },
+            {
+              "text": "Separate Lichtmessung"
+            }
+          ],
+          "typical_footer": "Wartezeiten · Mehrere Zeitpläne · Geteilte Haftung",
+          "claesen_label": "Claesen",
+          "claesen_meta": "1 Team · 1 Zeitplan",
+          "claesen_steps": [
+            {
+              "text": "Lichtplanung"
+            },
+            {
+              "text": "Eigene Kräne & Masten"
+            },
+            {
+              "text": "Endmessung vor Ort"
+            },
+            {
+              "text": "VCA* · 10 Jahre Garantie"
+            }
+          ],
+          "claesen_footer": "Ein Vertrag · Kein Warten auf Dritte"
         },
         "faq": {
-          "kicker": "Wissen",
           "title": "Häufige Fragen",
           "lead": "Normen, Förderungen und Lichtimmissionen, erklärt von unseren Ingenieuren.",
           "questions": [
@@ -936,7 +1043,7 @@
             },
             {
               "question": "Was passiert mit unseren Metalldampflampen nach Februar 2027?",
-              "answer": "Die Ausnahme, die den Verkauf noch erlaubt, läuft aus. Bestehende Lampen dürfen weiter brennen, aber Ersatzteile werden knapper und teurer.",
+              "answer": "Die Ausnahme, die ihren Verkauf noch erlaubt (RoHS 4(e)), sollte am 24.02.2027 auslaufen. Ein Verlängerungsantrag wurde gestellt; solange er geprüft wird, gilt die Ausnahme weiter. Bestehende Lampen dürfen weiter brennen, aber Ersatzteile werden knapper und teurer.",
               "tag_1": "RoHS",
               "tag_2": "Metalldampf"
             },
@@ -961,7 +1068,6 @@
           ]
         },
         "about": {
-          "kicker": "Über uns",
           "title": "Seit 1936. Ein Handwerk.",
           "lead": "Was mit Beleuchtung für Bergwerke und die Stahlindustrie begann, steht heute in den Stadien der Pro League und auf den Bahnsteigen von Infrabel.",
           "image_alt": "Claesen-Techniker auf der Baustelle neben einem Kran"
@@ -969,22 +1075,22 @@
         "timeline": {
           "entries": [
             {
-              "text": "Anfänge mit Beleuchtung für Bergwerke und die Stahlindustrie.",
+              "text": "Wir beginnen mit Beleuchtung für Bergwerke und die Stahlindustrie.",
               "source_label": "Claesen Verlichting (Eigenangabe)"
             },
             {
-              "text": "Erste Projekte für Sportplatzbeleuchtung.",
+              "text": "Unsere ersten Projekte für Sportplatzbeleuchtung.",
               "source_label": "Claesen Verlichting (Eigenangabe)"
             },
             {
-              "text": "Gründung der heutigen Gesellschaft, eingetragen unter der Nummer BE0413.993.228."
+              "text": "Wir gründen die heutige Gesellschaft (Unternehmensnummer BE0413.993.228)."
             },
             {
-              "year_label": "Bis 2007",
-              "text": "Unter Jos Claesen wird der Betrieb in Mopertingen zum Spezialisten für Platzbeleuchtung und Masten: die Stadien von Anderlecht, Genk, GBA und Mechelen, die Bahn und das Deurganckdok."
+              "year_label": "1974 bis 2007",
+              "text": "Unter Jos Claesen werden wir in Mopertingen zum Spezialisten für Platzbeleuchtung und Masten: die Stadien von Anderlecht, Genk, GBA und Mechelen, die Bahn und das Deurganckdok."
             },
             {
-              "text": "Electro Bertels aus Balen übernimmt Claesen."
+              "text": "Wir werden Teil von Electro Bertels in Balen."
             },
             {
               "text": "Weltpremiere: Als Erste beleuchten wir einen Sportplatz mit LED-Strahlern von Philips, einen Tennisplatz in Merendree."
@@ -999,15 +1105,14 @@
           "role": "Infrastrukturverantwortlicher"
         },
         "funding": {
-          "kicker": "Planung 2027",
-          "title": "Halogen-Metalldampf verschwindet. Förderungen laufen aus.",
-          "lead": "Die europäische Ausnahme für Metalldampflampen läuft aus. Der Aufruf von Sport Vlaanderen für überörtliche Sportinfrastruktur endet. Wer jetzt plant, stellt in Ruhe um.",
+          "title": "2027: Ende der HQI-Lampen",
+          "lead": "Die europäische Ausnahme (RoHS 4(e)) sollte am 24.02.2027 auslaufen; ein Verlängerungsantrag wurde gestellt, und solange er geprüft wird, gilt die Ausnahme weiter. Der Aufruf von Sport Vlaanderen für überörtliche Sportinfrastruktur endet am 31.03.2027. Planen Sie rechtzeitig, ohne Druck.",
           "guide_kicker": "Kostenloser Leitfaden",
           "guide_title": "Sportbeleuchtung 2027",
-          "guide_text": "Normen, Förderungen und das Ende der Metalldampflampe. Für Vereinsvorstände, Schöffen und Sportämter.",
+          "guide_text": "Normen, Förderungen und der Ausstieg aus der Metalldampflampe. Für Vereinsvorstände, Schöffen und Sportämter.",
           "dates": [
             {
-              "label": "Ende der Ausnahme für Metalldampflampen (RoHS)"
+              "label": "Geplantes Ende der Ausnahme (RoHS 4(e))"
             },
             {
               "label": "Frist für die Förderung von Sport Vlaanderen"
@@ -1015,22 +1120,21 @@
           ]
         },
         "tool": {
-          "kicker": "Normenwegweiser",
-          "title": "Wie viel Licht braucht Ihr Platz?",
+          "title": "Die Norm für Ihr Feld",
           "lead": "Wählen Sie Ihre Sportart und Ihre Spielklasse und sehen Sie sofort, welche Norm gilt. Erfüllt Ihre Anlage sie? Wir messen nach und erstellen kostenlos eine maßgeschneiderte Lichtplanung.",
           "cta": "Platz berechnen lassen"
         },
         "featured": {
           "kicker": "Projekte",
-          "title": "Gemessen, nicht versprochen",
-          "lead": "Unsere Projekte nach Sektor, mit Ort, Jahr und Baustellenfotos.",
+          "title": "Gebaut & gemessen",
+          "lead": "Eine Auswahl aus mehr als 500 Projekten, nach Sektor geordnet.",
+          "catalog_title": "Gemessen, nicht versprochen",
           "badge_suffix": "ausgewählt",
           "cta_case": "Projekt ansehen →",
           "cta_all": "Alle Projekte →"
         },
         "contact": {
-          "kicker": "Kontakt",
-          "title": "Fordern Sie Ihre kostenlose Lichtplanung an",
+          "title": "Kostenlose Lichtplanung",
           "lead": "Wir rufen Sie innerhalb von 24 Stunden zurück, um einen Termin vor Ort zu vereinbaren.",
           "phone_label": "Telefon",
           "email_label": "E-Mail",
@@ -1047,20 +1151,19 @@
         "head": {
           "kicker": "Over ons",
           "title": "Terreinverlichting uit Mopertingen en Balen",
-          "lead": "Claesen Verlichting plaatst terrein- en mastverlichting voor clubs, stadions, industrie en gemeenten. Het bedrijf zegt sinds 1936 actief te zijn. Sinds 2007 maakt het deel uit van de Bertels-groep in Balen.",
+          "lead": "Wij plaatsen terrein- en mastverlichting voor clubs, stadions, industrie en gemeenten. Dat doen we sinds 1936, met eigen ploegen en eigen materieel. Sinds 2007 maken we deel uit van de Bertels-groep in Balen.",
           "breadcrumb_label": "Kruimelpad",
           "breadcrumb_home": "Home"
         },
         "history": {
           "kicker": "Geschiedenis",
           "title": "Tijdlijn",
-          "lead": "Bij elk jaar staat de bron. 1936 en 1964 zijn verklaringen van het bedrijf zelf. De andere feiten komen uit gepubliceerde bronnen.",
-          "source_heading": "Bron"
+          "lead": "Van verlichting voor de mijnen en de staalindustrie tot de stadions van vandaag: onze belangrijkste stappen."
         },
         "inhouse": {
           "kicker": "Zelf in huis",
           "title": "Wat we zelf doen",
-          "lead": "Van lichtstudie tot eindmeting werken we met eigen mensen en eigen materieel. Je hebt één aanspreekpunt."
+          "lead": "Van lichtstudie tot eindmeting werken we met eigen mensen en eigen materieel. U hebt één aanspreekpunt."
         },
         "team": {
           "kicker": "Team",
@@ -1074,22 +1177,21 @@
         },
         "seo": {
           "meta_title": "Over ons",
-          "meta_description": "Claesen Verlichting uit Mopertingen en Balen: terrein- en mastverlichting, eigen ploegen en eigen materieel. Met de geschiedenis en de bron bij elk jaar."
+          "meta_description": "Claesen Verlichting uit Mopertingen en Balen: sinds 1936 terrein- en mastverlichting, met eigen ploegen en eigen materieel."
         }
       },
       "fr": {
         "head": {
           "kicker": "À propos",
           "title": "Éclairage de terrains, de Mopertingen et Balen",
-          "lead": "Claesen Verlichting installe l’éclairage de terrains et de mâts pour les clubs, les stades, l’industrie et les communes. L’entreprise se dit active depuis 1936. Depuis 2007, elle fait partie du groupe Bertels à Balen.",
+          "lead": "Nous installons l’éclairage de terrains et de mâts pour les clubs, les stades, l’industrie et les communes. Nous le faisons depuis 1936, avec nos propres équipes et notre propre matériel. Depuis 2007, nous faisons partie du groupe Bertels à Balen.",
           "breadcrumb_label": "Fil d’Ariane",
           "breadcrumb_home": "Accueil"
         },
         "history": {
           "kicker": "Histoire",
           "title": "Chronologie",
-          "lead": "Chaque année indique sa source. 1936 et 1964 sont des déclarations de l’entreprise elle-même. Les autres faits viennent de sources publiées.",
-          "source_heading": "Source"
+          "lead": "De l’éclairage des mines et de la sidérurgie aux stades d’aujourd’hui : nos grandes étapes."
         },
         "inhouse": {
           "kicker": "En interne",
@@ -1108,22 +1210,21 @@
         },
         "seo": {
           "meta_title": "À propos",
-          "meta_description": "Claesen Verlichting, de Mopertingen et Balen: éclairage de terrains et de mâts, équipes et matériel propres. Avec l’histoire et la source pour chaque année."
+          "meta_description": "Claesen Verlichting, de Mopertingen et Balen : depuis 1936, l’éclairage de terrains et de mâts, avec nos propres équipes et notre propre matériel."
         }
       },
       "en": {
         "head": {
           "kicker": "About us",
           "title": "Field lighting from Mopertingen and Balen",
-          "lead": "Claesen Verlichting installs field and mast lighting for clubs, stadiums, industry and municipalities. The company says it has been active since 1936. Since 2007 it has been part of the Bertels group in Balen.",
+          "lead": "We install field and mast lighting for clubs, stadiums, industry and municipalities. We have done so since 1936, with our own crews and our own equipment. Since 2007 we have been part of the Bertels group in Balen.",
           "breadcrumb_label": "Breadcrumb",
           "breadcrumb_home": "Home"
         },
         "history": {
           "kicker": "History",
           "title": "Timeline",
-          "lead": "Every year shows its source. 1936 and 1964 are statements by the company itself. The other facts come from published sources.",
-          "source_heading": "Source"
+          "lead": "From lighting for the mines and the steel industry to today’s stadiums: our main milestones."
         },
         "inhouse": {
           "kicker": "In-house",
@@ -1142,22 +1243,21 @@
         },
         "seo": {
           "meta_title": "About us",
-          "meta_description": "Claesen Verlichting from Mopertingen and Balen: field and mast lighting, own crews and own equipment. With the history and the source for each year."
+          "meta_description": "Claesen Verlichting from Mopertingen and Balen: field and mast lighting since 1936, with our own crews and our own equipment."
         }
       },
       "de": {
         "head": {
           "kicker": "Über uns",
           "title": "Platzbeleuchtung aus Mopertingen und Balen",
-          "lead": "Claesen Verlichting installiert Platz- und Mastbeleuchtung für Vereine, Stadien, Industrie und Gemeinden. Der Betrieb gibt an, seit 1936 aktiv zu sein. Seit 2007 gehört er zur Bertels-Gruppe in Balen.",
+          "lead": "Wir installieren Platz- und Mastbeleuchtung für Vereine, Stadien, Industrie und Gemeinden. Das tun wir seit 1936, mit eigenen Teams und eigenem Gerät. Seit 2007 gehören wir zur Bertels-Gruppe in Balen.",
           "breadcrumb_label": "Brotkrumenpfad",
           "breadcrumb_home": "Startseite"
         },
         "history": {
           "kicker": "Geschichte",
           "title": "Zeitleiste",
-          "lead": "Zu jedem Jahr steht die Quelle. 1936 und 1964 sind Angaben des Unternehmens selbst. Die übrigen Fakten stammen aus veröffentlichten Quellen.",
-          "source_heading": "Quelle"
+          "lead": "Von der Beleuchtung für Bergwerke und Stahlindustrie bis zu den Stadien von heute: unsere wichtigsten Etappen."
         },
         "inhouse": {
           "kicker": "Im Haus",
@@ -1176,7 +1276,7 @@
         },
         "seo": {
           "meta_title": "Über uns",
-          "meta_description": "Claesen Verlichting aus Mopertingen und Balen: Platz- und Mastbeleuchtung, eigene Teams und eigenes Gerät. Mit Geschichte und Quelle zu jedem Jahr."
+          "meta_description": "Claesen Verlichting aus Mopertingen und Balen: seit 1936 Platz- und Mastbeleuchtung, mit eigenen Teams und eigenem Gerät."
         }
       }
     },
@@ -1185,7 +1285,7 @@
         "head": {
           "kicker": "Kennis",
           "title": "Veelgestelde vragen over terreinverlichting",
-          "lead": "Normen, subsidies en lichthinder, uitgelegd door onze ingenieurs. Staat jouw vraag er niet bij? Dan bellen we je binnen 24 uur terug.",
+          "lead": "Normen, subsidies en lichthinder, uitgelegd door onze ingenieurs. Staat uw vraag er niet bij? Dan bellen we u binnen 24 uur terug.",
           "breadcrumb_label": "Kruimelpad",
           "breadcrumb_home": "Home"
         },
@@ -1205,14 +1305,14 @@
         },
         "normen": {
           "kicker": "Normen",
-          "title": "Welke norm geldt voor jouw terrein?",
-          "text": "De normenwijzer toont per sport en niveau de verlichtingssterkte die we aanraden. Elke waarde heeft een bron. Per sector lees je welke normen daar gelden.",
+          "title": "Welke norm geldt voor uw terrein?",
+          "text": "De normenwijzer toont per sport en niveau de verlichtingssterkte die we aanraden. Elke waarde heeft een bron. Per sector leest u welke normen daar gelden.",
           "tool_link": "Open de normenwijzer →",
           "sectors_label": "Normen per sector"
         },
         "cta": {
           "title": "Nog een vraag?",
-          "text": "Stel ze bij je aanvraag. We antwoorden binnen 24 uur. De lichtstudie is gratis.",
+          "text": "Stel ze bij uw aanvraag. We antwoorden binnen 24 uur. De lichtstudie is gratis.",
           "button": "Gratis lichtstudie"
         },
         "seo": {
@@ -1346,13 +1446,13 @@
         },
         "audience": {
           "title": "Voor clubbesturen en gemeentelijke diensten",
-          "text": "Je beheert een voetbalveld, hockeyterrein of tennispark. Je moet budget verantwoorden en een licentie of vergunning halen. Wij werken voor clubs en gemeenten, van een training tot een competitieterrein."
+          "text": "U beheert een voetbalveld, hockeyterrein of tennispark. U moet budget verantwoorden en een licentie of vergunning halen. Wij werken voor clubs en gemeenten, van een training tot een competitieterrein."
         },
         "challenges": {
           "challenges": [
             {
               "title": "Gaslampen vervangen",
-              "text": "De uitzondering die de verkoop van metaalhalogeenlampen nog toelaat, vervalt in februari 2027. Vervangstukken worden schaarser en duurder."
+              "text": "De uitzondering die de verkoop van metaalhalogeenlampen nog toelaat (RoHS 4(e)), zou aflopen op 24.02.2027; zolang de ingediende verlengingsaanvraag loopt, blijft ze gelden. Vervangstukken worden schaarser en duurder."
             },
             {
               "title": "Bestaande masten hergebruiken",
@@ -1370,13 +1470,13 @@
         },
         "norms": {
           "title": "Normen voor voetbal, tennis en hockey",
-          "lead": "Dit zijn de klassen waarmee we rekenen in de lichtstudie. Je federatie of vergunning kan strengere eisen stellen."
+          "lead": "Dit zijn de klassen waarmee we rekenen in de lichtstudie. Uw federatie of vergunning kan strengere eisen stellen."
         },
         "faq": {
           "questions": [
             {
               "question": "Welke norm geldt voor mijn terrein?",
-              "answer": "Dat hangt af van de sport en het niveau waarop er gespeeld wordt. In de tabel hierboven staan de klassen. Je federatie of licentie kan strengere eisen stellen. Dat bekijken we bij de lichtstudie."
+              "answer": "Dat hangt af van de sport en het niveau waarop er gespeeld wordt. In de tabel hierboven staan de klassen. Uw federatie of licentie kan strengere eisen stellen. Dat bekijken we bij de lichtstudie."
             },
             {
               "question": "Kunnen onze bestaande masten blijven staan?",
@@ -1406,7 +1506,7 @@
           "challenges": [
             {
               "title": "Remplacer les lampes à décharge",
-              "text": "L’exception qui autorise encore la vente de lampes aux halogénures métalliques expire en février 2027. Les pièces de rechange deviennent plus rares et plus chères."
+              "text": "L’exemption qui autorise encore la vente de lampes aux halogénures métalliques (RoHS 4(e)) devait prendre fin le 24.02.2027 ; tant que la demande de prolongation introduite est examinée, elle reste d’application. Les pièces de rechange deviennent plus rares et plus chères."
             },
             {
               "title": "Réutiliser les mâts existants",
@@ -1460,7 +1560,7 @@
           "challenges": [
             {
               "title": "Replacing gas-discharge lamps",
-              "text": "The exemption that still allows the sale of metal-halide lamps ends in February 2027. Spare parts become scarcer and more expensive."
+              "text": "The exemption that still allows the sale of metal-halide lamps (RoHS 4(e)) was due to expire on 24.02.2027; while the renewal application that has been filed is under review, it stays in force. Spare parts become scarcer and more expensive."
             },
             {
               "title": "Reusing existing masts",
@@ -1514,7 +1614,7 @@
           "challenges": [
             {
               "title": "Gasentladungslampen ersetzen",
-              "text": "Die Ausnahme, die den Verkauf von Metallhalogenlampen noch erlaubt, endet im Februar 2027. Ersatzteile werden knapper und teurer."
+              "text": "Die Ausnahme, die den Verkauf von Metallhalogenlampen noch erlaubt (RoHS 4(e)), sollte am 24.02.2027 auslaufen; solange der gestellte Verlängerungsantrag geprüft wird, gilt sie weiter. Ersatzteile werden knapper und teurer."
             },
             {
               "title": "Bestehende Masten weiterverwenden",
@@ -1564,7 +1664,7 @@
         },
         "audience": {
           "title": "Voor stadionmanagers en technische diensten",
-          "text": "Je beheert een stadion waar wedstrijden live uitgezonden worden. De verlichting mag niet uitvallen en moet aan de reglementen van de competitie voldoen. Wij verlichten stadions voor competitie en tv."
+          "text": "U beheert een stadion waar wedstrijden live uitgezonden worden. De verlichting mag niet uitvallen en moet aan de reglementen van de competitie voldoen. Wij verlichten stadions voor competitie en tv."
         },
         "challenges": {
           "challenges": [
@@ -1766,13 +1866,13 @@
         },
         "audience": {
           "title": "Voor facility managers en infrabeheerders",
-          "text": "Je beheert een terminal, een haven, een perron of een logistieke site. De verlichting moet veilig en beschikbaar zijn, ook ’s nachts. Wij werken op zulke sites met eigen technici en eigen materieel."
+          "text": "U beheert een terminal, een haven, een perron of een logistieke site. De verlichting moet veilig en beschikbaar zijn, ook ’s nachts. Wij werken op zulke sites met eigen technici en eigen materieel."
         },
         "challenges": {
           "challenges": [
             {
               "title": "Verlichting die niet uitvalt",
-              "text": "Op een terminal of aan een spoor werk je dag en nacht. We stellen de installatie per lichtpunt af en sluiten af met een eindmeting en een onderhoudscontract."
+              "text": "Op een terminal of aan een spoor wordt dag en nacht gewerkt. We stellen de installatie per lichtpunt af en sluiten af met een eindmeting en een onderhoudscontract."
             },
             {
               "title": "Veilig werken op een actieve site",
@@ -1788,7 +1888,7 @@
           "questions": [
             {
               "question": "Werken jullie volgens VCA*?",
-              "answer": "Ja. Onze ploeg werkt volgens VCA*. Vraag het bewijs bij je offerte."
+              "answer": "Ja. Onze ploeg werkt volgens VCA*. Vraag het bewijs bij uw offerte."
             },
             {
               "question": "Wie doet de grondwerken en de masten?",
@@ -1952,7 +2052,7 @@
         },
         "audience": {
           "title": "Voor steden, gemeenten en eigenaars van gebouwen",
-          "text": "Je beheert een plein, een wandelpad, een beschermd gebouw of een gevel. De verlichting moet veilig voelen, het gebouw of de plek tot zijn recht laten komen en de omgeving niet storen."
+          "text": "U beheert een plein, een wandelpad, een beschermd gebouw of een gevel. De verlichting moet veilig voelen, het gebouw of de plek tot zijn recht laten komen en de omgeving niet storen."
         },
         "challenges": {
           "challenges": [
@@ -2154,7 +2254,6 @@
           "col_source": "Bron",
           "col_tv": "Tv-categorie",
           "table_caption": "Normwaarden",
-          "unverified_badge": "Niet geverifieerd",
           "no_source": "Geen bron beschikbaar",
           "more_link": "Alle sporten en niveaus in de Normenwijzer →"
         },
@@ -2169,8 +2268,8 @@
           "title": "Vragen over deze sector"
         },
         "cta": {
-          "title": "Laat ons je terrein bekijken",
-          "text": "Beschrijf je project in enkele regels. We nemen binnen 24 uur contact op. De lichtstudie is gratis."
+          "title": "Laat ons uw terrein bekijken",
+          "text": "Beschrijf uw project in enkele regels. We nemen binnen 24 uur contact op. De lichtstudie is gratis."
         }
       },
       "fr": {
@@ -2196,7 +2295,6 @@
           "col_source": "Source",
           "col_tv": "Catégorie TV",
           "table_caption": "Valeurs normatives",
-          "unverified_badge": "Non vérifié",
           "no_source": "Aucune source disponible",
           "more_link": "Tous les sports et niveaux dans le guide des normes →"
         },
@@ -2238,7 +2336,6 @@
           "col_source": "Source",
           "col_tv": "TV category",
           "table_caption": "Standard values",
-          "unverified_badge": "Not verified",
           "no_source": "No source available",
           "more_link": "All sports and levels in the standards guide →"
         },
@@ -2280,7 +2377,6 @@
           "col_source": "Quelle",
           "col_tv": "TV-Kategorie",
           "table_caption": "Normwerte",
-          "unverified_badge": "Nicht verifiziert",
           "no_source": "Keine Quelle verfügbar",
           "more_link": "Alle Sportarten und Stufen im Normen-Ratgeber →"
         },
@@ -2309,22 +2405,22 @@
           "sections": [
             {
               "heading": "Wie zijn we",
-              "paragraphs": "Claesen Verlichting verwerkt je gegevens als je ons via deze website contacteert. Wij zijn de verwerkingsverantwoordelijke.",
+              "paragraphs": "Claesen Verlichting verwerkt uw gegevens als u ons via deze website contacteert. Wij zijn de verwerkingsverantwoordelijke.",
               "items": "Handelsnaam: Claesen Verlichting\nJuridische entiteit en ondernemingsnummer: [TE BEVESTIGEN]\nBTW-nummer: [TE BEVESTIGEN]\nAdres: Benoit Jansenstraat 4, 2490 Balen\nTelefoon: 089 41 32 40\nE-mail: info@claesen-verlichting.be\nFunctionaris voor gegevensbescherming: [TE BEVESTIGEN]"
             },
             {
               "heading": "Welke gegevens",
-              "paragraphs": "Je geeft ze zelf in via het offerteformulier of het formulier voor de gids. Dit zijn de gegevens:",
-              "items": "Offerteformulier: naam, club, gemeente of bedrijf, e-mailadres, telefoonnummer (optioneel), het type project, de timing en je bericht.\nFormulier voor de gids: je e-mailadres.\nBij beide formulieren: de taal van de pagina, je toestemming en het tijdstip van je aanvraag.\nJe IP-adres. Onze server gebruikt het om misbruik te beperken (maximaal 10 aanvragen per minuut per IP-adres)."
+              "paragraphs": "U geeft ze zelf in via het offerteformulier of het formulier voor de gids. Dit zijn de gegevens:",
+              "items": "Offerteformulier: naam, club, gemeente of bedrijf, e-mailadres, telefoonnummer (optioneel), het type project, de timing en uw bericht.\nFormulier voor de gids: uw e-mailadres.\nBij beide formulieren: de taal van de pagina, uw toestemming en het tijdstip van uw aanvraag.\nUw IP-adres. Onze server gebruikt het om misbruik te beperken (maximaal 10 aanvragen per minuut per IP-adres)."
             },
             {
               "heading": "Waarom we ze gebruiken",
-              "paragraphs": "We gebruiken je gegevens voor deze doelen:",
-              "items": "Je aanvraag beantwoorden en je terugbellen voor een terreinbezoek of lichtstudie.\nJe de gids Sportverlichting 2027 bezorgen. Een medewerker stuurt de gids handmatig.\nJe een bevestigingsmail sturen, in de taal van de pagina.\nElke aanvraag wordt ook als prospect in onze commerciële opvolging geregistreerd, zodat we je kunnen opvolgen. Rechtsgrond en gebruik voor marketing: [TE BEVESTIGEN]"
+              "paragraphs": "We gebruiken uw gegevens voor deze doelen:",
+              "items": "Uw aanvraag beantwoorden en u terugbellen voor een terreinbezoek of lichtstudie.\nU de gids Sportverlichting 2027 bezorgen. Een medewerker stuurt de gids handmatig.\nU een bevestigingsmail sturen, in de taal van de pagina.\nElke aanvraag wordt ook als prospect in onze commerciële opvolging geregistreerd, zodat we u kunnen opvolgen. Rechtsgrond en gebruik voor marketing: [TE BEVESTIGEN]"
             },
             {
               "heading": "Met wie we ze delen",
-              "paragraphs": "Je gegevens komen terecht in ons eigen backoffice (een Laravel-toepassing) en in onze mailbox. Dat backoffice draait op onze servers of bij onze hostingpartner.\n\nHostingpartner en locatie van de servers: [TE BEVESTIGEN]\n\nWe verkopen je gegevens niet. Buiten onze hostingpartner delen we ze met niemand, tenzij de wet het vraagt."
+              "paragraphs": "Uw gegevens komen terecht in ons eigen backoffice (een Laravel-toepassing) en in onze mailbox. Dat backoffice draait op onze servers of bij onze hostingpartner.\n\nHostingpartner en locatie van de servers: [TE BEVESTIGEN]\n\nWe verkopen uw gegevens niet. Buiten onze hostingpartner delen we ze met niemand, tenzij de wet het vraagt."
             },
             {
               "heading": "Hoe lang we ze bewaren",
@@ -2332,11 +2428,11 @@
             },
             {
               "heading": "Cookies",
-              "paragraphs": "Deze website plaatst geen cookies en gebruikt geen localStorage of sessionStorage. Er zijn geen analyse-, advertentie- of trackingtools.\n\nDe lettertypes staan op onze eigen server. Je browser laadt dus niets van Google Fonts of andere externe partijen.\n\nDe taalkeuze is een gewone link, geen cookie. Daarom is er geen cookiebanner.\n\nAls dit verandert, bijvoorbeeld door een analysetool, passen we deze tekst aan en vragen we eerst je toestemming."
+              "paragraphs": "Deze website plaatst geen cookies en gebruikt geen localStorage of sessionStorage. Er zijn geen analyse-, advertentie- of trackingtools.\n\nDe lettertypes staan op onze eigen server. Uw browser laadt dus niets van Google Fonts of andere externe partijen.\n\nDe taalkeuze is een gewone link, geen cookie. Daarom is er geen cookiebanner.\n\nAls dit verandert, bijvoorbeeld door een analysetool, passen we deze tekst aan en vragen we eerst uw toestemming."
             },
             {
-              "heading": "Jouw rechten",
-              "paragraphs": "Op basis van de AVG (GDPR) heb je recht op inzage, correctie, verwijdering, beperking van de verwerking, overdraagbaarheid en bezwaar. Je kan je toestemming ook altijd intrekken. Mail ons op info@claesen-verlichting.be of bel 089 41 32 40.\n\nBen je niet tevreden met ons antwoord? Dan kan je een klacht indienen bij de Gegevensbeschermingsautoriteit (GBA), Drukpersstraat 35, 1000 Brussel, www.gegevensbeschermingsautoriteit.be, contact@apd-gba.be."
+              "heading": "Uw rechten",
+              "paragraphs": "Op basis van de AVG (GDPR) hebt u recht op inzage, correctie, verwijdering, beperking van de verwerking, overdraagbaarheid en bezwaar. U kunt uw toestemming ook altijd intrekken. Mail ons op info@claesen-verlichting.be of bel 089 41 32 40.\n\nBent u niet tevreden met ons antwoord? Dan kunt u een klacht indienen bij de Gegevensbeschermingsautoriteit (GBA), Drukpersstraat 35, 1000 Brussel, www.gegevensbeschermingsautoriteit.be, contact@apd-gba.be."
             }
           ]
         },
@@ -2352,7 +2448,7 @@
           "draft_text": "Deze tekst is gebaseerd op wat de website vandaag doet. Teksten tussen [TE BEVESTIGEN] zijn nog niet bevestigd."
         },
         "seo": {
-          "meta_description": "Welke gegevens Claesen Verlichting verwerkt via deze website, waarom en hoe lang. Ook je rechten en hoe je ons bereikt."
+          "meta_description": "Welke gegevens Claesen Verlichting verwerkt via deze website, waarom en hoe lang. Ook uw rechten en hoe u ons bereikt."
         }
       },
       "fr": {
@@ -2562,9 +2658,10 @@
         "projects": {
           "proj_filter_label": "Filter op sector",
           "proj_filter_all": "Alle",
-          "proj_cat_sport": "Sport",
-          "proj_cat_ind": "Industrieel",
-          "proj_cat_pub": "Publiek",
+          "proj_cat_sport": "Clubs & gemeenten",
+          "proj_cat_stad": "Stadions",
+          "proj_cat_ind": "Industrie & infra",
+          "proj_cat_pub": "Publieke ruimtes",
           "proj_count": "{n} van {total}",
           "proj_view_label": "Weergave",
           "proj_view_grid": "Raster",
@@ -2600,7 +2697,7 @@
           "case_next_cta": "Bekijk de case →",
           "case_similar_a": "Een gelijkaardig",
           "case_similar_b": "project?",
-          "case_similar_text": "Vraag een gratis lichtstudie aan. Binnen 24 uur bellen we je terug."
+          "case_similar_text": "Vraag een gratis lichtstudie aan. Binnen 24 uur bellen we u terug."
         },
         "form_quote": {
           "form_step_type": "Type project",
@@ -2618,31 +2715,31 @@
           "form_label_org": "Club / gemeente / bedrijf",
           "form_label_mail": "E-mail",
           "form_label_phone": "Telefoon",
-          "form_label_msg": "Wat wil je verlichten?",
+          "form_label_msg": "Wat wilt u verlichten?",
           "form_ph_msg": "Bv. 2 voetbalvelden, nu gaslampen, licentie 2e provinciale",
           "form_required_sr": "verplicht",
           "form_hp_label": "Laat dit veld leeg",
           "form_consent": "Ik ga akkoord met de {privacy}.",
           "form_privacy_link": "Privacyverklaring",
-          "form_privacy_note": "We gebruiken je gegevens alleen om je aanvraag te beantwoorden.",
+          "form_privacy_note": "We gebruiken uw gegevens alleen om uw aanvraag te beantwoorden.",
           "form_submit": "Verstuur aanvraag →",
           "form_sending": "Bezig met verzenden…",
           "form_ok_title": "Bedankt, {name}",
-          "form_ok_text": "We hebben je aanvraag voor {type} ({org}) goed ontvangen. Binnen 24 uur bellen we je om een terreinbezoek in te plannen.",
+          "form_ok_text": "We hebben uw aanvraag voor {type} ({org}) goed ontvangen. Binnen 24 uur bellen we u om een terreinbezoek in te plannen.",
           "form_again": "Nieuwe aanvraag",
           "form_quote_msg_type": "Type project: {type}",
           "form_quote_msg_timing": "Timing: {timing}",
           "form_quote_msg_text": "Bericht: {text}"
         },
         "form_errors": {
-          "form_err_name": "Vul je naam in.",
-          "form_err_org": "Vul je club, gemeente of bedrijf in.",
+          "form_err_name": "Vul uw naam in.",
+          "form_err_org": "Vul uw club, gemeente of bedrijf in.",
           "form_err_mail": "Vul een geldig e-mailadres in, bv. naam@club.be.",
-          "form_err_consent": "Vink aan dat je akkoord gaat met de privacyverklaring.",
+          "form_err_consent": "Vink aan dat u akkoord gaat met de privacyverklaring.",
           "form_err_too_long": "Maximaal {max} tekens.",
-          "form_err_throttled": "Je hebt te veel aanvragen na elkaar verstuurd. Probeer het over een minuutje opnieuw, of bel ons op 089 41 32 40 of mail naar info@claesen-verlichting.be.",
-          "form_err_unavailable": "Je aanvraag is niet verstuurd. Probeer het zo meteen opnieuw, of bel ons op 089 41 32 40 of mail naar info@claesen-verlichting.be.",
-          "form_err_invalid": "Je aanvraag kon niet worden verwerkt. Controleer de ingevulde gegevens en probeer opnieuw."
+          "form_err_throttled": "U hebt te veel aanvragen na elkaar verstuurd. Probeer het over een minuutje opnieuw, of bel ons op 089 41 32 40 of mail naar info@claesen-verlichting.be.",
+          "form_err_unavailable": "Uw aanvraag is niet verstuurd. Probeer het zo meteen opnieuw, of bel ons op 089 41 32 40 of mail naar info@claesen-verlichting.be.",
+          "form_err_invalid": "Uw aanvraag kon niet worden verwerkt. Controleer de ingevulde gegevens en probeer opnieuw."
         },
         "form_guide": {
           "form_guide_label": "E-mailadres",
@@ -2654,8 +2751,8 @@
           "form_guide_msg": "Aanvraag gratis gids “Sportverlichting 2027”. Graag per e-mail bezorgen."
         },
         "tool": {
-          "tool_group_sport": "01 — Sport",
-          "tool_group_level": "02 — Niveau",
+          "tool_group_sport": "Sport",
+          "tool_group_level": "Niveau",
           "tool_sport_voetbal": "Voetbal",
           "tool_sport_tennis": "Tennis",
           "tool_sport_hockey": "Hockey",
@@ -2670,15 +2767,16 @@
           "tool_unit_tv": "verticale lux · richting camera’s",
           "tool_tv_big": "TV",
           "tool_unverified": "Nog niet geverifieerd: deze waarde is indicatief en wordt nog nagekeken aan de bron. Vraag ons om de actuele norm.",
+          "tool_footnote": "Indicatieve waarden volgens EN 12193, FIH en UEFA (Stadium Lighting Guide, stadionreglement); de licentie-eisen van uw bond en van de Pro League gaan voor.",
           "tool_source": "Bron"
         },
         "meta": {
           "meta_home_title": "Claesen Verlichting · Terreinverlichting sinds 1936",
           "meta_home_desc": "Terreinverlichting voor clubs, stadions, industrie en publieke ruimtes. Van lichtstudie en sleuven tot mast en eindmeting, alles in eigen beheer.",
           "meta_projects_title": "Projecten",
-          "meta_projects_desc": "Gerealiseerde projecten met de cijfers die een bestuur of ingenieur wil zien: norm, lux, armaturen, doorlooptijd en resultaat.",
+          "meta_projects_desc": "Een selectie uit meer dan 500 projecten voor clubs, stadions, industrie en publieke ruimtes, per sector te filteren.",
           "meta_contact_title": "Contact en gratis lichtstudie",
-          "meta_contact_desc": "Vraag je gratis lichtstudie aan. We bellen je binnen 24 uur terug om een terreinbezoek in te plannen."
+          "meta_contact_desc": "Vraag uw gratis lichtstudie aan. We bellen u binnen 24 uur terug om een terreinbezoek in te plannen."
         }
       },
       "fr": {
@@ -2724,9 +2822,10 @@
         "projects": {
           "proj_filter_label": "Filtrer par secteur",
           "proj_filter_all": "Tous",
-          "proj_cat_sport": "Sport",
-          "proj_cat_ind": "Industriel",
-          "proj_cat_pub": "Public",
+          "proj_cat_sport": "Clubs & communes",
+          "proj_cat_stad": "Stades",
+          "proj_cat_ind": "Industrie & infra",
+          "proj_cat_pub": "Espaces publics",
           "proj_count": "{n} sur {total}",
           "proj_view_label": "Affichage",
           "proj_view_grid": "Grille",
@@ -2816,8 +2915,8 @@
           "form_guide_msg": "Demande du guide gratuit « Éclairage sportif 2027 ». À envoyer par e-mail, merci."
         },
         "tool": {
-          "tool_group_sport": "01 — Sport",
-          "tool_group_level": "02 — Niveau",
+          "tool_group_sport": "Sport",
+          "tool_group_level": "Niveau",
           "tool_sport_voetbal": "Football",
           "tool_sport_tennis": "Tennis",
           "tool_sport_hockey": "Hockey",
@@ -2832,13 +2931,14 @@
           "tool_unit_tv": "lux verticaux · vers les caméras",
           "tool_tv_big": "TV",
           "tool_unverified": "Pas encore vérifié : cette valeur est indicative et doit encore être contrôlée à la source. Demandez-nous la norme en vigueur.",
+          "tool_footnote": "Valeurs indicatives selon l’EN 12193, la FIH et l’UEFA (Stadium Lighting Guide, règlement des stades) ; les exigences de licence de votre fédération et de la Pro League priment.",
           "tool_source": "Source"
         },
         "meta": {
           "meta_home_title": "Claesen Verlichting · Éclairage de terrains depuis 1936",
           "meta_home_desc": "Éclairage de terrains pour clubs, stades, industrie et espaces publics. De l’étude d’éclairage et des tranchées jusqu’au mât et à la mesure finale, tout en interne.",
           "meta_projects_title": "Projets",
-          "meta_projects_desc": "Projets réalisés avec les chiffres qu’un comité ou un ingénieur veut voir : norme, lux, projecteurs, délai et résultat.",
+          "meta_projects_desc": "Une sélection parmi plus de 500 projets pour clubs, stades, industrie et espaces publics, filtrable par secteur.",
           "meta_contact_title": "Contact et étude d’éclairage gratuite",
           "meta_contact_desc": "Demandez votre étude d’éclairage gratuite. Nous vous rappelons dans les 24 heures pour planifier une visite."
         }
@@ -2886,9 +2986,10 @@
         "projects": {
           "proj_filter_label": "Filter by sector",
           "proj_filter_all": "All",
-          "proj_cat_sport": "Sport",
-          "proj_cat_ind": "Industrial",
-          "proj_cat_pub": "Public",
+          "proj_cat_sport": "Clubs & municipalities",
+          "proj_cat_stad": "Stadiums",
+          "proj_cat_ind": "Industry & infrastructure",
+          "proj_cat_pub": "Public spaces",
           "proj_count": "{n} of {total}",
           "proj_view_label": "View",
           "proj_view_grid": "Grid",
@@ -2978,8 +3079,8 @@
           "form_guide_msg": "Request for the free guide “Sports Lighting 2027”. Please send it by e-mail."
         },
         "tool": {
-          "tool_group_sport": "01 — Sport",
-          "tool_group_level": "02 — Level",
+          "tool_group_sport": "Sport",
+          "tool_group_level": "Level",
           "tool_sport_voetbal": "Football",
           "tool_sport_tennis": "Tennis",
           "tool_sport_hockey": "Hockey",
@@ -2994,13 +3095,14 @@
           "tool_unit_tv": "vertical lux · towards the cameras",
           "tool_tv_big": "TV",
           "tool_unverified": "Not yet verified: this value is indicative and still has to be checked at the source. Ask us for the current standard.",
+          "tool_footnote": "Indicative values based on EN 12193, FIH and UEFA (Stadium Lighting Guide, stadium regulations); the licensing requirements of your federation and the Pro League take precedence.",
           "tool_source": "Source"
         },
         "meta": {
           "meta_home_title": "Claesen Verlichting · Outdoor lighting since 1936",
           "meta_home_desc": "Outdoor lighting for clubs, stadiums, industry and public spaces. From lighting study and trenching to mast and final measurement, everything in-house.",
           "meta_projects_title": "Projects",
-          "meta_projects_desc": "Delivered projects with the figures a board or engineer wants to see: standard, lux, fixtures, lead time and outcome.",
+          "meta_projects_desc": "A selection from more than 500 projects for clubs, stadiums, industry and public spaces, filterable by sector.",
           "meta_contact_title": "Contact and free lighting study",
           "meta_contact_desc": "Request your free lighting study. We call you back within 24 hours to schedule a site visit."
         }
@@ -3048,9 +3150,10 @@
         "projects": {
           "proj_filter_label": "Nach Sektor filtern",
           "proj_filter_all": "Alle",
-          "proj_cat_sport": "Sport",
-          "proj_cat_ind": "Industrie",
-          "proj_cat_pub": "Öffentlich",
+          "proj_cat_sport": "Vereine & Gemeinden",
+          "proj_cat_stad": "Stadien",
+          "proj_cat_ind": "Industrie & Infrastruktur",
+          "proj_cat_pub": "Öffentliche Räume",
           "proj_count": "{n} von {total}",
           "proj_view_label": "Ansicht",
           "proj_view_grid": "Raster",
@@ -3140,8 +3243,8 @@
           "form_guide_msg": "Anfrage für den kostenlosen Leitfaden „Sportbeleuchtung 2027“. Bitte per E-Mail zusenden."
         },
         "tool": {
-          "tool_group_sport": "01 — Sport",
-          "tool_group_level": "02 — Niveau",
+          "tool_group_sport": "Sport",
+          "tool_group_level": "Niveau",
           "tool_sport_voetbal": "Fußball",
           "tool_sport_tennis": "Tennis",
           "tool_sport_hockey": "Hockey",
@@ -3156,13 +3259,14 @@
           "tool_unit_tv": "vertikale Lux · Richtung Kameras",
           "tool_tv_big": "TV",
           "tool_unverified": "Noch nicht verifiziert: Dieser Wert ist indikativ und muss noch an der Quelle geprüft werden. Fragen Sie uns nach der aktuellen Norm.",
+          "tool_footnote": "Richtwerte nach EN 12193, FIH und UEFA (Stadium Lighting Guide, Stadionreglement); die Lizenzvorgaben Ihres Verbands und der Pro League haben Vorrang.",
           "tool_source": "Quelle"
         },
         "meta": {
           "meta_home_title": "Claesen Verlichting · Außenbeleuchtung seit 1936",
           "meta_home_desc": "Außenbeleuchtung für Vereine, Stadien, Industrie und öffentliche Räume. Von der Lichtplanung und dem Graben bis zum Mast und zur Endmessung, alles in Eigenregie.",
           "meta_projects_title": "Projekte",
-          "meta_projects_desc": "Realisierte Projekte mit den Zahlen, die ein Vorstand oder Ingenieur sehen will: Norm, Lux, Leuchten, Bauzeit und Ergebnis.",
+          "meta_projects_desc": "Eine Auswahl aus mehr als 500 Projekten für Vereine, Stadien, Industrie und öffentliche Räume, nach Sektor filterbar.",
           "meta_contact_title": "Kontakt und kostenlose Lichtplanung",
           "meta_contact_desc": "Fordern Sie Ihre kostenlose Lichtplanung an. Wir rufen Sie innerhalb von 24 Stunden zurück, um einen Termin vor Ort zu vereinbaren."
         }
@@ -3177,29 +3281,29 @@
         },
         "message": {
           "text": "Deze pagina bestaat niet (meer).",
-          "link_home": "Naar de homepage",
-          "link_projects": "Bekijk projecten"
+          "link_home": "Homepage",
+          "link_projects": "Projecten"
         }
       },
       "fr": {
         "message": {
           "text": "Cette page n’existe pas (ou plus).",
-          "link_home": "Vers l’accueil",
-          "link_projects": "Voir les projets"
+          "link_home": "Accueil",
+          "link_projects": "Projets"
         }
       },
       "en": {
         "message": {
           "text": "This page does not exist (anymore).",
-          "link_home": "Go to the homepage",
-          "link_projects": "View projects"
+          "link_home": "Homepage",
+          "link_projects": "Projects"
         }
       },
       "de": {
         "message": {
           "text": "Diese Seite gibt es nicht (mehr).",
-          "link_home": "Zur Startseite",
-          "link_projects": "Projekte ansehen"
+          "link_home": "Startseite",
+          "link_projects": "Projekte"
         }
       }
     }

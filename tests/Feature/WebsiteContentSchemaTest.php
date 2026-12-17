@@ -173,7 +173,9 @@ final class WebsiteContentSchemaTest extends TestCase
                 }
                 foreach ($fields as $field) {
                     $this->assertContains($field->kind, [FieldKind::Text, FieldKind::Paragraph]);
-                    $this->assertTrue($field->translatable && $field->required, "{$page}.{$section->key}.{$field->key}");
+                    // CLA-854: the website dropped the history source heading, so it is optional (website schema.ts mirror).
+                    $optional = "{$page}.{$section->key}.{$field->key}" === 'over-ons.history.source_heading';
+                    $this->assertTrue($field->translatable && ($field->required xor $optional), "{$page}.{$section->key}.{$field->key}");
                 }
             }
         }
@@ -230,8 +232,8 @@ final class WebsiteContentSchemaTest extends TestCase
 
     public function test_rules_enforce_max_length_required_and_plain_text(): void
     {
-        $rules = ContentSchema::rulesFor('home', 'hero', 'kicker', 0);
-        $max = ContentSchema::field('home', 'hero', 'kicker')->maxLength;
+        $rules = ContentSchema::rulesFor('home', 'hero', 'title_lead', 0);
+        $max = ContentSchema::field('home', 'hero', 'title_lead')->maxLength;
 
         $fails = fn (array $value) => Validator::make(['value' => $value], $rules)->fails();
 
@@ -336,7 +338,7 @@ final class WebsiteContentSchemaTest extends TestCase
         }
         sort($positional);
 
-        $this->assertSame(['home.method.steps', 'home.sectors.cards', 'kennis.groups.groups'], $positional);
+        $this->assertSame(['home.method.steps', 'home.reasons.claesen_steps', 'home.reasons.typical_steps', 'home.sectors.cards', 'kennis.groups.groups'], $positional);
     }
 }
 

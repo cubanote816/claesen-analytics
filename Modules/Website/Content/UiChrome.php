@@ -31,7 +31,7 @@ final class UiChrome
             'announcement_pause' => 50, 'announcement_play' => 40,
         ],
         'projects' => [
-            'proj_filter_label' => 40, 'proj_filter_all' => 40, 'proj_cat_sport' => 40, 'proj_cat_ind' => 40, 'proj_cat_pub' => 40,
+            'proj_filter_label' => 40, 'proj_filter_all' => 40, 'proj_cat_sport' => 40, 'proj_cat_stad' => 40, 'proj_cat_ind' => 40, 'proj_cat_pub' => 40,
             'proj_count' => [40, ['n', 'total']], 'proj_view_label' => 40, 'proj_view_grid' => 40, 'proj_view_list' => 40,
             'proj_card_cta' => 40, 'proj_empty' => 40, 'lb_label' => 40, 'lb_close' => 40, 'lb_prev' => 40, 'lb_next' => 40,
             'lb_open' => [40, ['n']], 'lb_caption' => [50, ['title', 'n', 'total']],
@@ -67,7 +67,7 @@ final class UiChrome
             'tool_group_sport' => 40, 'tool_group_level' => 40, 'tool_sport_voetbal' => 40, 'tool_sport_tennis' => 40,
             'tool_sport_hockey' => 40, 'tool_level_iii' => 40, 'tool_level_ii' => 40, 'tool_level_i' => 40, 'tool_level_tv' => 40,
             'tool_r_norm' => 40, 'tool_r_uniform' => 40, 'tool_r_approach' => 40, 'tool_unit_lux' => 50, 'tool_unit_tv' => 60,
-            'tool_tv_big' => 40, 'tool_unverified' => 220, 'tool_source' => 40,
+            'tool_tv_big' => 40, 'tool_unverified' => 220, 'tool_footnote' => 220, 'tool_source' => 40,
         ],
         'meta' => [
             'meta_home_title' => 90, 'meta_home_desc' => 270, 'meta_projects_title' => 40, 'meta_projects_desc' => 210,

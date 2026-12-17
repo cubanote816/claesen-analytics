@@ -108,7 +108,9 @@ final class WebsiteContentPublicationTest extends TestCase
                 $state[$section->key][$field->key] = $sample($field);
             }
             foreach ($section->repeaters as $repeater) {
-                $state[$section->key][$repeater->key][] = array_map($sample, $repeater->fields);
+                for ($i = 0; $i < max(1, $repeater->min); $i++) {
+                    $state[$section->key][$repeater->key][] = array_map($sample, $repeater->fields);
+                }
             }
         }
 

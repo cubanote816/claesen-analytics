@@ -278,10 +278,10 @@ final class WebsiteContentUiTest extends TestCase
         }
     }
 
-    public function test_the_ui_registry_has_138_fields_and_leaves_out_the_four_excluded_keys(): void
+    public function test_the_ui_registry_has_140_fields_and_leaves_out_the_four_excluded_keys(): void
     {
         $all = array_merge(...array_values($this->fields('ui')));
-        $this->assertCount(138, $all);
+        $this->assertCount(140, $all);
         foreach (['example_banner', 'todo_results', 'todo_quote', 'todo_client'] as $key) {
             $this->assertArrayNotHasKey($key, $all);
             foreach (array_keys($this->fields('ui')) as $section) {
@@ -406,7 +406,9 @@ final class WebsiteContentUiTest extends TestCase
                 $state[$section->key][$field->key] = $sample($field);
             }
             foreach ($section->repeaters as $repeater) {
-                $state[$section->key][$repeater->key][] = array_map($sample, $repeater->fields);
+                for ($i = 0; $i < max(1, $repeater->min); $i++) {
+                    $state[$section->key][$repeater->key][] = array_map($sample, $repeater->fields);
+                }
             }
         }
 
