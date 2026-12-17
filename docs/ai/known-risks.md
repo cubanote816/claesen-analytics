@@ -151,6 +151,12 @@
 **Mitigación actual:** `trim()` en todos los modelos Cafca.
 **Pendiente:** Documentar el formato esperado de los IDs del ERP.
 
+### El login SQL Server de la app puede escribir en el ERP (CLA-838, 2026-12-16)
+
+**Riesgo:** La app se conecta a SQL Server con el login `CAFCA`. En la base `CAFCA` (Electro Bertels) ese login tiene `SELECT`, `INSERT`, `UPDATE` y `DELETE` sobre `CAFCA.project` (`HAS_PERMS_BY_NAME`, comprobado el 2026-12-16). Es el mismo login de la conexión `sqlsrv` de Claesen, así que el ERP no está protegido a nivel de base: un bug, un `Model::insert`, un query builder o SQL crudo podría escribir en CAFCA, y `ReadOnlyTrait` solo bloquea `save`/`update`/`delete`/`create` de los modelos.
+**Mitigación actual:** el espejo de Bertels (`bertels:sync-cafca-mirror`) solo emite `SELECT` con columnas explícitas, y un test falla ante cualquier sentencia que no sea `SELECT` en `sqlsrv_bertels`. Decisión del usuario (CLA-838): seguir con el login actual.
+**Pendiente:** si se quiere protección real, pedir al DBA un login de solo lectura (`db_datareader` en `CAFCA` y `CLAESEN`) y configurarlo con `DB_USERNAME_SQLSRV_BERTELS` / `DB_PASSWORD_SQLSRV_BERTELS` (Bertels, sin cambiar código) y `DB_USERNAME_SQLSRV` / `DB_PASSWORD_SQLSRV` (Claesen).
+
 ---
 
 ## Riesgos abiertos — Módulo Website
