@@ -58,6 +58,7 @@ class ComplexCountsService
         return DB::table('fo_terrains')
             ->whereIn('complex_id', $ids)
             ->whereNull('deleted_at')
+            ->whereNull('archived_at')
             ->groupBy('complex_id')
             ->selectRaw('complex_id, count(*) as c')
             ->pluck('c', 'complex_id');

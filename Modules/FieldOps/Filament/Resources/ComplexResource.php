@@ -4,7 +4,6 @@ namespace Modules\FieldOps\Filament\Resources;
 
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -85,46 +84,46 @@ class ComplexResource extends Resource
             Section::make()
                 ->columnSpanFull()
                 ->schema([
-                TextInput::make('name')
-                    ->label(__('fieldops::resource.complexes.fields.name'))
-                    ->required()
-                    ->maxLength(255),
-                Select::make('client_id')
-                    ->label(__('fieldops::resource.complexes.fields.client'))
-                    ->options(FoClient::orderBy('name')->pluck('name', 'id'))
-                    ->searchable()
-                    ->disabled()
-                    ->extraInputAttributes([
-                        'class' => 'bg-gray-100 text-gray-500 opacity-80 cursor-not-allowed dark:bg-gray-800 dark:text-gray-400',
-                    ])
-                    ->nullable(),
-                TextInput::make('street')
-                    ->label(__('fieldops::resource.complexes.fields.street'))
-                    ->disabled()
-                    ->extraInputAttributes([
-                        'class' => 'bg-gray-100 text-gray-500 opacity-80 cursor-not-allowed dark:bg-gray-800 dark:text-gray-400',
-                    ])
-                    ->maxLength(255),
-                TextInput::make('city')
-                    ->label(__('fieldops::resource.complexes.fields.city'))
-                    ->disabled()
-                    ->extraInputAttributes([
-                        'class' => 'bg-gray-100 text-gray-500 opacity-80 cursor-not-allowed dark:bg-gray-800 dark:text-gray-400',
-                    ])
-                    ->maxLength(255),
-                TextInput::make('zipcode')
-                    ->label(__('fieldops::resource.complexes.fields.zipcode'))
-                    ->disabled()
-                    ->extraInputAttributes([
-                        'class' => 'bg-gray-100 text-gray-500 opacity-80 cursor-not-allowed dark:bg-gray-800 dark:text-gray-400',
-                    ])
-                    ->maxLength(20),
-                TextInput::make('zoom')
-                    ->label(__('fieldops::resource.complexes.fields.zoom'))
-                    ->numeric()
-                    ->default(17.0)
-                    ->nullable(),
-            ])->columns(3),
+                    TextInput::make('name')
+                        ->label(__('fieldops::resource.complexes.fields.name'))
+                        ->required()
+                        ->maxLength(255),
+                    Select::make('client_id')
+                        ->label(__('fieldops::resource.complexes.fields.client'))
+                        ->options(FoClient::orderBy('name')->pluck('name', 'id'))
+                        ->searchable()
+                        ->disabled()
+                        ->extraInputAttributes([
+                            'class' => 'bg-gray-100 text-gray-500 opacity-80 cursor-not-allowed dark:bg-gray-800 dark:text-gray-400',
+                        ])
+                        ->nullable(),
+                    TextInput::make('street')
+                        ->label(__('fieldops::resource.complexes.fields.street'))
+                        ->disabled()
+                        ->extraInputAttributes([
+                            'class' => 'bg-gray-100 text-gray-500 opacity-80 cursor-not-allowed dark:bg-gray-800 dark:text-gray-400',
+                        ])
+                        ->maxLength(255),
+                    TextInput::make('city')
+                        ->label(__('fieldops::resource.complexes.fields.city'))
+                        ->disabled()
+                        ->extraInputAttributes([
+                            'class' => 'bg-gray-100 text-gray-500 opacity-80 cursor-not-allowed dark:bg-gray-800 dark:text-gray-400',
+                        ])
+                        ->maxLength(255),
+                    TextInput::make('zipcode')
+                        ->label(__('fieldops::resource.complexes.fields.zipcode'))
+                        ->disabled()
+                        ->extraInputAttributes([
+                            'class' => 'bg-gray-100 text-gray-500 opacity-80 cursor-not-allowed dark:bg-gray-800 dark:text-gray-400',
+                        ])
+                        ->maxLength(20),
+                    TextInput::make('zoom')
+                        ->label(__('fieldops::resource.complexes.fields.zoom'))
+                        ->numeric()
+                        ->default(17.0)
+                        ->nullable(),
+                ])->columns(3),
             Section::make(__('fieldops::resource.complexes.fields.map'))
                 ->columnSpanFull()
                 ->schema([
@@ -159,20 +158,20 @@ class ComplexResource extends Resource
             Section::make(__('fieldops::resource.media.section_label'))
                 ->columnSpanFull()
                 ->schema([
-                SpatieMediaLibraryFileUpload::make('photos')
-                    ->label(__('fieldops::resource.media.photos'))
-                    ->collection('photos')
-                    ->image()
-                    ->multiple()
-                    ->maxSize(10240)
-                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp']),
-                SpatieMediaLibraryFileUpload::make('documents')
-                    ->label(__('fieldops::resource.media.documents'))
-                    ->collection('documents')
-                    ->multiple()
-                    ->maxSize(20480)
-                    ->acceptedFileTypes(['application/pdf']),
-            ])->collapsible()->collapsed(),
+                    SpatieMediaLibraryFileUpload::make('photos')
+                        ->label(__('fieldops::resource.media.photos'))
+                        ->collection('photos')
+                        ->image()
+                        ->multiple()
+                        ->maxSize(10240)
+                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp']),
+                    SpatieMediaLibraryFileUpload::make('documents')
+                        ->label(__('fieldops::resource.media.documents'))
+                        ->collection('documents')
+                        ->multiple()
+                        ->maxSize(20480)
+                        ->acceptedFileTypes(['application/pdf']),
+                ])->collapsible()->collapsed(),
         ]);
     }
 
@@ -191,7 +190,7 @@ class ComplexResource extends Resource
                             $record->client ? [
                                 'label' => $record->client->name,
                                 'color' => 'info',
-                                'url' => \Modules\FieldOps\Filament\Resources\FoClientResource::getUrl('view', ['record' => $record->client]),
+                                'url' => FoClientResource::getUrl('view', ['record' => $record->client]),
                             ] : ['label' => __('fieldops::resource.complexes.fields.client').': —', 'color' => 'warning'],
                             $address ? [
                                 'label' => $address,
@@ -200,7 +199,7 @@ class ComplexResource extends Resource
                             ['label' => 'zoom '.$record->zoom, 'color' => 'gray'],
                         ])),
                         'stat' => [
-                            'value' => $record->terrains()->count(),
+                            'value' => $record->terrains()->notArchived()->count(),
                             'label' => __('fieldops::resource.terrains.plural_label'),
                         ],
                         'meta' => [],
@@ -274,7 +273,9 @@ class ComplexResource extends Resource
     {
         $record->loadMissing(['terrains.terrainType', 'electricalBoards.electricalBoardType']);
 
-        $terrainMarkers = $record->terrains
+        $activeTerrains = $record->terrains->whereNull('archived_at');
+
+        $terrainMarkers = $activeTerrains
             ->map(fn ($terrain) => [
                 'type' => 'terrain',
                 'label' => $terrain->getTranslation('name', app()->getLocale(), false)
@@ -331,7 +332,7 @@ class ComplexResource extends Resource
             'emptyTitle' => __('fieldops::resource.complexes.no_coordinates'),
             'emptyDescription' => 'No complex, terrain, or electrical board coordinates are available yet.',
             'summary' => [
-                ['value' => $record->terrains->count(), 'label' => __('fieldops::resource.terrains.plural_label')],
+                ['value' => $activeTerrains->count(), 'label' => __('fieldops::resource.terrains.plural_label')],
                 ['value' => $record->electricalBoards->count(), 'label' => __('fieldops::resource.electrical_boards.plural_label')],
             ],
             'items' => $items,
@@ -357,7 +358,7 @@ class ComplexResource extends Resource
                     ->sortable(),
                 TextColumn::make('terrains_count')
                     ->label(__('fieldops::resource.complexes.fields.terrains_count'))
-                    ->counts('terrains')
+                    ->counts(['terrains' => fn (Builder $query) => $query->whereNull('archived_at')])
                     ->sortable(),
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -398,8 +399,8 @@ class ComplexResource extends Resource
     {
         return [
             'index' => ListComplexes::route('/'),
-            'view'  => ViewComplex::route('/{record}'),
-            'edit'  => EditComplex::route('/{record}/edit'),
+            'view' => ViewComplex::route('/{record}'),
+            'edit' => EditComplex::route('/{record}/edit'),
         ];
     }
 }

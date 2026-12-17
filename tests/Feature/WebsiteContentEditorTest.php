@@ -68,7 +68,7 @@ final class WebsiteContentEditorTest extends TestCase
                 $state[$section->key][$field->key] = $this->sample($field);
             }
             foreach ($section->repeaters as $repeater) {
-                for ($i = 1; $i <= $items; $i++) {
+                for ($i = 1; $i <= max($items, $repeater->min); $i++) {
                     $state[$section->key][$repeater->key][] = array_map(
                         fn (Field $f): string => in_array($f->kind, [FieldKind::Text, FieldKind::Paragraph], true)
                             ? mb_substr($this->sample($f).' '.$i, 0, $f->maxLength)
@@ -95,14 +95,16 @@ final class WebsiteContentEditorTest extends TestCase
             ->first()?->sourceText();
     }
 
-    /** @return list<Field> every field of the home page, once (a repeater's fields count once) */
+    /** @return list<Field> every field of the home page, once per row state() saves (a repeater's fields count once per item) */
     private function allFields(): array
     {
         $fields = [];
         foreach (ContentSchema::sections('home') as $section) {
             array_push($fields, ...array_values($section->fields));
             foreach ($section->repeaters as $repeater) {
-                array_push($fields, ...array_values($repeater->fields));
+                for ($i = 0; $i < max(1, $repeater->min); $i++) { // state() fills max(1, min) items
+                    array_push($fields, ...array_values($repeater->fields));
+                }
             }
         }
 
@@ -292,7 +294,7 @@ final class WebsiteContentEditorTest extends TestCase
         $state = $this->state();
         $this->save($state);
 
-        // state() fills one item per repeater, so one row per field.
+        // state() fills max(1, min) items per repeater, so one row per field and item.
         $translatable = count(array_filter($this->allFields(), fn (Field $f): bool => $f->translatable));
         Queue::assertPushed(TranslateModelAttributesJob::class, $translatable);
 

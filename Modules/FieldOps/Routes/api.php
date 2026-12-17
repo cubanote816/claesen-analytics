@@ -59,6 +59,10 @@ Route::middleware(['auth:sanctum', SetLocaleFromHeader::class, EnforceFieldOpsTe
         Route::put('/terrains/{terrain}', [TerrainController::class, 'update']);
         Route::patch('/terrains/{terrain}', [TerrainController::class, 'update']);
         Route::delete('/terrains/{terrain}', [TerrainController::class, 'destroy']);
+        Route::put('/terrains/{terrain}/outline', [TerrainController::class, 'putOutline']);
+        Route::get('/terrains/{terrain}/outlines', [TerrainController::class, 'outlines']);
+        Route::post('/terrains/{terrain}/archive', [TerrainController::class, 'archive']);
+        Route::post('/terrains/{terrain}/restore', [TerrainController::class, 'restore']);
 
         // Structures
         Route::get('/structures', [StructureController::class, 'index']);

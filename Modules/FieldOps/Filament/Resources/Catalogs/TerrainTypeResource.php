@@ -4,7 +4,6 @@ namespace Modules\FieldOps\Filament\Resources\Catalogs;
 
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -74,6 +73,24 @@ class TerrainTypeResource extends Resource
                 ColorPicker::make('pin_color')
                     ->label(__('fieldops::resource.catalogs.fields.pin_color'))
                     ->nullable(),
+                TextInput::make('default_length_m')
+                    ->label(__('fieldops::resource.catalogs.fields.default_length_m'))
+                    ->numeric()
+                    ->minValue(0.01)
+                    ->maxValue(9999.99)
+                    ->step('0.01')
+                    ->rules(['nullable', 'numeric', 'gt:0', 'max:9999.99'])
+                    ->suffix('m')
+                    ->nullable(),
+                TextInput::make('default_width_m')
+                    ->label(__('fieldops::resource.catalogs.fields.default_width_m'))
+                    ->numeric()
+                    ->minValue(0.01)
+                    ->maxValue(9999.99)
+                    ->step('0.01')
+                    ->rules(['nullable', 'numeric', 'gt:0', 'max:9999.99'])
+                    ->suffix('m')
+                    ->nullable(),
             ]),
             Section::make(__('fieldops::resource.catalogs.pin_selector.label'))->schema([
                 ViewField::make('code')
@@ -98,8 +115,7 @@ class TerrainTypeResource extends Resource
             ->columns([
                 TextColumn::make('type')
                     ->label(__('fieldops::resource.catalogs.fields.type'))
-                    ->getStateUsing(fn ($record) =>
-                        $record->getTranslation('type', app()->getLocale(), false)
+                    ->getStateUsing(fn ($record) => $record->getTranslation('type', app()->getLocale(), false)
                         ?: $record->getTranslation('type', 'nl', false)
                     )
                     ->searchable()
@@ -111,6 +127,16 @@ class TerrainTypeResource extends Resource
                         ? (TerrainPinCatalog::find($record->code) ? __(TerrainPinCatalog::find($record->code)['labelKey']) : $record->code)
                         : __('fieldops::resource.catalogs.pin_selector.generic_label'))
                     ->color(fn ($record) => Color::hex($record->pin_color ?: '#e6007e')),
+                TextColumn::make('default_length_m')
+                    ->label(__('fieldops::resource.catalogs.fields.default_length_m'))
+                    ->suffix(' m')
+                    ->placeholder('—')
+                    ->sortable(),
+                TextColumn::make('default_width_m')
+                    ->label(__('fieldops::resource.catalogs.fields.default_width_m'))
+                    ->suffix(' m')
+                    ->placeholder('—')
+                    ->sortable(),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -140,9 +166,9 @@ class TerrainTypeResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index'  => ListTerrainTypes::route('/'),
+            'index' => ListTerrainTypes::route('/'),
             'create' => CreateTerrainType::route('/create'),
-            'edit'   => EditTerrainType::route('/{record}/edit'),
+            'edit' => EditTerrainType::route('/{record}/edit'),
         ];
     }
 }
