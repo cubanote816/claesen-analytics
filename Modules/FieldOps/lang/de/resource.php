@@ -48,10 +48,13 @@ return [
         'plural_label' => 'Spielfelder',
         'empty_state_heading' => 'Noch keine Spielfelder',
         'empty_state_description' => 'Legen Sie das erste Spielfeld für diese Anlage an, ohne die Seite zu verlassen.',
+        'outline_conflict' => 'Der Spielfeldumriss wurde von einem anderen Benutzer geändert. Laden Sie die neueste Version und versuchen Sie es erneut.',
         'actions' => [
             'attach' => 'Spielfeld zuordnen',
             'detach' => 'Spielfeld entfernen',
             'create' => 'Spielfeld anlegen',
+            'archive' => 'Spielfeld archivieren',
+            'restore_archive' => 'Spielfeld wiederherstellen',
         ],
         'fields' => [
             'name' => 'Name',
@@ -64,6 +67,18 @@ return [
             'lat' => 'Breitengrad',
             'lng' => 'Längengrad',
             'structures_count' => 'Strukturen',
+            'status' => 'Status',
+            'archived_at' => 'Archiviert am',
+        ],
+        'status' => [
+            'active' => 'Aktiv',
+            'archived' => 'Archiviert',
+        ],
+        'filters' => [
+            'archived' => 'Archivstatus',
+            'active_only' => 'Nur aktive',
+            'archived_only' => 'Nur archivierte',
+            'all' => 'Alle Spielfelder',
         ],
     ],
 
@@ -614,6 +629,8 @@ return [
             'name_fr' => 'Name (FR)',
             'name_de' => 'Name (DE)',
             'pin_color' => 'Markierungsfarbe',
+            'default_length_m' => 'Standardlänge (m)',
+            'default_width_m' => 'Standardbreite (m)',
             'source' => 'Quelle',
             'verified_by' => 'Überprüft von',
         ],

@@ -38,7 +38,7 @@
                         {{ $complex->city ?? '—' }}
                     </td>
                     <td class="px-4 py-3 text-end font-mono text-sm text-gray-500 dark:text-gray-400">
-                        {{ $complex->terrains_count ?? $complex->terrains()->count() }}
+                        {{ $complex->terrains_count ?? $complex->terrains()->notArchived()->count() }}
                     </td>
                     <td class="px-2 py-3 text-end text-gray-400 dark:text-gray-500">&rsaquo;</td>
                 </tr>

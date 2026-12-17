@@ -48,10 +48,13 @@ return [
         'plural_label' => 'Terreinen',
         'empty_state_heading' => 'Nog geen terreinen',
         'empty_state_description' => 'Maak meteen het eerste terrein aan voor dit complex zonder de pagina te verlaten.',
+        'outline_conflict' => 'De terreincontour is door een andere gebruiker gewijzigd. Laad de nieuwste versie en probeer opnieuw.',
         'actions' => [
             'attach' => 'Terrein koppelen',
             'detach' => 'Terrein ontkoppelen',
             'create' => 'Terrein aanmaken',
+            'archive' => 'Terrein archiveren',
+            'restore_archive' => 'Terrein herstellen',
         ],
         'fields' => [
             'name' => 'Naam',
@@ -64,6 +67,18 @@ return [
             'lat' => 'Breedtegraad',
             'lng' => 'Lengtegraad',
             'structures_count' => 'Structuren',
+            'status' => 'Status',
+            'archived_at' => 'Gearchiveerd op',
+        ],
+        'status' => [
+            'active' => 'Actief',
+            'archived' => 'Gearchiveerd',
+        ],
+        'filters' => [
+            'archived' => 'Archiefstatus',
+            'active_only' => 'Alleen actief',
+            'archived_only' => 'Alleen gearchiveerd',
+            'all' => 'Alle terreinen',
         ],
     ],
 
@@ -614,6 +629,8 @@ return [
             'name_fr' => 'Naam (FR)',
             'name_de' => 'Naam (DE)',
             'pin_color' => 'Markeringskleur',
+            'default_length_m' => 'Standaardlengte (m)',
+            'default_width_m' => 'Standaardbreedte (m)',
             'source' => 'Bron',
             'verified_by' => 'Geverifieerd door',
         ],

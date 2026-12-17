@@ -419,7 +419,7 @@ paths:
       summary: Terrain type catalog
       tags: [Terrains]
       x-status: implemented
-      description: 'Planned B5: each type carries default_length_m / default_width_m.'
+      description: 'Each terrain type carries optional default_length_m and default_width_m (metres) for rectangular sports.'
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       responses:
         '200':
@@ -443,8 +443,7 @@ paths:
         required: false
         description: Include archived terrains (default false).
         schema: {type: boolean}
-        x-status: planned
-        x-ticket: B5
+        x-status: implemented
       responses:
         '200':
           description: Total.
@@ -472,8 +471,7 @@ paths:
         required: false
         description: Include archived terrains (default false).
         schema: {type: boolean}
-        x-status: planned
-        x-ticket: B5
+        x-status: implemented
       - {$ref: '#/components/parameters/page'}
       responses:
         '200':
@@ -616,8 +614,7 @@ paths:
       operationId: putTerrainOutline
       summary: Save a new outline version
       tags: [Terrains]
-      x-status: planned
-      x-ticket: B5
+      x-status: implemented
       description: >-
         Creates version N+1 and syncs terrain.lat/lng with the outline centre (and bumps terrain.version from B7). Never moves structures. Optional
         `base_version` (C15, implemented in B5) rejects stale edits with 409 and returns the current outline without creating a new version.
@@ -636,9 +633,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/TerrainResponse'}
         '409':
-          description: Stale `base_version`; no outline version was created and `data` carries the current outline.
-          x-status: planned
-          x-ticket: B5
+          description: Stale `base_version`; no outline version was created and `data` carries the current outline (or null when `current_version` is 0).
           content:
             application/json:
               schema: {$ref: '#/components/schemas/OutlineVersionConflict'}
@@ -651,8 +646,7 @@ paths:
       operationId: listTerrainOutlines
       summary: Outline version history
       tags: [Terrains]
-      x-status: planned
-      x-ticket: B5
+      x-status: implemented
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       parameters:
       - {$ref: '#/components/parameters/terrainId'}
@@ -670,8 +664,7 @@ paths:
       operationId: archiveTerrain
       summary: Archive a terrain
       tags: [Terrains]
-      x-status: planned
-      x-ticket: B5
+      x-status: implemented
       description: >-
         Archiving is not deleting: history is kept and the terrain can be restored. A pole left without terrains stays in the complex.
       x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
@@ -691,8 +684,8 @@ paths:
       operationId: restoreTerrain
       summary: Restore an archived terrain
       tags: [Terrains]
-      x-status: planned
-      x-ticket: B5
+      x-status: implemented
+      description: Restores an archived terrain by clearing archived_at (idempotent).
       x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/terrainId'}
@@ -3253,17 +3246,17 @@ components:
         type: {$ref: '#/components/schemas/Translations'}
         code: {type: [string, 'null']}
         pin_color: {type: [string, 'null']}
-        default_length_m: {type: [number, 'null'], x-status: planned, x-ticket: B5, description: Default outline length in metres for a new terrain
-            of this type.}
-        default_width_m: {type: [number, 'null'], x-status: planned, x-ticket: B5, description: Default outline width in metres.}
-      required: [id, type, code, pin_color]
-    OutlineSource: {type: string, enum: [survey, as_built, imagery, gps, manual], x-status: planned, x-ticket: B5}
+        default_length_m: {type: [number, 'null'], description: Default outline length in metres for a new terrain of this type.}
+        default_width_m: {type: [number, 'null'], description: Default outline width in metres.}
+      required: [id, type, code, pin_color, default_length_m, default_width_m]
+    OutlineSource: {type: string, enum: [survey, as_built, imagery, gps, manual]}
     TerrainOutline:
       type: object
       description: >-
         Current outline version. Our outline is the official one; satellite photo and OpenStreetMap are visual reference only. terrain.lat/lng
         stay in sync with outline.lat/lng. Correcting an outline never moves structures.
       properties:
+        id: {type: integer}
         version: {type: integer}
         lat: {type: number, minimum: -90, maximum: 90, description: Centre of the outline.}
         lng: {type: number, minimum: -180, maximum: 180}
@@ -3273,9 +3266,14 @@ components:
             < 180.'}
         visible_on_imagery: {type: boolean, description: false = the terrain cannot be told apart on the satellite photo; the app draws it dashed.}
         source: {$ref: '#/components/schemas/OutlineSource'}
+        geojson: {type: [object, 'null'], description: Optional GeoJSON payload reserved for future irregular outlines.}
         created_at: {type: string, format: date-time}
-        created_by: {$ref: '#/components/schemas/UserRef'}
+        created_by:
+          oneOf:
+          - {$ref: '#/components/schemas/UserRef'}
+          - {type: 'null'}
       required:
+      - id
       - version
       - lat
       - lng
@@ -3284,10 +3282,9 @@ components:
       - rotation_deg
       - visible_on_imagery
       - source
+      - geojson
       - created_at
       - created_by
-      x-status: planned
-      x-ticket: B5
     TerrainOutlineInput:
       type: object
       description: >-
@@ -3295,20 +3292,17 @@ components:
       properties:
         lat: {type: number, minimum: -90, maximum: 90}
         lng: {type: number, minimum: -180, maximum: 180}
-        length_m: {type: number, exclusiveMinimum: 0}
-        width_m: {type: number, exclusiveMinimum: 0}
+        length_m: {type: number, exclusiveMinimum: 0, maximum: 9999.99}
+        width_m: {type: number, exclusiveMinimum: 0, maximum: 9999.99}
         rotation_deg: {type: number, minimum: 0, exclusiveMaximum: 180}
         visible_on_imagery: {type: boolean, default: true}
         source: {$ref: '#/components/schemas/OutlineSource'}
+        geojson: {type: [object, 'null']}
         base_version:
           type: integer
-          minimum: 1
-          description: Optional current outline version the client edited against (C15, implemented in B5). Returns 409 if stale.
-          x-status: planned
-          x-ticket: B5
+          minimum: 0
+          description: Optional current outline version the client edited against (C15; 0 when no outline exists yet). Returns 409 if stale.
       required: [lat, lng, length_m, width_m, rotation_deg, source]
-      x-status: planned
-      x-ticket: B5
     Terrain:
       type: object
       description: '`terrain_type` and `created_by` are present only when loaded (all terrain endpoints load them).'
@@ -3331,14 +3325,10 @@ components:
           oneOf:
           - {$ref: '#/components/schemas/TerrainOutline'}
           - {type: 'null'}
-          x-status: planned
-          x-ticket: B5
           description: null until a first outline is saved.
         archived_at:
           type: [string, 'null']
           format: date-time
-          x-status: planned
-          x-ticket: B5
           description: Archived terrains are hidden from lists and counts but GET /terrains/{id} still answers.
         client_uuid:
           type: [string, 'null']
@@ -5583,11 +5573,12 @@ components:
       required: [success, message, current_version, data]
     OutlineVersionConflict:
       type: object
-      x-status: planned
-      x-ticket: B5
       properties:
         success: {type: boolean, const: false}
         message: {type: string}
         current_version: {type: integer}
-        data: {$ref: '#/components/schemas/TerrainOutline'}
+        data:
+          oneOf:
+          - {$ref: '#/components/schemas/TerrainOutline'}
+          - {type: 'null'}
       required: [success, message, current_version, data]

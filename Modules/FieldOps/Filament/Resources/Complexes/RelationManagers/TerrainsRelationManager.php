@@ -11,15 +11,20 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 use Modules\FieldOps\Filament\Resources\TerrainResource;
+use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Models\TerrainType;
 
 class TerrainsRelationManager extends RelationManager
 {
     protected static string $relationship = 'terrains';
 
-    public static function getTitle(\Illuminate\Database\Eloquent\Model $ownerRecord, string $pageClass): string
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
     {
         return __('fieldops::resource.terrains.plural_label');
     }
@@ -61,15 +66,13 @@ class TerrainsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('name')
                     ->label(__('fieldops::resource.terrains.fields.name'))
-                    ->getStateUsing(fn ($record) =>
-                        $record->getTranslation('name', app()->getLocale(), false)
+                    ->getStateUsing(fn ($record) => $record->getTranslation('name', app()->getLocale(), false)
                         ?: $record->getTranslation('name', 'nl', false)
                     )
                     ->searchable(),
                 TextColumn::make('terrainType.type')
                     ->label(__('fieldops::resource.terrains.fields.terrain_type'))
-                    ->getStateUsing(fn ($record) =>
-                        $record->terrainType?->getTranslation('type', app()->getLocale(), false)
+                    ->getStateUsing(fn ($record) => $record->terrainType?->getTranslation('type', app()->getLocale(), false)
                         ?: $record->terrainType?->getTranslation('type', 'nl', false)
                     )
                     ->badge()
@@ -78,6 +81,26 @@ class TerrainsRelationManager extends RelationManager
                     ->label(__('fieldops::resource.terrains.fields.structures_count'))
                     ->counts('structures')
                     ->sortable(),
+                TextColumn::make('archived_at')
+                    ->label(__('fieldops::resource.terrains.fields.status'))
+                    ->badge()
+                    ->getStateUsing(fn (Terrain $record): string => $record->isArchived()
+                        ? __('fieldops::resource.terrains.status.archived')
+                        : __('fieldops::resource.terrains.status.active'))
+                    ->color(fn (Terrain $record): string => $record->isArchived() ? 'warning' : 'success'),
+            ])
+            ->filters([
+                TernaryFilter::make('archived')
+                    ->label(__('fieldops::resource.terrains.filters.archived'))
+                    ->placeholder(__('fieldops::resource.terrains.filters.all'))
+                    ->trueLabel(__('fieldops::resource.terrains.filters.archived_only'))
+                    ->falseLabel(__('fieldops::resource.terrains.filters.active_only'))
+                    ->default(false)
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->whereNotNull('archived_at'),
+                        false: fn (Builder $query): Builder => $query->whereNull('archived_at'),
+                        blank: fn (Builder $query): Builder => $query,
+                    ),
             ])
             ->headerActions([
                 Action::make('createTerrain')
@@ -92,6 +115,26 @@ class TerrainsRelationManager extends RelationManager
             ])
             ->actions([
                 EditAction::make(),
+                Action::make('archive')
+                    ->label(__('fieldops::resource.terrains.actions.archive'))
+                    ->icon('heroicon-o-archive-box')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->visible(fn (Terrain $record): bool => ! $record->trashed() && ! $record->isArchived() && (auth()->user()?->can('update', $record) ?? false))
+                    ->action(function (Terrain $record): void {
+                        Gate::authorize('update', $record);
+                        $record->forceFill(['archived_at' => now()])->save();
+                    }),
+                Action::make('restoreArchive')
+                    ->label(__('fieldops::resource.terrains.actions.restore_archive'))
+                    ->icon('heroicon-o-archive-box-arrow-down')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->visible(fn (Terrain $record): bool => ! $record->trashed() && $record->isArchived() && (auth()->user()?->can('update', $record) ?? false))
+                    ->action(function (Terrain $record): void {
+                        Gate::authorize('update', $record);
+                        $record->forceFill(['archived_at' => null])->save();
+                    }),
                 DeleteAction::make(),
             ]);
     }

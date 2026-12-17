@@ -37,6 +37,7 @@ class ClientPortalInfrastructureController extends Controller
         $complexes = $this->tenants
             ->scopeForUser(Complex::query(), $user, Complex::class)
             ->with([
+                'terrains' => fn ($query) => $query->whereNull('archived_at'),
                 'terrains.terrainType',
                 'terrains.structures' => fn ($query) => $this->tenants->scopeForUser($query->getQuery(), $user, Structure::class)
                     ->with([
