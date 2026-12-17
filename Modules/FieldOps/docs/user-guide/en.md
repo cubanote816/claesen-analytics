@@ -180,11 +180,11 @@ The same, from the terrains tab. In that tab you can also unlink a terrain, but 
 
 ### [[action:fieldops::resource.luminaire_frames.actions.create]] {#action-structure-luminaire-frames-createLuminaireFrame}
 
-In the luminaire frames tab: opens a new luminaire frame on this structure. Shown while the structure has fewer than two frames.
+In the luminaire frames tab: opens a new luminaire frame on this structure. A structure can hold as many frames as needed, ordered by [[label:fieldops::resource.luminaire_frames.fields.sort_order]].
 
 ### [[action:filament-actions::attach.single.label]] {#action-structure-luminaire-frames-attach}
 
-In the luminaire frames tab: links an existing luminaire frame to this structure, again up to two frames.
+In the luminaire frames tab: links an existing luminaire frame to this structure, with no maximum per structure.
 
 ### [[action:filament-actions::detach.single.label]] {#action-structure-luminaire-frames-detach}
 
@@ -208,7 +208,7 @@ A luminaire frame is the support that holds the luminaires on a structure. Its p
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.luminaire_frames.model_label]] {#action-luminaire-frame-create}
 
-Pick the [[label:fieldops::resource.luminaire_frames.fields.frame_type]] from the gallery, then the complex, terrain and structures (filled in when you start from a structure).
+Pick the [[label:fieldops::resource.luminaire_frames.fields.frame_type]] from the gallery, then the complex and [[label:fieldops::resource.luminaire_frames.fields.structures]] (filled in when you start from a structure). Optionally choose the [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] (must belong to at least one of the frame's structures) and [[label:fieldops::resource.luminaire_frames.fields.sort_order]].
 
 ### [[action:filament-actions::view.single.label]] {#action-luminaire-frame-view}
 
@@ -216,7 +216,7 @@ Opens the frame with its luminaires.
 
 ### [[action:filament-actions::edit.single.label]] {#action-luminaire-frame-edit}
 
-Change the frame's details.
+Change the frame's details, including its [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] and [[label:fieldops::resource.luminaire_frames.fields.sort_order]]. Removing a structure that provided the selected terrain clears the invalid terrain automatically.
 
 ### [[action:filament-actions::delete.single.label]] {#action-luminaire-frame-delete}
 
@@ -252,7 +252,7 @@ A luminaire always sits on a position of a luminaire frame, and one position hol
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.luminaires.model_label]] {#action-luminaire-create}
 
-Pick the [[label:fieldops::resource.luminaires.fields.luminaire_type]] from the gallery, then the complex, terrain, structure and frame, and the position.
+Pick the [[label:fieldops::resource.luminaires.fields.luminaire_type]] from the gallery, then the complex, terrain, structure and frame, and the position. Optionally set a [[label:fieldops::resource.luminaires.fields.terrain_override]] when this position lights a different terrain of the pole than the frame's [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] (stored on the position so it survives replacements).
 
 ### [[action:filament-actions::view.single.label]] {#action-luminaire-view}
 
@@ -260,7 +260,7 @@ Opens the luminaire.
 
 ### [[action:filament-actions::edit.single.label]] {#action-luminaire-edit}
 
-Change the luminaire's details. On this page its type and subgroup cannot be changed: to fit another type, [replace](#action-luminaire-replaceLuminaire) the luminaire.
+Change the luminaire's details, including its [[label:fieldops::resource.luminaires.fields.terrain_override]]. On this page its type and subgroup cannot be changed: to fit another type, [replace](#action-luminaire-replaceLuminaire) the luminaire.
 
 ### [[action:filament-actions::restore.single.label]] {#action-luminaire-restore}
 

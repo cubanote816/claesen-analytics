@@ -142,14 +142,16 @@ return [
             'structures_count' => 'Structures',
             'complex' => 'Complexe',
             'terrain' => 'Terrain',
+            'default_terrain' => 'Terrain par défaut',
+            'sort_order' => 'Ordre',
             'structures' => 'Structures',
         ],
         'sections' => [
             'location' => 'Emplacement',
-            'location_description' => 'Un cadre d\'éclairage doit correspondre à une structure physique réelle — choisissez le complexe et le terrain pour déterminer sur quelles structures il peut être monté.',
+            'location_description' => 'Un cadre d\'éclairage doit correspondre à une structure physique réelle — choisissez le complexe et les structures sur lesquelles il est monté.',
         ],
         'validation' => [
-            'structure_capacity_exceeded' => 'Cette structure porte déjà le maximum de 2 cadres d\'éclairage.',
+            'terrain_not_on_structures' => 'Le terrain sélectionné doit appartenir à au moins une des structures de ce cadre.',
         ],
         'view' => [
             'eyebrow' => 'Plan du cadre d\'éclairage',
@@ -231,6 +233,9 @@ return [
         'no_maintenance' => 'Aucune maintenance enregistrée pour le moment.',
         'view_full_history' => 'Voir l\'historique complet',
         'position_conflict' => 'Un autre utilisateur a modifié cette position. La dernière position enregistrée a été rétablie.',
+        'validation' => [
+            'terrain_override_not_on_frame' => 'L\'exception de terrain doit appartenir à une des structures de ce cadre.',
+        ],
         'sections' => [
             'identity' => 'Produit et identification',
             'identity_description' => 'Identifiez le produit installé et regroupez ses notes opérationnelles.',
@@ -306,6 +311,8 @@ return [
             'frame_position_free' => 'Aucune position n\'est encore occupée sur ce cadre.',
             'frame_position_occupied' => 'Positions déjà utilisées sur ce cadre : :positions.',
             'frame_position_conflict' => 'Cette position est déjà utilisée sur ce cadre. Pour remplacer le luminaire installé, utilisez plutôt « Remplacer le luminaire ».',
+            'terrain_override' => 'Exception de terrain',
+            'terrain_override_helper' => 'Optionnel : éclaire un autre terrain de ce mât que le terrain par défaut du cadre. Conservé lors d\'un remplacement.',
             'serial_number' => 'Numéro de série',
             'frame_x' => 'Position X',
             'frame_y' => 'Position Y',

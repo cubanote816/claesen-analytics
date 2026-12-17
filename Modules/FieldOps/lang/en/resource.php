@@ -142,14 +142,16 @@ return [
             'structures_count' => 'Structures',
             'complex' => 'Complex',
             'terrain' => 'Terrain',
+            'default_terrain' => 'Default terrain',
+            'sort_order' => 'Order',
             'structures' => 'Structures',
         ],
         'sections' => [
             'location' => 'Location',
-            'location_description' => 'A luminaire frame must resolve to a real physical structure — choose the complex and terrain to narrow down which structures it can be mounted on.',
+            'location_description' => 'A luminaire frame must resolve to a real physical structure — choose the complex and the structures it is mounted on.',
         ],
         'validation' => [
-            'structure_capacity_exceeded' => 'This structure already has the maximum of 2 luminaire frames.',
+            'terrain_not_on_structures' => 'The selected terrain must belong to at least one of the frame\'s structures.',
         ],
         'view' => [
             'eyebrow' => 'Luminaire frame layout',
@@ -231,6 +233,9 @@ return [
         'no_maintenance' => 'No maintenance recorded yet.',
         'view_full_history' => 'View full history',
         'position_conflict' => 'Another user changed this position. The latest saved position has been restored.',
+        'validation' => [
+            'terrain_override_not_on_frame' => 'The terrain override must belong to one of the frame\'s structures.',
+        ],
         'sections' => [
             'identity' => 'Product and identification',
             'identity_description' => 'Identify the installed product and keep its operational notes together.',
@@ -306,6 +311,8 @@ return [
             'frame_position_free' => 'No positions are taken on this frame yet.',
             'frame_position_occupied' => 'Positions already in use on this frame: :positions.',
             'frame_position_conflict' => 'This position is already in use on this frame. To replace the installed luminaire, use "Replace luminaire" instead.',
+            'terrain_override' => 'Terrain override',
+            'terrain_override_helper' => 'Optional: lights a different terrain of this pole than the frame\'s default terrain. Stored on the position so it survives replacements.',
             'serial_number' => 'Serial number',
             'frame_x' => 'X position',
             'frame_y' => 'Y position',

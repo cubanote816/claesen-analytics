@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Core\Models\User;
+use Modules\FieldOps\Database\Factories\LuminaireFrameFactory;
 
 class LuminaireFrame extends Model
 {
@@ -13,12 +14,22 @@ class LuminaireFrame extends Model
 
     protected static function newFactory()
     {
-        return \Modules\FieldOps\Database\Factories\LuminaireFrameFactory::new();
+        return LuminaireFrameFactory::new();
     }
 
     protected $table = 'fo_luminaire_frames';
 
-    protected $fillable = ['created_by_user_id', 'luminaire_frame_type_id'];
+    protected $fillable = ['created_by_user_id', 'luminaire_frame_type_id', 'terrain_id', 'sort_order'];
+
+    protected $casts = [
+        'terrain_id' => 'integer',
+        'sort_order' => 'integer',
+    ];
+
+    public function terrain()
+    {
+        return $this->belongsTo(Terrain::class, 'terrain_id');
+    }
 
     public function createdBy()
     {
@@ -47,10 +58,10 @@ class LuminaireFrame extends Model
         return $this->belongsToMany(Structure::class, 'fo_luminaire_frame_structure');
     }
 
-    // Same M:N-in-real-data situation as Structure::resolveTerrain() (frames with 2+
-    // structures exist, up to Structure::MAX_LUMINAIRE_FRAMES) — no single "correct"
-    // parent structure. $viaStructureId prefers the structure the user actually
-    // navigated through; falls back to the lowest-id structure otherwise.
+    // Same M:N-in-real-data situation as Structure::resolveTerrain() (frames can
+    // span multiple structures) — no single "correct" parent structure.
+    // $viaStructureId prefers the structure the user actually navigated through;
+    // falls back to the lowest-id structure otherwise.
     public function resolveStructure(?int $viaStructureId = null): ?Structure
     {
         if ($viaStructureId) {

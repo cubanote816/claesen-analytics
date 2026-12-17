@@ -890,7 +890,8 @@ paths:
       x-status: implemented
       x-ticket: B3
       description: >-
-        Detaches the terrain idempotently. The pole stays in its complex even with no terrains (frame/position terrain_id cleanup activates in B4).
+        Detaches the terrain idempotently. The pole stays in its complex even with no terrains; clears `terrain_id` on attached frames and luminaire
+        positions unless another pole of the frame still has that terrain (B4 / CLA-849).
       x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/structureId'}
@@ -3734,10 +3735,10 @@ components:
           type: [integer, 'null']
           readOnly: true
           description: 'Effective terrain: terrain_override_id of the position, else the frame terrain_id.'
-          x-status: planned
+          x-status: implemented
           x-ticket: B4
         terrain_override_id: {type: [integer, 'null'], description: Writable. Stored on the POSITION (not the luminaire) so it survives a replacement.,
-          x-status: planned, x-ticket: B4}
+          x-status: implemented, x-ticket: B4}
         client_uuid:
           type: [string, 'null']
           format: uuid
@@ -3780,7 +3781,7 @@ components:
       type: object
       description: >-
         `frame_type`, `structures`, `created_by` appear when loaded (all frame endpoints load them). No maximum number of frames per pole (decision
-        D1 revokes the old 2-frame rule; the rule still exists in code until B4).
+        D1, implemented in B4 / CLA-849).
       properties:
         id: {type: integer}
         frame_type: {$ref: '#/components/schemas/LuminaireFrameType'}
@@ -3796,9 +3797,9 @@ components:
           type: array
           items: {$ref: '#/components/schemas/Luminaire'}
           description: Present on GET /luminaire-frames/{id} only.
-        terrain_id: {type: [integer, 'null'], x-status: planned, x-ticket: B4, description: Default terrain the frame lights. Must be a terrain
-            of its pole.}
-        sort_order: {type: integer, x-status: planned, x-ticket: B4, description: Order top to bottom on the pole.}
+        terrain_id: {type: [integer, 'null'], x-status: implemented, x-ticket: B4, description: Default terrain the frame lights. Must be a terrain
+            of at least one of its poles.}
+        sort_order: {type: integer, minimum: 0, x-status: implemented, x-ticket: B4, description: Order top to bottom on the pole (default 0).}
         client_uuid:
           type: [string, 'null']
           format: uuid
@@ -3824,10 +3825,9 @@ components:
           items: {type: integer}
           minItems: 1
           uniqueItems: true
-          description: >-
-            Structures the frame hangs on; each must pass StructureHasFrameCapacity today (max 2 frames per pole) — removed by B4.
-        terrain_id: {type: [integer, 'null'], x-status: planned, x-ticket: B4}
-        sort_order: {type: integer, x-status: planned, x-ticket: B4}
+          description: Structures the frame hangs on (no maximum per pole since B4 / CLA-849).
+        terrain_id: {type: [integer, 'null'], x-status: implemented, x-ticket: B4}
+        sort_order: {type: integer, minimum: 0, x-status: implemented, x-ticket: B4}
         client_uuid:
           type: [string, 'null']
           format: uuid
@@ -3846,8 +3846,8 @@ components:
           items: {type: integer}
           uniqueItems: true
           description: absent = untouched; null = detach all; array = sync.
-        terrain_id: {type: [integer, 'null'], x-status: planned, x-ticket: B4}
-        sort_order: {type: integer, x-status: planned, x-ticket: B4}
+        terrain_id: {type: [integer, 'null'], x-status: implemented, x-ticket: B4}
+        sort_order: {type: integer, minimum: 0, x-status: implemented, x-ticket: B4}
         expected_version:
           type: integer
           minimum: 1
@@ -3877,7 +3877,7 @@ components:
             de: {type: [string, 'null']}
           additionalProperties: false
         cafca_material_id: {type: [integer, 'null']}
-        terrain_override_id: {type: [integer, 'null'], x-status: planned, x-ticket: B4, description: Terrain exception stored on the position.}
+        terrain_override_id: {type: [integer, 'null'], x-status: implemented, x-ticket: B4, description: Terrain exception stored on the position.}
         luminaire_frame_id: {type: integer}
         luminaire_position_id: {type: [integer, 'null'], description: Existing vacant position of the same frame.}
         luminaire_type_id: {type: integer}
@@ -3916,7 +3916,7 @@ components:
             de: {type: [string, 'null']}
           additionalProperties: false
         cafca_material_id: {type: [integer, 'null']}
-        terrain_override_id: {type: [integer, 'null'], x-status: planned, x-ticket: B4, description: Terrain exception stored on the position.}
+        terrain_override_id: {type: [integer, 'null'], x-status: implemented, x-ticket: B4, description: Terrain exception stored on the position.}
         luminaire_frame_id: {type: integer}
         luminaire_type_id: {type: integer}
         luminaire_subgroup_id: {type: integer}

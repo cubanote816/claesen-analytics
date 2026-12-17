@@ -180,11 +180,11 @@ Hetzelfde, vanuit het tabblad terreinen. In dat tabblad kun je een terrein ook o
 
 ### [[action:fieldops::resource.luminaire_frames.actions.create]] {#action-structure-luminaire-frames-createLuminaireFrame}
 
-In het tabblad armatuurframes: opent een nieuw armatuurframe op deze structuur. Zichtbaar zolang de structuur minder dan twee frames heeft.
+In het tabblad armatuurframes: opent een nieuw armatuurframe op deze structuur. Een structuur kan zoveel frames bevatten als nodig, geordend op [[label:fieldops::resource.luminaire_frames.fields.sort_order]].
 
 ### [[action:filament-actions::attach.single.label]] {#action-structure-luminaire-frames-attach}
 
-In het tabblad armatuurframes: koppelt een bestaand armatuurframe aan deze structuur, ook hier tot twee frames.
+In het tabblad armatuurframes: koppelt een bestaand armatuurframe aan deze structuur, zonder maximum per structuur.
 
 ### [[action:filament-actions::detach.single.label]] {#action-structure-luminaire-frames-detach}
 
@@ -208,7 +208,7 @@ Een armatuurframe is de drager die de armaturen op een structuur vasthoudt. De p
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.luminaire_frames.model_label]] {#action-luminaire-frame-create}
 
-Kies het [[label:fieldops::resource.luminaire_frames.fields.frame_type]] in de galerij, daarna het complex, het terrein en de structuren (al ingevuld als je vanuit een structuur start).
+Kies het [[label:fieldops::resource.luminaire_frames.fields.frame_type]] in de galerij, daarna het complex en de [[label:fieldops::resource.luminaire_frames.fields.structures]] (al ingevuld als je vanuit een structuur start). Kies optioneel het [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] (moet gekoppeld zijn aan minstens één structuur van het frame) en de [[label:fieldops::resource.luminaire_frames.fields.sort_order]].
 
 ### [[action:filament-actions::view.single.label]] {#action-luminaire-frame-view}
 
@@ -216,7 +216,7 @@ Opent het frame met de armaturen.
 
 ### [[action:filament-actions::edit.single.label]] {#action-luminaire-frame-edit}
 
-Wijzig de gegevens van het frame.
+Wijzig de gegevens van het frame, waaronder het [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] en de [[label:fieldops::resource.luminaire_frames.fields.sort_order]]. Als je een structuur loskoppelt die het gekozen terrein leverde, wordt het ongeldige terrein automatisch gewist.
 
 ### [[action:filament-actions::delete.single.label]] {#action-luminaire-frame-delete}
 
@@ -252,7 +252,7 @@ Een armatuur zit altijd op een positie van een armatuurframe, en op één positi
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.luminaires.model_label]] {#action-luminaire-create}
 
-Kies het [[label:fieldops::resource.luminaires.fields.luminaire_type]] in de galerij, daarna het complex, het terrein, de structuur en het frame, en de positie.
+Kies het [[label:fieldops::resource.luminaires.fields.luminaire_type]] in de galerij, daarna het complex, het terrein, de structuur en het frame, en de positie. Stel optioneel een [[label:fieldops::resource.luminaires.fields.terrain_override]] in als deze positie een ander terrein van de structuur verlicht dan het [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] van het frame (opgeslagen op de positie zodat het behouden blijft bij vervanging).
 
 ### [[action:filament-actions::view.single.label]] {#action-luminaire-view}
 
@@ -260,7 +260,7 @@ Opent het armatuur.
 
 ### [[action:filament-actions::edit.single.label]] {#action-luminaire-edit}
 
-Wijzig de gegevens van het armatuur. Op deze pagina kun je het type en de subgroep niet wijzigen: voor een ander type [vervang](#action-luminaire-replaceLuminaire) je het armatuur.
+Wijzig de gegevens van het armatuur, waaronder de [[label:fieldops::resource.luminaires.fields.terrain_override]]. Op deze pagina kun je het type en de subgroep niet wijzigen: voor een ander type [vervang](#action-luminaire-replaceLuminaire) je het armatuur.
 
 ### [[action:filament-actions::restore.single.label]] {#action-luminaire-restore}
 

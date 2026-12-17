@@ -142,14 +142,16 @@ return [
             'structures_count' => 'Strukturen',
             'complex' => 'Anlage',
             'terrain' => 'Spielfeld',
+            'default_terrain' => 'Standard-Spielfeld',
+            'sort_order' => 'Reihenfolge',
             'structures' => 'Strukturen',
         ],
         'sections' => [
             'location' => 'Standort',
-            'location_description' => 'Ein Leuchtenrahmen muss einer real existierenden physischen Struktur zugeordnet werden — wählen Sie die Anlage und das Spielfeld, um einzugrenzen, an welchen Strukturen er montiert werden kann.',
+            'location_description' => 'Ein Leuchtenrahmen muss einer real existierenden physischen Struktur zugeordnet werden — wählen Sie die Anlage und die Strukturen, an denen er montiert ist.',
         ],
         'validation' => [
-            'structure_capacity_exceeded' => 'Diese Struktur hat bereits die maximale Anzahl von 2 Leuchtenrahmen.',
+            'terrain_not_on_structures' => 'Das ausgewählte Spielfeld muss mindestens einer Struktur dieses Rahmens zugeordnet sein.',
         ],
         'view' => [
             'eyebrow' => 'Layout des Leuchtenrahmens',
@@ -231,6 +233,9 @@ return [
         'no_maintenance' => 'Noch keine Wartung erfasst.',
         'view_full_history' => 'Gesamte Historie anzeigen',
         'position_conflict' => 'Ein anderer Benutzer hat diese Position geändert. Die zuletzt gespeicherte Position wurde wiederhergestellt.',
+        'validation' => [
+            'terrain_override_not_on_frame' => 'Die Spielfeld-Ausnahme muss einer der Strukturen dieses Rahmens zugeordnet sein.',
+        ],
         'sections' => [
             'identity' => 'Produkt und Identifikation',
             'identity_description' => 'Identifizieren Sie das installierte Produkt und halten Sie die zugehörigen Betriebshinweise zusammen.',
@@ -306,6 +311,8 @@ return [
             'frame_position_free' => 'Auf diesem Rahmen sind noch keine Positionen belegt.',
             'frame_position_occupied' => 'Bereits belegte Positionen auf diesem Rahmen: :positions.',
             'frame_position_conflict' => 'Diese Position ist auf diesem Rahmen bereits belegt. Um die installierte Leuchte zu ersetzen, verwenden Sie stattdessen „Leuchte ersetzen“.',
+            'terrain_override' => 'Spielfeld-Ausnahme',
+            'terrain_override_helper' => 'Optional: beleuchtet ein anderes Spielfeld dieses Masts als das Standard-Spielfeld des Rahmens. Bleibt bei einem Austausch erhalten.',
             'serial_number' => 'Seriennummer',
             'frame_x' => 'X-Position',
             'frame_y' => 'Y-Position',

@@ -2,7 +2,9 @@
 
 namespace Modules\FieldOps\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Modules\FieldOps\Http\Requests\StoreLuminaireFrameRequest;
@@ -11,10 +13,11 @@ use Modules\FieldOps\Http\Resources\LuminaireFrameResource;
 use Modules\FieldOps\Http\Resources\LuminaireResource;
 use Modules\FieldOps\Models\LuminaireFrame;
 use Modules\FieldOps\Services\FieldOpsTenantService;
+use Modules\FieldOps\Services\FrameTerrainService;
 
 class LuminaireFrameController extends Controller
 {
-    public function index(Request $request): \Illuminate\Http\JsonResponse
+    public function index(Request $request): JsonResponse
     {
         // luminaires intentionally not loaded here — too heavy for list responses
         $frames = app(FieldOpsTenantService::class)
@@ -28,9 +31,9 @@ class LuminaireFrameController extends Controller
         ]);
     }
 
-    public function show(LuminaireFrame $frame): \Illuminate\Http\JsonResponse
+    public function show(LuminaireFrame $frame): JsonResponse
     {
-        $frame->load('frameType', 'structures', 'createdBy', 'luminaires.luminaireType', 'luminaires.subgroup', 'luminaires.createdBy');
+        $frame->load('frameType', 'structures', 'createdBy', 'luminaires.luminaireType', 'luminaires.subgroup', 'luminaires.createdBy', 'luminaires.position', 'luminaires.luminaireFrame');
 
         return response()->json([
             'success' => true,
@@ -38,11 +41,12 @@ class LuminaireFrameController extends Controller
         ]);
     }
 
-    public function store(StoreLuminaireFrameRequest $request): \Illuminate\Http\JsonResponse
+    public function store(StoreLuminaireFrameRequest $request): JsonResponse
     {
         $validated = $request->validated();
         $structureIds = $validated['structure_ids'] ?? null;
         $frameData = array_merge(
+            ['sort_order' => 0],
             collect($validated)->except('structure_ids')->all(),
             ['created_by_user_id' => $request->user()->id],
         );
@@ -65,7 +69,7 @@ class LuminaireFrameController extends Controller
         ], 201);
     }
 
-    public function update(UpdateLuminaireFrameRequest $request, LuminaireFrame $frame): \Illuminate\Http\JsonResponse
+    public function update(UpdateLuminaireFrameRequest $request, LuminaireFrame $frame): JsonResponse
     {
         $validated = $request->validated();
 
@@ -75,9 +79,11 @@ class LuminaireFrameController extends Controller
             // Three explicit cases — $request->has() distinguishes absent from null
             if ($request->has('structure_ids')) {
                 $frame->structures()->sync($validated['structure_ids'] ?? []);
+                app(FrameTerrainService::class)->pruneInvalidTerrainsForFrame($frame);
             }
         });
 
+        $frame->refresh();
         $frame->load('frameType', 'structures', 'createdBy');
 
         return response()->json([
@@ -86,7 +92,7 @@ class LuminaireFrameController extends Controller
         ]);
     }
 
-    public function destroy(LuminaireFrame $frame): \Illuminate\Http\Response
+    public function destroy(LuminaireFrame $frame): Response
     {
         // Soft delete only — fo_luminaires.luminaire_frame_id and
         // fo_luminaire_frame_structure.luminaire_frame_id both have cascadeOnDelete
@@ -97,9 +103,9 @@ class LuminaireFrameController extends Controller
         return response()->noContent();
     }
 
-    public function luminaires(LuminaireFrame $frame): \Illuminate\Http\JsonResponse
+    public function luminaires(LuminaireFrame $frame): JsonResponse
     {
-        $frame->load('luminaires.luminaireType', 'luminaires.subgroup');
+        $frame->load('luminaires.luminaireType', 'luminaires.subgroup', 'luminaires.position', 'luminaires.luminaireFrame');
 
         return response()->json([
             'success' => true,

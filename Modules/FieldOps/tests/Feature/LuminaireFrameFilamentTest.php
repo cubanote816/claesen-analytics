@@ -12,8 +12,10 @@ use Modules\FieldOps\Filament\Resources\FoMaintenanceRecordResource;
 use Modules\FieldOps\Filament\Resources\FoMaintenanceWorkOrderResource;
 use Modules\FieldOps\Filament\Resources\LuminaireFrameResource;
 use Modules\FieldOps\Filament\Resources\LuminaireFrames\Pages\CreateLuminaireFrame;
+use Modules\FieldOps\Filament\Resources\LuminaireFrames\Pages\EditLuminaireFrame;
 use Modules\FieldOps\Filament\Resources\LuminaireFrames\RelationManagers\LuminairesRelationManager;
 use Modules\FieldOps\Filament\Resources\LuminaireResource;
+use Modules\FieldOps\Filament\Resources\Structures\Pages\EditStructure;
 use Modules\FieldOps\Filament\Resources\Structures\Pages\ViewStructure;
 use Modules\FieldOps\Filament\Resources\Structures\RelationManagers\LuminaireFramesRelationManager;
 use Modules\FieldOps\Models\Complex;
@@ -272,7 +274,7 @@ class LuminaireFrameFilamentTest extends TestCase
             ->assertSee(__('fieldops::resource.luminaire_frames.gallery.selected'));
     }
 
-    // ── CLA-278: no orphan frames / max 2 frames per structure ─────────────
+    // ── CLA-278 / B4 (CLA-849): no orphan frames on create / unlimited frames per structure ─────────────
 
     private function buildComplexTerrainStructure(): Structure
     {
@@ -300,7 +302,7 @@ class LuminaireFrameFilamentTest extends TestCase
         $this->assertDatabaseCount('fo_luminaire_frames', 0);
     }
 
-    public function test_create_luminaire_frame_rejects_structure_already_at_capacity(): void
+    public function test_create_luminaire_frame_allows_third_frame_on_same_structure_and_saves_terrain_and_sort_order(): void
     {
         $user = User::factory()->create();
         $user->assignRole('super_admin');
@@ -318,12 +320,20 @@ class LuminaireFrameFilamentTest extends TestCase
         Livewire::test(CreateLuminaireFrame::class)
             ->fillForm([
                 'complex_id' => $complexId,
-                'terrain_id' => $terrainId,
                 'structures' => [$structure->id],
+                'terrain_id' => $terrainId,
+                'sort_order' => 3,
                 'luminaire_frame_type_id' => $frameType->id,
             ])
             ->call('create')
-            ->assertHasFormErrors(['structures']);
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(3, $structure->luminaireFrames()->count());
+        $this->assertDatabaseHas('fo_luminaire_frames', [
+            'luminaire_frame_type_id' => $frameType->id,
+            'terrain_id' => $terrainId,
+            'sort_order' => 3,
+        ]);
     }
 
     public function test_create_luminaire_frame_from_structure_context_prefills_and_saves_structure(): void
@@ -453,7 +463,7 @@ class LuminaireFrameFilamentTest extends TestCase
         $this->assertNotNull($createTypeLink->attr('wire:navigate'));
     }
 
-    public function test_luminaire_frames_relation_manager_hides_create_and_attach_at_capacity(): void
+    public function test_luminaire_frames_relation_manager_keeps_create_and_attach_visible_with_two_or_more_frames(): void
     {
         $user = User::factory()->create();
         $user->assignRole('super_admin');
@@ -466,10 +476,10 @@ class LuminaireFrameFilamentTest extends TestCase
 
         Livewire::test(LuminaireFramesRelationManager::class, [
             'ownerRecord' => $structure,
-            'pageClass' => ViewStructure::class,
+            'pageClass' => EditStructure::class,
         ])
-            ->assertTableActionHidden('createLuminaireFrame')
-            ->assertTableActionHidden('attach');
+            ->assertTableActionVisible('createLuminaireFrame')
+            ->assertTableActionVisible('attach');
     }
 
     public function test_luminaire_frames_relation_manager_shows_create_and_attach_under_capacity(): void
@@ -486,10 +496,35 @@ class LuminaireFrameFilamentTest extends TestCase
         // that 'attach' only shows on the Edit page context, matching the real reachable path.
         Livewire::test(LuminaireFramesRelationManager::class, [
             'ownerRecord' => $structure,
-            'pageClass' => \Modules\FieldOps\Filament\Resources\Structures\Pages\EditStructure::class,
+            'pageClass' => EditStructure::class,
         ])
             ->assertTableActionVisible('createLuminaireFrame')
             ->assertTableActionVisible('attach');
+    }
+
+    public function test_luminaire_frames_relation_manager_detach_prunes_orphaned_frame_and_position_terrains(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $this->actingAs($user);
+
+        $structure = $this->buildComplexTerrainStructure();
+        $terrainId = $structure->terrains()->first()->id;
+
+        $frame = LuminaireFrame::factory()->create(['terrain_id' => $terrainId]);
+        $frame->structures()->attach($structure->id);
+
+        $luminaire = Luminaire::factory()->create(['luminaire_frame_id' => $frame->id]);
+        $luminaire->position()->update(['terrain_id' => $terrainId]);
+
+        Livewire::test(LuminaireFramesRelationManager::class, [
+            'ownerRecord' => $structure,
+            'pageClass' => EditStructure::class,
+        ])
+            ->callTableAction('detach', $frame);
+
+        $this->assertNull($frame->fresh()->terrain_id);
+        $this->assertNull($luminaire->position()->first()->terrain_id);
     }
 
     // ── CLA-278: second Luminaire creation surface (frame -> Luminaires tab) safety ──
@@ -508,7 +543,7 @@ class LuminaireFrameFilamentTest extends TestCase
 
         Livewire::test(LuminairesRelationManager::class, [
             'ownerRecord' => $frame,
-            'pageClass' => \Modules\FieldOps\Filament\Resources\LuminaireFrames\Pages\EditLuminaireFrame::class,
+            'pageClass' => EditLuminaireFrame::class,
         ])
             ->callTableAction('create', data: ['luminaire_type_id' => null])
             ->assertHasTableActionErrors(['luminaire_type_id']);
@@ -516,7 +551,7 @@ class LuminaireFrameFilamentTest extends TestCase
         $type = LuminaireType::factory()->create();
         Livewire::test(LuminairesRelationManager::class, [
             'ownerRecord' => $frame,
-            'pageClass' => \Modules\FieldOps\Filament\Resources\LuminaireFrames\Pages\EditLuminaireFrame::class,
+            'pageClass' => EditLuminaireFrame::class,
         ])
             ->callTableAction('create', data: [
                 'luminaire_type_id' => $type->id,
@@ -536,7 +571,7 @@ class LuminaireFrameFilamentTest extends TestCase
 
         Livewire::test(LuminairesRelationManager::class, [
             'ownerRecord' => $frame,
-            'pageClass' => \Modules\FieldOps\Filament\Resources\LuminaireFrames\Pages\EditLuminaireFrame::class,
+            'pageClass' => EditLuminaireFrame::class,
         ])
             ->callTableAction('create', data: [
                 'luminaire_type_id' => $type->id,
