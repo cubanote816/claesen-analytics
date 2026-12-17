@@ -281,7 +281,8 @@ trait BuildsSiteSettingsSection
             // Una clave traducible se compara por su texto de origen, no por el mapa de idiomas.
             ->mapWithKeys(fn (SiteSetting $setting): array => [
                 $setting->key => $setting->type === SiteSetting::TYPE_TRANSLATABLE
-                    ? $setting->sourceText()
+                    // CLA-850: trimmed like pendingShape(), so stored surrounding spaces are no change.
+                    ? trim((string) $setting->sourceText())
                     : $setting->value,
             ])
             ->all();
