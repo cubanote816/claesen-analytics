@@ -2,8 +2,11 @@
 
 namespace Modules\FieldOps\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Core\Models\User;
 use Modules\FieldOps\Database\Factories\TerrainFactory;
@@ -15,7 +18,7 @@ use Spatie\Translatable\HasTranslations;
 
 class Terrain extends Model implements HasMedia
 {
-    use HasFactory, SoftDeletes, HasTranslations, HasAiTranslations, InteractsWithMedia, HasFieldOpsMedia {
+    use HasAiTranslations, HasFactory, HasFieldOpsMedia, HasTranslations, InteractsWithMedia, SoftDeletes {
         HasFieldOpsMedia::registerMediaCollections insteadof InteractsWithMedia;
         HasFieldOpsMedia::registerMediaConversions insteadof InteractsWithMedia;
     }
@@ -42,6 +45,7 @@ class Terrain extends Model implements HasMedia
     protected $casts = [
         'lat' => 'float',
         'lng' => 'float',
+        'archived_at' => 'datetime',
     ];
 
     protected static function newFactory(): TerrainFactory
@@ -72,5 +76,25 @@ class Terrain extends Model implements HasMedia
     public function electricalBoards()
     {
         return $this->belongsToMany(ElectricalBoard::class, 'fo_electrical_board_terrain');
+    }
+
+    public function outlines(): HasMany
+    {
+        return $this->hasMany(TerrainOutline::class, 'terrain_id')->orderByDesc('version');
+    }
+
+    public function currentOutline(): HasOne
+    {
+        return $this->hasOne(TerrainOutline::class, 'terrain_id')->ofMany('version', 'max');
+    }
+
+    public function scopeNotArchived(Builder $query): Builder
+    {
+        return $query->whereNull($this->qualifyColumn('archived_at'));
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
     }
 }

@@ -70,6 +70,14 @@ In the terrains tab: opens a new terrain with this complex already filled in.
 
 In the terrains tab: change a terrain's name, type and position without leaving the complex.
 
+### [[action:fieldops::resource.terrains.actions.archive]] {#action-complex-terrains-archive}
+
+In the terrains tab: marks an active terrain as archived without deleting it or breaking its history. Archived terrains are hidden from the default list until you switch the [[label:fieldops::resource.terrains.filters.archived]] filter.
+
+### [[action:fieldops::resource.terrains.actions.restore_archive]] {#action-complex-terrains-restoreArchive}
+
+In the terrains tab: brings an archived terrain back to active status.
+
 ### [[action:filament-actions::delete.single.label]] {#action-complex-terrains-delete}
 
 In the terrains tab: moves the terrain to the bin, after you confirm.
@@ -88,7 +96,7 @@ In the electrical boards tab: removes the link. The board itself stays.
 
 ## Terrains {#terrains}
 
-A terrain belongs to one complex. Its page has a map and the tabs [[label:fieldops::resource.structures.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]].
+A terrain belongs to one complex. Its page has a map and the tabs [[label:fieldops::resource.structures.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]]. Terrains that are no longer in use can be archived (keeping their outline versions, linked structures and history) instead of deleted; the list shows active terrains by default and includes the [[label:fieldops::resource.terrains.filters.archived]] filter.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.terrains.model_label]] {#action-terrain-create}
 
@@ -101,6 +109,14 @@ Opens the terrain with its map and its tabs.
 ### [[action:filament-actions::edit.single.label]] {#action-terrain-edit}
 
 Change the terrain's details.
+
+### [[action:fieldops::resource.terrains.actions.archive]] {#action-terrain-archive}
+
+Marks an active terrain as archived after you confirm. It is hidden from default lists, complex terrain counts and the client portal while preserving its structures, frames and outline history.
+
+### [[action:fieldops::resource.terrains.actions.restore_archive]] {#action-terrain-restoreArchive}
+
+Brings an archived terrain back to active status after you confirm.
 
 ### [[action:filament-actions::delete.single.label]] {#action-terrain-delete}
 
@@ -445,7 +461,7 @@ They all work the same way: add an entry with the button at the top of the list,
 
 ## [[label:fieldops::resource.catalogs.terrain_types]] {#catalog-terrain-types}
 
-The kinds of terrain (football, tennis, …). Each has a [[label:fieldops::resource.catalogs.fields.type]], a [[label:fieldops::resource.catalogs.fields.pin_color]] and the marker shown for it on the maps.
+The kinds of terrain (football, tennis, …). Each has a [[label:fieldops::resource.catalogs.fields.type]], a [[label:fieldops::resource.catalogs.fields.pin_color]], the marker shown for it on the maps, and optional [[label:fieldops::resource.catalogs.fields.default_length_m]] and [[label:fieldops::resource.catalogs.fields.default_width_m]] used as initial outline dimensions for rectangular sports.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.terrain_types]] {#action-terrain-type-create}
 

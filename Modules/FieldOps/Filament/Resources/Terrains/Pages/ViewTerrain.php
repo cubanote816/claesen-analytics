@@ -2,11 +2,14 @@
 
 namespace Modules\FieldOps\Filament\Resources\Terrains\Pages;
 
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\Facades\Gate;
 use Modules\FieldOps\Filament\Resources\TerrainResource;
 use Modules\FieldOps\Filament\Support\FieldOpsBreadcrumbs;
+use Modules\FieldOps\Models\Terrain;
 
 class ViewTerrain extends ViewRecord
 {
@@ -36,6 +39,46 @@ class ViewTerrain extends ViewRecord
     {
         return [
             EditAction::make(),
+            Action::make('archive')
+                ->label(__('fieldops::resource.terrains.actions.archive'))
+                ->icon('heroicon-o-archive-box')
+                ->color('warning')
+                ->requiresConfirmation()
+                ->visible(function (): bool {
+                    /** @var Terrain $record */
+                    $record = $this->getRecord();
+
+                    return ! $record->trashed()
+                        && ! $record->isArchived()
+                        && (auth()->user()?->can('update', $record) ?? false);
+                })
+                ->action(function (): void {
+                    /** @var Terrain $record */
+                    $record = $this->getRecord();
+                    Gate::authorize('update', $record);
+                    $record->forceFill(['archived_at' => now()])->save();
+                    $record->refresh();
+                }),
+            Action::make('restoreArchive')
+                ->label(__('fieldops::resource.terrains.actions.restore_archive'))
+                ->icon('heroicon-o-archive-box-arrow-down')
+                ->color('success')
+                ->requiresConfirmation()
+                ->visible(function (): bool {
+                    /** @var Terrain $record */
+                    $record = $this->getRecord();
+
+                    return ! $record->trashed()
+                        && $record->isArchived()
+                        && (auth()->user()?->can('update', $record) ?? false);
+                })
+                ->action(function (): void {
+                    /** @var Terrain $record */
+                    $record = $this->getRecord();
+                    Gate::authorize('update', $record);
+                    $record->forceFill(['archived_at' => null])->save();
+                    $record->refresh();
+                }),
         ];
     }
 }

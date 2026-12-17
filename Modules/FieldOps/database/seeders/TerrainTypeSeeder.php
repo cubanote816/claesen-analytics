@@ -18,6 +18,28 @@ use Modules\FieldOps\Models\TerrainType;
 // design review 2026-07-11/12.
 class TerrainTypeSeeder extends Seeder
 {
+    /**
+     * Standard rectangular outdoor sport dimensions (meters).
+     * Irregular or non-rectangular sports stay null so the outline editor never forces a false box.
+     *
+     * @var array<string, array{0: float, 1: float}>
+     */
+    public const DEFAULT_DIMENSIONS = [
+        'soccer' => [105.00, 68.00],
+        'tennis' => [23.77, 10.97],
+        'padel' => [20.00, 10.00],
+        'hockey' => [91.40, 55.00],
+        'basketball' => [28.00, 15.00],
+        'volleyball' => [18.00, 9.00],
+        'petanque' => [15.00, 4.00],
+        'multi_sport' => [40.00, 20.00],
+        'korfball' => [40.00, 20.00],
+        'rugby' => [100.00, 70.00],
+        'american_football' => [109.73, 48.76],
+        'beach_volleyball' => [16.00, 8.00],
+        'equestrian' => [60.00, 20.00],
+    ];
+
     public function run(): void
     {
         $types = [
@@ -58,8 +80,17 @@ class TerrainTypeSeeder extends Seeder
             $existing = TerrainType::query()->where('code', $type['code'])->first()
                 ?? TerrainType::query()->whereNull('code')->where('type->en', $type['en'])->first();
 
+            $dimensions = self::DEFAULT_DIMENSIONS[$type['code']] ?? null;
+
             if ($existing) {
-                $existing->fill(['code' => $type['code'], 'pin_color' => $type['pin_color']])->save();
+                $attributes = ['code' => $type['code'], 'pin_color' => $type['pin_color']];
+
+                if ($dimensions !== null && $existing->default_length_m === null && $existing->default_width_m === null) {
+                    $attributes['default_length_m'] = $dimensions[0];
+                    $attributes['default_width_m'] = $dimensions[1];
+                }
+
+                $existing->fill($attributes)->save();
 
                 continue;
             }
@@ -67,6 +98,8 @@ class TerrainTypeSeeder extends Seeder
             TerrainType::create([
                 'code' => $type['code'],
                 'pin_color' => $type['pin_color'],
+                'default_length_m' => $dimensions[0] ?? null,
+                'default_width_m' => $dimensions[1] ?? null,
                 'type' => $translations,
             ]);
         }

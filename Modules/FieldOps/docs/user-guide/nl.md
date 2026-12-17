@@ -70,6 +70,14 @@ In het tabblad terreinen: opent een nieuw terrein met dit complex al ingevuld.
 
 In het tabblad terreinen: wijzig de naam, het type en de positie van een terrein zonder het complex te verlaten.
 
+### [[action:fieldops::resource.terrains.actions.archive]] {#action-complex-terrains-archive}
+
+In het tabblad terreinen: archiveert een actief terrein zonder het te verwijderen of de geschiedenis te verliezen. Gearchiveerde terreinen zijn standaard verborgen totdat je het filter [[label:fieldops::resource.terrains.filters.archived]] aanpast.
+
+### [[action:fieldops::resource.terrains.actions.restore_archive]] {#action-complex-terrains-restoreArchive}
+
+In het tabblad terreinen: zet een gearchiveerd terrein weer op actief.
+
 ### [[action:filament-actions::delete.single.label]] {#action-complex-terrains-delete}
 
 In het tabblad terreinen: verplaatst het terrein na je bevestiging naar de prullenbak.
@@ -88,7 +96,7 @@ In het tabblad elektriciteitsborden: verwijdert de koppeling. Het bord zelf blij
 
 ## Terreinen {#terrains}
 
-Een terrein hoort bij één complex. De pagina heeft een kaart en de tabbladen [[label:fieldops::resource.structures.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]].
+Een terrein hoort bij één complex. De pagina heeft een kaart en de tabbladen [[label:fieldops::resource.structures.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]]. Terreinen die niet langer in gebruik zijn, kun je archiveren (met behoud van contourversies, gekoppelde structuren en geschiedenis) in plaats van verwijderen; de lijst toont standaard alleen actieve terreinen en biedt het filter [[label:fieldops::resource.terrains.filters.archived]].
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.terrains.model_label]] {#action-terrain-create}
 
@@ -101,6 +109,14 @@ Opent het terrein met de kaart en de tabbladen.
 ### [[action:filament-actions::edit.single.label]] {#action-terrain-edit}
 
 Wijzig de gegevens van het terrein.
+
+### [[action:fieldops::resource.terrains.actions.archive]] {#action-terrain-archive}
+
+Archiveert een actief terrein na je bevestiging. Het verdwijnt uit de standaardlijsten, de terreintelling van het complex en het klantenportaal, terwijl structuren, frames en contourgeschiedenis bewaard blijven.
+
+### [[action:fieldops::resource.terrains.actions.restore_archive]] {#action-terrain-restoreArchive}
+
+Zet een gearchiveerd terrein na je bevestiging weer op actief.
 
 ### [[action:filament-actions::delete.single.label]] {#action-terrain-delete}
 
@@ -445,7 +461,7 @@ Ze werken allemaal op dezelfde manier: voeg een item toe met de knop bovenaan de
 
 ## [[label:fieldops::resource.catalogs.terrain_types]] {#catalog-terrain-types}
 
-De soorten terrein (voetbal, tennis, …). Elk heeft een [[label:fieldops::resource.catalogs.fields.type]], een [[label:fieldops::resource.catalogs.fields.pin_color]] en de marker die ervoor op de kaarten verschijnt.
+De soorten terrein (voetbal, tennis, …). Elk heeft een [[label:fieldops::resource.catalogs.fields.type]], een [[label:fieldops::resource.catalogs.fields.pin_color]], de marker die ervoor op de kaarten verschijnt, en optioneel [[label:fieldops::resource.catalogs.fields.default_length_m]] en [[label:fieldops::resource.catalogs.fields.default_width_m]] als standaardafmetingen voor rechthoekige sportvelden.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.terrain_types]] {#action-terrain-type-create}
 

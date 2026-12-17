@@ -48,10 +48,13 @@ return [
         'plural_label' => 'Terrains',
         'empty_state_heading' => 'Aucun terrain pour le moment',
         'empty_state_description' => 'Créez le premier terrain de ce complexe sans quitter la page.',
+        'outline_conflict' => 'Le contour du terrain a été modifié par un autre utilisateur. Rechargez la dernière version et réessayez.',
         'actions' => [
             'attach' => 'Associer un terrain',
             'detach' => 'Dissocier le terrain',
             'create' => 'Créer un terrain',
+            'archive' => 'Archiver le terrain',
+            'restore_archive' => 'Restaurer le terrain',
         ],
         'fields' => [
             'name' => 'Nom',
@@ -64,6 +67,18 @@ return [
             'lat' => 'Latitude',
             'lng' => 'Longitude',
             'structures_count' => 'Structures',
+            'status' => 'Statut',
+            'archived_at' => 'Archivé le',
+        ],
+        'status' => [
+            'active' => 'Actif',
+            'archived' => 'Archivé',
+        ],
+        'filters' => [
+            'archived' => 'Statut d\'archive',
+            'active_only' => 'Actifs uniquement',
+            'archived_only' => 'Archivés uniquement',
+            'all' => 'Tous les terrains',
         ],
     ],
 
@@ -614,6 +629,8 @@ return [
             'name_fr' => 'Nom (FR)',
             'name_de' => 'Nom (DE)',
             'pin_color' => 'Couleur du repère',
+            'default_length_m' => 'Longueur par défaut (m)',
+            'default_width_m' => 'Largeur par défaut (m)',
             'source' => 'Source',
             'verified_by' => 'Vérifié par',
         ],
