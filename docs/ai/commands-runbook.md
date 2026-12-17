@@ -459,6 +459,11 @@ php artisan bertels:sync-cafca-mirror --dry-run
 
 # Sincronizar
 php artisan bertels:sync-cafca-mirror
+
+# Histórico (CLA-859): también los proyectos cerrados, con su fl_active de CAFCA.
+# Carga única a mano; el horario diario sigue leyendo solo los activos.
+php artisan bertels:sync-cafca-mirror --dry-run --full
+php artisan bertels:sync-cafca-mirror --full --source=manual
 ```
 
 **Códigos de salida:** `0` éxito, dry-run, u otra corrida ya en curso (se omite con aviso); `1` falta `DB_DATABASE_SQLSRV_BERTELS` (mensaje claro, no lee ni escribe nada) o falló la corrida.
@@ -468,7 +473,9 @@ php artisan bertels:sync-cafca-mirror
 - Solo lee de CAFCA (SELECT con columnas explícitas); nunca escribe ahí ni lee `CAFCASYSTEM`. No crea cuentas ni revoca accesos.
 - Corridas registradas en `bertels_mirror_sync_runs` (independiente de `intelligence_mirror_sync_runs`); lock contra corridas simultáneas.
 - Corrida en `running` hace más de **2 horas**: se marca fallida y deja pasar a la siguiente.
-- Tras una corrida completa, los proyectos que ya no están activos en CAFCA quedan `fl_active = false` (nunca se borran filas). Si CAFCA devuelve 0 proyectos activos, la corrida aborta sin desactivar nada.
+- Tras una corrida completa, los proyectos que ya no están activos en CAFCA quedan `fl_active = false` (nunca se borran filas). Si CAFCA devuelve 0 proyectos activos, la corrida aborta sin desactivar nada; también con `--full`.
+- Después de la carga con `--full`, la corrida diaria conserva los proyectos históricos (ya están en `false`).
+- `--source=manual` deja la corrida registrada como manual; sin esa opción queda como `scheduled` (CLA-856).
 
 ---
 

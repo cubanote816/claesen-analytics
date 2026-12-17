@@ -136,6 +136,7 @@ sudo systemctl reload php8.4-fpm   # obligatorio — ver nota opcache abajo
 3. **Migraciones:** `php artisan migrate --force` crea `bertels_mirror_projects`, `bertels_mirror_relations`, `bertels_mirror_employees` y `bertels_mirror_sync_runs` (MySQL local, no tocan SQL Server).
 4. **Primer paso en producción, antes de dejar actuar al scheduler:** `php artisan bertels:sync-cafca-mirror --dry-run`. Confirma en producción los nombres de columna de CAFCA. Ya se contrastaron con `INFORMATION_SCHEMA` de la base `CAFCA` (2026-12-16): clientes usan `vat` (no `btwnr`) y no tienen columna de contacto, así que el espejo no guarda nombre de contacto; `relation.country` y `relation.language` son códigos numéricos (`smallint`). Si alguna columna faltara, el dry-run falla y hay que corregir el servicio antes de sincronizar. Luego una corrida real manual y revisar `bertels_mirror_sync_runs`.
 5. **Rollback:** quitar `DB_DATABASE_SQLSRV_BERTELS` y recargar config; el comando queda inerte. Ninguna tabla de Claesen cambia.
+6. **Histórico de proyectos (CLA-859), una sola vez después del deploy:** `sudo -u www-data php artisan bertels:sync-cafca-mirror --dry-run --full` (cuenta todos los proyectos) y luego `sudo -u www-data php artisan bertels:sync-cafca-mirror --full --source=manual`. Sin migraciones. No correrlo a las 04:30: si coincide con la corrida programada, se omite por el lock.
 
 ---
 

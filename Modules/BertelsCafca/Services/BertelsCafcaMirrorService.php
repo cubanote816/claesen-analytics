@@ -45,10 +45,14 @@ class BertelsCafcaMirrorService
     /**
      * Run a tracked sync. Returns null when another run is in progress (skipped).
      * On failure the run is marked failed, nothing is reconciled, and the error is rethrown.
+     *
+     * $fullHistory (CLA-859) also mirrors closed projects with their CAFCA `fl_active`;
+     * it is a one-off history load, the daily run keeps reading active projects only.
      */
     public function sync(
         string $triggerSource = BertelsMirrorSyncRun::SOURCE_SCHEDULED,
-        ?int $triggeredByUserId = null
+        ?int $triggeredByUserId = null,
+        bool $fullHistory = false
     ): ?BertelsMirrorSyncRun {
         $run = $this->startRun($triggerSource, $triggeredByUserId);
 
@@ -61,7 +65,7 @@ class BertelsCafcaMirrorService
         try {
             $syncedAt = $run->started_at;
 
-            $seenProjectIds = $this->syncProjects($syncedAt);
+            $seenProjectIds = $this->syncProjects($syncedAt, $fullHistory);
             if ($seenProjectIds === []) {
                 throw new RuntimeException('CAFCA returned 0 active projects; run aborted and nothing was deactivated.');
             }
@@ -91,10 +95,10 @@ class BertelsCafcaMirrorService
      *
      * @return array{projects: int, relations: int, employees: int}
      */
-    public function dryRun(): array
+    public function dryRun(bool $fullHistory = false): array
     {
         return [
-            'projects' => $this->source('project')->where('fl_active', 1)->count(),
+            'projects' => $this->projectsQuery($fullHistory)->count(),
             'relations' => $this->source('relation')->count(),
             'employees' => $this->source('employee')->count(),
         ];
@@ -139,13 +143,20 @@ class BertelsCafcaMirrorService
         return $run;
     }
 
+    /** Active projects only, unless the full history is requested. */
+    private function projectsQuery(bool $fullHistory): Builder
+    {
+        $query = $this->source('project');
+
+        return $fullHistory ? $query : $query->where('fl_active', 1);
+    }
+
     /** @return list<string> ids of the active projects seen in CAFCA */
-    private function syncProjects(Carbon $syncedAt): array
+    private function syncProjects(Carbon $syncedAt, bool $fullHistory): array
     {
         $seen = [];
 
-        $this->source('project')
-            ->where('fl_active', 1)
+        $this->projectsQuery($fullHistory)
             ->select([
                 'id', 'name', 'descr', 'relation_id', 'type', 'state',
                 'date_start', 'date_end', 'fl_active', 'ts_modif', 'ts_crea',
@@ -164,7 +175,9 @@ class BertelsCafcaMirrorService
                 foreach ($projects as $project) {
                     $id = trim((string) $project->id);
                     $relation = $relations->get($project->relation_id);
-                    $seen[] = $id;
+                    if ((bool) $project->fl_active) {
+                        $seen[] = $id;
+                    }
 
                     BertelsMirrorProject::updateOrCreate(['id' => $id], [
                         'name' => trim((string) $project->name),
