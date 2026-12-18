@@ -52,3 +52,24 @@ On the edit page: removes the user permanently, after you confirm. To keep the a
 ### [[action:filament-actions::delete.multiple.label]] {#action-bertels-user-delete_bulk}
 
 Select users in the list to remove them permanently, after you confirm.
+
+## KNX staff {#knx-staff}
+
+The people who may work in the KNX app (office and field) are kept in [[nav:navigation.groups.user_management > knx_staff.plural_model_label]]. The section is there even while the KNX app is switched off, so you can prepare the staff first. Nobody is ever deleted: to stop someone using the KNX app, switch [[label:knx_staff.fields.active]] off.
+
+A person can exist without an account. To let someone sign in to the KNX app, link an Electro Bertels account that is active, has a password and has the matching role in Users: `knx_office` for the office type, `knx_field` for the field type. This screen never changes roles. If the role does not match, saving fails and tells you which role to assign in Users first. An account can only be linked to one person.
+
+## Warnings {#knx-staff-warnings}
+
+Two situations are saved but flagged, because they do not block anything:
+
+- The linked account has no password (a Microsoft account). It cannot sign in to the KNX app, which only accepts a password.
+- The linked [[label:knx_staff.fields.cafca_employee]] is inactive in CAFCA.
+
+### [[action:filament-actions::create.single.label?label=knx_staff.model_label]] {#action-knx-staff-create}
+
+Enter the [[label:knx_staff.fields.name]] (the [[label:knx_staff.fields.initials]] are filled in for you and can be changed, 8 characters at most), choose the [[label:knx_staff.fields.kind]] and optionally the [[label:knx_staff.fields.knx_role]]. Optionally choose the [[label:knx_staff.fields.user]] and the [[label:knx_staff.fields.cafca_employee]]; a CAFCA employee can be linked to one person only. The person is added to Electro Bertels.
+
+### [[action:filament-actions::edit.single.label]] {#action-knx-staff-edit}
+
+Change any of the fields, or switch [[label:knx_staff.fields.active]] off to cut off access to the KNX app without removing the person or their history.

@@ -54,6 +54,7 @@ class KnxEmployee extends Model
     protected $fillable = [
         'organization_id',
         'user_id',
+        'cafca_employee_id',
         'name',
         'initials',
         'kind',
