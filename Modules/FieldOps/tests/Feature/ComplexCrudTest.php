@@ -46,24 +46,45 @@ class ComplexCrudTest extends TestCase
     public function test_update_patches_only_sent_fields(): void
     {
         [$user, $token] = $this->user();
-        $complex = Complex::factory()->create(['city' => 'Gent', 'name' => 'Origineel']);
+        $complex = Complex::factory()->create([
+            'city' => 'Gent',
+            'name' => 'Origineel',
+            'lat' => 50.85,
+            'lng' => 4.35,
+            'zoom' => 16,
+        ]);
 
+        // D3 (CLA-860): CAFCA owns name/address — accepted without error and ignored;
+        // only lat/lng/zoom are persisted.
         $this->withToken($token)->patchJson("/api/v1/fieldops/complexes/{$complex->id}", [
             'city' => 'Brussel',
+            'zoom' => 18,
         ])->assertStatus(200)
-            ->assertJsonPath('data.city', 'Brussel')
-            ->assertJsonPath('data.name', 'Origineel');
+            ->assertJsonPath('data.city', 'Gent')
+            ->assertJsonPath('data.name', 'Origineel')
+            ->assertJsonPath('data.zoom', 18);
     }
 
     public function test_update_via_put_also_works(): void
     {
         [, $token] = $this->user();
-        $complex = Complex::factory()->create(['name' => 'Oud']);
+        $complex = Complex::factory()->create([
+            'name' => 'Oud',
+            'lat' => 50.85,
+            'lng' => 4.35,
+            'zoom' => 16,
+        ]);
 
         $this->withToken($token)->putJson("/api/v1/fieldops/complexes/{$complex->id}", [
             'name' => 'Nieuw',
+            'lat' => 51.05,
+            'lng' => 4.45,
+            'zoom' => 19,
         ])->assertStatus(200)
-            ->assertJsonPath('data.name', 'Nieuw');
+            ->assertJsonPath('data.name', 'Oud')
+            ->assertJsonPath('data.lat', 51.05)
+            ->assertJsonPath('data.lng', 4.45)
+            ->assertJsonPath('data.zoom', 19);
     }
 
     public function test_update_cannot_change_created_by_user_id(): void

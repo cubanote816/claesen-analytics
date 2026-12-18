@@ -34,11 +34,17 @@ return [
             'street' => 'Straat',
             'city' => 'Stad',
             'zipcode' => 'Postcode',
+            'country_code' => 'Landcode',
             'client' => 'Klant',
             'lat' => 'Breedtegraad',
             'lng' => 'Lengtegraad',
             'zoom' => 'Zoomniveau',
+            'location_confirmed' => 'Locatiestatus',
             'terrains_count' => 'Terreinen',
+        ],
+        'status' => [
+            'location_confirmed' => 'Locatie bevestigd',
+            'location_unconfirmed' => 'Locatie niet bevestigd',
         ],
     ],
 

@@ -2,7 +2,9 @@
 
 namespace Modules\FieldOps\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Modules\FieldOps\Http\Requests\StoreElectricalBoardRequest;
@@ -10,12 +12,13 @@ use Modules\FieldOps\Http\Requests\UpdateElectricalBoardRequest;
 use Modules\FieldOps\Http\Resources\ElectricalBoardResource;
 use Modules\FieldOps\Models\ElectricalBoard;
 use Modules\FieldOps\Services\FieldOpsTenantService;
+use Modules\FieldOps\Support\FieldOpsPagination;
 
 class ElectricalBoardController extends Controller
 {
     private const RELATIONS = ['electricalBoardType', 'complexes', 'terrains', 'structures', 'createdBy', 'media'];
 
-    public function index(Request $request): \Illuminate\Http\JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $boards = app(FieldOpsTenantService::class)
             ->scopeForUser(ElectricalBoard::query(), $request->user(), ElectricalBoard::class)
@@ -25,10 +28,11 @@ class ElectricalBoardController extends Controller
         return response()->json([
             'success' => true,
             'data' => ElectricalBoardResource::collection($boards),
+            'meta' => FieldOpsPagination::meta($boards),
         ]);
     }
 
-    public function show(ElectricalBoard $electricalBoard): \Illuminate\Http\JsonResponse
+    public function show(ElectricalBoard $electricalBoard): JsonResponse
     {
         $electricalBoard->load(self::RELATIONS);
 
@@ -38,7 +42,7 @@ class ElectricalBoardController extends Controller
         ]);
     }
 
-    public function store(StoreElectricalBoardRequest $request): \Illuminate\Http\JsonResponse
+    public function store(StoreElectricalBoardRequest $request): JsonResponse
     {
         $validated = $request->validated();
         $pivotIds = collect($validated)->only(['complex_ids', 'terrain_ids', 'structure_ids']);
@@ -71,7 +75,7 @@ class ElectricalBoardController extends Controller
         ], 201);
     }
 
-    public function update(UpdateElectricalBoardRequest $request, ElectricalBoard $electricalBoard): \Illuminate\Http\JsonResponse
+    public function update(UpdateElectricalBoardRequest $request, ElectricalBoard $electricalBoard): JsonResponse
     {
         $validated = $request->validated();
         $boardData = collect($validated)->except(['complex_ids', 'terrain_ids', 'structure_ids'])->all();
@@ -107,7 +111,7 @@ class ElectricalBoardController extends Controller
         ]);
     }
 
-    public function destroy(ElectricalBoard $electricalBoard): \Illuminate\Http\Response
+    public function destroy(ElectricalBoard $electricalBoard): Response
     {
         // Soft delete only — all 3 pivot tables have cascadeOnDelete at DB level,
         // but SoftDeletes does not trigger it. forceDelete() would remove rows in

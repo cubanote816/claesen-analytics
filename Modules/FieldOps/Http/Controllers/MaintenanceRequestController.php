@@ -16,6 +16,7 @@ use Modules\FieldOps\Models\FoMaintenanceRequestMessage;
 use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Services\FieldOpsTenantService;
 use Modules\FieldOps\Services\MaintenanceRequestService;
+use Modules\FieldOps\Support\FieldOpsPagination;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -31,9 +32,12 @@ class MaintenanceRequestController extends Controller
         $query = FoMaintenanceRequest::query()->with(['client', 'maintainable', 'messages.user', 'media', 'workOrders']);
         $this->tenants->scopeForUser($query, $request->user(), FoMaintenanceRequest::class);
 
+        $requests = $query->latest()->paginate(50);
+
         return response()->json([
             'success' => true,
-            'data' => MaintenanceRequestResource::collection($query->latest()->paginate(50)),
+            'data' => MaintenanceRequestResource::collection($requests),
+            'meta' => FieldOpsPagination::meta($requests),
         ]);
     }
 

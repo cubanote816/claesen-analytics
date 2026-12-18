@@ -34,11 +34,17 @@ return [
             'street' => 'Street',
             'city' => 'City',
             'zipcode' => 'Zip code',
+            'country_code' => 'Country code',
             'client' => 'Client',
             'lat' => 'Latitude',
             'lng' => 'Longitude',
             'zoom' => 'Zoom level',
+            'location_confirmed' => 'Location status',
             'terrains_count' => 'Terrains',
+        ],
+        'status' => [
+            'location_confirmed' => 'Location confirmed',
+            'location_unconfirmed' => 'Location unconfirmed',
         ],
     ],
 

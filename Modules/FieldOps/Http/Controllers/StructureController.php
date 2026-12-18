@@ -16,6 +16,7 @@ use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Services\FieldOpsTenantService;
 use Modules\FieldOps\Services\FrameTerrainService;
 use Modules\FieldOps\Services\StructureHeightSync;
+use Modules\FieldOps\Support\FieldOpsPagination;
 
 class StructureController extends Controller
 {
@@ -40,6 +41,7 @@ class StructureController extends Controller
         return response()->json([
             'success' => true,
             'data' => StructureResource::collection($structures),
+            'meta' => FieldOpsPagination::meta($structures),
         ]);
     }
 

@@ -20,7 +20,7 @@ info:
 
     **Errors.** 401 `{message}`, 403 `{message}`, 404 `{message}`, 409 `{message[, current_position_version]}` (and C15 planned `{success: false, message, current_version, data}`), 422 `{message, errors}`, 429 as 422. Send `Accept: application/json` or the API still renders JSON for /api/* only.
 
-    **Pagination as implemented.** Plain lists use `paginate(50)` but serialise only `data` (no meta, no links; use `?page=`). `GET /luminaires` and `GET /maintenance-work-orders/history` return Laravel links+meta (default 25, max 100). `GET /notifications` returns the raw paginator. B6 adds `meta {current_page,last_page,per_page,total}` to the plain lists without changing `data`.
+    **Pagination as implemented.** Plain lists use `paginate(50)` and return `data` plus `meta {current_page,last_page,per_page,total}` (use `?page=`). `GET /luminaires` and `GET /maintenance-work-orders/history` return Laravel links+meta (default 25, max 100). `GET /notifications` returns the raw paginator.
 
     **Units.** `structure.height` = legacy integer METRES (Sport). `structure.height_cm` = official centimetres, 300–8000 (B3); the server keeps both in sync. `outline.rotation_deg` is 0 ≤ x < 180. Coordinates are WGS84 decimal degrees.
 
@@ -213,7 +213,7 @@ paths:
       tags: [Clients]
       x-status: implemented
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
-      x-pagination: paginate(50); data only, no meta/links (meta planned B6)
+      x-pagination: paginate(50); data + meta {current_page, last_page, per_page, total}
       parameters:
       - {$ref: '#/components/parameters/page'}
       responses:
@@ -247,9 +247,8 @@ paths:
       operationId: listComplexMap
       summary: All visible complexes, light, unpaginated (map pins)
       tags: [Complexes]
-      x-status: planned
-      x-ticket: B6
-      description: Must be registered before `/complexes/{complexId}`. Complexes without a location arrive with lat/lng null.
+      x-status: implemented
+      description: Registered before `/complexes/{complexId}`. Complexes without a location arrive with lat/lng null.
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       responses:
         '200':
@@ -266,7 +265,7 @@ paths:
       tags: [Complexes]
       x-status: implemented
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
-      x-pagination: paginate(50); data only, no meta/links (meta planned B6)
+      x-pagination: paginate(50); data + meta {current_page, last_page, per_page, total}
       parameters:
       - name: search
         in: query
@@ -292,8 +291,7 @@ paths:
       operationId: getComplexMap
       summary: Everything of one complex in one call
       tags: [Complexes]
-      x-status: planned
-      x-ticket: B6
+      x-status: implemented
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       parameters:
       - {$ref: '#/components/parameters/complexId'}
@@ -330,14 +328,9 @@ paths:
       tags: [Complexes]
       x-status: implemented
       description: >-
-        Used by Sport. Clients and complexes come from CAFCA: the app only sets the location. Today name/street/city/zipcode ARE validated and
-        saved; B6 accepts and ignores them without error, and only lat/lng/zoom are stored. PUT fills location_confirmed_at only when lat/lng
-        change (B6).
+        Used by Sport. Clients and complexes come from CAFCA: name/street/city/zipcode are accepted without error and ignored, and only lat/lng/zoom
+        are stored. PUT fills location_confirmed_at only when lat/lng change.
       x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
-      x-planned-changes:
-      - ticket: B6
-        change: >-
-          ignore name/street/city/zipcode; set location_confirmed_at when coordinates are saved (PATCH always, PUT only on change)
       parameters:
       - {$ref: '#/components/parameters/complexId'}
       requestBody:
@@ -368,14 +361,9 @@ paths:
       tags: [Complexes]
       x-status: implemented
       description: >-
-        Used by LightAtlas to locate a complex. Clients and complexes come from CAFCA: the app only sets the location. Today name/street/city/zipcode
-        ARE validated and saved; B6 accepts and ignores them without error, and only lat/lng/zoom are stored. PATCH with lat/lng fills location_confirmed_at
-        (B6).
+        Used by LightAtlas to locate a complex. Clients and complexes come from CAFCA: name/street/city/zipcode are accepted without error and
+        ignored, and only lat/lng/zoom are stored. PATCH with non-null lat/lng fills location_confirmed_at.
       x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
-      x-planned-changes:
-      - ticket: B6
-        change: >-
-          ignore name/street/city/zipcode; set location_confirmed_at when coordinates are saved (PATCH always, PUT only on change)
       parameters:
       - {$ref: '#/components/parameters/complexId'}
       requestBody:
@@ -459,7 +447,7 @@ paths:
       tags: [Terrains]
       x-status: implemented
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
-      x-pagination: paginate(50); data only (meta planned B6)
+      x-pagination: paginate(50); data + meta {current_page, last_page, per_page, total}
       parameters:
       - name: complex_id
         in: query
@@ -705,7 +693,7 @@ paths:
       tags: [Structures]
       x-status: implemented
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
-      x-pagination: paginate(50); data only (meta planned B6)
+      x-pagination: paginate(50); data + meta {current_page, last_page, per_page, total}
       parameters:
       - name: complex_id
         in: query
@@ -905,7 +893,7 @@ paths:
       tags: [Luminaire frames]
       x-status: implemented
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
-      x-pagination: paginate(50); data only (meta planned B6)
+      x-pagination: paginate(50); data + meta {current_page, last_page, per_page, total}
       parameters:
       - {$ref: '#/components/parameters/page'}
       responses:
@@ -1368,7 +1356,7 @@ paths:
       tags: [Electrical boards]
       x-status: implemented
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
-      x-pagination: paginate(50); data only (meta planned B6)
+      x-pagination: paginate(50); data + meta {current_page, last_page, per_page, total}
       parameters:
       - {$ref: '#/components/parameters/page'}
       responses:
@@ -1863,7 +1851,7 @@ paths:
       tags: [Maintenance requests]
       x-status: implemented
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
-      x-pagination: paginate(50); data only (meta planned B6)
+      x-pagination: paginate(50); data + meta {current_page, last_page, per_page, total}
       parameters:
       - {$ref: '#/components/parameters/page'}
       responses:
@@ -3164,17 +3152,13 @@ components:
           type: [string, 'null']
           minLength: 2
           maxLength: 2
-          description: ISO 3166-1 alpha-2. Always null until the meaning of the CAFCA numeric code is known (D6).
-          x-status: planned
-          x-ticket: B6
+          description: ISO 3166-1 alpha-2. Null until the meaning of the CAFCA numeric code is known (D6).
         location_confirmed_at:
           type: [string, 'null']
           format: date-time
           description: >-
             null = not located, or approximate automatic geocoding. Set by PATCH with lat/lng or by saving coordinates in the backoffice; by the
             Sport PUT only when the coordinates change. The CAFCA sync never sets or overwrites it. Existing rows start as null.
-          x-status: planned
-          x-ticket: B6
         version:
           type: integer
           minimum: 1
@@ -3188,44 +3172,35 @@ components:
       - city
       - street
       - zipcode
+      - country_code
       - lat
       - lng
       - zoom
+      - location_confirmed_at
       - photos
       - documents
     ComplexUpdateRequest:
       type: object
       description: >-
-        All keys optional (`sometimes`). client_id is not accepted: unknown keys are silently dropped. From B6 only lat, lng and zoom are stored.
+        All keys optional (`sometimes`). client_id, name, street, city and zipcode are accepted without error and silently ignored (CAFCA owns
+        them, D3). Only lat, lng and zoom are stored.
       properties:
         name:
           type: string
           maxLength: 255
-          x-status: implemented
-          description: Validated and saved today; from B6 accepted and ignored without error.
-          x-planned-changes:
-          - {ticket: B6, change: accepted and ignored}
+          description: Accepted without error and ignored (owned by CAFCA, D3).
         street:
           type: [string, 'null']
           maxLength: 255
-          x-status: implemented
-          description: Validated and saved today; from B6 accepted and ignored without error.
-          x-planned-changes:
-          - {ticket: B6, change: accepted and ignored}
+          description: Accepted without error and ignored (owned by CAFCA, D3).
         city:
           type: [string, 'null']
           maxLength: 255
-          x-status: implemented
-          description: Validated and saved today; from B6 accepted and ignored without error.
-          x-planned-changes:
-          - {ticket: B6, change: accepted and ignored}
+          description: Accepted without error and ignored (owned by CAFCA, D3).
         zipcode:
           type: [string, 'null']
           maxLength: 20
-          x-status: implemented
-          description: Validated and saved today; from B6 accepted and ignored without error.
-          x-planned-changes:
-          - {ticket: B6, change: accepted and ignored}
+          description: Accepted without error and ignored (owned by CAFCA, D3).
         lat: {type: [number, 'null'], minimum: -90, maximum: 90}
         lng: {type: [number, 'null'], minimum: -180, maximum: 180}
         zoom: {type: [number, 'null'], minimum: 1, maximum: 22}
@@ -3235,10 +3210,6 @@ components:
           description: Optional optimistic-concurrency guard (C15). When present and stale, returns 409 without writing. Omitted = last-write-wins.
           x-status: planned
           x-ticket: B7
-      x-planned-changes:
-      - ticket: B6
-        change: >-
-          name/street/city/zipcode accepted and ignored; PATCH with lat/lng sets location_confirmed_at; PUT sets it only if coordinates change
     TerrainType:
       type: object
       properties:
@@ -4820,8 +4791,6 @@ components:
       - location_confirmed_at
       - counts
       - open_requests
-      x-status: planned
-      x-ticket: B6
     TerrainMapItem:
       type: object
       description: Terrain with its current outline; photos only as a count.
@@ -4849,8 +4818,6 @@ components:
       - outline
       - archived_at
       - photos_count
-      x-status: planned
-      x-ticket: B6
     LuminaireMapItem:
       type: object
       description: Luminaire inside a map frame.
@@ -4881,8 +4848,6 @@ components:
       - position_version
       - is_current
       - photos_count
-      x-status: planned
-      x-ticket: B6
     FrameMapItem:
       type: object
       description: Frame inside a map structure, ordered by sort_order.
@@ -4897,15 +4862,13 @@ components:
           type: array
           items: {$ref: '#/components/schemas/LuminaireMapItem'}
       required: [id, luminaire_frame_type_id, terrain_id, sort_order, photos_count, luminaires]
-      x-status: planned
-      x-ticket: B6
     StructureMapItem:
       type: object
       description: Structure with its terrain_ids, frames and luminaires.
       properties:
         id: {type: integer}
         code: {type: [string, 'null']}
-        complex_id: {type: integer}
+        complex_id: {type: [integer, 'null']}
         structure_type_id: {type: integer}
         height: {type: [integer, 'null']}
         height_cm: {type: [integer, 'null']}
@@ -4931,8 +4894,6 @@ components:
       - terrain_ids
       - photos_count
       - frames
-      x-status: planned
-      x-ticket: B6
     ElectricalBoardMapItem:
       type: object
       description: Electrical board of the complex.
@@ -4950,8 +4911,6 @@ components:
         photos_count: {type: integer}
         version: {type: integer, minimum: 1, readOnly: true, x-status: planned, x-ticket: B7}
       required: [id, electrical_board_type_id, lat, lng, structure_ids, terrain_ids, photos_count]
-      x-status: planned
-      x-ticket: B6
     OpenRequestMapItem:
       type: object
       description: Open maintenance request (avería abierta) of the complex.
@@ -4964,13 +4923,9 @@ components:
         impact: {type: [string, 'null']}
         created_at: {type: [string, 'null'], format: date-time}
       required: [id, status, maintainable_type, maintainable_id, category, impact, created_at]
-      x-status: planned
-      x-ticket: B6
     ComplexMap:
       type: object
-      description: >-
-        Everything of one complex in one call, without photos (only counts). The property names beyond the §1.3 list are a B0 proposal to confirm
-        in B6.
+      description: Everything of one complex in one call, without photos (only counts).
       properties:
         complex: {$ref: '#/components/schemas/ComplexMapItem'}
         terrains:
@@ -4986,19 +4941,16 @@ components:
           type: array
           items: {$ref: '#/components/schemas/OpenRequestMapItem'}
       required: [complex, terrains, structures, electrical_boards, open_requests]
-      x-status: planned
-      x-ticket: B6
     FoClientListResponse:
       type: object
-      description: 'Paginated 50 per page (`?page=`) but today only `data` is returned: no meta, no links.'
+      description: 'Paginated 50 per page (`?page=`) with `data` and `meta`.'
       properties:
         success: {type: boolean, const: true}
         data:
           type: array
           items: {$ref: '#/components/schemas/FoClient'}
-        meta: {$ref: '#/components/schemas/PageMeta', x-status: planned, x-ticket: B6, description: Added to the paginated lists without changing
-            `data`.}
-      required: [success, data]
+        meta: {$ref: '#/components/schemas/PageMeta'}
+      required: [success, data, meta]
     FoClientResponse:
       type: object
       properties:
@@ -5013,19 +4965,16 @@ components:
           type: array
           items: {$ref: '#/components/schemas/ComplexMapItem'}
       required: [success, data]
-      x-status: planned
-      x-ticket: B6
     ComplexListResponse:
       type: object
-      description: 'Paginated 50 per page (`?page=`) but today only `data` is returned: no meta, no links.'
+      description: 'Paginated 50 per page (`?page=`) with `data` and `meta`.'
       properties:
         success: {type: boolean, const: true}
         data:
           type: array
           items: {$ref: '#/components/schemas/Complex'}
-        meta: {$ref: '#/components/schemas/PageMeta', x-status: planned, x-ticket: B6, description: Added to the paginated lists without changing
-            `data`.}
-      required: [success, data]
+        meta: {$ref: '#/components/schemas/PageMeta'}
+      required: [success, data, meta]
     ComplexMapResponse:
       type: object
       properties:
@@ -5056,15 +5005,14 @@ components:
       required: [success, data, message]
     TerrainListResponse:
       type: object
-      description: 'Paginated 50 per page (`?page=`) but today only `data` is returned: no meta, no links.'
+      description: 'Paginated 50 per page (`?page=`) with `data` and `meta`.'
       properties:
         success: {type: boolean, const: true}
         data:
           type: array
           items: {$ref: '#/components/schemas/Terrain'}
-        meta: {$ref: '#/components/schemas/PageMeta', x-status: planned, x-ticket: B6, description: Added to the paginated lists without changing
-            `data`.}
-      required: [success, data]
+        meta: {$ref: '#/components/schemas/PageMeta'}
+      required: [success, data, meta]
     TerrainResponse:
       type: object
       properties:
@@ -5082,15 +5030,14 @@ components:
       required: [success, data]
     StructureListResponse:
       type: object
-      description: 'Paginated 50 per page (`?page=`) but today only `data` is returned: no meta, no links.'
+      description: 'Paginated 50 per page (`?page=`) with `data` and `meta`.'
       properties:
         success: {type: boolean, const: true}
         data:
           type: array
           items: {$ref: '#/components/schemas/Structure'}
-        meta: {$ref: '#/components/schemas/PageMeta', x-status: planned, x-ticket: B6, description: Added to the paginated lists without changing
-            `data`.}
-      required: [success, data]
+        meta: {$ref: '#/components/schemas/PageMeta'}
+      required: [success, data, meta]
     StructureResponse:
       type: object
       properties:
@@ -5099,15 +5046,14 @@ components:
       required: [success, data]
     LuminaireFrameListResponse:
       type: object
-      description: 'Paginated 50 per page (`?page=`) but today only `data` is returned: no meta, no links.'
+      description: 'Paginated 50 per page (`?page=`) with `data` and `meta`.'
       properties:
         success: {type: boolean, const: true}
         data:
           type: array
           items: {$ref: '#/components/schemas/LuminaireFrame'}
-        meta: {$ref: '#/components/schemas/PageMeta', x-status: planned, x-ticket: B6, description: Added to the paginated lists without changing
-            `data`.}
-      required: [success, data]
+        meta: {$ref: '#/components/schemas/PageMeta'}
+      required: [success, data, meta]
     LuminaireFrameResponse:
       type: object
       properties:
@@ -5147,15 +5093,14 @@ components:
       required: [success, data]
     ElectricalBoardListResponse:
       type: object
-      description: 'Paginated 50 per page (`?page=`) but today only `data` is returned: no meta, no links.'
+      description: 'Paginated 50 per page (`?page=`) with `data` and `meta`.'
       properties:
         success: {type: boolean, const: true}
         data:
           type: array
           items: {$ref: '#/components/schemas/ElectricalBoard'}
-        meta: {$ref: '#/components/schemas/PageMeta', x-status: planned, x-ticket: B6, description: Added to the paginated lists without changing
-            `data`.}
-      required: [success, data]
+        meta: {$ref: '#/components/schemas/PageMeta'}
+      required: [success, data, meta]
     ElectricalBoardResponse:
       type: object
       properties:
@@ -5253,15 +5198,14 @@ components:
       required: [success, data]
     MaintenanceRequestListResponse:
       type: object
-      description: 'Paginated 50 per page (`?page=`) but today only `data` is returned: no meta, no links.'
+      description: 'Paginated 50 per page (`?page=`) with `data` and `meta`.'
       properties:
         success: {type: boolean, const: true}
         data:
           type: array
           items: {$ref: '#/components/schemas/MaintenanceRequest'}
-        meta: {$ref: '#/components/schemas/PageMeta', x-status: planned, x-ticket: B6, description: Added to the paginated lists without changing
-            `data`.}
-      required: [success, data]
+        meta: {$ref: '#/components/schemas/PageMeta'}
+      required: [success, data, meta]
     MaintenanceRequestResponse:
       type: object
       properties:

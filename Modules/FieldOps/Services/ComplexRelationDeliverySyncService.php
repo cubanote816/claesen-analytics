@@ -8,9 +8,7 @@ use Modules\Performance\Models\Mirror\MirrorRelationDelivery;
 
 class ComplexRelationDeliverySyncService
 {
-    public function __construct(private readonly GeocodingService $geocoding)
-    {
-    }
+    public function __construct(private readonly GeocodingService $geocoding) {}
 
     /**
      * Upsert Complex records from CAFCA relation_delivery rows already mirrored
@@ -43,16 +41,16 @@ class ComplexRelationDeliverySyncService
                     }
 
                     $complex = Complex::withTrashed()->firstOrNew([
-                        'relation_id'     => $delivery->relation_id,
+                        'relation_id' => $delivery->relation_id,
                         'delivery_seq_nr' => $delivery->seq_nr,
                     ]);
 
                     $complex->fill([
                         'client_id' => $clientId,
-                        'name'      => $delivery->name ?: $delivery->street,
-                        'street'    => $delivery->street ?: null,
-                        'city'      => $delivery->city ?: null,
-                        'zipcode'   => $delivery->zipcode ?: null,
+                        'name' => $delivery->name ?: $delivery->street,
+                        'street' => $delivery->street ?: null,
+                        'city' => $delivery->city ?: null,
+                        'zipcode' => $delivery->zipcode ?: null,
                     ]);
 
                     if ($complex->trashed()) {
@@ -63,7 +61,8 @@ class ComplexRelationDeliverySyncService
                         $coordinates = $this->geocoding->geocode(
                             $delivery->street,
                             $delivery->city,
-                            $delivery->zipcode
+                            $delivery->zipcode,
+                            $complex->country_code
                         );
 
                         if ($coordinates !== null) {

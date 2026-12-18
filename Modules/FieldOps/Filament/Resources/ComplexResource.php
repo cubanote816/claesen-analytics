@@ -197,6 +197,12 @@ class ComplexResource extends Resource
                                 'color' => 'gray',
                             ] : null,
                             ['label' => 'zoom '.$record->zoom, 'color' => 'gray'],
+                            [
+                                'label' => $record->location_confirmed_at
+                                    ? __('fieldops::resource.complexes.status.location_confirmed')
+                                    : __('fieldops::resource.complexes.status.location_unconfirmed'),
+                                'color' => $record->location_confirmed_at ? 'success' : 'warning',
+                            ],
                         ])),
                         'stat' => [
                             'value' => $record->terrains()->notArchived()->count(),
@@ -360,6 +366,15 @@ class ComplexResource extends Resource
                     ->label(__('fieldops::resource.complexes.fields.terrains_count'))
                     ->counts(['terrains' => fn (Builder $query) => $query->whereNull('archived_at')])
                     ->sortable(),
+                TextColumn::make('location_confirmed_at')
+                    ->label(__('fieldops::resource.complexes.fields.location_confirmed'))
+                    ->badge()
+                    ->getStateUsing(fn (Complex $record): string => $record->location_confirmed_at
+                        ? __('fieldops::resource.complexes.status.location_confirmed')
+                        : __('fieldops::resource.complexes.status.location_unconfirmed'))
+                    ->color(fn (Complex $record): string => $record->location_confirmed_at ? 'success' : 'warning')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
