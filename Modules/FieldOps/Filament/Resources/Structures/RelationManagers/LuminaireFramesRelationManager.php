@@ -91,11 +91,21 @@ class LuminaireFramesRelationManager extends RelationManager
                             $frame = LuminaireFrame::with('frameType')->find($value);
 
                             return $frame ? '#'.$frame->id.' — '.$frame->frameType?->name : null;
-                        })),
+                        }))
+                    ->after(function (array $data): void {
+                        $frame = LuminaireFrame::find($data['recordId'] ?? null);
+                        if ($frame) {
+                            $frame->bumpVersionIfUnchanged(max((int) ($frame->version ?? 1), 1));
+                        }
+                    }),
             ])
             ->recordActions([
                 DetachAction::make()
-                    ->after(fn (LuminaireFrame $record) => app(FrameTerrainService::class)->pruneInvalidTerrainsForFrame($record)),
+                    ->after(function (LuminaireFrame $record): void {
+                        $versionBefore = max((int) ($record->version ?? 1), 1);
+                        app(FrameTerrainService::class)->pruneInvalidTerrainsForFrame($record, $versionBefore);
+                        $record->bumpVersionIfUnchanged($versionBefore);
+                    }),
             ]);
     }
 }

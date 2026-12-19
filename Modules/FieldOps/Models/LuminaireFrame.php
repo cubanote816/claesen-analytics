@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Core\Models\User;
 use Modules\FieldOps\Database\Factories\LuminaireFrameFactory;
+use Modules\FieldOps\Traits\HasOptimisticVersion;
 
 class LuminaireFrame extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasOptimisticVersion, SoftDeletes;
 
     protected static function newFactory()
     {
@@ -19,11 +20,12 @@ class LuminaireFrame extends Model
 
     protected $table = 'fo_luminaire_frames';
 
-    protected $fillable = ['created_by_user_id', 'luminaire_frame_type_id', 'terrain_id', 'sort_order'];
+    protected $fillable = ['created_by_user_id', 'luminaire_frame_type_id', 'terrain_id', 'sort_order', 'client_uuid'];
 
     protected $casts = [
         'terrain_id' => 'integer',
         'sort_order' => 'integer',
+        'version' => 'integer',
     ];
 
     public function terrain()

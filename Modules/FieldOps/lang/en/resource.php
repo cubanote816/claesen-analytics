@@ -729,6 +729,7 @@ return [
         'no_photos' => 'No photos uploaded yet.',
         'no_videos' => 'No videos uploaded yet.',
         'no_documents' => 'No documents uploaded yet.',
+        'client_uuid_conflict' => 'A file with this client UUID already exists for another record or user.',
     ],
 
     'maintenance_requests' => [
@@ -797,6 +798,9 @@ return [
             'open_alerts_description' => 'No first response / awaiting confirmation',
         ],
     ],
+
+    'version_conflict' => 'The record was modified by another user or device. Refresh and retry.',
+    'client_uuid_conflict' => 'A record with this client UUID already exists and cannot be reused.',
 
     'validation' => [
         'out_of_tenant_scope' => 'The selected item does not belong to a client you have access to.',

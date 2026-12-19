@@ -11,6 +11,7 @@ use Modules\FieldOps\Database\Factories\StructureFactory;
 use Modules\FieldOps\Services\StructureCodeService;
 use Modules\FieldOps\Services\StructureHeightSync;
 use Modules\FieldOps\Traits\HasFieldOpsMedia;
+use Modules\FieldOps\Traits\HasOptimisticVersion;
 use Modules\Intelligence\Traits\HasAiTranslations;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -18,7 +19,7 @@ use Spatie\Translatable\HasTranslations;
 
 class Structure extends Model implements HasMedia
 {
-    use HasAiTranslations, HasFactory, HasFieldOpsMedia, HasTranslations, InteractsWithMedia, SoftDeletes {
+    use HasAiTranslations, HasFactory, HasFieldOpsMedia, HasOptimisticVersion, HasTranslations, InteractsWithMedia, SoftDeletes {
         HasFieldOpsMedia::registerMediaCollections insteadof InteractsWithMedia;
         HasFieldOpsMedia::registerMediaConversions insteadof InteractsWithMedia;
     }
@@ -46,6 +47,7 @@ class Structure extends Model implements HasMedia
         'safety_type_id',
         'safety_certified',
         'cafca_material_id',
+        'client_uuid',
         'ai_translation_status',
     ];
 
@@ -57,6 +59,7 @@ class Structure extends Model implements HasMedia
         'height_cm' => 'integer',
         'access_active' => 'boolean',
         'safety_certified' => 'boolean',
+        'version' => 'integer',
     ];
 
     protected static function booted(): void

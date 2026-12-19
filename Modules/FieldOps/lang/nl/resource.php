@@ -726,6 +726,7 @@ return [
         'no_photos' => "Nog geen foto's geüpload.",
         'no_videos' => "Nog geen video's geüpload.",
         'no_documents' => 'Nog geen documenten geüpload.',
+        'client_uuid_conflict' => 'Er bestaat al een bestand met deze client-UUID voor een ander record of een andere gebruiker.',
     ],
 
     'maintenance_requests' => [
@@ -794,6 +795,9 @@ return [
             'open_alerts_description' => 'Geen eerste reactie / wacht op bevestiging',
         ],
     ],
+
+    'version_conflict' => 'Dit record is gewijzigd door een andere gebruiker of een ander apparaat. Vernieuw en probeer opnieuw.',
+    'client_uuid_conflict' => 'Er bestaat al een record met deze client-UUID en deze kan niet worden hergebruikt.',
 
     'validation' => [
         'out_of_tenant_scope' => 'Het geselecteerde item behoort niet tot een klant waartoe u toegang heeft.',

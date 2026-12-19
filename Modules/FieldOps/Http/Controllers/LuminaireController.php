@@ -2,6 +2,7 @@
 
 namespace Modules\FieldOps\Http\Controllers;
 
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
+use Modules\FieldOps\Exceptions\OptimisticVersionConflictException;
 use Modules\FieldOps\Http\Requests\IndexLuminaireRequest;
 use Modules\FieldOps\Http\Requests\ReplaceLuminaireRequest;
 use Modules\FieldOps\Http\Requests\StoreLuminaireRequest;
@@ -22,6 +24,7 @@ use Modules\FieldOps\Services\FieldOpsTenantService;
 use Modules\FieldOps\Services\FrameTerrainService;
 use Modules\FieldOps\Services\LuminaireReplacementService;
 use Modules\FieldOps\Support\FieldOpsClientApp;
+use Modules\FieldOps\Support\FieldOpsIdempotency;
 
 class LuminaireController extends Controller
 {
@@ -161,6 +164,23 @@ class LuminaireController extends Controller
     public function store(StoreLuminaireRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $clientUuid = $data['client_uuid'] ?? null;
+
+        if ($existing = FieldOpsIdempotency::resolveExistingForCreate(Luminaire::class, $clientUuid, $request->user())) {
+            if ($existing['status'] === 409) {
+                return FieldOpsIdempotency::clientUuidConflictResponse();
+            }
+
+            /** @var Luminaire $luminaire */
+            $luminaire = $existing['model'];
+            $luminaire->load('luminaireType', 'subgroup', 'createdBy', 'position', 'luminaireFrame');
+
+            return response()->json([
+                'success' => true,
+                'data' => new LuminaireResource($luminaire),
+            ], 200);
+        }
+
         $hasTerrainOverride = array_key_exists('terrain_override_id', $data);
         $terrainOverrideId = $data['terrain_override_id'] ?? null;
         unset($data['terrain_override_id']);
@@ -182,19 +202,39 @@ class LuminaireController extends Controller
             return $luminaire;
         };
 
-        $luminaire = isset($data['luminaire_position_id'])
-            ? DB::transaction(function () use ($data, $create): Luminaire {
-                $position = LuminairePosition::query()->lockForUpdate()->findOrFail($data['luminaire_position_id']);
+        try {
+            $luminaire = isset($data['luminaire_position_id'])
+                ? DB::transaction(function () use ($data, $create): Luminaire {
+                    $position = LuminairePosition::query()->lockForUpdate()->findOrFail($data['luminaire_position_id']);
 
-                if ($position->currentInstallation()->exists()) {
-                    throw ValidationException::withMessages([
-                        'luminaire_position_id' => __('fieldops::resource.luminaires.position_not_vacant'),
-                    ]);
+                    if ($position->currentInstallation()->exists()) {
+                        throw ValidationException::withMessages([
+                            'luminaire_position_id' => __('fieldops::resource.luminaires.position_not_vacant'),
+                        ]);
+                    }
+
+                    return $create();
+                })
+                : DB::transaction($create);
+        } catch (UniqueConstraintViolationException $exception) {
+            if ($clientUuid !== null && ($existing = FieldOpsIdempotency::resolveExistingForCreate(Luminaire::class, $clientUuid, $request->user()))) {
+                if ($existing['status'] === 409) {
+                    return FieldOpsIdempotency::clientUuidConflictResponse();
                 }
 
-                return $create();
-            })
-            : DB::transaction($create);
+                /** @var Luminaire $luminaire */
+                $luminaire = $existing['model'];
+                $luminaire->load('luminaireType', 'subgroup', 'createdBy', 'position', 'luminaireFrame');
+
+                return response()->json([
+                    'success' => true,
+                    'data' => new LuminaireResource($luminaire),
+                ], 200);
+            }
+
+            throw $exception;
+        }
+
         $luminaire->load('luminaireType', 'subgroup', 'createdBy', 'position', 'luminaireFrame');
 
         return response()->json([
@@ -206,54 +246,95 @@ class LuminaireController extends Controller
     public function update(UpdateLuminaireRequest $request, Luminaire $luminaire): JsonResponse
     {
         $data = $request->validated();
+        $expectedVersion = array_key_exists('expected_version', $data) && $data['expected_version'] !== null
+            ? (int) $data['expected_version']
+            : null;
+        unset($data['expected_version']);
+
         $hasTerrainOverride = array_key_exists('terrain_override_id', $data);
         $terrainOverrideId = $data['terrain_override_id'] ?? null;
         unset($data['terrain_override_id']);
 
         $touchesPosition = array_key_exists('frame_x', $data) || array_key_exists('frame_y', $data);
-        $frameChanged = isset($data['luminaire_frame_id'])
-            && (int) $data['luminaire_frame_id'] !== (int) $luminaire->luminaire_frame_id;
 
-        // Merge info translations locale-by-locale to avoid overwriting untouched locales
-        if (isset($data['info'])) {
-            $data['info'] = array_merge($luminaire->getTranslations('info'), $data['info']);
-        }
+        $preparePayload = function (Luminaire $target, array $payload): array {
+            $frameChanged = isset($payload['luminaire_frame_id'])
+                && (int) $payload['luminaire_frame_id'] !== (int) $target->luminaire_frame_id;
 
-        // When moving to a different frame without an explicit frame_position,
-        // auto-assign max+1 within the destination frame.
-        if ($frameChanged && ! array_key_exists('frame_position', $data)) {
-            $max = LuminairePosition::where('luminaire_frame_id', $data['luminaire_frame_id'])->max('frame_position');
-            $data['frame_position'] = $max ? $max + 1 : 1;
-        }
+            // Merge info translations locale-by-locale to avoid overwriting untouched locales
+            if (isset($payload['info'])) {
+                $payload['info'] = array_merge($target->getTranslations('info'), $payload['info']);
+            }
 
-        $syncPositionTerrain = function (Luminaire $target) use ($hasTerrainOverride, $terrainOverrideId, $frameChanged): void {
+            // When moving to a different frame without an explicit frame_position,
+            // auto-assign max+1 within the destination frame.
+            if ($frameChanged && ! array_key_exists('frame_position', $payload)) {
+                $max = LuminairePosition::where('luminaire_frame_id', $payload['luminaire_frame_id'])->max('frame_position');
+                $payload['frame_position'] = $max ? $max + 1 : 1;
+            }
+
+            return [$payload, $frameChanged];
+        };
+
+        $syncPositionTerrain = function (Luminaire $target, bool $frameChanged) use ($hasTerrainOverride, $terrainOverrideId): bool {
             if (! $target->luminaire_position_id) {
-                return;
+                return false;
             }
 
             if ($hasTerrainOverride) {
-                LuminairePosition::whereKey($target->luminaire_position_id)
-                    ->update(['terrain_id' => $terrainOverrideId]);
+                $position = LuminairePosition::find($target->luminaire_position_id);
+                if (! $position) {
+                    return false;
+                }
 
-                return;
+                $previous = $position->terrain_id !== null ? (int) $position->terrain_id : null;
+                $next = $terrainOverrideId !== null ? (int) $terrainOverrideId : null;
+                if ($previous === $next) {
+                    return false;
+                }
+
+                $position->forceFill(['terrain_id' => $next])->save();
+
+                return true;
             }
 
             if ($frameChanged) {
                 $position = LuminairePosition::find($target->luminaire_position_id);
                 if ($position) {
+                    $previous = $position->terrain_id;
                     app(FrameTerrainService::class)->pruneInvalidPositionTerrain($position);
+
+                    return $position->fresh()?->terrain_id !== $previous;
                 }
             }
+
+            return false;
         };
 
         if (! $touchesPosition) {
-            DB::transaction(function () use ($luminaire, $data, $syncPositionTerrain): void {
-                if ($data !== []) {
-                    $luminaire->update($data);
-                }
+            try {
+                $luminaire = DB::transaction(function () use ($luminaire, $data, $expectedVersion, $preparePayload, $syncPositionTerrain): Luminaire {
+                    $locked = Luminaire::query()->lockForUpdate()->findOrFail($luminaire->getKey());
+                    FieldOpsIdempotency::assertExpectedVersion($locked, $expectedVersion);
 
-                $syncPositionTerrain($luminaire);
-            });
+                    $versionBefore = (int) ($locked->version ?? 1);
+                    [$payload, $frameChanged] = $preparePayload($locked, $data);
+
+                    if ($payload !== []) {
+                        $locked->update($payload);
+                    }
+
+                    if ($syncPositionTerrain($locked, $frameChanged)) {
+                        $locked->bumpVersionIfUnchanged($versionBefore);
+                    }
+
+                    return $locked;
+                });
+            } catch (OptimisticVersionConflictException $exception) {
+                $current = $exception->currentModel->load('luminaireType', 'subgroup', 'createdBy', 'position', 'luminaireFrame');
+
+                return FieldOpsIdempotency::versionConflictResponse($current, new LuminaireResource($current));
+            }
 
             $luminaire->load('luminaireType', 'subgroup', 'createdBy', 'position', 'luminaireFrame');
 
@@ -274,23 +355,37 @@ class LuminaireController extends Controller
         // two near-simultaneous requests could both read the same version and
         // both write, each unaware of the other.
         $editorSource = $this->resolveEditorSource($request);
-        $expectedVersion = (int) ($request->input('position_version') ?? $this->normalizePositionVersion(
+        $expectedPositionVersion = (int) ($request->input('position_version') ?? $this->normalizePositionVersion(
             $luminaire->position?->position_version ?? $luminaire->position_version,
         ));
 
-        $result = DB::transaction(function () use ($luminaire, $data, $editorSource, $request, $expectedVersion, $syncPositionTerrain) {
-            $locked = Luminaire::query()->lockForUpdate()->findOrFail($luminaire->getKey());
-            $currentVersion = $this->normalizePositionVersion($locked->position?->position_version ?? $locked->position_version);
+        try {
+            $result = DB::transaction(function () use ($luminaire, $data, $expectedVersion, $editorSource, $request, $expectedPositionVersion, $preparePayload, $syncPositionTerrain) {
+                $locked = Luminaire::query()->lockForUpdate()->findOrFail($luminaire->getKey());
+                FieldOpsIdempotency::assertExpectedVersion($locked, $expectedVersion);
 
-            if ($expectedVersion !== $currentVersion) {
-                return ['conflict' => true, 'current_version' => $currentVersion];
-            }
+                $currentPositionVersion = $this->normalizePositionVersion($locked->position?->position_version ?? $locked->position_version);
 
-            $locked->update($this->applyPositionAuditMetadata($data, $editorSource, $locked, $request->user()?->id));
-            $syncPositionTerrain($locked);
+                if ($expectedPositionVersion !== $currentPositionVersion) {
+                    return ['conflict' => true, 'current_version' => $currentPositionVersion];
+                }
 
-            return ['conflict' => false, 'luminaire' => $locked];
-        });
+                $versionBefore = (int) ($locked->version ?? 1);
+                [$payload, $frameChanged] = $preparePayload($locked, $data);
+
+                $locked->update($this->applyPositionAuditMetadata($payload, $editorSource, $locked, $request->user()?->id));
+
+                if ($syncPositionTerrain($locked, $frameChanged)) {
+                    $locked->bumpVersionIfUnchanged($versionBefore);
+                }
+
+                return ['conflict' => false, 'luminaire' => $locked];
+            });
+        } catch (OptimisticVersionConflictException $exception) {
+            $current = $exception->currentModel->load('luminaireType', 'subgroup', 'createdBy', 'position', 'luminaireFrame');
+
+            return FieldOpsIdempotency::versionConflictResponse($current, new LuminaireResource($current));
+        }
 
         if ($result['conflict']) {
             return response()->json([

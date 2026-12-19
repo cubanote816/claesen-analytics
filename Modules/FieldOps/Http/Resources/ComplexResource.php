@@ -13,6 +13,7 @@ class ComplexResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'version' => (int) ($this->version ?? 1),
             'name' => $this->name,
             'city' => $this->city,
             'street' => $this->street,

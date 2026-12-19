@@ -18,7 +18,7 @@ info:
 
     **Technician access (B2, CLA-814, implemented).** An administrator assigns clients to a technician in the backoffice user form (table `fo_client_user`). The assignment gives read access to those clients' installations, maintenance requests (including internal messages) and maintenance history (statistics stay scoped to the assigned clients), plus the equipment of the technician's own open work orders. It never gives portal capabilities (`can_report`, `can_manage_contacts`): the technician cannot create or change requests (403). Work orders are only the technician's own. `GET /clients/{id}/contacts` (client portal) lists only users with the client role, never assigned technicians. Changing a user's role between technician, client and other removes the assignments.
 
-    **Errors.** 401 `{message}`, 403 `{message}`, 404 `{message}`, 409 `{message[, current_position_version]}` (and C15 planned `{success: false, message, current_version, data}`), 422 `{message, errors}`, 429 as 422. Send `Accept: application/json` or the API still renders JSON for /api/* only.
+    **Errors.** 401 `{message}`, 403 `{message}`, 404 `{message}`, 409 `{message[, current_position_version]}` or C15 `{success: false, message, current_version, data}`, 422 `{message, errors}`, 429 as 422. Send `Accept: application/json` or the API still renders JSON for /api/* only.
 
     **Pagination as implemented.** Plain lists use `paginate(50)` and return `data` plus `meta {current_page,last_page,per_page,total}` (use `?page=`). `GET /luminaires` and `GET /maintenance-work-orders/history` return Laravel links+meta (default 25, max 100). `GET /notifications` returns the raw paginator.
 
@@ -345,9 +345,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ComplexResponse'}
         '409':
-          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current complex.
-          x-status: planned
-          x-ticket: B7
+          description: Stale `expected_version`; nothing was saved and `data` carries the current complex.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ComplexVersionConflict'}
@@ -378,9 +376,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ComplexResponse'}
         '409':
-          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current complex.
-          x-status: planned
-          x-ticket: B7
+          description: Stale `expected_version`; nothing was saved and `data` carries the current complex.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ComplexVersionConflict'}
@@ -491,20 +487,14 @@ paths:
         '422': {$ref: '#/components/responses/ValidationFailed'}
         '200':
           description: 'Replay of the same client_uuid: returns the Terrain already created, no duplicate.'
-          x-status: planned
-          x-ticket: B7
           content:
             application/json:
               schema: {$ref: '#/components/schemas/TerrainResponse'}
         '409':
           description: client_uuid already used by a record that belongs to someone else / another entity.
-          x-status: planned
-          x-ticket: B7
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ErrorMessage'}
-      x-planned-changes:
-      - {ticket: B7, change: 'client_uuid idempotency: 200 replay, 409 foreign uuid'}
   /terrains/{terrainId}:
     get:
       operationId: getTerrain
@@ -543,9 +533,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/TerrainResponse'}
         '409':
-          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current terrain.
-          x-status: planned
-          x-ticket: B7
+          description: Stale `expected_version`; nothing was saved and `data` carries the current terrain.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/TerrainVersionConflict'}
@@ -573,9 +561,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/TerrainResponse'}
         '409':
-          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current terrain.
-          x-status: planned
-          x-ticket: B7
+          description: Stale `expected_version`; nothing was saved and `data` carries the current terrain.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/TerrainVersionConflict'}
@@ -604,7 +590,7 @@ paths:
       tags: [Terrains]
       x-status: implemented
       description: >-
-        Creates version N+1 and syncs terrain.lat/lng with the outline centre (and bumps terrain.version from B7). Never moves structures. Optional
+        Creates version N+1 and syncs terrain.lat/lng with the outline centre (and bumps terrain.version). Never moves structures. Optional
         `base_version` (C15, implemented in B5) rejects stale edits with 409 and returns the current outline without creating a new version.
       x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
       parameters:
@@ -736,20 +722,14 @@ paths:
         '422': {$ref: '#/components/responses/ValidationFailed'}
         '200':
           description: 'Replay of the same client_uuid: returns the Structure already created, no duplicate.'
-          x-status: planned
-          x-ticket: B7
           content:
             application/json:
               schema: {$ref: '#/components/schemas/StructureResponse'}
         '409':
           description: client_uuid already used by a record that belongs to someone else / another entity.
-          x-status: planned
-          x-ticket: B7
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ErrorMessage'}
-      x-planned-changes:
-      - {ticket: B7, change: 'client_uuid idempotency: 200 replay, 409 foreign uuid'}
   /structures/{structureId}:
     get:
       operationId: getStructure
@@ -788,9 +768,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/StructureResponse'}
         '409':
-          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current structure.
-          x-status: planned
-          x-ticket: B7
+          description: Stale `expected_version`; nothing was saved and `data` carries the current structure.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/StructureVersionConflict'}
@@ -818,9 +796,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/StructureResponse'}
         '409':
-          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current structure.
-          x-status: planned
-          x-ticket: B7
+          description: Stale `expected_version`; nothing was saved and `data` carries the current structure.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/StructureVersionConflict'}
@@ -926,20 +902,14 @@ paths:
         '422': {$ref: '#/components/responses/ValidationFailed'}
         '200':
           description: 'Replay of the same client_uuid: returns the LuminaireFrame already created, no duplicate.'
-          x-status: planned
-          x-ticket: B7
           content:
             application/json:
               schema: {$ref: '#/components/schemas/LuminaireFrameResponse'}
         '409':
           description: client_uuid already used by a record that belongs to someone else / another entity.
-          x-status: planned
-          x-ticket: B7
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ErrorMessage'}
-      x-planned-changes:
-      - {ticket: B7, change: 'client_uuid idempotency: 200 replay, 409 foreign uuid'}
   /luminaire-frames/{frameId}:
     get:
       operationId: getLuminaireFrame
@@ -978,9 +948,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/LuminaireFrameResponse'}
         '409':
-          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current frame.
-          x-status: planned
-          x-ticket: B7
+          description: Stale `expected_version`; nothing was saved and `data` carries the current frame.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/LuminaireFrameVersionConflict'}
@@ -1008,9 +976,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/LuminaireFrameResponse'}
         '409':
-          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current frame.
-          x-status: planned
-          x-ticket: B7
+          description: Stale `expected_version`; nothing was saved and `data` carries the current frame.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/LuminaireFrameVersionConflict'}
@@ -1210,20 +1176,14 @@ paths:
         '422': {$ref: '#/components/responses/ValidationFailed'}
         '200':
           description: 'Replay of the same client_uuid: returns the Luminaire already created, no duplicate.'
-          x-status: planned
-          x-ticket: B7
           content:
             application/json:
               schema: {$ref: '#/components/schemas/LuminaireResponse'}
         '409':
           description: client_uuid already used by a record that belongs to someone else / another entity.
-          x-status: planned
-          x-ticket: B7
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ErrorMessage'}
-      x-planned-changes:
-      - {ticket: B7, change: 'client_uuid idempotency: 200 replay, 409 foreign uuid'}
   /luminaires/{luminaireId}:
     get:
       operationId: getLuminaire
@@ -1263,7 +1223,7 @@ paths:
               schema: {$ref: '#/components/schemas/LuminaireResponse'}
         '409':
           description: >-
-            Stale `position_version` while changing frame_x/frame_y (implemented), or stale `expected_version` (planned B7 / C15). When both are
+            Stale `position_version` while changing frame_x/frame_y (implemented), or stale `expected_version` (implemented in B7 / C15). When both are
             sent, both are checked and either can return 409.
           content:
             application/json:
@@ -1296,7 +1256,7 @@ paths:
               schema: {$ref: '#/components/schemas/LuminaireResponse'}
         '409':
           description: >-
-            Stale `position_version` while changing frame_x/frame_y (implemented), or stale `expected_version` (planned B7 / C15). When both are
+            Stale `position_version` while changing frame_x/frame_y (implemented), or stale `expected_version` (implemented in B7 / C15). When both are
             sent, both are checked and either can return 409.
           content:
             application/json:
@@ -1425,9 +1385,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ElectricalBoardResponse'}
         '409':
-          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current board.
-          x-status: planned
-          x-ticket: B7
+          description: Stale `expected_version`; nothing was saved and `data` carries the current board.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ElectricalBoardVersionConflict'}
@@ -1455,9 +1413,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ElectricalBoardResponse'}
         '409':
-          description: Planned (B7 / C15) — stale `expected_version`; nothing was saved and `data` carries the current board.
-          x-status: planned
-          x-ticket: B7
+          description: Stale `expected_version`; nothing was saved and `data` carries the current board.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ElectricalBoardVersionConflict'}
@@ -1784,9 +1740,7 @@ paths:
             schema: {$ref: '#/components/schemas/MediaUploadRequest'}
       responses:
         '200':
-          description: Planned (B7 / C15) — idempotent retry matching an existing `client_uuid` for the same user and target model.
-          x-status: planned
-          x-ticket: B7
+          description: Idempotent retry matching an existing `client_uuid` for the same user and target model.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/MediaUploadedResponse'}
@@ -1796,9 +1750,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/MediaUploadedResponse'}
         '409':
-          description: Planned (B7 / C15) — `client_uuid` already used by another user or another target model.
-          x-status: planned
-          x-ticket: B7
+          description: '`client_uuid` already used by another user or another target model.'
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ErrorMessage'}
@@ -3025,12 +2977,12 @@ components:
         name: {type: string}
         url: {type: string}
         thumb_url: {type: [string, 'null']}
-        client_uuid: {type: [string, 'null'], format: uuid, x-status: planned, x-ticket: B7}
-        taken_at: {type: [string, 'null'], format: date-time, x-status: planned, x-ticket: B7}
-        lat: {type: [number, 'null'], minimum: -90, maximum: 90, x-status: planned, x-ticket: B7}
-        lng: {type: [number, 'null'], minimum: -180, maximum: 180, x-status: planned, x-ticket: B7}
-        accuracy_m: {type: [number, 'null'], minimum: 0, x-status: planned, x-ticket: B7}
-      required: [id, name, url, thumb_url]
+        client_uuid: {type: [string, 'null'], format: uuid}
+        taken_at: {type: [string, 'null'], format: date-time}
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        accuracy_m: {type: [number, 'null'], minimum: 0}
+      required: [id, client_uuid, name, url, thumb_url, taken_at, lat, lng, accuracy_m]
     MediaDocument:
       type: object
       properties:
@@ -3055,12 +3007,12 @@ components:
         size: {type: integer}
         url: {type: string}
         thumb_url: {type: [string, 'null']}
-        client_uuid: {type: [string, 'null'], format: uuid, x-status: planned, x-ticket: B7}
-        taken_at: {type: [string, 'null'], format: date-time, x-status: planned, x-ticket: B7}
-        lat: {type: [number, 'null'], minimum: -90, maximum: 90, x-status: planned, x-ticket: B7}
-        lng: {type: [number, 'null'], minimum: -180, maximum: 180, x-status: planned, x-ticket: B7}
-        accuracy_m: {type: [number, 'null'], minimum: 0, x-status: planned, x-ticket: B7}
-      required: [id, name, mime_type, size, url, thumb_url]
+        client_uuid: {type: [string, 'null'], format: uuid}
+        taken_at: {type: [string, 'null'], format: date-time}
+        lat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        lng: {type: [number, 'null'], minimum: -180, maximum: 180}
+        accuracy_m: {type: [number, 'null'], minimum: 0}
+      required: [id, client_uuid, name, mime_type, size, url, thumb_url, taken_at, lat, lng, accuracy_m]
     WorkOrderStatus: {type: string, enum: [planned, assigned, in_progress, awaiting_validation, completed, cancelled]}
     WorkOrderPriority: {type: string, enum: [low, medium, high, urgent]}
     MaintenanceRequestStatus:
@@ -3164,8 +3116,6 @@ components:
           minimum: 1
           readOnly: true
           description: Optimistic-concurrency record version (starts at 1; incremented on API/backoffice changes, never on no-op CAFCA syncs).
-          x-status: planned
-          x-ticket: B7
       required:
       - id
       - name
@@ -3177,6 +3127,7 @@ components:
       - lng
       - zoom
       - location_confirmed_at
+      - version
       - photos
       - documents
     ComplexUpdateRequest:
@@ -3208,8 +3159,6 @@ components:
           type: integer
           minimum: 1
           description: Optional optimistic-concurrency guard (C15). When present and stale, returns 409 without writing. Omitted = last-write-wins.
-          x-status: planned
-          x-ticket: B7
     TerrainType:
       type: object
       properties:
@@ -3307,16 +3256,12 @@ components:
           description: >-
             Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
             that belongs to another record/user answers 409.
-          x-status: planned
-          x-ticket: B7
         version:
           type: integer
           minimum: 1
           readOnly: true
           description: Optimistic-concurrency record version (starts at 1; incremented on updates and new outline versions).
-          x-status: planned
-          x-ticket: B7
-      required: [id, complex_id, name, lat, lng, photos, documents, translation_status]
+      required: [id, complex_id, name, lat, lng, photos, documents, translation_status, client_uuid, version]
     TerrainCreateRequest:
       type: object
       description: >-
@@ -3340,8 +3285,6 @@ components:
           description: >-
             Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
             that belongs to another record/user answers 409.
-          x-status: planned
-          x-ticket: B7
       required: [complex_id, terrain_type_id]
     TerrainUpdateRequest:
       type: object
@@ -3363,8 +3306,6 @@ components:
           type: integer
           minimum: 1
           description: Optional optimistic-concurrency guard (C15). When present and stale, returns 409 without writing. Omitted = last-write-wins.
-          x-status: planned
-          x-ticket: B7
     TerrainCount:
       type: object
       properties:
@@ -3490,15 +3431,11 @@ components:
           description: >-
             Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
             that belongs to another record/user answers 409.
-          x-status: planned
-          x-ticket: B7
         version:
           type: integer
           minimum: 1
           readOnly: true
           description: Optimistic-concurrency record version (starts at 1; incremented on updates and terrain attach/detach).
-          x-status: planned
-          x-ticket: B7
       required:
       - id
       - height
@@ -3511,6 +3448,8 @@ components:
       - photos
       - documents
       - translation_status
+      - client_uuid
+      - version
     StructureCreateRequest:
       type: object
       properties:
@@ -3558,8 +3497,6 @@ components:
           description: >-
             Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
             that belongs to another record/user answers 409.
-          x-status: planned
-          x-ticket: B7
       required: [structure_type_id]
     StructureUpdateRequest:
       type: object
@@ -3602,8 +3539,6 @@ components:
           type: integer
           minimum: 1
           description: Optional optimistic-concurrency guard (C15). When present and stale, returns 409 without writing. Omitted = last-write-wins.
-          x-status: planned
-          x-ticket: B7
     LuminaireFrameType:
       type: object
       properties:
@@ -3706,15 +3641,11 @@ components:
           description: >-
             Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
             that belongs to another record/user answers 409.
-          x-status: planned
-          x-ticket: B7
         version:
           type: integer
           minimum: 1
           readOnly: true
           description: Optimistic-concurrency record version (starts at 1; independent of position_version).
-          x-status: planned
-          x-ticket: B7
       required:
       - id
       - luminaire_position_id
@@ -3738,6 +3669,8 @@ components:
       - videos
       - documents
       - translation_status
+      - client_uuid
+      - version
     LuminaireFrame:
       type: object
       description: >-
@@ -3767,16 +3700,12 @@ components:
           description: >-
             Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
             that belongs to another record/user answers 409.
-          x-status: planned
-          x-ticket: B7
         version:
           type: integer
           minimum: 1
           readOnly: true
           description: Optimistic-concurrency record version (starts at 1).
-          x-status: planned
-          x-ticket: B7
-      required: [id]
+      required: [id, client_uuid, version]
     LuminaireFrameCreateRequest:
       type: object
       properties:
@@ -3795,8 +3724,6 @@ components:
           description: >-
             Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
             that belongs to another record/user answers 409.
-          x-status: planned
-          x-ticket: B7
       required: [luminaire_frame_type_id, structure_ids]
     LuminaireFrameUpdateRequest:
       type: object
@@ -3813,8 +3740,6 @@ components:
           type: integer
           minimum: 1
           description: Optional optimistic-concurrency guard (C15). When present and stale, returns 409 without writing. Omitted = last-write-wins.
-          x-status: planned
-          x-ticket: B7
     LuminaireCreateRequest:
       type: object
       properties:
@@ -3850,8 +3775,6 @@ components:
           description: >-
             Generated by the app on create. Re-sending the same uuid returns the record already created (HTTP 200) instead of a duplicate; a uuid
             that belongs to another record/user answers 409.
-          x-status: planned
-          x-ticket: B7
       required: [luminaire_frame_id, luminaire_type_id, luminaire_subgroup_id]
     LuminaireUpdateRequest:
       type: object
@@ -3886,8 +3809,6 @@ components:
           type: integer
           minimum: 1
           description: Optional optimistic-concurrency guard (C15; independent of position_version). When present and stale, returns 409 without writing.
-          x-status: planned
-          x-ticket: B7
     LuminaireReplaceRequest:
       type: object
       properties:
@@ -3955,9 +3876,7 @@ components:
           minimum: 1
           readOnly: true
           description: Optimistic-concurrency record version (starts at 1).
-          x-status: planned
-          x-ticket: B7
-      required: [id, lat, lng, location_description, photos, documents, translation_status]
+      required: [id, lat, lng, location_description, photos, documents, translation_status, version]
     ElectricalBoardCreateRequest:
       type: object
       properties:
@@ -4018,8 +3937,6 @@ components:
           type: integer
           minimum: 1
           description: Optional optimistic-concurrency guard (C15). When present and stale, returns 409 without writing. Omitted = last-write-wins.
-          x-status: planned
-          x-ticket: B7
     MediaUploadRequest:
       type: object
       properties:
@@ -4031,35 +3948,25 @@ components:
         client_uuid:
           type: [string, 'null']
           format: uuid
-          description: Optional idempotency UUID (C15 / B7). Same uuid + same user + same target returns 200 with existing media; different user/target returns 409.
-          x-status: planned
-          x-ticket: B7
+          description: Optional idempotency UUID (C15). Same uuid + same user + same target returns 200 with existing media; different user/target returns 409.
         taken_at:
           type: [string, 'null']
           format: date-time
           description: Optional EXIF capture timestamp preserved before client-side JPEG recompression (stored in media custom_properties).
-          x-status: planned
-          x-ticket: B7
         lat:
           type: [number, 'null']
           minimum: -90
           maximum: 90
           description: Optional EXIF latitude preserved before recompression.
-          x-status: planned
-          x-ticket: B7
         lng:
           type: [number, 'null']
           minimum: -180
           maximum: 180
           description: Optional EXIF longitude preserved before recompression.
-          x-status: planned
-          x-ticket: B7
         accuracy_m:
           type: [number, 'null']
           minimum: 0
           description: Optional GPS accuracy in metres.
-          x-status: planned
-          x-ticket: B7
       required: [collection, file]
     FrameTypeCustomRequest:
       type: object
@@ -4780,7 +4687,7 @@ components:
         location_confirmed_at: {type: [string, 'null'], format: date-time}
         counts: {$ref: '#/components/schemas/ComplexCounts'}
         open_requests: {type: integer}
-        version: {type: integer, minimum: 1, readOnly: true, x-status: planned, x-ticket: B7}
+        version: {type: integer, minimum: 1, readOnly: true}
       required:
       - id
       - name
@@ -4791,6 +4698,7 @@ components:
       - location_confirmed_at
       - counts
       - open_requests
+      - version
     TerrainMapItem:
       type: object
       description: Terrain with its current outline; photos only as a count.
@@ -4807,7 +4715,7 @@ components:
           - {type: 'null'}
         archived_at: {type: [string, 'null'], format: date-time}
         photos_count: {type: integer}
-        version: {type: integer, minimum: 1, readOnly: true, x-status: planned, x-ticket: B7}
+        version: {type: integer, minimum: 1, readOnly: true}
       required:
       - id
       - complex_id
@@ -4818,6 +4726,7 @@ components:
       - outline
       - archived_at
       - photos_count
+      - version
     LuminaireMapItem:
       type: object
       description: Luminaire inside a map frame.
@@ -4834,7 +4743,7 @@ components:
         position_version: {type: [integer, 'null']}
         is_current: {type: boolean}
         photos_count: {type: integer}
-        version: {type: integer, minimum: 1, readOnly: true, x-status: planned, x-ticket: B7}
+        version: {type: integer, minimum: 1, readOnly: true}
       required:
       - id
       - luminaire_position_id
@@ -4848,6 +4757,7 @@ components:
       - position_version
       - is_current
       - photos_count
+      - version
     FrameMapItem:
       type: object
       description: Frame inside a map structure, ordered by sort_order.
@@ -4857,11 +4767,11 @@ components:
         terrain_id: {type: [integer, 'null']}
         sort_order: {type: integer}
         photos_count: {type: integer}
-        version: {type: integer, minimum: 1, readOnly: true, x-status: planned, x-ticket: B7}
+        version: {type: integer, minimum: 1, readOnly: true}
         luminaires:
           type: array
           items: {$ref: '#/components/schemas/LuminaireMapItem'}
-      required: [id, luminaire_frame_type_id, terrain_id, sort_order, photos_count, luminaires]
+      required: [id, version, luminaire_frame_type_id, terrain_id, sort_order, photos_count, luminaires]
     StructureMapItem:
       type: object
       description: Structure with its terrain_ids, frames and luminaires.
@@ -4878,7 +4788,7 @@ components:
           type: array
           items: {type: integer}
         photos_count: {type: integer}
-        version: {type: integer, minimum: 1, readOnly: true, x-status: planned, x-ticket: B7}
+        version: {type: integer, minimum: 1, readOnly: true}
         frames:
           type: array
           items: {$ref: '#/components/schemas/FrameMapItem'}
@@ -4894,6 +4804,7 @@ components:
       - terrain_ids
       - photos_count
       - frames
+      - version
     ElectricalBoardMapItem:
       type: object
       description: Electrical board of the complex.
@@ -4909,8 +4820,8 @@ components:
           type: array
           items: {type: integer}
         photos_count: {type: integer}
-        version: {type: integer, minimum: 1, readOnly: true, x-status: planned, x-ticket: B7}
-      required: [id, electrical_board_type_id, lat, lng, structure_ids, terrain_ids, photos_count]
+        version: {type: integer, minimum: 1, readOnly: true}
+      required: [id, version, electrical_board_type_id, lat, lng, structure_ids, terrain_ids, photos_count]
     OpenRequestMapItem:
       type: object
       description: Open maintenance request (avería abierta) of the complex.
@@ -5457,8 +5368,6 @@ components:
       required: [success, data]
     ComplexVersionConflict:
       type: object
-      x-status: planned
-      x-ticket: B7
       properties:
         success: {type: boolean, const: false}
         message: {type: string}
@@ -5467,8 +5376,6 @@ components:
       required: [success, message, current_version, data]
     TerrainVersionConflict:
       type: object
-      x-status: planned
-      x-ticket: B7
       properties:
         success: {type: boolean, const: false}
         message: {type: string}
@@ -5477,8 +5384,6 @@ components:
       required: [success, message, current_version, data]
     StructureVersionConflict:
       type: object
-      x-status: planned
-      x-ticket: B7
       properties:
         success: {type: boolean, const: false}
         message: {type: string}
@@ -5487,8 +5392,6 @@ components:
       required: [success, message, current_version, data]
     LuminaireFrameVersionConflict:
       type: object
-      x-status: planned
-      x-ticket: B7
       properties:
         success: {type: boolean, const: false}
         message: {type: string}
@@ -5497,8 +5400,6 @@ components:
       required: [success, message, current_version, data]
     LuminaireVersionConflict:
       type: object
-      x-status: planned
-      x-ticket: B7
       properties:
         success: {type: boolean, const: false}
         message: {type: string}
@@ -5507,8 +5408,6 @@ components:
       required: [success, message, current_version, data]
     ElectricalBoardVersionConflict:
       type: object
-      x-status: planned
-      x-ticket: B7
       properties:
         success: {type: boolean, const: false}
         message: {type: string}

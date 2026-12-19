@@ -17,6 +17,7 @@ use Livewire\Attributes\On;
 use Modules\FieldOps\Filament\Resources\TerrainResource;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Services\FrameTerrainService;
+use Modules\FieldOps\Support\FieldOpsIdempotency;
 
 /**
  * Structure belongsToMany Terrain (fo_structure_terrain) — a pole can sit on the
@@ -102,9 +103,16 @@ class TerrainsRelationManager extends RelationManager
                             ->all())
                     )
                     ->action(function (array $data): void {
-                        $this->getOwnerRecord()->terrains()->syncWithoutDetaching([
+                        $owner = $this->getOwnerRecord();
+                        $versionBefore = (int) ($owner->version ?? 1);
+                        $changes = $owner->terrains()->syncWithoutDetaching([
                             $data['recordId'],
                         ]);
+
+                        if (FieldOpsIdempotency::syncChanged($changes)) {
+                            $owner->bumpVersionIfUnchanged($versionBefore);
+                        }
+
                         $this->resetTable();
                     }),
             ]);
@@ -121,8 +129,13 @@ class TerrainsRelationManager extends RelationManager
         }
 
         DB::transaction(function () use ($owner, $terrainId): void {
-            $owner->terrains()->detach($terrainId);
+            $versionBefore = (int) ($owner->version ?? 1);
+            $detached = $owner->terrains()->detach($terrainId);
             app(FrameTerrainService::class)->clearDetachedTerrainsForStructure($owner, [$terrainId]);
+
+            if ($detached > 0) {
+                $owner->bumpVersionIfUnchanged($versionBefore);
+            }
         });
 
         $this->resetTable();

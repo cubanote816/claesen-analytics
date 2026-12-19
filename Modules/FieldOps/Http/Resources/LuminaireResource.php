@@ -18,6 +18,8 @@ class LuminaireResource extends JsonResource
 
         return [
             'id' => $this->id,
+            'client_uuid' => $this->client_uuid,
+            'version' => (int) ($this->version ?? 1),
             'luminaire_position_id' => $this->luminaire_position_id,
             'luminaire_frame_id' => $position?->luminaire_frame_id ?? $this->luminaire_frame_id,
             'terrain_id' => $effectiveTerrainId,

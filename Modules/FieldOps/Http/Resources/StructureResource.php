@@ -13,6 +13,8 @@ class StructureResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'client_uuid' => $this->client_uuid,
+            'version' => (int) ($this->version ?? 1),
             'complex_id' => $this->complex_id,
             'code' => $this->code,
             'structure_type' => $this->whenLoaded('structureType', fn () => [
