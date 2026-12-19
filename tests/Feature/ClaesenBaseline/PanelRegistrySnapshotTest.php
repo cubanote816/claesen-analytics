@@ -94,6 +94,9 @@ final class PanelRegistrySnapshotTest extends TestCase
         //
         // CLA-735: the Bertels users guide (App\Filament\Bertels\Pages\BertelsUsersDocumentation),
         // registered by hand on this panel only.
+        //
+        // KNX-75: the KNX staff section (App\Filament\Bertels\Resources\KnxStaff\KnxStaffResource),
+        // super_admin only and scoped to the Bertels organization, registered by hand.
         $panel = Filament::getPanel('bertels');
 
         $this->assertSame('bertels', $panel->getId());
@@ -101,6 +104,7 @@ final class PanelRegistrySnapshotTest extends TestCase
         $this->assertFalse($panel->isDefault());
         $this->assertSame(
             $this->sorted([
+                \App\Filament\Bertels\Resources\KnxStaff\KnxStaffResource::class,
                 \App\Filament\Bertels\Resources\Users\BertelsUserResource::class,
                 \App\Filament\Clusters\Website\Resources\AnnouncementResource::class,
                 \App\Filament\Clusters\Website\Resources\ConsultationRequestResource::class,

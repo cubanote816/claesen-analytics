@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Bertels\Resources\KnxStaff\KnxStaffResource;
 use App\Filament\Bertels\Resources\Users\BertelsUserResource;
 use App\Filament\Clusters\Website\WebsiteNavigationGroups;
 use App\Filament\Guides\Ets6ProjectArchiveGuide;
@@ -143,6 +144,8 @@ class BertelsPanelProvider extends PanelProvider
             // CLA-704: the only resource registered by hand — the panel still discovers nothing else.
             ->resources([
                 BertelsUserResource::class,
+                // KNX-75: the KNX staff (knx_employees), same group, no delete.
+                KnxStaffResource::class,
             ])
             ->pages([
                 Dashboard::class,

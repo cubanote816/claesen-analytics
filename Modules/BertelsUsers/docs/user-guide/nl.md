@@ -51,3 +51,24 @@ Op de bewerkpagina: verwijdert de gebruiker na je bevestiging definitief. Wil je
 ### [[action:filament-actions::delete.multiple.label]] {#action-bertels-user-delete_bulk}
 
 Selecteer gebruikers in de lijst om ze na je bevestiging definitief te verwijderen.
+
+## KNX-personeel {#knx-staff}
+
+De mensen die in de KNX-app mogen werken (kantoor en veld) staan onder [[nav:navigation.groups.user_management > knx_staff.plural_model_label]]. Het onderdeel is er ook als de KNX-app nog uitstaat, zodat je het personeel vooraf kunt klaarzetten. Niemand wordt ooit verwijderd: om iemand de KNX-app te ontzeggen zet je [[label:knx_staff.fields.active]] uit.
+
+Een persoon kan zonder account bestaan. Om iemand in de KNX-app te laten inloggen koppel je een Electro Bertels-account dat actief is, een wachtwoord heeft en bij Gebruikers de juiste rol heeft: `knx_office` voor het type kantoor, `knx_field` voor het type veld. Dit scherm wijzigt nooit rollen. Past de rol niet, dan mislukt het bewaren en zie je welke rol je eerst bij Gebruikers moet toekennen. Een account kan maar aan één persoon gekoppeld worden.
+
+## Waarschuwingen {#knx-staff-warnings}
+
+Twee situaties worden bewaard maar gemeld, omdat ze niets blokkeren:
+
+- Het gekoppelde account heeft geen wachtwoord (een Microsoft-account). Het kan niet inloggen in de KNX-app, die alleen een wachtwoord accepteert.
+- De gekoppelde [[label:knx_staff.fields.cafca_employee]] is inactief in CAFCA.
+
+### [[action:filament-actions::create.single.label?label=knx_staff.model_label]] {#action-knx-staff-create}
+
+Vul de [[label:knx_staff.fields.name]] in (de [[label:knx_staff.fields.initials]] worden voor je ingevuld en kun je aanpassen, maximaal 8 tekens), kies het [[label:knx_staff.fields.kind]] en eventueel de [[label:knx_staff.fields.knx_role]]. Kies eventueel het [[label:knx_staff.fields.user]] en de [[label:knx_staff.fields.cafca_employee]]; een CAFCA-medewerker kan maar aan één persoon gekoppeld worden. De persoon wordt toegevoegd aan Electro Bertels.
+
+### [[action:filament-actions::edit.single.label]] {#action-knx-staff-edit}
+
+Wijzig een van de velden, of zet [[label:knx_staff.fields.active]] uit om de toegang tot de KNX-app te stoppen zonder de persoon of zijn geschiedenis te verwijderen.
