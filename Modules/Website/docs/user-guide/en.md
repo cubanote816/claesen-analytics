@@ -203,11 +203,13 @@ On the list and on the edit page. Rebuilds the whole site, see [Publishing](#pub
 
 ## Media slots {#media-slots}
 
-A media slot is a fixed place on the website, such as a header image. The slot name must be the one the website uses; ask the web developer when you need a new one. Each slot shows one image, picked from this site's project images.
+A media slot is a fixed place on the website, such as a header image. Each slot shows one image, picked from this site's project images or from the site's own images; the slot name must be one the website uses, so ask the web developer before typing a name that is not suggested.
+
+On the Claesen website the slots are: the home page hero image (`home.hero`), the four sector images (`home.sector.sport`, `home.sector.stadion`, `home.sector.industrie`, `home.sector.publiek`), the team photo on the About us page (`over-ons.team`), the five method steps (`home.method.studie`, `home.method.grond`, `home.method.mast`, `home.method.install`, `home.method.meting`), the eleven client logos on the home page (`home.client.1` to `home.client.11`) and the default image shown when a page is shared (`seo.og-default`). A change shows on the website after you publish.
 
 ### [[action:filament-actions::create.single.label?label=website.media_slots.label]] {#action-media-slot-create}
 
-Enter the slot name and pick the image. A name can be used once per site.
+Choose one of the suggested slot names or type one, and pick the image. A name can be used once per site.
 
 ### [[action:filament-actions::edit.single.label]] {#action-media-slot-edit}
 

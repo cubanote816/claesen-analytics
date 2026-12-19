@@ -69,6 +69,62 @@ class MediaSlot extends Model
         'home.shop-photo',
     ];
 
+    /**
+     * CLA-853: the slots the Claesen website reads (hero, sectors, team, method steps, client
+     * logos, default OG image). `home.client.N` are the logos in the order the site shows them.
+     */
+    public const CLAESEN_SUGGESTED_SLOTS = [
+        'home.hero',
+        'home.sector.sport',
+        'home.sector.stadion',
+        'home.sector.industrie',
+        'home.sector.publiek',
+        'over-ons.team',
+        'home.method.studie',
+        'home.method.grond',
+        'home.method.mast',
+        'home.method.install',
+        'home.method.meting',
+        'home.client.1',
+        'home.client.2',
+        'home.client.3',
+        'home.client.4',
+        'home.client.5',
+        'home.client.6',
+        'home.client.7',
+        'home.client.8',
+        'home.client.9',
+        'home.client.10',
+        'home.client.11',
+        'seo.og-default',
+    ];
+
+    /**
+     * The suggested slot names of a site, by its key. An unknown site suggests nothing.
+     *
+     * @return list<string>
+     */
+    public static function suggestedFor(?string $siteKey): array
+    {
+        return match ($siteKey) {
+            'claesen-verlichting' => self::CLAESEN_SUGGESTED_SLOTS,
+            'electro-bertels' => self::SUGGESTED_SLOTS,
+            default => [],
+        };
+    }
+
+    /**
+     * The translated label of a slot name (`home.sector.sport` → lang key `home_sector_sport`),
+     * or the name itself when it has none (Electro Bertels' slots, custom ones).
+     */
+    public static function labelFor(string $slot, ?string $locale = null): string
+    {
+        $key = 'website.media_slots.slot_labels.'.str_replace(['.', '-'], '_', $slot);
+        $label = __($key, [], $locale);
+
+        return $label === $key ? $slot : $label;
+    }
+
     public function media(): BelongsTo
     {
         return $this->belongsTo(Media::class);
