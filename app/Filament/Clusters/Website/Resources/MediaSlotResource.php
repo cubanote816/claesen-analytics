@@ -95,7 +95,7 @@ class MediaSlotResource extends Resource
                 ->label(__('website.media_slots.fields.slot'))
                 ->required()
                 ->maxLength(100)
-                ->datalist(MediaSlot::SUGGESTED_SLOTS)
+                ->datalist(fn (): array => MediaSlot::suggestedFor(Site::forPanel()?->key))
                 ->helperText(__('website.media_slots.fields.slot_helper'))
                 ->unique(
                     ignoreRecord: true,
@@ -107,19 +107,11 @@ class MediaSlotResource extends Resource
                 ->searchable()
                 ->options(fn (): array => static::mediaOptions())
                 ->rule(static function (): \Closure {
-                    // The select lists this panel site's Project media, but
+                    // The select lists this panel site's Project and Site media, but
                     // never trust the posted id: the validation rule is the
                     // real boundary, independent of the option list.
                     return function (string $attribute, mixed $value, \Closure $fail): void {
-                        $belongsToPanelSite = Media::query()
-                            ->whereKey($value)
-                            ->where('model_type', Project::class)
-                            ->whereIn('model_id', Project::query()
-                                ->select('id')
-                                ->where('site_id', Site::forPanel()?->id ?? 0))
-                            ->exists();
-
-                        if (! $belongsToPanelSite) {
+                        if (! static::mediaQuery()->whereKey($value)->exists()) {
                             $fail(__('website.media_slots.fields.media_invalid'));
                         }
                     };
@@ -128,25 +120,30 @@ class MediaSlotResource extends Resource
     }
 
     /**
+     * The media a slot of the panel site may point at: its projects' media and its own.
+     * La media de un slot puede ser de un proyecto o del propio sitio: el sitio es el dueño
+     * de su imaginería (equipo, certificados, diagrama).
+     */
+    private static function mediaQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        $siteId = Site::forPanel()?->id ?? 0;
+        $projectIds = Project::query()->select('id')->where('site_id', $siteId);
+
+        return Media::query()->where(fn ($query) => $query
+            ->where(fn ($inner) => $inner->where('model_type', Project::class)->whereIn('model_id', $projectIds))
+            ->orWhere(fn ($inner) => $inner->where('model_type', Site::class)->where('model_id', $siteId)));
+    }
+
+    /**
      * @return array<int, string>
      */
     private static function mediaOptions(): array
     {
-        $siteId = Site::forPanel()?->id;
-
-        if ($siteId === null) {
+        if (Site::forPanel() === null) {
             return [];
         }
 
-        // La media de un slot puede ser de un proyecto o del propio sitio: el sitio es el dueño
-        // de su imaginería (equipo, certificados, diagrama) y antes no había forma de elegirla
-        // desde aquí, aunque el modelo lo permita.
-        $projectIds = Project::query()->select('id')->where('site_id', $siteId);
-
-        return Media::query()
-            ->where(fn ($query) => $query
-                ->where(fn ($inner) => $inner->where('model_type', Project::class)->whereIn('model_id', $projectIds))
-                ->orWhere(fn ($inner) => $inner->where('model_type', Site::class)->where('model_id', $siteId)))
+        return static::mediaQuery()
             ->orderBy('id', 'desc')
             ->limit(500)
             ->get()
@@ -162,6 +159,8 @@ class MediaSlotResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('slot')
                     ->label(__('website.media_slots.fields.slot'))
+                    // CLA-853: what the slot changes on the site (falls back to the key).
+                    ->description(fn (MediaSlot $record): ?string => MediaSlot::labelFor($record->slot) !== $record->slot ? MediaSlot::labelFor($record->slot) : null)
                     ->sortable()
                     ->searchable(),
                 Tables\Columns\TextColumn::make('media.name')

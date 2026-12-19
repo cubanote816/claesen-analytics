@@ -203,11 +203,13 @@ Op de lijst en op de bewerkpagina. Bouwt de hele site opnieuw op, zie [Publicere
 
 ## Mediaslots {#media-slots}
 
-Een mediaslot is een vaste plaats op de website, zoals een kopafbeelding. De naam van het slot moet de naam zijn die de website gebruikt; vraag de webontwikkelaar als je een nieuw slot nodig hebt. Elk slot toont één afbeelding, gekozen uit de projectafbeeldingen van deze site.
+Een mediaslot is een vaste plaats op de website, zoals een kopafbeelding. Elk slot toont één afbeelding, gekozen uit de projectafbeeldingen van deze site of uit de eigen afbeeldingen van de site; de slotnaam moet er een zijn die de website gebruikt, dus vraag de webontwikkelaar voor je een naam typt die niet wordt voorgesteld.
+
+Op de Claesen-website zijn dit de slots: het hoofdbeeld van de homepage (`home.hero`), de vier sectorbeelden (`home.sector.sport`, `home.sector.stadion`, `home.sector.industrie`, `home.sector.publiek`), de teamfoto op de pagina Over ons (`over-ons.team`), de vijf stappen van de methode (`home.method.studie`, `home.method.grond`, `home.method.mast`, `home.method.install`, `home.method.meting`), de elf klantlogo's op de homepage (`home.client.1` tot `home.client.11`) en het standaardbeeld dat getoond wordt wanneer een pagina gedeeld wordt (`seo.og-default`). Een wijziging verschijnt op de website nadat je publiceert.
 
 ### [[action:filament-actions::create.single.label?label=website.media_slots.label]] {#action-media-slot-create}
 
-Vul de naam van het slot in en kies de afbeelding. Een naam kan maar één keer per site gebruikt worden.
+Kies een van de voorgestelde slotnamen of typ er een, en kies de afbeelding. Een naam kan maar één keer per site gebruikt worden.
 
 ### [[action:filament-actions::edit.single.label]] {#action-media-slot-edit}
 
