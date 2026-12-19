@@ -267,6 +267,12 @@ Rebuilds the whole site so the page changes reach visitors, see [Publishing](#pu
 
 Texts written in one language are translated automatically. [[label:website.translation_review.label]] lists those translations so someone can check them before they go live.
 
+The table shows each row in the editor's own words, for example "Home › Hero › Kicker", with the original text and the AI proposal side by side (long texts are shortened; hover to read them in full). Filter by page, section, language or status. After saving a page in [Website copy](#website-copy), the confirmation offers **Review translations**, which opens this screen filtered to that page; you are never sent there automatically, and the link only appears when a translated text changed.
+
+### [[action:website.translation_review.actions.approve_selected]] {#action-translation-review-page-approve_selected_bulk}
+
+Tick several rows, for example all French rows of one page after filtering, and approve them at once. It follows the same rules as **Approve**: rows that are already reviewed or published, or have no translation, are skipped, and the message tells how many were approved and skipped.
+
 ### [[action:website.translation_review.actions.edit]] {#action-translation-review-page-edit}
 
 Correct a translation. Your correction is saved as a draft and still needs approval.
