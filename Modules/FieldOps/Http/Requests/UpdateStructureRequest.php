@@ -41,6 +41,7 @@ class UpdateStructureRequest extends FormRequest
             // absent → no touch | [] allowed when structure has complex_id | array → sync
             'terrain_ids' => ['sometimes', 'nullable', 'array'],
             'terrain_ids.*' => ['integer', 'distinct', 'exists:fo_terrains,id'],
+            'expected_version' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ];
     }
 

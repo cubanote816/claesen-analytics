@@ -42,6 +42,7 @@ class StoreStructureRequest extends FormRequest
             'cafca_material_id' => ['nullable', 'integer'],
             'terrain_ids' => ['sometimes', 'nullable', 'array'],
             'terrain_ids.*' => ['integer', 'distinct', 'exists:fo_terrains,id'],
+            'client_uuid' => ['sometimes', 'nullable', 'uuid'],
         ];
     }
 

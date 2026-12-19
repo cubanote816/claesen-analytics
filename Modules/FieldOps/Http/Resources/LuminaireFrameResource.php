@@ -10,6 +10,8 @@ class LuminaireFrameResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'client_uuid' => $this->client_uuid,
+            'version' => (int) ($this->version ?? 1),
             'terrain_id' => $this->terrain_id !== null ? (int) $this->terrain_id : null,
             'sort_order' => (int) ($this->sort_order ?? 0),
             'frame_type' => $this->whenLoaded('frameType', fn () => [

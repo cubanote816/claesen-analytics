@@ -7,12 +7,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Modules\FieldOps\Exceptions\OptimisticVersionConflictException;
 use Modules\FieldOps\Http\Requests\UpdateComplexRequest;
 use Modules\FieldOps\Http\Resources\ComplexResource;
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Services\ComplexCountsService;
 use Modules\FieldOps\Services\ComplexMapService;
 use Modules\FieldOps\Services\FieldOpsTenantService;
+use Modules\FieldOps\Support\FieldOpsIdempotency;
 use Modules\FieldOps\Support\FieldOpsPagination;
 
 class ComplexController extends Controller
@@ -76,29 +79,50 @@ class ComplexController extends Controller
     public function update(UpdateComplexRequest $request, Complex $complex): JsonResponse
     {
         $data = $request->validated();
-        $originalLat = $complex->lat;
-        $originalLng = $complex->lng;
+        $expectedVersion = array_key_exists('expected_version', $data) && $data['expected_version'] !== null
+            ? (int) $data['expected_version']
+            : null;
+        unset($data['expected_version']);
 
-        $complex->fill($data);
+        try {
+            $complex = DB::transaction(function () use ($complex, $data, $expectedVersion, $request): Complex {
+                $locked = Complex::query()->lockForUpdate()->findOrFail($complex->getKey());
+                FieldOpsIdempotency::assertExpectedVersion($locked, $expectedVersion);
 
-        $hasNonNullCoords = $complex->lat !== null && $complex->lng !== null;
-        $payloadSentCoords = array_key_exists('lat', $data) && array_key_exists('lng', $data)
-            && $data['lat'] !== null && $data['lng'] !== null;
+                $originalLat = $locked->lat;
+                $originalLng = $locked->lng;
 
-        if ($request->isMethod('PATCH')) {
-            if ($payloadSentCoords) {
-                $complex->location_confirmed_at = now();
-            }
-        } elseif ($hasNonNullCoords) {
-            $latChanged = $originalLat === null || abs((float) $complex->lat - (float) $originalLat) > 1e-7;
-            $lngChanged = $originalLng === null || abs((float) $complex->lng - (float) $originalLng) > 1e-7;
+                $locked->fill($data);
 
-            if ($latChanged || $lngChanged) {
-                $complex->location_confirmed_at = now();
-            }
+                $hasNonNullCoords = $locked->lat !== null && $locked->lng !== null;
+                $payloadSentCoords = array_key_exists('lat', $data) && array_key_exists('lng', $data)
+                    && $data['lat'] !== null && $data['lng'] !== null;
+
+                if ($request->isMethod('PATCH')) {
+                    if ($payloadSentCoords) {
+                        $locked->location_confirmed_at = now();
+                    }
+                } elseif ($hasNonNullCoords) {
+                    $latChanged = $originalLat === null || abs((float) $locked->lat - (float) $originalLat) > 1e-7;
+                    $lngChanged = $originalLng === null || abs((float) $locked->lng - (float) $originalLng) > 1e-7;
+
+                    if ($latChanged || $lngChanged) {
+                        $locked->location_confirmed_at = now();
+                    }
+                }
+
+                $locked->save();
+
+                return $locked;
+            });
+        } catch (OptimisticVersionConflictException $e) {
+            $e->currentModel->load('client', 'createdBy', 'media');
+
+            return FieldOpsIdempotency::versionConflictResponse(
+                $e->currentModel,
+                new ComplexResource($e->currentModel),
+            );
         }
-
-        $complex->save();
 
         $complex->load('client', 'createdBy', 'media');
 

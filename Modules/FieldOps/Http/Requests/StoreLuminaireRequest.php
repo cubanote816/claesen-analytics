@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\FieldOps\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Modules\FieldOps\Http\Requests\Concerns\ValidatesTenantScopedIds;
 use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Models\LuminaireFrame;
@@ -24,12 +26,28 @@ class StoreLuminaireRequest extends FormRequest
 
     public function rules(): array
     {
+        $existingClientUuidId = null;
+        $clientUuid = $this->input('client_uuid');
+        if (is_string($clientUuid) && Str::isUuid($clientUuid)) {
+            // Allow retries (200) and foreign-UUID conflicts (409) to reach the controller
+            // instead of failing early on unique:serial_number (422).
+            $existingClientUuidId = Luminaire::withTrashed()
+                ->where('client_uuid', $clientUuid)
+                ->value('id');
+        }
+
         return [
             'luminaire_frame_id' => ['required', 'integer', 'exists:fo_luminaire_frames,id'],
             'luminaire_position_id' => ['sometimes', 'nullable', 'integer', 'exists:fo_luminaire_positions,id'],
             'luminaire_type_id' => ['required', 'integer', 'exists:fo_luminaire_types,id'],
             'luminaire_subgroup_id' => ['required', 'integer', 'exists:fo_luminaire_subgroups,id'],
-            'serial_number' => ['sometimes', 'nullable', 'string', 'max:50', 'unique:fo_luminaires,serial_number'],
+            'serial_number' => [
+                'sometimes',
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique('fo_luminaires', 'serial_number')->ignore($existingClientUuidId),
+            ],
             'frame_position' => ['nullable', 'integer', 'min:1'],
             'frame_x' => ['nullable', 'numeric'],
             'frame_y' => ['nullable', 'numeric'],
@@ -43,6 +61,7 @@ class StoreLuminaireRequest extends FormRequest
             'info.de' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'cafca_material_id' => ['nullable', 'integer'],
             'terrain_override_id' => ['sometimes', 'nullable', 'integer', 'exists:fo_terrains,id'],
+            'client_uuid' => ['sometimes', 'nullable', 'uuid'],
         ];
     }
 

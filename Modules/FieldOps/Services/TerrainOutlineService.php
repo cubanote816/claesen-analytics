@@ -58,10 +58,15 @@ class TerrainOutlineService
                 'created_by_user_id' => $actor->getKey(),
             ]);
 
+            $versionBefore = max((int) ($lockedTerrain->version ?? 1), 1);
+
             $lockedTerrain->forceFill([
                 'lat' => $data['lat'],
                 'lng' => $data['lng'],
             ])->save();
+
+            // Saving a new outline version always bumps terrain.version even when lat/lng did not change.
+            $lockedTerrain->bumpVersionIfUnchanged($versionBefore);
 
             $terrain->refresh();
 

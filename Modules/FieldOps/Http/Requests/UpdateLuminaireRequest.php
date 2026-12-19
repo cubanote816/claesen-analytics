@@ -46,6 +46,7 @@ class UpdateLuminaireRequest extends FormRequest
             'info.de' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'cafca_material_id' => ['sometimes', 'nullable', 'integer'],
             'terrain_override_id' => ['sometimes', 'nullable', 'integer', 'exists:fo_terrains,id'],
+            'expected_version' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ];
     }
 

@@ -108,12 +108,30 @@ class FrameTerrainService
             DB::table('fo_luminaire_frames')
                 ->where('id', $frameId)
                 ->whereIn('terrain_id', $toClear)
-                ->update(['terrain_id' => null]);
+                ->update([
+                    'terrain_id' => null,
+                    'version' => DB::raw('version + 1'),
+                    'updated_at' => now(),
+                ]);
 
-            DB::table('fo_luminaire_positions')
+            $clearedPositionIds = DB::table('fo_luminaire_positions')
                 ->where('luminaire_frame_id', $frameId)
                 ->whereIn('terrain_id', $toClear)
-                ->update(['terrain_id' => null]);
+                ->pluck('id')
+                ->all();
+
+            if ($clearedPositionIds !== []) {
+                DB::table('fo_luminaire_positions')
+                    ->whereIn('id', $clearedPositionIds)
+                    ->update(['terrain_id' => null]);
+
+                DB::table('fo_luminaires')
+                    ->whereIn('active_position_id', $clearedPositionIds)
+                    ->update([
+                        'version' => DB::raw('version + 1'),
+                        'updated_at' => now(),
+                    ]);
+            }
         }
     }
 
@@ -121,12 +139,18 @@ class FrameTerrainService
      * After a frame's structures change, clear frame.terrain_id and any
      * position terrain_id overrides that no longer belong to the frame's structures.
      */
-    public function pruneInvalidTerrainsForFrame(LuminaireFrame $frame): void
+    public function pruneInvalidTerrainsForFrame(LuminaireFrame $frame, ?int $versionBefore = null): void
     {
         $allowed = $this->allowedTerrainIdsForFrame($frame)->all();
 
         if ($frame->terrain_id !== null && ! in_array((int) $frame->terrain_id, $allowed, true)) {
-            $frame->forceFill(['terrain_id' => null])->save();
+            $frame->forceFill(['terrain_id' => null]);
+
+            if ($versionBefore !== null && (int) ($frame->version ?? 1) > $versionBefore) {
+                $frame->saveQuietly();
+            } else {
+                $frame->save();
+            }
         }
 
         $positionQuery = DB::table('fo_luminaire_positions')
@@ -137,7 +161,20 @@ class FrameTerrainService
             $positionQuery->whereNotIn('terrain_id', $allowed);
         }
 
-        $positionQuery->update(['terrain_id' => null]);
+        $clearedPositionIds = $positionQuery->pluck('id')->all();
+
+        if ($clearedPositionIds !== []) {
+            DB::table('fo_luminaire_positions')
+                ->whereIn('id', $clearedPositionIds)
+                ->update(['terrain_id' => null]);
+
+            DB::table('fo_luminaires')
+                ->whereIn('active_position_id', $clearedPositionIds)
+                ->update([
+                    'version' => DB::raw('version + 1'),
+                    'updated_at' => now(),
+                ]);
+        }
     }
 
     public function pruneInvalidPositionTerrain(LuminairePosition $position): void

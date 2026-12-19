@@ -51,7 +51,7 @@ class ComplexMapService
     {
         $complexes = $this->tenants
             ->scopeForUser(Complex::query(), $user, Complex::class)
-            ->select(['id', 'name', 'city', 'country_code', 'lat', 'lng', 'location_confirmed_at'])
+            ->select(['id', 'name', 'city', 'country_code', 'lat', 'lng', 'location_confirmed_at', 'version'])
             ->orderBy('name')
             ->get();
 
@@ -142,6 +142,7 @@ class ComplexMapService
             'complex' => $this->formatComplexMapItem($complex, $counts, $openRequests->count()),
             'terrains' => $terrains->map(fn (Terrain $terrain): array => [
                 'id' => $terrain->id,
+                'version' => (int) ($terrain->version ?? 1),
                 'complex_id' => $terrain->complex_id,
                 'name' => $terrain->getTranslations('name'),
                 'terrain_type_id' => $terrain->terrain_type_id,
@@ -155,6 +156,7 @@ class ComplexMapService
             ])->values()->all(),
             'structures' => $structures->map(fn (Structure $structure): array => [
                 'id' => $structure->id,
+                'version' => (int) ($structure->version ?? 1),
                 'code' => $structure->code,
                 'complex_id' => $structure->complex_id,
                 'structure_type_id' => $structure->structure_type_id,
@@ -166,12 +168,14 @@ class ComplexMapService
                 'photos_count' => $photoCounts[Structure::class][$structure->id] ?? 0,
                 'frames' => $structure->luminaireFrames->map(fn (LuminaireFrame $frame): array => [
                     'id' => $frame->id,
+                    'version' => (int) ($frame->version ?? 1),
                     'luminaire_frame_type_id' => $frame->luminaire_frame_type_id,
                     'terrain_id' => $frame->terrain_id,
                     'sort_order' => (int) ($frame->sort_order ?? 0),
                     'photos_count' => 0,
                     'luminaires' => $frame->luminaires->map(fn (Luminaire $luminaire): array => [
                         'id' => $luminaire->id,
+                        'version' => (int) ($luminaire->version ?? 1),
                         'luminaire_position_id' => $luminaire->luminaire_position_id,
                         'serial_number' => $luminaire->serial_number,
                         'luminaire_type_id' => $luminaire->luminaire_type_id,
@@ -188,6 +192,7 @@ class ComplexMapService
             ])->values()->all(),
             'electrical_boards' => $boards->map(fn (ElectricalBoard $board): array => [
                 'id' => $board->id,
+                'version' => (int) ($board->version ?? 1),
                 'electrical_board_type_id' => $board->electrical_board_type_id,
                 'lat' => $board->lat,
                 'lng' => $board->lng,
@@ -217,6 +222,7 @@ class ComplexMapService
     {
         return [
             'id' => $complex->id,
+            'version' => (int) ($complex->version ?? 1),
             'name' => $complex->name,
             'city' => $complex->city,
             'country_code' => $complex->country_code,

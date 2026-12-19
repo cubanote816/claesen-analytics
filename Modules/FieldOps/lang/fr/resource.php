@@ -726,6 +726,7 @@ return [
         'no_photos' => 'Aucune photo téléversée pour le moment.',
         'no_videos' => 'Aucune vidéo téléversée pour le moment.',
         'no_documents' => 'Aucun document téléversé pour le moment.',
+        'client_uuid_conflict' => 'Un fichier avec cet UUID client existe déjà pour un autre enregistrement ou utilisateur.',
     ],
 
     'maintenance_requests' => [
@@ -794,6 +795,9 @@ return [
             'open_alerts_description' => 'Pas de première réponse / en attente de confirmation',
         ],
     ],
+
+    'version_conflict' => 'Cet enregistrement a été modifié par un autre utilisateur ou appareil. Actualisez et réessayez.',
+    'client_uuid_conflict' => 'Un enregistrement avec cet UUID client existe déjà et ne peut pas être réutilisé.',
 
     'validation' => [
         'out_of_tenant_scope' => 'L\'élément sélectionné n\'appartient pas à un client auquel vous avez accès.',

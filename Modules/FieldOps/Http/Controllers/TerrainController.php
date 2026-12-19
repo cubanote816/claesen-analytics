@@ -2,11 +2,14 @@
 
 namespace Modules\FieldOps\Http\Controllers;
 
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Modules\FieldOps\Exceptions\OptimisticVersionConflictException;
 use Modules\FieldOps\Exceptions\TerrainOutlineConflictException;
 use Modules\FieldOps\Http\Requests\PutTerrainOutlineRequest;
 use Modules\FieldOps\Http\Requests\StoreTerrainRequest;
@@ -18,6 +21,7 @@ use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Models\TerrainType;
 use Modules\FieldOps\Services\FieldOpsTenantService;
 use Modules\FieldOps\Services\TerrainOutlineService;
+use Modules\FieldOps\Support\FieldOpsIdempotency;
 use Modules\FieldOps\Support\FieldOpsPagination;
 
 class TerrainController extends Controller
@@ -74,10 +78,47 @@ class TerrainController extends Controller
 
     public function store(StoreTerrainRequest $request): JsonResponse
     {
-        $terrain = Terrain::create(array_merge(
-            $request->validated(),
-            ['created_by_user_id' => $request->user()->id],
-        ));
+        $validated = $request->validated();
+        $clientUuid = $validated['client_uuid'] ?? null;
+
+        if ($existing = FieldOpsIdempotency::resolveExistingForCreate(Terrain::class, $clientUuid, $request->user())) {
+            if ($existing['status'] === 409) {
+                return FieldOpsIdempotency::clientUuidConflictResponse();
+            }
+
+            /** @var Terrain $terrain */
+            $terrain = $existing['model'];
+            $terrain->load('terrainType', 'createdBy', 'media', 'currentOutline.createdBy');
+
+            return response()->json([
+                'success' => true,
+                'data' => new TerrainResource($terrain),
+            ], 200);
+        }
+
+        try {
+            $terrain = Terrain::create(array_merge(
+                $validated,
+                ['created_by_user_id' => $request->user()->id],
+            ));
+        } catch (UniqueConstraintViolationException $e) {
+            if ($existing = FieldOpsIdempotency::resolveExistingForCreate(Terrain::class, $clientUuid, $request->user())) {
+                if ($existing['status'] === 409) {
+                    return FieldOpsIdempotency::clientUuidConflictResponse();
+                }
+
+                /** @var Terrain $terrain */
+                $terrain = $existing['model'];
+                $terrain->load('terrainType', 'createdBy', 'media', 'currentOutline.createdBy');
+
+                return response()->json([
+                    'success' => true,
+                    'data' => new TerrainResource($terrain),
+                ], 200);
+            }
+
+            throw $e;
+        }
 
         $terrain->load('terrainType', 'createdBy', 'media', 'currentOutline.createdBy');
 
@@ -90,16 +131,37 @@ class TerrainController extends Controller
     public function update(UpdateTerrainRequest $request, Terrain $terrain): JsonResponse
     {
         $data = $request->validated();
+        $expectedVersion = array_key_exists('expected_version', $data) && $data['expected_version'] !== null
+            ? (int) $data['expected_version']
+            : null;
+        unset($data['expected_version']);
 
-        // Merge locale-by-locale so a PATCH with only name.nl leaves other locales intact.
-        if (isset($data['name'])) {
-            $data['name'] = array_merge(
-                $terrain->getTranslations('name'),
-                $data['name'],
+        try {
+            $terrain = DB::transaction(function () use ($terrain, $data, $expectedVersion): Terrain {
+                $locked = Terrain::query()->lockForUpdate()->findOrFail($terrain->getKey());
+                FieldOpsIdempotency::assertExpectedVersion($locked, $expectedVersion);
+
+                // Merge locale-by-locale so a PATCH with only name.nl leaves other locales intact.
+                if (isset($data['name'])) {
+                    $data['name'] = array_merge(
+                        $locked->getTranslations('name'),
+                        $data['name'],
+                    );
+                }
+
+                $locked->update($data);
+
+                return $locked;
+            });
+        } catch (OptimisticVersionConflictException $e) {
+            $e->currentModel->load('terrainType', 'createdBy', 'media', 'currentOutline.createdBy');
+
+            return FieldOpsIdempotency::versionConflictResponse(
+                $e->currentModel,
+                new TerrainResource($e->currentModel),
             );
         }
 
-        $terrain->update($data);
         $terrain->load('terrainType', 'createdBy', 'media', 'currentOutline.createdBy');
 
         return response()->json([

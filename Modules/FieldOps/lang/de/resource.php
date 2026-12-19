@@ -726,6 +726,7 @@ return [
         'no_photos' => 'Noch keine Fotos hochgeladen.',
         'no_videos' => 'Noch keine Videos hochgeladen.',
         'no_documents' => 'Noch keine Dokumente hochgeladen.',
+        'client_uuid_conflict' => 'Eine Datei mit dieser Client-UUID existiert bereits für einen anderen Datensatz oder Benutzer.',
     ],
 
     'maintenance_requests' => [
@@ -794,6 +795,9 @@ return [
             'open_alerts_description' => 'Keine erste Antwort / wartet auf Bestätigung',
         ],
     ],
+
+    'version_conflict' => 'Dieser Datensatz wurde von einem anderen Benutzer oder Gerät geändert. Bitte aktualisieren und erneut versuchen.',
+    'client_uuid_conflict' => 'Ein Datensatz mit dieser Client-UUID existiert bereits und kann nicht wiederverwendet werden.',
 
     'validation' => [
         'out_of_tenant_scope' => 'Das ausgewählte Element gehört nicht zu einem Kunden, auf den Sie Zugriff haben.',

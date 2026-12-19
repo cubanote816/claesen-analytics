@@ -26,6 +26,7 @@ class UpdateComplexRequest extends FormRequest
             'lat' => ['sometimes', 'nullable', 'numeric', 'between:-90,90'],
             'lng' => ['sometimes', 'nullable', 'numeric', 'between:-180,180'],
             'zoom' => ['sometimes', 'nullable', 'numeric', 'between:1,22'],
+            'expected_version' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ];
     }
 }

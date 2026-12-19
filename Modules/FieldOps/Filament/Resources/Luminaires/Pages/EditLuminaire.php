@@ -23,6 +23,8 @@ class EditLuminaire extends EditRecord
 
     protected bool $frameChanged = false;
 
+    protected int $versionBeforeSave = 1;
+
     // See ViewLuminaire::getResourceBreadcrumbs() / FieldOpsBreadcrumbs docblock.
     public function getResourceBreadcrumbs(): array
     {
@@ -79,6 +81,7 @@ class EditLuminaire extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $this->versionBeforeSave = (int) ($this->record->version ?? 1);
         $this->hasTerrainOverride = array_key_exists('terrain_override_id', $data);
         $this->pendingTerrainOverrideId = ($data['terrain_override_id'] ?? null) !== null && $data['terrain_override_id'] !== ''
             ? (int) $data['terrain_override_id']
@@ -139,8 +142,14 @@ class EditLuminaire extends EditRecord
         }
 
         if ($this->hasTerrainOverride) {
-            LuminairePosition::whereKey($this->record->luminaire_position_id)
-                ->update(['terrain_id' => $this->pendingTerrainOverrideId]);
+            $position = LuminairePosition::find($this->record->luminaire_position_id);
+            if ($position) {
+                $previous = $position->terrain_id !== null ? (int) $position->terrain_id : null;
+                if ($previous !== $this->pendingTerrainOverrideId) {
+                    $position->forceFill(['terrain_id' => $this->pendingTerrainOverrideId])->save();
+                    $this->record->bumpVersionIfUnchanged($this->versionBeforeSave);
+                }
+            }
 
             return;
         }
@@ -148,7 +157,11 @@ class EditLuminaire extends EditRecord
         if ($this->frameChanged) {
             $position = LuminairePosition::find($this->record->luminaire_position_id);
             if ($position) {
+                $previous = $position->terrain_id;
                 app(FrameTerrainService::class)->pruneInvalidPositionTerrain($position);
+                if ($position->fresh()?->terrain_id !== $previous) {
+                    $this->record->bumpVersionIfUnchanged($this->versionBeforeSave);
+                }
             }
         }
     }

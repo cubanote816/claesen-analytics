@@ -13,6 +13,8 @@ class TerrainResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'client_uuid' => $this->client_uuid,
+            'version' => (int) ($this->version ?? 1),
             'complex_id' => $this->complex_id,
             'name' => $this->getTranslations('name'),
             'terrain_type' => $this->whenLoaded('terrainType', fn () => new TerrainTypeResource($this->terrainType)),

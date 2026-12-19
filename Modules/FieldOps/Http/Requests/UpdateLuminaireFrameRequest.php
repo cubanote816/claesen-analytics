@@ -34,6 +34,7 @@ class UpdateLuminaireFrameRequest extends FormRequest
             'structure_ids.*' => ['integer', 'distinct', 'exists:fo_structures,id'],
             'terrain_id' => ['sometimes', 'nullable', 'integer', 'exists:fo_terrains,id'],
             'sort_order' => ['sometimes', 'integer', 'min:0'],
+            'expected_version' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ];
     }
 

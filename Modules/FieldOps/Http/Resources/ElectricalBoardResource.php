@@ -12,30 +12,28 @@ class ElectricalBoardResource extends JsonResource
     public function toArray($request): array
     {
         return [
-            'id'                    => $this->id,
+            'id' => $this->id,
+            'version' => (int) ($this->version ?? 1),
             'electrical_board_type' => $this->whenLoaded('electricalBoardType', fn () => [
-                'id'   => $this->electricalBoardType->id,
+                'id' => $this->electricalBoardType->id,
                 'name' => $this->electricalBoardType->getTranslations('name'),
             ]),
-            'lat'                   => $this->lat,
-            'lng'                   => $this->lng,
-            'location_description'  => $this->getTranslations('location_description'),
-            'photos'                => $this->photosPayload(),
-            'documents'             => $this->documentsPayload(),
-            'complexes'             => $this->whenLoaded('complexes', fn () =>
-                $this->complexes->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])
+            'lat' => $this->lat,
+            'lng' => $this->lng,
+            'location_description' => $this->getTranslations('location_description'),
+            'photos' => $this->photosPayload(),
+            'documents' => $this->documentsPayload(),
+            'complexes' => $this->whenLoaded('complexes', fn () => $this->complexes->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])
             ),
-            'terrains'              => $this->whenLoaded('terrains', fn () =>
-                $this->terrains->map(fn ($t) => ['id' => $t->id, 'name' => $t->getTranslations('name')])
+            'terrains' => $this->whenLoaded('terrains', fn () => $this->terrains->map(fn ($t) => ['id' => $t->id, 'name' => $t->getTranslations('name')])
             ),
-            'structures'            => $this->whenLoaded('structures', fn () =>
-                $this->structures->map(fn ($s) => ['id' => $s->id])
+            'structures' => $this->whenLoaded('structures', fn () => $this->structures->map(fn ($s) => ['id' => $s->id])
             ),
-            'created_by'            => $this->whenLoaded('createdBy', fn () => [
-                'id'   => $this->createdBy->id,
+            'created_by' => $this->whenLoaded('createdBy', fn () => [
+                'id' => $this->createdBy->id,
                 'name' => $this->createdBy->name,
             ]),
-            'translation_status'    => $this->ai_translation_status ?? 'pending',
+            'translation_status' => $this->ai_translation_status ?? 'pending',
         ];
     }
 }
