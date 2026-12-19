@@ -215,6 +215,8 @@ return [
             'status' => 'Status',
             'error' => 'Fehler',
             'updated_at' => 'Aktualisiert',
+            'source_text' => 'Quelltext',
+            'proposal' => 'Vorschlag',
         ],
         'statuses' => [
             'missing' => 'Fehlend',
@@ -225,11 +227,16 @@ return [
             'published' => 'Veröffentlicht',
             'failed' => 'Fehlgeschlagen',
         ],
+        'item' => 'Eintrag :n',
         'filters' => [
+            'page' => 'Seite',
+            'section' => 'Abschnitt',
+            'locale' => 'Sprache',
             'fieldops' => 'FieldOps (Kataloge)',
         ],
 
         'actions' => [
+            'approve_selected' => 'Auswahl freigeben',
             'edit' => 'Bearbeiten',
             'edit_value' => 'Übersetzung (:locale)',
             'approve' => 'Genehmigen',
@@ -238,6 +245,7 @@ return [
             'retranslate_confirm' => 'Der genehmigte Wert wird durch eine neue KI-Übersetzung überschrieben und muss erneut genehmigt werden. Fortfahren?',
         ],
         'notifications' => [
+            'bulk_approved' => ':approved freigegeben, :skipped übersprungen (bereits freigegeben oder ohne Übersetzung).',
             'updated' => 'Übersetzungsstatus aktualisiert',
             'empty_value' => 'Diese Übersetzung ist leer und kann daher weder freigegeben noch veröffentlicht werden. Bitte bearbeiten Sie sie zuerst.',
             'no_source_text' => 'Es gibt keinen Ausgangstext zum Übersetzen. Bitte bearbeiten Sie zuerst den Inhalt.',
@@ -471,6 +479,7 @@ return [
             'translation_title' => 'Übersetzungen',
             'source_note' => 'Schreiben Sie jeden Text einmal, auf Niederländisch, Französisch, Englisch oder Deutsch. Die KI erkennt die Sprache, ordnet den Text richtig zu und übersetzt in die anderen drei; die Übersetzungen warten vor der Veröffentlichung in Translation review.',
             'review_translations' => 'Übersetzungen vor der Veröffentlichung prüfen',
+            'review_translations_action' => 'Übersetzungen prüfen',
             'review_translations_helper' => 'An: Jede Übersetzung wartet in Translation review auf Freigabe. Aus: Übersetzungen werden verwendet, sobald die KI sie schreibt.',
             'description' => 'Bearbeiten Sie die Seitentexte in der Sprache Ihrer Wahl; die KI erkennt sie und ergänzt die anderen Sprachen.',
             'placeholders' => 'Verwenden Sie genau dieselben Platzhalter: :expected.',

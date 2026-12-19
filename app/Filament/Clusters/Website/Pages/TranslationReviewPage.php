@@ -11,6 +11,12 @@ use App\Filament\Clusters\Website\WebsiteNavigationBadges;
 use App\Filament\Clusters\Website\WebsiteNavigationGroups;
 use App\Filament\Concerns\NamesValuesForHumans;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Modules\Website\Content\ContentSchema;
+use Modules\Website\Models\ContentEntry;
 use Illuminate\Database\Eloquent\Model;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
@@ -21,6 +27,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Livewire\Attributes\Url;
 use Modules\Core\Models\Site;
 use Modules\Intelligence\Jobs\TranslateModelAttributesJob;
 use Modules\Intelligence\Models\TranslationState;
@@ -48,6 +55,15 @@ use Modules\Intelligence\Support\LockedTranslationWriter;
 class TranslationReviewPage extends Page implements HasTable
 {
     use InteractsWithTable;
+
+    /**
+     * CLA-862: filters travel in the URL (`?filters[page][value]=home`), so the editor's
+     * "Review translations" link can open this screen already narrowed to a page.
+     *
+     * @var array<string, mixed> | null
+     */
+    #[Url(as: 'filters')]
+    public ?array $tableFilters = null;
     use NamesValuesForHumans;
     use ShowsSitePublicationState;
 
@@ -128,9 +144,25 @@ class TranslationReviewPage extends Page implements HasTable
             ->columns([
                 TextColumn::make('translatable_label')
                     ->label(__('website.translation_review.fields.subject'))
-                    ->getStateUsing(fn (TranslationState $record): string => class_basename($record->translatable_type).' #'.$record->translatable_id
-                        // CLA-850: a site setting is named by its key (hours, address_country).
-                        .($record->translatable instanceof SiteSetting ? ' · '.$record->translatable->key : '')),
+                    ->getStateUsing(fn (TranslationState $record): string => $record->translatable instanceof ContentEntry
+                        // CLA-862: a content row is named by what the editor sees: Home › Hero › Kicker.
+                        ? ContentSchema::addressLabel($record->translatable->page, $record->translatable->section, $record->translatable->key, (int) $record->translatable->item_index)
+                        : class_basename($record->translatable_type).' #'.$record->translatable_id
+                            // CLA-850: a site setting is named by its key (hours, address_country).
+                            .($record->translatable instanceof SiteSetting ? ' · '.$record->translatable->key : '')),
+                // CLA-862: the original and the AI proposal side by side; the full text shows in the tooltip.
+                TextColumn::make('source_text')
+                    ->label(__('website.translation_review.fields.source_text'))
+                    ->getStateUsing(fn (TranslationState $record): ?string => $this->sourceTextOf($record))
+                    ->limit(120)
+                    ->wrap()
+                    ->placeholder('—'),
+                TextColumn::make('proposal')
+                    ->label(__('website.translation_review.fields.proposal'))
+                    ->getStateUsing(fn (TranslationState $record): ?string => $this->currentTranslation($record))
+                    ->limit(120)
+                    ->wrap()
+                    ->placeholder('—'),
                 TextColumn::make('attribute')
                     ->label(__('website.translation_review.fields.attribute'))
                     ->badge(),
@@ -164,6 +196,26 @@ class TranslationReviewPage extends Page implements HasTable
                     ->toggle()
                     ->visible(fn (): bool => $this->canSeeFieldOps())
                     ->query(fn ($query) => $query),
+                SelectFilter::make('page')
+                    ->label(__('website.translation_review.filters.page'))
+                    ->options(collect(ContentSchema::pages())->mapWithKeys(fn (string $page): array => [$page => __(ContentSchema::pageLabelKey($page))])->all())
+                    ->query(fn (Builder $query, array $data): Builder => $this->onlyContentRows($query, $data['value'] ?? null)),
+                SelectFilter::make('section')
+                    ->label(__('website.translation_review.filters.section'))
+                    ->options(fn (): array => collect(ContentSchema::pages())->flatMap(
+                        fn (string $page) => collect(ContentSchema::sections($page))->mapWithKeys(fn ($section): array => [
+                            "{$page}.{$section->key}" => __(ContentSchema::pageLabelKey($page)).' › '.__($section->labelKey),
+                        ])
+                    )->all())
+                    ->searchable()
+                    ->query(function (Builder $query, array $data): Builder {
+                        $value = $data['value'] ?? null;
+
+                        return filled($value) ? $this->onlyContentRows($query, strstr($value, '.', true), substr(strstr($value, '.'), 1)) : $query;
+                    }),
+                SelectFilter::make('locale')
+                    ->label(__('website.translation_review.filters.locale'))
+                    ->options(array_combine(ContentEntry::LOCALES, array_map('strtoupper', ContentEntry::LOCALES))),
                 SelectFilter::make('status')
                     ->label(__('website.translation_review.fields.status'))
                     // Los mismos nombres que la columna: el filtro no debe hablar el
@@ -197,9 +249,7 @@ class TranslationReviewPage extends Page implements HasTable
                     ->icon('heroicon-m-check-circle')
                     ->color('info')
                     ->requiresConfirmation()
-                    ->visible(fn (TranslationState $record): bool => $record->status !== TranslationState::STATUS_REVIEWED
-                        && $record->status !== TranslationState::STATUS_PUBLISHED
-                        && $this->hasTranslationValue($record))
+                    ->visible(fn (TranslationState $record): bool => $this->canApprove($record))
                     ->action(fn (TranslationState $record) => $this->applyTransition($record, TranslationState::STATUS_REVIEWED)),
                 Action::make('publish')
                     ->label(__('website.translation_review.actions.publish'))
@@ -217,7 +267,81 @@ class TranslationReviewPage extends Page implements HasTable
                     ->modalDescription(__('website.translation_review.actions.retranslate_confirm'))
                     ->visible(fn (TranslationState $record): bool => filled($record->translatable))
                     ->action(fn (TranslationState $record) => $this->applyRetranslate($record)),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    // CLA-862: the single Approve for many rows — same rule (canApprove) and same transition.
+                    BulkAction::make('approve_selected')
+                        ->label(__('website.translation_review.actions.approve_selected'))
+                        ->icon('heroicon-m-check-circle')
+                        ->color('info')
+                        ->requiresConfirmation()
+                        ->deselectRecordsAfterCompletion()
+                        ->action(fn (Collection $records) => $this->approveMany($records)),
+                ]),
             ]);
+    }
+
+    /** The single Approve's rule: not yet approved, and there is a value to approve. */
+    private function canApprove(TranslationState $record): bool
+    {
+        return $record->status !== TranslationState::STATUS_REVIEWED
+            && $record->status !== TranslationState::STATUS_PUBLISHED
+            && $this->hasTranslationValue($record);
+    }
+
+    /** @param  Collection<int, TranslationState>  $records */
+    private function approveMany(Collection $records): void
+    {
+        $approved = 0;
+
+        foreach ($records as $record) {
+            if ($this->canApprove($record) && $this->applyTransition($record, TranslationState::STATUS_REVIEWED, notify: false)) {
+                $approved++;
+            }
+        }
+
+        Notification::make()
+            ->title(__('website.translation_review.notifications.bulk_approved', ['approved' => $approved, 'skipped' => $records->count() - $approved]))
+            ->success()
+            ->send();
+    }
+
+    /** Only the content rows (ContentEntry) of a page, and of one section when given. */
+    private function onlyContentRows(Builder $query, ?string $page, ?string $section = null): Builder
+    {
+        if (blank($page)) {
+            return $query;
+        }
+
+        return $query->whereHasMorph('translatable', [ContentEntry::class], fn (Builder $entries) => $entries
+            ->withoutGlobalScopes()
+            ->where('page', $page)
+            ->when($section !== null, fn (Builder $q) => $q->where('section', $section)));
+    }
+
+    /**
+     * The text this row was translated from: the recorded source locale, else nl, else any other
+     * slot holding text. Read from the already loaded model — no query per row.
+     */
+    private function sourceTextOf(TranslationState $record): ?string
+    {
+        $model = $record->translatable;
+
+        if ($model === null || ! method_exists($model, 'getTranslations')) {
+            return null;
+        }
+
+        $texts = array_filter($model->getTranslations($record->attribute), fn ($text): bool => is_string($text) && trim($text) !== '');
+        unset($texts[$record->locale]);
+
+        foreach (array_filter([$record->source_locale, 'nl']) as $locale) {
+            if (isset($texts[$locale])) {
+                return $texts[$locale];
+            }
+        }
+
+        return $texts === [] ? null : reset($texts);
     }
 
     /**
@@ -324,23 +448,25 @@ class TranslationReviewPage extends Page implements HasTable
     /**
      * APPROVE / PUBLISH — the only two paths to an approved status.
      */
-    private function applyTransition(TranslationState $record, string $to): void
+    private function applyTransition(TranslationState $record, string $to, bool $notify = true): bool
     {
         $model = $record->translatable()->withoutGlobalScope('site')->first();
 
         if ($model === null) {
-            return; // the tracked entity was deleted — nothing left to review
+            return false; // the tracked entity was deleted — nothing left to review
         }
 
         // Server-side twin of the ->visible() rule: a forged Livewire call must not
         // approve/publish an empty value.
         if (! $this->hasTranslationValue($record, $model)) {
-            Notification::make()
-                ->title(__('website.translation_review.notifications.empty_value'))
-                ->danger()
-                ->send();
+            if ($notify) {
+                Notification::make()
+                    ->title(__('website.translation_review.notifications.empty_value'))
+                    ->danger()
+                    ->send();
+            }
 
-            return;
+            return false;
         }
 
         $from = $record->status;
@@ -352,7 +478,9 @@ class TranslationReviewPage extends Page implements HasTable
             $to,
         );
 
-        $this->audit($record, $from, $to, $to === TranslationState::STATUS_PUBLISHED ? 'published' : 'approved');
+        $this->audit($record, $from, $to, $to === TranslationState::STATUS_PUBLISHED ? 'published' : 'approved', $notify);
+
+        return true;
     }
 
     /**
@@ -407,7 +535,7 @@ class TranslationReviewPage extends Page implements HasTable
         $this->audit($record, $record->status, TranslationState::STATUS_STALE, 'retranslate_queued');
     }
 
-    private function audit(TranslationState $record, string $from, string $to, string $event): void
+    private function audit(TranslationState $record, string $from, string $to, string $event, bool $notify = true): void
     {
         activity('translation_review')->causedBy(auth()->user())
             ->performedOn($record)
@@ -425,9 +553,11 @@ class TranslationReviewPage extends Page implements HasTable
             // pasó ('approved', 'published', 'edited', 'retranslate_queued').
             ->log($event);
 
-        Notification::make()
-            ->title(__('website.translation_review.notifications.updated'))
-            ->success()
-            ->send();
+        if ($notify) {
+            Notification::make()
+                ->title(__('website.translation_review.notifications.updated'))
+                ->success()
+                ->send();
+        }
     }
 }
