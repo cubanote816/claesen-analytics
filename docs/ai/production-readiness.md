@@ -272,6 +272,25 @@ php artisan test --testsuite=Modules --filter=Mailing
 
 ---
 
+## Checklist específico — App Magazijn (KNX-79)
+
+Login de la app Magazijn (Electro Bertels) con Microsoft + cookie de sesión Sanctum (sin Bearer).
+
+### Variables de entorno (solo nombres)
+
+- `MAGAZIJN_APP_URL` — origen de producción de la app (se añade a `core.frontend_redirect_urls` y `core.magazijn_app_urls`; vacío = ignorado).
+- `SANCTUM_STATEFUL_DOMAINS` — debe incluir el host de la app Magazijn (extiende la lista local de `config/sanctum.php`, incluido `localhost:5176`).
+
+### Cookie de sesión
+
+La cookie compartida solo funciona bajo `claesen-verlichting.be` (`ResolveSessionCookieDomain`): la app debe servirse en un subdominio de ese dominio, con `/api` y `/sanctum` tras el proxy inverso.
+
+### Frontera de acceso
+
+Un usuario no-Claesen solo entra por el origen Magazijn validado y con acceso al panel `bertels`; `app_source` no decide acceso.
+
+---
+
 ## Checklist específico — Módulo Website
 
 ### Variables de entorno requeridas

@@ -16,6 +16,7 @@ use Modules\Core\Models\User;
 use Modules\Core\Services\AccessAnalyticsService;
 use Modules\Core\Services\Auth\AzureRoleService;
 use Modules\Core\Services\Auth\FrontendRedirectService;
+use Modules\Core\Services\Auth\MagazijnAppOrigin;
 use Modules\Core\Support\AuthenticatedVia;
 use Modules\Core\Support\ClaesenAppAccess;
 use Modules\FieldOps\Support\FieldOpsClientApp;
@@ -151,7 +152,11 @@ class MicrosoftAuthController extends Controller
             // another organization is treated exactly like an unauthorized account, before
             // anything is stored, any session exists or any activation code is issued. The
             // Filament flow is untouched: panel access is decided by canAccessPanel().
-            if (session('auth_source', 'frontend') !== 'filament' && ClaesenAppAccess::denies($user)) {
+            // KNX-79: the one exception is the Magazijn app — decided by the server-validated
+            // redirect origin (never by app_source) plus bertels panel access.
+            if (session('auth_source', 'frontend') !== 'filament'
+                && ClaesenAppAccess::denies($user)
+                && ! $this->isMagazijnAppLogin($user)) {
                 $analytics->recordFailedLogin(
                     null,
                     $azureUser->getEmail(),
@@ -333,6 +338,23 @@ class MicrosoftAuthController extends Controller
             return redirect('/login')
                 ->withErrors(['microsoft' => 'Inloggen via Microsoft is mislukt. Probeer het opnieuw of neem contact op met de beheerder.']);
         }
+    }
+
+    /**
+     * KNX-79 (S3): a non-Claesen user may use the API flow only from the Magazijn app origin
+     * (validated against the redirect allowlist) and only when they can open the bertels panel.
+     */
+    private function isMagazijnAppLogin(User $user): bool
+    {
+        $validated = app(FrontendRedirectService::class)->resolve(session('custom_redirect_url'));
+
+        if (! app(MagazijnAppOrigin::class)->matches($validated)) {
+            return false;
+        }
+
+        $panel = Filament::getPanel(self::BERTELS_PANEL, isStrict: false);
+
+        return $panel !== null && $user->canAccessPanel($panel);
     }
 
     /**
