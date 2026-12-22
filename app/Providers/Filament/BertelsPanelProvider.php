@@ -2,6 +2,9 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Bertels\Magazijn\Pages\CafcaSyncPage;
+use App\Filament\Bertels\Magazijn\Pages\MagazijnDocumentation;
+use App\Filament\Bertels\Magazijn\Resources\StockResource;
 use App\Filament\Bertels\Resources\KnxStaff\KnxStaffResource;
 use App\Filament\Bertels\Resources\Users\BertelsUserResource;
 use App\Filament\Clusters\Website\WebsiteNavigationGroups;
@@ -116,6 +119,9 @@ class BertelsPanelProvider extends PanelProvider
                 // items both carry an icon outside that mode. The Users item keeps its icon.
                 NavigationGroup::make('User Management')
                     ->label(fn () => __('navigation.groups.user_management')),
+                // KNX-78: the warehouse section (Modules/Magazijn). No group icon, same reason as above.
+                NavigationGroup::make('Magazijn')
+                    ->label(fn () => __('navigation.groups.magazijn')),
                 Ets6ProjectArchiveGuide::panelNavigationGroup(),
                 // CLA-720: in-app module guides, same group as the Claesen panel. No icon (see above).
                 \App\Filament\Documentation\ModuleDocumentationPage::panelNavigationGroup(),
@@ -146,6 +152,8 @@ class BertelsPanelProvider extends PanelProvider
                 BertelsUserResource::class,
                 // KNX-75: the KNX staff (knx_employees), same group, no delete.
                 KnxStaffResource::class,
+                // KNX-78: the counted warehouse stock (Modules/Magazijn), read only.
+                StockResource::class,
             ])
             ->pages([
                 Dashboard::class,
@@ -156,6 +164,9 @@ class BertelsPanelProvider extends PanelProvider
                 \Modules\Website\Filament\Pages\WebsiteDocumentation::class,
                 // CLA-735: the guide to the Bertels user screens, on this panel only.
                 \App\Filament\Bertels\Pages\BertelsUsersDocumentation::class,
+                // KNX-78: the CAFCA sync status page and the Magazijn guide (classes live in app/Filament/Bertels/Magazijn).
+                CafcaSyncPage::class,
+                MagazijnDocumentation::class,
             ])
             ->widgets([])
             // F1/P4+P6 (CLA-460 cont.): the same audited switch back to

@@ -1,5 +1,10 @@
 <?php
 
+$magazijnAppUrls = array_values(array_filter([
+    'http://localhost:5176/',
+    env('MAGAZIJN_APP_URL'),
+]));
+
 return [
     'name' => 'Core',
 
@@ -22,7 +27,14 @@ return [
         'https://lightcoral-whale-907350.hostingersite.com/safety/',
         'http://localhost:5173/',
         'http://localhost:5174/',
+        // KNX-79: Magazijn app origins (also allowlisted above for the OAuth redirect).
+        ...$magazijnAppUrls,
     ])),
+
+    // KNX-79: origins of the Magazijn app (Vite dev :5176 + MAGAZIJN_APP_URL in production).
+    // MicrosoftAuthController lets a non-Claesen user in only through one of these origins
+    // (and only with bertels panel access). Empty entries are dropped (fail-closed).
+    'magazijn_app_urls' => $magazijnAppUrls,
 
     /*
     |--------------------------------------------------------------------------

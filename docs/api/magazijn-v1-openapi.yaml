@@ -1,0 +1,309 @@
+openapi: 3.0.3
+info:
+  title: Electro Bertels Magazijn API (v1)
+  version: "1.0"
+  description: >-
+    Stock-counting API of the Magazijn module (KNX-77), consumed by the
+    electro-bertels-magazijn SPA. Hand-written; kept truthful by
+    Modules/Magazijn/tests/OpenApiContractTest.php (every path+method here is a
+    registered route and every registered /api/v1/magazijn/* route is here).
+    Shapes mirror Modules/Magazijn/Http/Resources/ProductResource.php.
+
+
+    Auth: Sanctum SPA cookie session (no bearer token). Mutating requests (POST)
+    must send the X-XSRF-TOKEN header with the decoded XSRF-TOKEN cookie. Every
+    route requires a signed-in, active user of the electro-bertels organization
+    with access to the `bertels` panel: no session is 401, any other user is 403.
+    Each route has its own named rate limit; exceeding it is 429.
+servers:
+  - url: /api/v1/magazijn
+security:
+  - sanctumCookie: []
+paths:
+  /me:
+    get:
+      summary: Signed-in user
+      responses:
+        "200":
+          description: Exactly the frontend `User` type.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+              example: { id: 7, name: "Jan Peeters", email: "jan@bertels.test" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /summary:
+    get:
+      summary: Counting progress totals
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Summary" }
+              example: { total: 2236, counted: 120, counted_today: 35, last_sync: "2026-12-22T10:00:04+00:00" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /products:
+    get:
+      summary: Paginated product list (30 per page, ordered by location, reference)
+      parameters:
+        - name: search
+          in: query
+          description: Matches id, reference, barcode, name and locations (wildcards are plain text).
+          schema: { type: string, maxLength: 100 }
+        - name: filter
+          in: query
+          schema: { type: string, enum: [all, counted, pending], default: all }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Product" }
+                  meta:
+                    type: object
+                    description: Laravel pagination meta; the SPA reads these two fields.
+                    required: [current_page, last_page]
+                    properties:
+                      current_page: { type: integer }
+                      last_page: { type: integer }
+                    additionalProperties: true
+                additionalProperties: true
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /products/lookup:
+    get:
+      summary: Find products by scanned barcode (rate limit 120/min)
+      description: >-
+        Several products can come back when they share a barcode. When live CAFCA
+        is unreachable the local mirror answers and `cafca_available` is false.
+      parameters:
+        - name: barcode
+          in: query
+          required: true
+          schema: { type: string, maxLength: 64 }
+      responses:
+        "200": { $ref: "#/components/responses/ProductList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/search:
+    get:
+      summary: Live CAFCA search by name, reference or id (max 30; rate limit 40/min)
+      description: Same response as lookup. Needs two characters, or a single digit (an id).
+      parameters:
+        - name: term
+          in: query
+          required: true
+          schema: { type: string, maxLength: 100 }
+      responses:
+        "200": { $ref: "#/components/responses/ProductList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/{product}/counts:
+    post:
+      summary: Record a count (rate limit 120/min)
+      description: >-
+        Idempotent per `client_uuid`: repeating a saved uuid (same user, same
+        product) returns the stored count's product with 200 and records nothing.
+        A stale `expected_version` is 409 with `{error: "stock_changed", product}`.
+        A `client_uuid` already used by another user or on another product is a
+        bare 409 with no `product`. Needs the X-XSRF-TOKEN header.
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity, expected_version, client_uuid]
+              properties:
+                quantity:
+                  type: number
+                  minimum: 0
+                  maximum: 999999
+                  description: Up to 3 decimals (some material is counted by the metre).
+                expected_version:
+                  type: integer
+                  minimum: 0
+                  description: Version the user saw; 0 when never counted.
+                client_uuid: { type: string, format: uuid }
+            example: { quantity: 4, expected_version: 0, client_uuid: "6f1c0a2e-6a53-4f0e-9d6e-2f6a5d3c9b11" }
+      responses:
+        "200":
+          description: Retry of an already saved count; nothing duplicated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "201":
+          description: Count recorded; the product with its new stock.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown product.
+        "409":
+          description: >-
+            Conflict. With a body `{error: "stock_changed", product}` when someone
+            counted first (product carries the current stock). With no `product`
+            when the client_uuid belongs to another user or product.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/StockChanged"
+                  - $ref: "#/components/schemas/Message"
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /export:
+    get:
+      summary: Excel export (sheets "Inventaris <year>" and "Tellingen"; rate limit 10/min)
+      description: |
+        Sheet "Inventaris <year>": title, export line, then columns Magazijn, Positie, Artikelnummer, Barcode,
+        Omschrijving, EP, Aantal, Totaal (EP x Aantal, a value), Eenheid, Geteld door, Geteld op, grouped by
+        magazijn with a "Subtotaal" row per group and a final "TOTAAL" row. `counted` exports only counted
+        products; `all` every active product (uncounted rows keep Aantal and Totaal empty).
+        Sheet "Tellingen": every count and correction, newest first. The prices (EP) appear only in this file;
+        no other endpoint returns them.
+      parameters:
+        - name: scope
+          in: query
+          schema: { type: string, enum: [counted, all], default: counted }
+      responses:
+        "200":
+          description: An .xlsx file.
+          headers:
+            Content-Disposition:
+              description: attachment; filename="bertels-voorraad-YYYY-MM-DD-HHmm.xlsx"
+              schema: { type: string }
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+components:
+  securitySchemes:
+    sanctumCookie:
+      type: apiKey
+      in: cookie
+      name: laravel_session
+      description: Sanctum SPA session cookie; POST also needs X-XSRF-TOKEN.
+  responses:
+    Unauthenticated:
+      description: No session (expired).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Message" }
+          example: { message: "Unauthenticated." }
+    Forbidden:
+      description: Signed in but not an active Electro Bertels user with access to the bertels panel.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Message" }
+    Invalid:
+      description: Validation error.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message: { type: string }
+              errors:
+                type: object
+                additionalProperties:
+                  type: array
+                  items: { type: string }
+    TooManyRequests:
+      description: Too many attempts; retry after the Retry-After header.
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Message" }
+    ProductList:
+      description: Matching products and whether live CAFCA answered.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [products, cafca_available]
+            properties:
+              products:
+                type: array
+                items: { $ref: "#/components/schemas/Product" }
+              cafca_available: { type: boolean }
+  schemas:
+    Message:
+      type: object
+      properties:
+        message: { type: string }
+    User:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+    Summary:
+      type: object
+      required: [total, counted, counted_today, last_sync]
+      properties:
+        total: { type: integer, description: Active products. }
+        counted: { type: integer }
+        counted_today: { type: integer }
+        last_sync: { type: string, format: date-time, nullable: true }
+    Stock:
+      type: object
+      required: [quantity, version, counted_at, counted_by]
+      properties:
+        quantity: { type: number }
+        version: { type: integer }
+        counted_at: { type: string, format: date-time }
+        counted_by: { type: string, nullable: true }
+    Product:
+      type: object
+      required: [id, cafca_id, reference, barcode, name, brand, unit, warehouse, location, other_locations, stock]
+      properties:
+        id: { type: integer }
+        cafca_id: { type: string, description: 'art_id-art_type, for example "10100-1".' }
+        reference: { type: string, nullable: true }
+        barcode: { type: string, nullable: true }
+        name: { type: string }
+        brand: { type: string, nullable: true }
+        unit: { type: string, nullable: true }
+        warehouse: { type: string, nullable: true }
+        location: { type: string, nullable: true }
+        other_locations: { type: string, nullable: true }
+        stock:
+          nullable: true
+          description: null until the product has been counted.
+          allOf:
+            - $ref: "#/components/schemas/Stock"
+    StockChanged:
+      type: object
+      required: [error, product]
+      properties:
+        error: { type: string, enum: [stock_changed] }
+        product: { $ref: "#/components/schemas/Product" }

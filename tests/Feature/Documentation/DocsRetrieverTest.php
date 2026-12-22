@@ -6,6 +6,7 @@ use App\Support\Documentation\Rag\DocsRetriever;
 use App\Support\Documentation\Rag\DocsSearchIndex;
 use App\Support\Documentation\Rag\GuideChunks;
 use Filament\Facades\Filament;
+use Filament\Panel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -377,12 +378,14 @@ class DocsRetrieverTest extends TestCase
         $this->embeddingsOn();
         Http::fake()->preventStrayRequests();
         $this->mock(GoogleServiceAccountAuthService::class, fn ($mock) => $mock->shouldNotReceive('getAccessToken'));
-        $bertels = Site::forPanel('bertels')->organization_id;
-        $technician = $this->user(['technician'], $bertels);
+        $technician = $this->user(['technician']);
+        // KNX-78 opened the Magazijn guide to every active Electro Bertels user, and every other
+        // role opens at least one guide on its panel, so no real panel has such a user any more.
+        // A panel without documentation pages keeps the case explicit: the gates pass, no guide opens.
+        $panel = Panel::make()->id('docs-retriever-no-guides');
 
-        // Passes every per-user gate on the Bertels panel, yet no guide page is open to a technician there.
-        $this->assertTrue($technician->hasPanelAccess() && $technician->canAccessPanel(Filament::getPanel('bertels')));
-        $this->assertSame([], $this->retriever()->search('how do I start', $technician, 'bertels', 'en'));
+        $this->assertTrue($technician->hasPanelAccess() && $technician->canAccessPanel($panel));
+        $this->assertSame([], $this->retriever()->search('how do I start', $technician, $panel, 'en'));
 
         Http::assertNothingSent();
         $this->assertNull(Auth::user(), 'the user is restored (signed out) after the check');

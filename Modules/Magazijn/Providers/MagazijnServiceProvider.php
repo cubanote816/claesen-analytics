@@ -1,0 +1,85 @@
+<?php
+
+namespace Modules\Magazijn\Providers;
+
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\ServiceProvider;
+use Modules\Magazijn\Cafca\CafcaProductSource;
+use Modules\Magazijn\Cafca\SqlServerCafcaProductSource;
+use Modules\Magazijn\Console\SyncCafca;
+
+/**
+ * KNX-77 — warehouse stock counting for Electro Bertels: CAFCA Bertels (read-only) to MySQL.
+ */
+class MagazijnServiceProvider extends ServiceProvider
+{
+    /** The module's own copy of the CAFCA connection; the SELECT-only guard lives on it. */
+    public const CAFCA_CONNECTION = 'magazijn_cafca';
+
+    protected string $name = 'Magazijn';
+
+    protected string $nameLower = 'magazijn';
+
+    public function boot(): void
+    {
+        $this->registerCommands();
+        $this->registerCommandSchedules();
+        $this->loadMigrationsFrom(module_path($this->name, 'database/migrations'));
+    }
+
+    public function register(): void
+    {
+        $this->registerConfig();
+        $this->app->register(RouteServiceProvider::class);
+
+        $this->app->singleton(CafcaProductSource::class, function () {
+            $base = config('magazijn.cafca_connection');
+            $connection = config("database.connections.$base");
+
+            if (! is_array($connection)) {
+                throw new \RuntimeException("Magazijn: database connection [$base] is not configured (MAGAZIJN_CAFCA_CONNECTION).");
+            }
+
+            // An exact copy under another name, no database override: the guard below must
+            // not reach the shared connection BertelsCafca also uses.
+            config(['database.connections.'.self::CAFCA_CONNECTION => $connection]);
+            DB::purge(self::CAFCA_CONNECTION);
+
+            return new SqlServerCafcaProductSource(DB::connection(self::CAFCA_CONNECTION), config('magazijn.barcode_column'));
+        });
+    }
+
+    protected function registerConfig(): void
+    {
+        if ($this->app->configurationIsCached()) {
+            return;
+        }
+
+        $this->mergeConfigFrom(module_path($this->name, 'config/config.php'), $this->nameLower);
+    }
+
+    protected function registerCommands(): void
+    {
+        $this->commands([
+            SyncCafca::class,
+        ]);
+    }
+
+    protected function registerCommandSchedules(): void
+    {
+        $this->app->booted(fn () => self::schedule($this->app->make(Schedule::class)));
+    }
+
+    /**
+     * README: every hour, from 6:00 to 19:00 (warehouse hours). `between()` reads the clock
+     * when the event is registered, which `schedule:run` does every minute.
+     */
+    public static function schedule(Schedule $schedule): void
+    {
+        $schedule->command('magazijn:sync')
+            ->hourly()
+            ->between('6:00', '19:00')
+            ->withoutOverlapping();
+    }
+}

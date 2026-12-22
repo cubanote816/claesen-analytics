@@ -479,6 +479,26 @@ php artisan bertels:sync-cafca-mirror --full --source=manual
 
 ---
 
+## Módulo Magazijn
+
+### `magazijn:sync` (KNX-77)
+
+**Función:** Copia los artículos activos de CAFCA Bertels (`stock`, `vendor`, `stock_location`, `location`; conexión `MAGAZIJN_CAFCA_CONNECTION`, por defecto `sqlsrv_bertels`) al espejo `magazijn_products`. No toca el stock contado (`magazijn_stock_levels`).
+
+```bash
+php artisan magazijn:sync
+```
+
+**Salida:** `Leídos: N. Desactivados: M. Estado: ok|partial.` **Códigos de salida:** `0` estado `ok`; `1` estado `partial`; excepción (no cero) si falla la lectura o ya hay otra corrida en curso.
+
+**Notas:**
+- Programado cada hora de **6:00 a 19:00** con `withoutOverlapping`; además un lock de caché (`magazijn-sync`, 30 min) impide corridas simultáneas.
+- Solo `SELECT` sobre su copia `magazijn_cafca` de la conexión; cualquier otra consulta se bloquea.
+- Un artículo que ya no viene de CAFCA queda `is_active = false` (nunca se borra). Si la lectura trae menos de la mitad de los activos (`min_expected_ratio`), la corrida queda `partial` y no desactiva nada.
+- Corridas en `magazijn_sync_runs`. Código de barras: `stock.ref` (EAN-13) por defecto; ver `Modules/Magazijn/README.md`.
+
+---
+
 ## Módulo Intelligence
 
 ### `intelligence:sync-mirror`

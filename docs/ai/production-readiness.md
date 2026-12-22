@@ -272,6 +272,43 @@ php artisan test --testsuite=Modules --filter=Mailing
 
 ---
 
+## Checklist específico — Magazijn (KNX-77, KNX-78, KNX-79)
+
+### Módulo y sección del panel (KNX-77, KNX-78)
+
+- [ ] `DB_DATABASE_SQLSRV_BERTELS` definido (base `CAFCA`); Magazijn lee esa conexión (`MAGAZIJN_CAFCA_CONNECTION`, por defecto `sqlsrv_bertels`) solo con `SELECT`.
+- [ ] `php artisan migrate`: crea `magazijn_sync_runs`, `magazijn_products` (con `unit_price`), `magazijn_stock_levels`, `magazijn_stock_counts`; no cambia tablas existentes.
+- [ ] `php artisan magazijn:sync` una vez a mano y comprobar `Estado: ok`; después lo corre el scheduler cada hora de 6:00 a 19:00 (necesita el cron de `schedule:run`).
+- [ ] Código de barras: por defecto `stock.ref` (EAN-13). Confirmar escaneando una etiqueta real; solo si no coincide, `MAGAZIJN_CAFCA_BARCODE_COLUMN`.
+- [ ] "Sincronizar ahora" (panel `bertels` → Magazijn → Sync CAFCA) usa `Artisan::queue` en la cola `default`: lo procesa el worker existente (`queue:work --queue=default,mailing`, ver "Queue workers"). Reiniciar los workers tras el deploy.
+- [ ] Guía de usuario en + nl publicada con el módulo; revisión del texto NL pendiente (dirección).
+
+### App Magazijn (KNX-79)
+
+Login de la app Magazijn (Electro Bertels) con Microsoft + cookie de sesión Sanctum (sin Bearer).
+
+### Variables de entorno (solo nombres)
+
+- `MAGAZIJN_APP_URL` — origen de producción de la app (se añade a `core.frontend_redirect_urls` y `core.magazijn_app_urls`; vacío = ignorado).
+- `SANCTUM_STATEFUL_DOMAINS` — debe incluir el host de la app Magazijn (extiende la lista local de `config/sanctum.php`, incluido `localhost:5176`).
+
+### Dominio de la app, proxy y Azure (KNX-80)
+
+Producción: `https://magazijn-bertels.neluvora.com/`, con `/api` y `/sanctum` tras su proxy inverso hacia el backend. No necesita estar bajo `claesen-verlichting.be`: todo el login ocurre en el host de la app.
+
+- La app inicia el login en su propio origen (`/api/v1/auth/microsoft/redirect?custom_redirect_url=https://magazijn-bertels.neluvora.com/`). Con el origen ya validado, el backend pide a Microsoft volver a `https://magazijn-bertels.neluvora.com/api/v1/auth/microsoft/callback` (`MicrosoftAuthController::redirect`, `oauth_redirect_uri`), así que el `state` y la sesión viven en el mismo host.
+- La cookie de sesión queda **ligada al host de la app** (sin `Domain`): `ResolveSessionCookieDomain` solo comparte la cookie bajo `claesen-verlichting.be` y para otro origen la deja en `null`.
+- [ ] **Azure:** registrar `https://magazijn-bertels.neluvora.com/api/v1/auth/microsoft/callback` como Redirect URI de la app de Microsoft.
+- [ ] **Variables:** `MAGAZIJN_APP_URL=https://magazijn-bertels.neluvora.com/` y `magazijn-bertels.neluvora.com` en `SANCTUM_STATEFUL_DOMAINS`.
+- [ ] **Proxy:** pasar `/api` y `/sanctum` sin reescribir la ruta, con `Cookie`/`Set-Cookie`, `Origin` y `Referer`; HTTPS (la cookie de sesión es `secure`).
+- Un error de login vuelve a `/login` del mismo host, que en la app es su propia pantalla de inicio de sesión.
+
+### Frontera de acceso
+
+Un usuario no-Claesen solo entra por el origen Magazijn validado y con acceso al panel `bertels`; `app_source` no decide acceso.
+
+---
+
 ## Checklist específico — Módulo Website
 
 ### Variables de entorno requeridas

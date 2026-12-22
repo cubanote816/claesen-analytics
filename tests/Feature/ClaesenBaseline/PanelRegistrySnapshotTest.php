@@ -97,6 +97,9 @@ final class PanelRegistrySnapshotTest extends TestCase
         //
         // KNX-75: the KNX staff section (App\Filament\Bertels\Resources\KnxStaff\KnxStaffResource),
         // super_admin only and scoped to the Bertels organization, registered by hand.
+        //
+        // KNX-78: the Magazijn section (App\Filament\Bertels\Magazijn): the stock resource, the CAFCA
+        // sync page and the guide, registered by hand, open only to the Electro Bertels warehouse users.
         $panel = Filament::getPanel('bertels');
 
         $this->assertSame('bertels', $panel->getId());
@@ -104,6 +107,7 @@ final class PanelRegistrySnapshotTest extends TestCase
         $this->assertFalse($panel->isDefault());
         $this->assertSame(
             $this->sorted([
+                \App\Filament\Bertels\Magazijn\Resources\StockResource::class,
                 \App\Filament\Bertels\Resources\KnxStaff\KnxStaffResource::class,
                 \App\Filament\Bertels\Resources\Users\BertelsUserResource::class,
                 \App\Filament\Clusters\Website\Resources\AnnouncementResource::class,
@@ -151,6 +155,8 @@ final class PanelRegistrySnapshotTest extends TestCase
                 \App\Filament\Clusters\Website\WebsiteCluster::class, // a cluster is itself a page
                 \Modules\Website\Filament\Pages\WebsiteDocumentation::class,
                 \App\Filament\Bertels\Pages\BertelsUsersDocumentation::class,
+                \App\Filament\Bertels\Magazijn\Pages\CafcaSyncPage::class,
+                \App\Filament\Bertels\Magazijn\Pages\MagazijnDocumentation::class,
             ]),
             $this->sorted($panel->getPages()),
         );
