@@ -20,7 +20,7 @@ class SqlServerSourceTest extends TestCase
     {
         app(CafcaProductSource::class); // registra la conexión magazijn_cafca
 
-        return new SqlServerCafcaProductSource(DB::connection('magazijn_cafca'), 'call_id2', $chunk);
+        return new SqlServerCafcaProductSource(DB::connection('magazijn_cafca'), config('magazijn.barcode_column'), $chunk);
     }
 
     public function test_reads_every_active_product_once_across_pages(): void
@@ -54,6 +54,14 @@ class SqlServerSourceTest extends TestCase
         $this->assertSame([], $ids('%%'));
         $this->assertSame([], $ids('[a-z]'));
         $this->assertCount(1, $ids('kabel', 1));
+    }
+
+    /** KNX-77 S12: the EAN-13 lives in `stock.ref`; `call_id2` holds something else, so a wrong column is noticed. */
+    public function test_the_default_barcode_column_is_ref_and_not_call_id2(): void
+    {
+        $this->assertSame('ref', config('magazijn.barcode_column'));
+        $this->assertSame('10006-1', $this->source()->findByBarcodes(['2900000001060'])[0]->cafcaId);
+        $this->assertSame([], (new SqlServerCafcaProductSource(DB::connection('magazijn_cafca'), 'call_id2'))->findByBarcodes(['2900000001060']));
     }
 
     public function test_writes_are_blocked(): void

@@ -2,10 +2,12 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Magazijn\Http\Controllers\ExportController;
+use Modules\Magazijn\Http\Controllers\MeController;
 use Modules\Magazijn\Http\Controllers\ProductController;
 
 // Cada límite lleva su nombre: sin él, Laravel suma todas las rutas en un solo contador por usuario
 // Prefijo api/v1/magazijn y acceso (config('magazijn.middleware')): RouteServiceProvider
+Route::get('me', MeController::class)->name('me');
 Route::get('summary', [ProductController::class, 'summary'])->name('summary');
 Route::get('products', [ProductController::class, 'index'])->name('products.index');
 Route::get('products/lookup', [ProductController::class, 'lookup'])->middleware('throttle:120,1,magazijn-lookup')->name('products.lookup');

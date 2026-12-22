@@ -7,8 +7,9 @@ return [
     // Claesen's `sqlsrv`. The module reads it through its own `magazijn_cafca` copy of this
     // connection, so the SELECT-only guard never lands on the shared connection.
     'cafca_connection' => env('MAGAZIJN_CAFCA_CONNECTION', 'sqlsrv_bertels'),
-    // POR CONFIRMAR: columna de "stock" con el código de barras (ver Modules/Magazijn/README.md)
-    'barcode_column' => env('MAGAZIJN_CAFCA_BARCODE_COLUMN', 'call_id2'),
+    // Columna de "stock" con el código de barras. KNX-77 S12: `ref` guarda el EAN-13 (sonda de solo
+    // lectura: 2236 artículos); `call_id2` no. Confirmar con una etiqueta real (ver README).
+    'barcode_column' => env('MAGAZIJN_CAFCA_BARCODE_COLUMN', 'ref'),
 
     // KNX-77: only Electro Bertels people who may enter the `bertels` panel. The prefix
     // (`api/v1/magazijn`) and the `api` group live in RouteServiceProvider.

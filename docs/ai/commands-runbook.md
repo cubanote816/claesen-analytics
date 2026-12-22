@@ -495,7 +495,7 @@ php artisan magazijn:sync
 - Programado cada hora de **6:00 a 19:00** con `withoutOverlapping`; además un lock de caché (`magazijn-sync`, 30 min) impide corridas simultáneas.
 - Solo `SELECT` sobre su copia `magazijn_cafca` de la conexión; cualquier otra consulta se bloquea.
 - Un artículo que ya no viene de CAFCA queda `is_active = false` (nunca se borra). Si la lectura trae menos de la mitad de los activos (`min_expected_ratio`), la corrida queda `partial` y no desactiva nada.
-- Corridas en `magazijn_sync_runs`. Columna del código de barras: ver `Modules/Magazijn/README.md` (sin confirmar).
+- Corridas en `magazijn_sync_runs`. Código de barras: `stock.ref` (EAN-13) por defecto; ver `Modules/Magazijn/README.md`.
 
 ---
 

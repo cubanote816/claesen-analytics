@@ -3,6 +3,7 @@
 namespace Modules\Magazijn\Tests;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Modules\Core\Models\Organization;
 use Modules\Core\Models\User;
@@ -34,6 +35,7 @@ class MagazijnAccessTest extends TestCase
     private function endpoints(): array
     {
         return [
+            ['GET', '/api/v1/magazijn/me'],
             ['GET', '/api/v1/magazijn/summary'],
             ['GET', '/api/v1/magazijn/products'],
             ['GET', '/api/v1/magazijn/products/lookup?barcode='.$this->product->barcode],
@@ -99,5 +101,16 @@ class MagazijnAccessTest extends TestCase
     {
         $this->actingAs($this->user(['organization_id' => null], ['super_admin']))
             ->getJson('/api/v1/magazijn/summary')->assertOk();
+    }
+
+    /** KNX-77 S11: the frontend `User` type, nothing more. */
+    public function test_me_returns_exactly_id_name_and_email_of_the_signed_in_user(): void
+    {
+        $user = $this->user(['organization_id' => $this->bertels->id, 'name' => 'Jan Peeters', 'email' => 'jan@bertels.test']);
+
+        $this->actingAs($user)->getJson('/api/v1/magazijn/me')
+            ->assertOk()
+            ->assertExactJson(['id' => $user->id, 'name' => 'Jan Peeters', 'email' => 'jan@bertels.test']);
+        $this->assertSame('api.magazijn.me', app('router')->getRoutes()->match(Request::create('/api/v1/magazijn/me'))->getName());
     }
 }

@@ -231,6 +231,9 @@ Modules/Safety/config/config.php
 - `docs/api/website-v1-openapi.yaml` se valida bidireccionalmente contra
   las rutas reales (`OpenApiContractTest`): toda ruta nueva de
   `/v1/website/*` DEBE documentarse aquí.
+- `docs/api/magazijn-v1-openapi.yaml` se valida igual contra las rutas reales
+  (`Modules/Magazijn/tests/OpenApiContractTest.php`): toda ruta nueva de
+  `/api/v1/magazijn/*` DEBE documentarse allí.
 - **Selector `site` (CLA-706):** un `site` que no es texto (`site[]=x`) es
   **400** `{"message":"Invalid site parameter."}` en toda ruta `/v1/website/*`
   (`ResolveRequestSite`), nunca 500 ni fallback a Claesen. La caché de
