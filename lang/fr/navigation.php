@@ -12,6 +12,7 @@ return [
         'mailing' => 'Mailing',
         'field_operations' => 'Opérations de terrain',
         'guides_procedures' => 'Guides & procédures',
+        'magazijn' => 'Entrepôt',
         'documentation' => 'Documentation',
     ],
     'ai_management' => 'Gestion de l\'IA',

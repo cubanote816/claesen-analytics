@@ -4,7 +4,7 @@ title: Electro Bertels users
 navigation_label: Bertels users
 locale: en
 summary: How super admins create and manage the accounts of Electro Bertels on the Bertels panel — Microsoft or local accounts, roles, activation emails and sessions.
-filament: app/Filament/Bertels
+filament: app/Filament/Bertels/Resources, app/Filament/Bertels/Pages
 ---
 ## Overview {#overview}
 

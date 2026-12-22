@@ -12,6 +12,7 @@ return [
         'mailing' => 'Mailing',
         'field_operations' => 'Field Operations',
         'guides_procedures' => 'Guides & Procedures',
+        'magazijn' => 'Warehouse',
         'documentation' => 'Documentation',
     ],
     'ai_management' => 'AI Management',

@@ -1,0 +1,45 @@
+---
+module: Magazijn
+title: Warehouse stock
+navigation_label: Warehouse
+locale: en
+summary: How the office of Electro Bertels follows the counted warehouse stock — the list and the history of counts, the Excel export, correcting a count and the state of the CAFCA sync.
+filament: app/Filament/Bertels/Magazijn
+---
+## Overview {#overview}
+
+The warehouse people count the stock with the app, by scanning barcodes. The section [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]] of the Bertels panel is where the office follows those counts: you see what was counted, by whom and when, you download the Excel, you correct a count and you check that the copy of the products from CAFCA is up to date.
+
+The products come from CAFCA (read only) and are copied every hour between 6:00 and 19:00. Nothing you do here changes CAFCA, and the copy never changes a count.
+
+## Who can use it {#access}
+
+Active users of Electro Bertels, and super admins that belong to no organization. Super admins of Claesen do not see this section, even though they can enter the Bertels panel. This is the same rule as the warehouse app. Everyone with access can do everything on these screens; there are no separate rights for correcting.
+
+## The stock list {#stock-list}
+
+[[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]] lists the active products with their [[label:magazijn.fields.barcode]], [[label:magazijn.fields.reference]], [[label:magazijn.fields.name]], [[label:magazijn.fields.location]], [[label:magazijn.fields.quantity]], [[label:magazijn.fields.counted_by]] and [[label:magazijn.fields.counted_at]]. A product that was never counted shows [[label:magazijn.stock.not_counted]]. Products that CAFCA no longer has active are not listed.
+
+Search looks in the barcode, the reference, the description and the location. Filter on [[label:magazijn.filters.status]] ([[label:magazijn.filters.counted]] or [[label:magazijn.filters.pending]]) or on [[label:magazijn.fields.warehouse]].
+
+## One product and its history {#product-detail}
+
+Open a product to see all its data, including the other locations, the current count and, under [[label:magazijn.history.heading]], every count ever made: the [[label:magazijn.history.previous]] and the [[label:magazijn.history.new]] quantity, the [[label:magazijn.history.user]] and [[label:magazijn.history.when]]. The history cannot be edited or deleted. Products themselves cannot be created, edited or deleted here either.
+
+### [[action:magazijn.actions.export]] {#action-stock-export}
+
+Downloads the same Excel file as the app: one sheet with the stock and one with every count. Choose under [[label:magazijn.export.scope]] between [[label:magazijn.export.counted]] and [[label:magazijn.export.all]]. The file is named `bertels-voorraad-` followed by the date and time.
+
+### [[action:magazijn.actions.correct_count]] {#action-stock-correct_count}
+
+Use it when a count is wrong. Enter the new [[label:magazijn.fields.quantity]] (0 to 999999, up to 3 decimals) and save. The correction is recorded as a new count under your name; earlier counts stay in the history.
+
+If somebody counted the same product after you opened the window, nothing is saved and a warning appears. Close the window, check the new count and correct it again if it is still needed. The button is on every row of the list and on the page of the product.
+
+## CAFCA sync {#cafca-sync}
+
+[[nav:navigation.groups.magazijn > magazijn.sync.navigation_label]] shows the latest 20 runs of the copy: the status ([[label:magazijn.sync.status.running]], [[label:magazijn.sync.status.ok]], [[label:magazijn.sync.status.partial]] or [[label:magazijn.sync.status.failed]]), when it started and finished, how many products it read and deactivated, and the error if it failed. A [[label:magazijn.sync.status.partial]] run read suspiciously few products, so it deactivated none.
+
+### [[action:magazijn.actions.sync_now]] {#action-cafca-sync-page-sync_now}
+
+Queues a copy of the products right away instead of waiting for the next hour. The button is disabled while a sync is running; the page tells you when it is busy. Reload the page after a minute to see the result in the list.
