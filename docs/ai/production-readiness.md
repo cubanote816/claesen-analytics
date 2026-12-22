@@ -272,7 +272,18 @@ php artisan test --testsuite=Modules --filter=Mailing
 
 ---
 
-## Checklist específico — App Magazijn (KNX-79)
+## Checklist específico — Magazijn (KNX-77, KNX-78, KNX-79)
+
+### Módulo y sección del panel (KNX-77, KNX-78)
+
+- [ ] `DB_DATABASE_SQLSRV_BERTELS` definido (base `CAFCA`); Magazijn lee esa conexión (`MAGAZIJN_CAFCA_CONNECTION`, por defecto `sqlsrv_bertels`) solo con `SELECT`.
+- [ ] `php artisan migrate`: crea `magazijn_sync_runs`, `magazijn_products` (con `unit_price`), `magazijn_stock_levels`, `magazijn_stock_counts`; no cambia tablas existentes.
+- [ ] `php artisan magazijn:sync` una vez a mano y comprobar `Estado: ok`; después lo corre el scheduler cada hora de 6:00 a 19:00 (necesita el cron de `schedule:run`).
+- [ ] Código de barras: por defecto `stock.ref` (EAN-13). Confirmar escaneando una etiqueta real; solo si no coincide, `MAGAZIJN_CAFCA_BARCODE_COLUMN`.
+- [ ] "Sincronizar ahora" (panel `bertels` → Magazijn → Sync CAFCA) usa `Artisan::queue` en la cola `default`: lo procesa el worker existente (`queue:work --queue=default,mailing`, ver "Queue workers"). Reiniciar los workers tras el deploy.
+- [ ] Guía de usuario en + nl publicada con el módulo; revisión del texto NL pendiente (dirección).
+
+### App Magazijn (KNX-79)
 
 Login de la app Magazijn (Electro Bertels) con Microsoft + cookie de sesión Sanctum (sin Bearer).
 
