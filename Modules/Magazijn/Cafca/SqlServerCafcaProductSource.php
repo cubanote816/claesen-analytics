@@ -89,7 +89,7 @@ final class SqlServerCafcaProductSource implements CafcaProductSource
         return $this->connection->table('stock as s')
             ->leftJoin('vendor as v', 'v.id', '=', 's.vendor_id')
             ->where(fn (Builder $q) => $q->whereNull('s.fl_active')->orWhere('s.fl_active', 1))
-            ->select(['s.art_id', 's.art_type', 's.call_id', "s.$this->barcodeColumn as barcode", 's.descr_l1 as name', 'v.vendor as brand', 's.unit']);
+            ->select(['s.art_id', 's.art_type', 's.call_id', "s.$this->barcodeColumn as barcode", 's.descr_l1 as name', 'v.vendor as brand', 's.unit', 's.costprice as unit_price']);
     }
 
     /**

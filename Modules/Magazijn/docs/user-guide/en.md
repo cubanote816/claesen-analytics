@@ -28,7 +28,7 @@ Open a product to see all its data, including the other locations, the current c
 
 ### [[action:magazijn.actions.export]] {#action-stock-export}
 
-Downloads the same Excel file as the app: one sheet with the stock and one with every count. Choose under [[label:magazijn.export.scope]] between [[label:magazijn.export.counted]] and [[label:magazijn.export.all]]. The file is named `bertels-voorraad-` followed by the date and time.
+Downloads the same Excel file as the app. The sheet `Inventaris <year>` has a title, the export date and the number of articles, and then one line per article with Magazijn, Positie, Artikelnummer, Barcode, Omschrijving, EP (price), Aantal (counted quantity), Totaal (EP × Aantal), Eenheid, Geteld door and Geteld op. The lines are grouped per warehouse, ordered by position, with a subtotal per warehouse and a grand total at the end; products without a warehouse come last. The header stays visible and has filters. Uncounted products (only in the "all" export) and products without price leave Aantal or Totaal empty. The price is the cost price from CAFCA and is only shown in this file. The sheet `Tellingen` lists every count and correction, newest first, with the previous and new quantity, the difference and who made it. Choose under [[label:magazijn.export.scope]] between [[label:magazijn.export.counted]] and [[label:magazijn.export.all]]. The file is named `bertels-voorraad-` followed by the date and time.
 
 ### [[action:magazijn.actions.correct_count]] {#action-stock-correct_count}
 

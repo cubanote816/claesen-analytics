@@ -28,7 +28,15 @@ El módulo lee a través de su propia copia de la conexión (`magazijn_cafca`), 
 | GET | `products/lookup?barcode=` | Busca por código de barras (UPC-A y EAN-13 equivalen); si falta en el espejo, lo trae de CAFCA |
 | GET | `products/search?term=` | Búsqueda en vivo en CAFCA (`art_id-art_type`, referencia, palabras del nombre); si CAFCA no responde, usa el espejo |
 | POST | `products/{id}/counts` | Guarda un conteo (`quantity`, `expected_version`, `client_uuid`); reintentos con el mismo `client_uuid` no cuentan dos veces; versión vieja → 409 |
-| GET | `export?scope=counted\|all` | Excel (`Voorraad` + `Tellingen`) |
+| GET | `export?scope=counted\|all` | Excel (`Inventaris <año>` + `Tellingen`), ver «Excel» abajo |
+
+## Excel (KNX-78 S8)
+
+`Services/StockExport` genera el mismo archivo para la API y para el panel (`bertels-voorraad-<Y-m-d-Hi>.xlsx`).
+
+- Hoja `Inventaris <año>`: título, línea «Geëxporteerd … · n artikelen», cabecera fija con filtro y columnas Magazijn, Positie, Artikelnummer, Barcode (texto), Omschrijving, EP, Aantal, Totaal (EP × Aantal, valor y no fórmula), Eenheid, Geteld door, Geteld op. Agrupado por magazijn (sin magazijn al final, «Zonder magazijn»), por posición en orden natural y referencia, con «Subtotaal <magazijn>» y «TOTAAL» al final. `scope=counted` solo lo contado; `scope=all` todos los activos, con Aantal/Totaal vacíos si no están contados.
+- Hoja `Tellingen`: cada conteo o corrección (fecha, artículo, anterior, nuevo, diferencia, usuario), el más reciente primero.
+- EP viene de `stock.costprice` de CAFCA, copiado por el sync a `magazijn_products.unit_price` (nullable, nunca expuesto en la API de la app). Sin precio, el total queda vacío.
 
 ## Confirmar la columna del código de barras
 

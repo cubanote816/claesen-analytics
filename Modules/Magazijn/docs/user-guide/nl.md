@@ -28,7 +28,7 @@ Open een product om alle gegevens te zien, ook de andere locaties, de huidige te
 
 ### [[action:magazijn.actions.export]] {#action-stock-export}
 
-Downloadt hetzelfde Excel-bestand als de app: één blad met de voorraad en één met elke telling. Kies bij [[label:magazijn.export.scope]] tussen [[label:magazijn.export.counted]] en [[label:magazijn.export.all]]. Het bestand heet `bertels-voorraad-` gevolgd door de datum en het uur.
+Downloadt hetzelfde Excel-bestand als de app. Het blad `Inventaris <jaar>` heeft een titel, de exportdatum en het aantal artikelen, en daarna één lijn per artikel met Magazijn, Positie, Artikelnummer, Barcode, Omschrijving, EP (prijs), Aantal (getelde hoeveelheid), Totaal (EP × Aantal), Eenheid, Geteld door en Geteld op. De lijnen zijn per magazijn gegroepeerd en op positie gesorteerd, met een subtotaal per magazijn en een eindtotaal onderaan; producten zonder magazijn staan laatst. De kopregel blijft zichtbaar en heeft filters. Niet-getelde producten (alleen bij de export van alle producten) en producten zonder prijs laten Aantal of Totaal leeg. De prijs is de kostprijs uit CAFCA en staat alleen in dit bestand. Het blad `Tellingen` toont elke telling en correctie, de nieuwste eerst, met de vorige en nieuwe hoeveelheid, het verschil en wie ze deed. Kies bij [[label:magazijn.export.scope]] tussen [[label:magazijn.export.counted]] en [[label:magazijn.export.all]]. Het bestand heet `bertels-voorraad-` gevolgd door de datum en het uur.
 
 ### [[action:magazijn.actions.correct_count]] {#action-stock-correct_count}
 

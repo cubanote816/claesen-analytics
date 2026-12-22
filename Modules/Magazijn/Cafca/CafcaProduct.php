@@ -17,6 +17,7 @@ final readonly class CafcaProduct
         public ?string $warehouse,
         public ?string $location,
         public ?string $otherLocations,
+        public ?string $unitPrice = null,
     ) {}
 
     /**
@@ -41,6 +42,10 @@ final readonly class CafcaProduct
             $places,
         ))));
 
+        // costprice de CAFCA: vacío o no numérico = sin precio
+        $price = $row['unit_price'] ?? null;
+        $price = is_numeric($price) ? number_format((float) $price, 4, '.', '') : null;
+
         return new self(
             $id,
             $reference,
@@ -51,6 +56,7 @@ final readonly class CafcaProduct
             $clean($places[0]['warehouse'] ?? null),
             $names[0] ?? null,
             count($names) > 1 ? mb_substr(implode(', ', array_slice($names, 1)), 0, 255) : null,
+            $price,
         );
     }
 
@@ -67,6 +73,7 @@ final readonly class CafcaProduct
             'warehouse' => $this->warehouse,
             'location' => $this->location,
             'other_locations' => $this->otherLocations,
+            'unit_price' => $this->unitPrice,
         ];
     }
 }

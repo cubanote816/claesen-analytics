@@ -13,7 +13,7 @@ use Throwable;
 /** Mantiene la copia local de los productos de CAFCA. Nunca toca el stock. */
 class ProductMirror
 {
-    private const UPDATABLE = ['reference', 'barcode', 'name', 'brand', 'unit', 'warehouse', 'location', 'other_locations', 'is_active', 'synced_at', 'updated_at'];
+    private const UPDATABLE = ['reference', 'barcode', 'name', 'brand', 'unit', 'warehouse', 'location', 'other_locations', 'unit_price', 'is_active', 'synced_at', 'updated_at'];
 
     public function __construct(private readonly CafcaProductSource $cafca) {}
 

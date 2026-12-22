@@ -177,7 +177,14 @@ paths:
         "429": { $ref: "#/components/responses/TooManyRequests" }
   /export:
     get:
-      summary: Excel export (sheets Voorraad and Tellingen; rate limit 10/min)
+      summary: Excel export (sheets "Inventaris <year>" and "Tellingen"; rate limit 10/min)
+      description: |
+        Sheet "Inventaris <year>": title, export line, then columns Magazijn, Positie, Artikelnummer, Barcode,
+        Omschrijving, EP, Aantal, Totaal (EP x Aantal, a value), Eenheid, Geteld door, Geteld op, grouped by
+        magazijn with a "Subtotaal" row per group and a final "TOTAAL" row. `counted` exports only counted
+        products; `all` every active product (uncounted rows keep Aantal and Totaal empty).
+        Sheet "Tellingen": every count and correction, newest first. The prices (EP) appear only in this file;
+        no other endpoint returns them.
       parameters:
         - name: scope
           in: query

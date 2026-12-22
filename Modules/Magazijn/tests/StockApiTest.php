@@ -177,9 +177,10 @@ class StockApiTest extends TestCase
         }
         $reader->close();
 
-        $this->assertSame(['Voorraad', 'Tellingen'], array_keys($sheets));
-        $this->assertCount(2, $sheets['Voorraad']);
-        $this->assertSame(['0012345678905', '=1+1'], [$sheets['Voorraad'][1][1], $sheets['Voorraad'][1][2]]);
-        $this->assertEquals(12, $sheets['Voorraad'][1][8]);
+        $this->assertSame(['Inventaris '.now()->format('Y'), 'Tellingen'], array_keys($sheets));
+        $rows = array_values(array_filter($sheets['Inventaris '.now()->format('Y')], fn (array $row) => ($row[2] ?? null) === 'ARM-LED-400'));
+        $this->assertCount(1, $rows);
+        $this->assertSame(['0012345678905', '=1+1'], [$rows[0][3], $rows[0][4]]);
+        $this->assertEquals(12, $rows[0][6]);
     }
 }
