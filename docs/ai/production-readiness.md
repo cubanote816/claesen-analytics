@@ -292,9 +292,16 @@ Login de la app Magazijn (Electro Bertels) con Microsoft + cookie de sesión San
 - `MAGAZIJN_APP_URL` — origen de producción de la app (se añade a `core.frontend_redirect_urls` y `core.magazijn_app_urls`; vacío = ignorado).
 - `SANCTUM_STATEFUL_DOMAINS` — debe incluir el host de la app Magazijn (extiende la lista local de `config/sanctum.php`, incluido `localhost:5176`).
 
-### Cookie de sesión
+### Dominio de la app, proxy y Azure (KNX-80)
 
-La cookie compartida solo funciona bajo `claesen-verlichting.be` (`ResolveSessionCookieDomain`): la app debe servirse en un subdominio de ese dominio, con `/api` y `/sanctum` tras el proxy inverso.
+Producción: `https://magazijn-bertels.neluvora.com/`, con `/api` y `/sanctum` tras su proxy inverso hacia el backend. No necesita estar bajo `claesen-verlichting.be`: todo el login ocurre en el host de la app.
+
+- La app inicia el login en su propio origen (`/api/v1/auth/microsoft/redirect?custom_redirect_url=https://magazijn-bertels.neluvora.com/`). Con el origen ya validado, el backend pide a Microsoft volver a `https://magazijn-bertels.neluvora.com/api/v1/auth/microsoft/callback` (`MicrosoftAuthController::redirect`, `oauth_redirect_uri`), así que el `state` y la sesión viven en el mismo host.
+- La cookie de sesión queda **ligada al host de la app** (sin `Domain`): `ResolveSessionCookieDomain` solo comparte la cookie bajo `claesen-verlichting.be` y para otro origen la deja en `null`.
+- [ ] **Azure:** registrar `https://magazijn-bertels.neluvora.com/api/v1/auth/microsoft/callback` como Redirect URI de la app de Microsoft.
+- [ ] **Variables:** `MAGAZIJN_APP_URL=https://magazijn-bertels.neluvora.com/` y `magazijn-bertels.neluvora.com` en `SANCTUM_STATEFUL_DOMAINS`.
+- [ ] **Proxy:** pasar `/api` y `/sanctum` sin reescribir la ruta, con `Cookie`/`Set-Cookie`, `Origin` y `Referer`; HTTPS (la cookie de sesión es `secure`).
+- Un error de login vuelve a `/login` del mismo host, que en la app es su propia pantalla de inicio de sesión.
 
 ### Frontera de acceso
 

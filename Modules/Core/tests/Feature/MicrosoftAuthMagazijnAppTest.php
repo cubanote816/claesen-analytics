@@ -153,6 +153,36 @@ final class MicrosoftAuthMagazijnAppTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    // KNX-80: production runs the app on a non-claesen domain behind its own proxy. Starting the
+    // login on that origin must send Microsoft back through the same host (so state and session
+    // stay together) and keep the session cookie bound to that host.
+    public function test_a_non_claesen_app_domain_gets_its_own_callback_and_a_host_only_cookie(): void
+    {
+        $origin = 'https://magazijn-bertels.neluvora.com/';
+        config([
+            'core.magazijn_app_urls' => ['http://localhost:5176/', $origin],
+            'core.frontend_redirect_urls' => ['https://service.claesen-verlichting.be/', 'http://localhost:5176/', $origin],
+            'services.azure.client_id' => 'test-client-id',
+            'services.azure.tenant' => 'test-tenant-id',
+        ]);
+
+        $response = $this->withHeaders(['Origin' => rtrim($origin, '/'), 'Referer' => $origin])
+            ->get('/api/v1/auth/microsoft/redirect?custom_redirect_url='.urlencode($origin).'&app_source=Electro-Bertels-Magazijn');
+
+        $response->assertStatus(302);
+        $this->assertStringContainsString(
+            urlencode('https://magazijn-bertels.neluvora.com/api/v1/auth/microsoft/callback'),
+            (string) $response->headers->get('Location'),
+        );
+        $session = collect($response->headers->getCookies())->first(fn ($cookie) => $cookie->getName() === config('session.cookie'));
+        $this->assertNotNull($session, 'the redirect starts a session on the app host');
+        $this->assertNull($session->getDomain(), 'host-only: never shared with .claesen-verlichting.be');
+
+        $user = $this->account($this->bertels, 'admin');
+        $this->signIn($user, $origin, 'Electro-Bertels-Magazijn')->assertRedirect($origin);
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_an_unknown_origin_falls_back_and_does_not_open_the_magazijn_gate(): void
     {
         config(['core.magazijn_app_urls' => ['http://localhost:5176/', 'https://magazijn.claesen-verlichting.be/']]);
