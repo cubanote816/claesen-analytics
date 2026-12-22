@@ -10,9 +10,9 @@ use Modules\Core\Models\Site;
  * KNX-77 S4 / KNX-78 S2 — who may use the warehouse: the API middleware and the Filament
  * screens of the `bertels` panel ask this one rule.
  *
- * An active user who may enter the panel AND either belongs to the panel site's organization
- * or has no organization and is super_admin. A Claesen super_admin may enter the panel, but
- * not the warehouse.
+ * An active super_admin, whatever their organization (KNX-81), or an active user who may enter
+ * the panel AND belongs to the panel site's organization (Electro Bertels). Any other Claesen
+ * user stays out. The API does not add `organization:` middleware: this rule is the boundary.
  */
 final class MagazijnAccess
 {
@@ -26,6 +26,11 @@ final class MagazijnAccess
             return false;
         }
 
+        // KNX-81: "un super_admin debe entrar" — whatever their organization (Claesen included).
+        if ($user->hasRole('super_admin')) {
+            return true;
+        }
+
         if (! $user->canAccessPanel(Filament::getPanel(self::PANEL))) {
             return false;
         }
@@ -35,10 +40,6 @@ final class MagazijnAccess
             return false;
         }
 
-        if ($user->organization_id === null) {
-            return $user->hasRole('super_admin');
-        }
-
-        return (int) $user->organization_id === (int) $siteOrganizationId;
+        return $user->organization_id !== null && (int) $user->organization_id === (int) $siteOrganizationId;
     }
 }

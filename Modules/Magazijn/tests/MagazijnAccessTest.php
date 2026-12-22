@@ -71,9 +71,21 @@ class MagazijnAccessTest extends TestCase
         $this->assertEveryEndpoint(null, 401);
     }
 
-    public function test_a_claesen_user_gets_403_everywhere_even_as_super_admin(): void
+    public function test_a_claesen_user_who_is_not_super_admin_gets_403_everywhere(): void
     {
-        $this->assertEveryEndpoint($this->user(['organization_id' => Organization::claesenId()], ['super_admin']), 403);
+        $this->assertEveryEndpoint($this->user(['organization_id' => Organization::claesenId()], ['admin']), 403);
+    }
+
+    // KNX-81: "un super_admin debe entrar" — whatever their organization.
+    public function test_a_claesen_super_admin_gets_in(): void
+    {
+        $user = $this->user(['organization_id' => Organization::claesenId()], ['super_admin']);
+
+        $this->actingAs($user)->getJson('/api/v1/magazijn/summary')->assertOk();
+        $this->actingAs($user)->postJson("/api/v1/magazijn/products/{$this->product->id}/counts", [
+            'quantity' => 2, 'expected_version' => 0, 'client_uuid' => (string) Str::uuid(),
+        ])->assertCreated();
+        $this->assertSame(1, StockCount::count());
     }
 
     public function test_a_user_without_organization_and_without_super_admin_gets_403(): void
