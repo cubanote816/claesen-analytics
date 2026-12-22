@@ -129,6 +129,11 @@ GET|HEAD api/v1/knx/reports/exports | name=api.knx.reports.exports | action=Modu
 GET|HEAD api/v1/knx/technicians | name=api.knx.technicians.index | action=Modules\Knx\Http\Controllers\PlanningController@technicians | middleware=knx.enabled,api,auth:sanctum,organization:electro-bertels,EnsureKnxApp:office
 GET|HEAD api/v1/knx/zones | name=api.knx.zones.index | action=Modules\Knx\Http\Controllers\ZoneController@index | middleware=knx.enabled,api,auth:sanctum,organization:electro-bertels,EnsureKnxApp:any
 GET|HEAD api/v1/knx/zones/{id} | name=api.knx.zones.show | action=Modules\Knx\Http\Controllers\ZoneController@show | middleware=knx.enabled,api,auth:sanctum,organization:electro-bertels,EnsureKnxApp:any
+GET|HEAD api/v1/magazijn/export | name=api.magazijn.export | action=Modules\Magazijn\Http\Controllers\ExportController | middleware=api,auth:sanctum,organization:electro-bertels,EnsureBertelsPanelAccess,throttle:10,1,magazijn-export
+GET|HEAD api/v1/magazijn/products | name=api.magazijn.products.index | action=Modules\Magazijn\Http\Controllers\ProductController@index | middleware=api,auth:sanctum,organization:electro-bertels,EnsureBertelsPanelAccess
+GET|HEAD api/v1/magazijn/products/lookup | name=api.magazijn.products.lookup | action=Modules\Magazijn\Http\Controllers\ProductController@lookup | middleware=api,auth:sanctum,organization:electro-bertels,EnsureBertelsPanelAccess,throttle:120,1,magazijn-lookup
+GET|HEAD api/v1/magazijn/products/search | name=api.magazijn.products.search | action=Modules\Magazijn\Http\Controllers\ProductController@search | middleware=api,auth:sanctum,organization:electro-bertels,EnsureBertelsPanelAccess,throttle:40,1,magazijn-search
+GET|HEAD api/v1/magazijn/summary | name=api.magazijn.summary | action=Modules\Magazijn\Http\Controllers\ProductController@summary | middleware=api,auth:sanctum,organization:electro-bertels,EnsureBertelsPanelAccess
 GET|HEAD api/v1/mailings | name=api.mailing.index | action=Modules\Mailing\Http\Controllers\MailingController@index | middleware=api,auth:sanctum,organization:claesen
 GET|HEAD api/v1/mailings/{mailing} | name=api.mailing.show | action=Modules\Mailing\Http\Controllers\MailingController@show | middleware=api,auth:sanctum,organization:claesen
 GET|HEAD api/v1/me | name=api.safety.api.me | action=Modules\Safety\Http\Controllers\AuthController@me | middleware=api,auth:sanctum,organization:claesen
@@ -499,6 +504,7 @@ POST api/v1/knx/notifications/ack-all | name=api.knx.notifications.ack-all | act
 POST api/v1/knx/notifications/{id}/ack | name=api.knx.notifications.ack | action=Modules\Knx\Http\Controllers\FieldNotificationController@ack | middleware=knx.enabled,api,auth:sanctum,organization:electro-bertels,EnsureKnxApp:office
 POST api/v1/knx/reports | name=api.knx.reports.store | action=Modules\Knx\Http\Controllers\ReportController@store | middleware=knx.enabled,api,auth:sanctum,organization:electro-bertels,EnsureKnxApp:office
 POST api/v1/login | name=api.safety.api.login | action=Modules\Safety\Http\Controllers\AuthController@login | middleware=api
+POST api/v1/magazijn/products/{product}/counts | name=api.magazijn.products.counts.store | action=Modules\Magazijn\Http\Controllers\ProductController@storeCount | middleware=api,auth:sanctum,organization:electro-bertels,EnsureBertelsPanelAccess,throttle:120,1,magazijn-count
 POST api/v1/mailing/unsubscribe/{prospect}/{token} | name=api.mailing.unsubscribe.oneclick | action=Modules\Mailing\Http\Controllers\UnsubscribeController@oneClick | middleware=api
 POST api/v1/mailings | name=api.mailing.store | action=Modules\Mailing\Http\Controllers\MailingController@store | middleware=api,auth:sanctum,organization:claesen
 POST api/v1/performances | name=api.performance.store | action=Modules\Performance\Http\Controllers\PerformanceController@store | middleware=api,auth:sanctum,organization:claesen

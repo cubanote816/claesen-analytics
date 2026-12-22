@@ -1,0 +1,153 @@
+<?php
+
+namespace Modules\Magazijn\Services;
+
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
+use Modules\Magazijn\Cafca\CafcaProduct;
+use Modules\Magazijn\Cafca\CafcaProductSource;
+use Modules\Magazijn\Models\Product;
+use Modules\Magazijn\Models\SyncRun;
+use Throwable;
+
+/** Mantiene la copia local de los productos de CAFCA. Nunca toca el stock. */
+class ProductMirror
+{
+    private const UPDATABLE = ['reference', 'barcode', 'name', 'brand', 'unit', 'warehouse', 'location', 'other_locations', 'is_active', 'synced_at', 'updated_at'];
+
+    public function __construct(private readonly CafcaProductSource $cafca) {}
+
+    public function sync(): SyncRun
+    {
+        $lock = Cache::lock('magazijn-sync', 1800);
+        if (! $lock->get()) {
+            throw new \RuntimeException('Ya hay una sincronización en curso.');
+        }
+
+        $run = SyncRun::create(['started_at' => now(), 'status' => 'running']);
+
+        try {
+            $activeBefore = Product::where('is_active', true)->count();
+            $read = 0;
+            $batch = [];
+
+            foreach ($this->cafca->all() as $product) {
+                $batch[$product->cafcaId] = $product;
+                if (count($batch) === 500) {
+                    $this->upsert($batch, $run->id);
+                    $read += count($batch);
+                    $batch = [];
+                }
+            }
+            $this->upsert($batch, $run->id);
+            $read += count($batch);
+
+            // Una lectura sospechosamente corta no debe vaciar el catálogo
+            $complete = $read > 0 && $read >= $activeBefore * config('magazijn.min_expected_ratio');
+            $deactivated = $complete
+                ? Product::where('is_active', true)
+                    ->where(fn ($q) => $q->whereNull('last_sync_run_id')->orWhere('last_sync_run_id', '<', $run->id))
+                    ->update(['is_active' => false])
+                : 0;
+
+            $run->update([
+                'finished_at' => now(),
+                'status' => $complete ? 'ok' : 'partial',
+                'products_read' => $read,
+                'products_deactivated' => $deactivated,
+            ]);
+        } catch (Throwable $e) {
+            $run->update(['finished_at' => now(), 'status' => 'failed', 'error' => mb_substr($e->getMessage(), 0, 1000)]);
+            throw $e;
+        } finally {
+            $lock->release();
+        }
+
+        return $run;
+    }
+
+    /**
+     * Busca en el espejo y, si no está, pregunta a CAFCA y copia el producto.
+     *
+     * @return array{products: Collection<int, Product>, cafca_available: bool}
+     */
+    public function lookup(string $barcode): array
+    {
+        $codes = Barcode::candidates($barcode);
+        $products = $this->active($codes);
+
+        if ($products->isNotEmpty()) {
+            return ['products' => $products, 'cafca_available' => true];
+        }
+
+        try {
+            $fresh = $this->cafca->findByBarcodes($codes);
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['products' => $products, 'cafca_available' => false];
+        }
+
+        $this->upsert($fresh);
+
+        return ['products' => $this->active($codes), 'cafca_available' => true];
+    }
+
+    /**
+     * Busca en CAFCA en vivo y copia los resultados al espejo, para poder contarlos.
+     * Si CAFCA no responde, busca en lo ya copiado.
+     *
+     * @return array{products: Collection<int, Product>, cafca_available: bool}
+     */
+    public function search(string $term, int $limit = 30): array
+    {
+        try {
+            $found = $this->cafca->search($term, $limit);
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['products' => $this->searchMirror($term, $limit), 'cafca_available' => false];
+        }
+
+        $this->upsert($found);
+        $order = array_flip(array_map(static fn (CafcaProduct $p) => $p->cafcaId, $found));
+        $products = Product::with('stock.user')->whereIn('cafca_id', array_map('strval', array_keys($order)))->get()
+            ->sortBy(static fn (Product $p) => $order[$p->cafca_id])->values();
+
+        return ['products' => $products, 'cafca_available' => true];
+    }
+
+    private function searchMirror(string $term, int $limit): Collection
+    {
+        $like = addcslashes($term, '%_\\');
+
+        return Product::with('stock.user')->where('is_active', true)
+            ->where(fn ($q) => $q->whereLike('cafca_id', "$like%")->orWhereLike('reference', "%$like%")
+                ->orWhere(function ($q) use ($term) {
+                    foreach (preg_split('/\s+/', $term) as $word) {
+                        $q->whereLike('name', '%'.addcslashes($word, '%_\\').'%');
+                    }
+                }))
+            ->orderByRaw('case when cafca_id like ? then 0 when barcode is null then 1 else 2 end', ["$like-%"])
+            ->orderBy('name')->limit($limit)->get();
+    }
+
+    /** @param list<string> $codes */
+    private function active(array $codes): Collection
+    {
+        return Product::with('stock.user')->where('is_active', true)->whereIn('barcode', $codes)->orderBy('reference')->get();
+    }
+
+    /** @param iterable<CafcaProduct> $products */
+    private function upsert(iterable $products, ?int $runId = null): void
+    {
+        $rows = [];
+        foreach ($products as $product) {
+            $rows[] = $product->toMirror() + ['is_active' => true, 'synced_at' => now()] + ($runId ? ['last_sync_run_id' => $runId] : []);
+        }
+
+        if ($rows !== []) {
+            Product::upsert($rows, ['cafca_id'], $runId ? [...self::UPDATABLE, 'last_sync_run_id'] : self::UPDATABLE);
+        }
+    }
+}

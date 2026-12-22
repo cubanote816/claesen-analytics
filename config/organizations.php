@@ -43,6 +43,10 @@ use Modules\Intelligence\Models\BillingAlert;
 use Modules\Intelligence\Models\MirrorSyncRun;
 use Modules\Intelligence\Models\OfferSimulation;
 use Modules\Intelligence\Models\PriceIndex;
+use Modules\Magazijn\Models\Product as MagazijnProduct;
+use Modules\Magazijn\Models\StockCount as MagazijnStockCount;
+use Modules\Magazijn\Models\StockLevel as MagazijnStockLevel;
+use Modules\Magazijn\Models\SyncRun as MagazijnSyncRun;
 use Modules\Mailing\Models\Campaign;
 use Modules\Mailing\Models\CampaignMessage;
 use Modules\Mailing\Models\ContactPreference;
@@ -207,6 +211,8 @@ return [
         // The key is the organization slug, as for 'claesen'.
         'electro-bertels' => [
             'bertels-cafca',
+            // KNX-77: warehouse stock counting on CAFCA Bertels.
+            'magazijn',
         ],
     ],
 
@@ -305,6 +311,12 @@ return [
             BertelsMirrorRelation::class,
             BertelsMirrorSyncRun::class,
         ], 'bertels-cafca'),
+        array_fill_keys([
+            MagazijnProduct::class,
+            MagazijnStockCount::class,
+            MagazijnStockLevel::class,
+            MagazijnSyncRun::class,
+        ], 'magazijn'),
     ),
 
     'platform_abilities' => [],

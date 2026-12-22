@@ -12,5 +12,6 @@
     "FieldOps": true,
     "Employee": true,
     "Knx": true,
-    "BertelsCafca": true
+    "BertelsCafca": true,
+    "Magazijn": true
 }

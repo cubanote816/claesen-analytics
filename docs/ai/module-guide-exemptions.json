@@ -16,6 +16,10 @@
         "reason": "KNX screens live outside the module and are switched off by KNX_ENABLED.",
         "type": "no-screens"
     },
+    "Magazijn": {
+        "reason": "API (v1/magazijn) and console command magazijn:sync only; the Filament stock screen is KNX-78, which replaces this exemption with a guide.",
+        "type": "no-screens"
+    },
     "Prospects": {
         "reason": "Guide after the federation refactor.",
         "ticket": "CLA-725",
