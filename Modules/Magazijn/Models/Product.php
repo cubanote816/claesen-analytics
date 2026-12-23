@@ -38,6 +38,11 @@ class Product extends Model
         return $this->hasMany(LocationChange::class);
     }
 
+    public function cafcaWrites(): HasMany
+    {
+        return $this->hasMany(CafcaWrite::class);
+    }
+
     public function appLocationBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'app_location_by');

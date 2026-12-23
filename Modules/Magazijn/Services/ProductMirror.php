@@ -15,7 +15,7 @@ use Throwable;
 /** Mantiene la copia local de los productos de CAFCA. Nunca toca el stock. */
 class ProductMirror
 {
-    private const UPDATABLE = ['reference', 'barcode', 'name', 'brand', 'unit', 'warehouse', 'location', 'cafca_position', 'other_locations', 'unit_price', 'is_active', 'synced_at', 'updated_at'];
+    private const UPDATABLE = ['reference', 'barcode', 'name', 'brand', 'unit', 'warehouse', 'location', 'cafca_position', 'cafca_location_rows', 'cafca_location_id', 'cafca_row_position', 'cafca_quantity', 'other_locations', 'unit_price', 'is_active', 'synced_at', 'updated_at'];
 
     public function __construct(private readonly CafcaProductSource $cafca) {}
 
@@ -93,6 +93,21 @@ class ProductMirror
         $this->upsert($fresh);
 
         return ['products' => $this->active($codes), 'cafca_available' => true];
+    }
+
+    /**
+     * KNX-85: reads one product again from CAFCA and copies it, so Magazijn shows CAFCA's state right
+     * after a write (or a refused one). Read only; the KNX-83 rule clears the app location when CAFCA
+     * now has a position.
+     */
+    public function refresh(Product $product): void
+    {
+        $found = array_values(array_filter(
+            $this->cafca->search($product->cafca_id, 5),
+            static fn (CafcaProduct $found) => $found->cafcaId === $product->cafca_id,
+        ));
+
+        $this->upsert($found);
     }
 
     /**

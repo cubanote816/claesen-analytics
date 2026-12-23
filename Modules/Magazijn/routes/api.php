@@ -18,4 +18,6 @@ Route::post('products/{product}/counts', [ProductController::class, 'storeCount'
 Route::get('warehouses', [ProductController::class, 'warehouses'])->name('warehouses');
 Route::put('products/{product}/location', [ProductController::class, 'setLocation'])->whereNumber('product')->middleware('throttle:60,1,magazijn-location')->name('products.location.set');
 Route::delete('products/{product}/location', [ProductController::class, 'removeLocation'])->whereNumber('product')->middleware('throttle:60,1,magazijn-location')->name('products.location.remove');
+// KNX-85: write the count of an article to CAFCA (kill switch + permission; preview or send)
+Route::post('products/{product}/cafca', [ProductController::class, 'sendToCafca'])->whereNumber('product')->middleware('throttle:20,1,magazijn-cafca')->name('products.cafca');
 Route::get('export', ExportController::class)->middleware('throttle:10,1,magazijn-export')->name('export');

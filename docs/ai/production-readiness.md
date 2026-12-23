@@ -283,6 +283,17 @@ php artisan test --testsuite=Modules --filter=Mailing
 - [ ] "Sincronizar ahora" (panel `bertels` → Magazijn → Sync CAFCA) usa `Artisan::queue` en la cola `default`: lo procesa el worker existente (`queue:work --queue=default,mailing`, ver "Queue workers"). Reiniciar los workers tras el deploy.
 - [ ] Guía de usuario en + nl publicada con el módulo; revisión del texto NL pendiente (dirección).
 
+### Escritura de conteos a CAFCA (KNX-85)
+
+**Apagado por defecto.** Con el interruptor apagado nada puede llegar a CAFCA (la conexión de escritura ni se crea) y la UI oculta las acciones.
+
+- [ ] `php artisan migrate`: añade `magazijn_cafca_writes` (auditoría), cuatro columnas `cafca_*` en `magazijn_products` y el permiso `magazijn.write_cafca` (admin; no `warehouse_worker`). Aditiva; no cambia tablas de CAFCA.
+- [ ] `MAGAZIJN_CAFCA_WRITEBACK` ausente o `false` tras el deploy; `php artisan magazijn:sync` para llenar las columnas nuevas del espejo.
+- [ ] **Piloto** (un artículo, oficina presente): ver `docs/ai/commands-runbook.md` → "Escritura a CAFCA desde Magazijn (KNX-85)". Verificar con consultas de solo lectura y en el cliente CAFCA antes de dejarlo encendido.
+- [ ] Cada persona que firme necesita un usuario activo en `CAFCASYSTEM.CAFCA.[user]` con su e-mail (único, login de ≤ 15 caracteres); si no, la UI lo dice y no escribe.
+- [ ] Rollback = nueva toma de stock con la cantidad anterior (auditoría `magazijn_cafca_writes.quantity_before`); apagar el interruptor + `config:cache`.
+- [ ] Pendiente T0 (proveedor/DBA): login SQL de solo lectura y `magazijn_writer` con permisos mínimos; mientras tanto la seguridad es la lista cerrada de sentencias del código.
+
 ### Import de Inventaris.xlsx (KNX-82)
 
 Una sola vez, con el archivo real de la oficina (datos de negocio: no va al repositorio ni a git). Requiere `magazijn:sync` ya corrido (el import enlaza por `magazijn_products.reference`).

@@ -106,7 +106,7 @@ final class SqlServerCafcaProductSource implements CafcaProductSource
             ->leftJoin('location as l', 'l.id', '=', 'sl.location_id')
             ->whereIn('sl.art_id', $rows->pluck('art_id')->unique()->values()->all())
             ->orderByDesc('sl.fl_prefered')->orderByDesc('sl.fl_default')->orderBy('sl.location_id')->orderBy('sl.position')
-            ->get(['sl.art_id', 'sl.art_type', 'l.location as warehouse', 'sl.position'])
+            ->get(['sl.art_id', 'sl.art_type', 'sl.location_id', 'l.location as warehouse', 'sl.position', 'sl.qty_on_stock'])
             ->map(static fn (object $place) => (array) $place)
             ->groupBy(static fn (array $place) => $place['art_id'].'-'.$place['art_type']);
 

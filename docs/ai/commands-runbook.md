@@ -519,6 +519,30 @@ php artisan magazijn:import-inventaris /ruta/Inventaris.xlsx --archive=2025 --co
 - Archivo: upsert por (año, fila de la hoja); repetir no duplica. Conteos: solo filas con coincidencia y cantidad, sumadas por producto; un producto que ya tiene stock contado **no se sobrescribe** (se reporta como omitido). `client_uuid` determinista (UUID v5 por hoja + artikelnummer): repetir el import no registra nada nuevo.
 - Cada fase (archivo, conteos) va en su propia transacción. El archivo real son datos de negocio: nunca se commitea.
 
+### Escritura a CAFCA desde Magazijn (KNX-85)
+
+**Función:** El panel `bertels` → Magazijn → Voorraad ("Naar CAFCA", fila, página del producto y acción masiva) y la API `POST /api/v1/magazijn/products/{product}/cafca` escriben el stock contado a CAFCA como una toma de stock firmada con el login CAFCA del usuario (clase `CafcaWriteBack`). No hay comando artisan: **nunca** se prueba contra el SQL Server real salvo en el piloto de abajo.
+
+**Configuración (todo apagado por defecto):**
+- `MAGAZIJN_CAFCA_WRITEBACK=true` enciende el interruptor (`magazijn.cafca_writeback.enabled`). Apagado: ninguna acción visible, la API responde 403 `cafca_writeback_disabled` y la conexión `magazijn_cafca_write` ni se crea. Para apagar de emergencia: `MAGAZIJN_CAFCA_WRITEBACK=false` + `php artisan config:cache` (o `config:clear`).
+- Permiso Spatie `magazijn.write_cafca` (guard `web`): lo crean la migración `2026_12_24_120000_create_magazijn_write_cafca_permission` y el seeder; por defecto `admin` (el `super_admin` pasa); **no** `warehouse_worker`. Se concede por usuario o rol desde el panel de usuarios/roles.
+- `MAGAZIJN_CAFCA_USER_TABLE` (por defecto `CAFCASYSTEM.CAFCA.[user]`): tabla de la que se lee `login` por e-mail (`fl_active = 1`). Nunca se selecciona `password`.
+- El login SQL actual tiene derechos de propietario (L2): la barrera real es el código (lista cerrada de sentencias en `CafcaWriteBack::STATEMENTS`, una transacción, aserciones de una sola fila, check optimista, check de movimientos posteriores al conteo, auditoría). Una cuenta SQL de solo lectura + una `magazijn_writer` con permisos mínimos sigue siendo lo recomendable (T0).
+
+**Piloto en producción (un artículo, con la oficina delante):**
+1. `php artisan migrate` (crea `magazijn_cafca_writes`, columnas de espejo `cafca_*`, el permiso). `php artisan magazijn:sync` para llenar `cafca_location_rows/id/quantity`.
+2. Elegir un artículo con **una sola** ubicación y contarlo en la app. Encender el interruptor solo para el piloto y dar el permiso a una persona cuyo e-mail exista en `CAFCASYSTEM.[user]`.
+3. En Voorraad, "Naar CAFCA" sobre ese artículo: revisar el antes/después del diálogo y confirmar.
+4. Verificar **solo lectura**: `stock_history` (nueva fila `source = 11`, `quantity = 0`, `current_quantity` = contado, `user`/`user_crea` = login, `date`/`ts_crea` = ahora) y `stock_location` (`qty_on_stock`, `user_modif`, `ts_modif`); comparar con una toma de stock hecha en el cliente CAFCA; comprobar en el cliente CAFCA que el artículo se ve bien. Revisar la fila de `magazijn_cafca_writes` (`done`).
+5. Si todo coincide, dejar el interruptor encendido; si no, apagarlo.
+
+**Rollback:** una nueva toma de stock con la cantidad anterior (está en la auditoría `quantity_before`) hecha en el cliente CAFCA; una ubicación insertada por error se borra en el cliente CAFCA (el código nunca borra filas). Los envíos fallidos no dejan nada en CAFCA (transacción).
+
+**Notas:**
+- Un artículo con varias ubicaciones en CAFCA no se envía; el de 0 ubicaciones solo con ubicación de la app de hasta 2 caracteres y un almacén que exista en `location`.
+- Si CAFCA registró un movimiento del artículo después del conteo (`stock_history.ts_crea > counted_at`), no se escribe; con el permiso se puede forzar (auditado como `forced`).
+- `stock_history.id` no es identidad: `MAX(id)+1` con reintento (hasta 3) ante clave duplicada. Las demás columnas de la fila de toma de stock quedan `NULL` (a confirmar en el piloto con una fila real del cliente CAFCA).
+
 ---
 
 ## Módulo Intelligence

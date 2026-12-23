@@ -7,6 +7,7 @@ namespace App\Filament\Bertels\Magazijn\Resources\StockResource\Pages;
 use App\Filament\Bertels\Magazijn\Actions\AssignLocationAction;
 use App\Filament\Bertels\Magazijn\Actions\CorrectCountAction;
 use App\Filament\Bertels\Magazijn\Actions\RemoveLocationAction;
+use App\Filament\Bertels\Magazijn\Actions\SendToCafcaAction;
 use App\Filament\Bertels\Magazijn\Resources\StockResource;
 use Filament\Resources\Pages\ViewRecord;
 
@@ -20,6 +21,7 @@ class ViewStock extends ViewRecord
             AssignLocationAction::make(),
             RemoveLocationAction::make(),
             CorrectCountAction::make(),
+            SendToCafcaAction::make(),
         ];
     }
 }

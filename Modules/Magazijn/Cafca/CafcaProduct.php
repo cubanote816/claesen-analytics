@@ -20,11 +20,16 @@ final readonly class CafcaProduct
         public ?string $unitPrice = null,
         /** KNX-83: the raw CAFCA position (null when CAFCA only knows the warehouse). */
         public ?string $position = null,
+        /** KNX-85: how many `stock_location` rows the article has, and the first one's key and quantity. */
+        public ?int $locationRows = null,
+        public ?int $locationId = null,
+        public ?string $rowPosition = null,
+        public ?string $quantity = null,
     ) {}
 
     /**
      * @param  array<string, mixed>  $row  fila de stock
-     * @param  list<array{warehouse: ?string, position: ?string}>  $places  la preferida primero
+     * @param  list<array{warehouse: ?string, position: ?string, location_id?: int|string|null, qty_on_stock?: mixed}>  $places  la preferida primero
      */
     public static function fromRow(array $row, array $places = []): self
     {
@@ -48,6 +53,9 @@ final readonly class CafcaProduct
         $price = $row['unit_price'] ?? null;
         $price = is_numeric($price) ? number_format((float) $price, 4, '.', '') : null;
 
+        $first = $places[0] ?? null;
+        $quantity = $first['qty_on_stock'] ?? null;
+
         return new self(
             $id,
             $reference,
@@ -60,10 +68,14 @@ final readonly class CafcaProduct
             count($names) > 1 ? mb_substr(implode(', ', array_slice($names, 1)), 0, 255) : null,
             $price,
             $clean($places[0]['position'] ?? null) === null ? null : mb_substr($clean($places[0]['position']), 0, 100),
+            count($places),
+            isset($first['location_id']) ? (int) $first['location_id'] : null,
+            isset($first['location_id']) ? mb_substr((string) ($first['position'] ?? ''), 0, 50) : null,
+            is_numeric($quantity) ? number_format(round((float) $quantity, 3), 3, '.', '') : null,
         );
     }
 
-    /** @return array<string, ?string> */
+    /** @return array<string, string|int|null> */
     public function toMirror(): array
     {
         return [
@@ -76,6 +88,10 @@ final readonly class CafcaProduct
             'warehouse' => $this->warehouse,
             'location' => $this->location,
             'cafca_position' => $this->position,
+            'cafca_location_rows' => $this->locationRows,
+            'cafca_location_id' => $this->locationId,
+            'cafca_row_position' => $this->rowPosition,
+            'cafca_quantity' => $this->quantity,
             'other_locations' => $this->otherLocations,
             'unit_price' => $this->unitPrice,
         ];

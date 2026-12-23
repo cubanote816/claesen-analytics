@@ -18,7 +18,11 @@ final class FakeCafca
         $db->exec('create table stock (art_id integer, art_type integer, call_id text, call_id2 text, ref text, descr_l1 text, unit text, vendor_id integer, fl_active integer, costprice real)');
         $db->exec('create table vendor (id integer, vendor text)');
         $db->exec('create table location (id integer, location text)');
-        $db->exec('create table stock_location (art_id integer, art_type integer, location_id integer, position text, fl_prefered integer, fl_default integer)');
+        // KNX-85: the columns of the real tables a stock-take touches (docs/vint schema + read-only probe L2/L5)
+        $db->exec('create table stock_location (art_id integer not null, art_type integer not null, location_id integer not null, position text not null, fl_prefered integer, fl_default integer, qty_on_stock real, qty_on_reservation real, ts_crea text, user_crea text, ts_modif text, user_modif text, primary key (art_id, art_type, location_id, position))');
+        $db->exec('create table stock_history (id integer not null primary key, art_id integer, art_type integer, costprice real, current_quantity real, [date] text, document_date text, document_id text, location_id integer, position text, project_id_source text, project_id_target text, quantity real, relation_id integer, source integer, supplier_id integer, ts_crea text, ts_modif text, [user] text, user_crea text, user_modif text)');
+        // Stands for CAFCASYSTEM.CAFCA.[user]; `password` is here so a test can prove it is never selected
+        $db->exec('create table cafca_user (login text, email text, fl_active integer, password text)');
         $db->exec("insert into vendor values (1, 'Lumtec'), (2, 'Kabelpro')");
         $db->exec("insert into location values (1, 'Magazijn'), (2, 'Bestelwagen 1')");
 
@@ -39,12 +43,26 @@ final class FakeCafca
         }
 
         $places = [
-            [10001, 1, 1, 'A-01-3', 1, 0],
-            [10006, 1, 1, 'C-01-1', 0, 0], [10006, 1, 1, 'C-09-1', 1, 0], [10006, 1, 2, '', 0, 0],
-            [10008, 1, 1, 'C-02-1', 0, 1], [10100, 1, 1, 'C-04-2', 0, 0], [10100, 2, 1, 'G-01-1', 0, 0],
+            [10001, 1, 1, 'A-01-3', 1, 0, 5],
+            [10006, 1, 1, 'C-01-1', 0, 0, 1], [10006, 1, 1, 'C-09-1', 1, 0, 2], [10006, 1, 2, '', 0, 0, 3],
+            [10008, 1, 1, 'C-02-1', 0, 1, 12.5], [10100, 1, 1, 'C-04-2', 0, 0, 3], [10100, 2, 1, 'G-01-1', 0, 0, 0],
         ];
-        $insert = $db->prepare('insert into stock_location values (?, ?, ?, ?, ?, ?)');
+        $insert = $db->prepare('insert into stock_location (art_id, art_type, location_id, position, fl_prefered, fl_default, qty_on_stock) values (?, ?, ?, ?, ?, ?, ?)');
         foreach ($places as $row) {
+            $insert->execute($row);
+        }
+
+        // An old stock-take of CAFCA (source 11, signed HG) and a later movement of 10008 (source 1)
+        $db->exec("insert into stock_history (id, art_id, art_type, current_quantity, [date], location_id, position, quantity, source, ts_crea, [user], user_crea) values
+            (100, 10001, 1, 5, '2026-12-01 09:00:00', 1, 'A-01-3', 0, 11, '2026-12-01 09:00:00', 'HG', 'HG'),
+            (120, 10008, 1, 12.5, '2026-12-02 10:00:00', 1, 'C-02-1', -2, 1, '2026-12-02 10:00:00', 'HG', 'HG')");
+
+        $users = [
+            ['HG', 'lien@bertels.test', 1], ['OLD', 'old@bertels.test', 0], ['AA', 'dup@bertels.test', 1], ['BB', 'DUP@bertels.test', 1],
+            ['WAYTOOLONGLOGIN1', 'long@bertels.test', 1], ['  ', 'blank@bertels.test', 1], ['JP', 'Jan.Peeters@Bertels.test', 1],
+        ];
+        $insert = $db->prepare("insert into cafca_user values (?, ?, ?, 'SECRET-HASH')");
+        foreach ($users as $row) {
             $insert->execute($row);
         }
     }
@@ -57,6 +75,8 @@ final class FakeCafca
         config([
             'database.connections.fake_cafca' => ['driver' => 'sqlite', 'database' => $path, 'prefix' => ''],
             'magazijn.cafca_connection' => 'fake_cafca',
+            // KNX-85: the CAFCASYSTEM user table of the fake lives in the same file
+            'magazijn.cafca_writeback.user_table' => 'cafca_user',
         ]);
     }
 }
