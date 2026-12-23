@@ -294,6 +294,16 @@ php artisan test --testsuite=Modules --filter=Mailing
 - [ ] Rollback = nueva toma de stock con la cantidad anterior (auditoría `magazijn_cafca_writes.quantity_before`); apagar el interruptor + `config:cache`.
 - [ ] Pendiente T0 (proveedor/DBA): login SQL de solo lectura y `magazijn_writer` con permisos mínimos; mientras tanto la seguridad es la lista cerrada de sentencias del código.
 
+### Modo invitado (MAG-12)
+
+**Apagado por defecto** (`MAGAZIJN_GUEST_ENABLED` ausente o `false`). Riesgo aceptado por el usuario (S2): sin PIN ni código, cualquiera en la red privada del almacén puede contar y escribir a CAFCA con el login de cualquier usuario CAFCA activo. Sin allowlist de IP (la app solo corre en la red privada).
+
+- [ ] `php artisan migrate`: añade 4 columnas nulas `guest_*` a `magazijn_stock_counts`, `magazijn_location_changes` y `magazijn_cafca_writes`. Aditiva.
+- [ ] `bertels:sync-cafca-mirror` al día: la lista de invitados sale de `bertels_mirror_cafca_users` (activos, login único y ≤ 15).
+- [ ] Antes de encender: avisar a quien responde del almacén de que el usuario CAFCA elegido es quien figura en CAFCA; si `MAGAZIJN_CAFCA_WRITEBACK` sigue apagado, los conteos de invitado solo se guardan.
+- [ ] Interruptor de emergencia: `MAGAZIJN_GUEST_ENABLED=false` + `php artisan config:cache`; las sesiones de invitado terminan con 403 `guest_disabled`. Detalle: `docs/ai/commands-runbook.md` → "Modo invitado de Magazijn (MAG-12)".
+- [ ] La cuenta técnica `gast@magazijn.invalid` (rol `warehouse_worker`) no debe tener permisos extra ni login Microsoft.
+
 ### Import de Inventaris.xlsx (KNX-82)
 
 Una sola vez, con el archivo real de la oficina (datos de negocio: no va al repositorio ni a git). Requiere `magazijn:sync` ya corrido (el import enlaza por `magazijn_products.reference`).

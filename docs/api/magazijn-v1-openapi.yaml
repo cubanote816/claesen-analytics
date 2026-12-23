@@ -16,21 +16,118 @@ info:
     organization) or an electro-bertels user with access to the `bertels` panel
     (MagazijnAccess): no session is 401, any other user is 403.
     Each route has its own named rate limit; exceeding it is 429.
+
+
+    Guest mode (MAG-12): the four `/guest*` routes are public (no sign-in, no access
+    middleware) but still need the session cookie: the request must come from the
+    app's stateful origin (Sanctum), send `Origin`/`Referer`, and POST needs the
+    X-XSRF-TOKEN header (call `GET /sanctum/csrf-cookie` first). Without a session
+    they answer 419 `{error: "session_required"}`. Guest mode only works while
+    MAGAZIJN_GUEST_ENABLED=true; on every guest request the switch and the chosen
+    CAFCA user are re-checked, and when either fails the guest session ends and the
+    answer is 403 `{error: "guest_disabled"}` (also on every authenticated route).
 servers:
   - url: /api/v1/magazijn
 security:
   - sanctumCookie: []
 paths:
+  /guest:
+    get:
+      summary: Is guest mode available? (public, rate limit 60/min)
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [available]
+                properties:
+                  available: { type: boolean }
+              example: { available: true }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /guest/users:
+    get:
+      summary: CAFCA users a guest can be a guest of (public, rate limit 30/min)
+      description: >-
+        Active CAFCA (CAFCASYSTEM) users whose trimmed login is non-empty, at most
+        15 characters and not shared with another active user, sorted by name. No e-mail.
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/GuestCafcaUser" }
+              example: { data: [{ id: 6, name: "Jan Peeters", login: "JP" }] }
+        "403": { $ref: "#/components/responses/GuestDisabled" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /guest/login:
+    post:
+      summary: '"I am a guest of X" (public, rate limit 10/min)'
+      description: >-
+        Regenerates the session, signs it in as the technical guest account
+        (role warehouse_worker, never the panel) and remembers the chosen CAFCA user.
+        Everything the guest does afterwards is signed with X's login. Needs the
+        X-XSRF-TOKEN header.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cafca_user_id]
+              properties:
+                cafca_user_id: { type: integer, description: "`id` from GET /guest/users" }
+            example: { cafca_user_id: 6 }
+      responses:
+        "200":
+          description: The `/me` payload, with `guest` filled in.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+              example: { id: 12, name: "Gast", email: "gast@magazijn.invalid", can_write_cafca: true, guest: { cafca_user: { id: 6, name: "Jan Peeters", login: "JP" } } }
+        "403": { $ref: "#/components/responses/GuestDisabled" }
+        "419":
+          description: No session (the request did not come from the app's stateful origin) or no XSRF token.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /guest/logout:
+    post:
+      summary: End the guest session (public, rate limit 30/min)
+      description: Ends a guest session; the session of a normal user is left alone. Needs the X-XSRF-TOKEN header.
+      security: []
+      responses:
+        "204": { description: Done. }
+        "419":
+          description: No session or no XSRF token.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /me:
     get:
       summary: Signed-in user
       responses:
         "200":
-          description: The frontend `User` type plus `can_write_cafca` (KNX-85) — true only with the write-back switch on and the `magazijn.write_cafca` permission.
+          description: >-
+            The frontend `User` type plus `can_write_cafca` (KNX-85) — true only with the write-back switch on and the `magazijn.write_cafca` permission —
+            plus `guest` (MAG-12): null for a normal user, `{cafca_user: {id, name, login}}` for a guest session.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/User" }
-              example: { id: 7, name: "Jan Peeters", email: "jan@bertels.test", can_write_cafca: false }
+              example: { id: 7, name: "Jan Peeters", email: "jan@bertels.test", can_write_cafca: false, guest: null }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /summary:
@@ -155,10 +252,19 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Product" }
         "201":
-          description: Count recorded; the product with its new stock.
+          description: >-
+            Count recorded; the product with its new stock. For a guest session (MAG-12) the count is
+            sent to CAFCA straight away (same switch, allowlist and audit as `/products/{product}/cafca`,
+            signed with the chosen CAFCA user's login) and the body adds `cafca`; the count stays saved
+            whatever `cafca.status` says. Normal users get no `cafca` key.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Product" }
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Product"
+                  - type: object
+                    properties:
+                      cafca: { $ref: "#/components/schemas/GuestCafcaResult" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404":
@@ -386,6 +492,15 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Message" }
           example: { message: "Unauthenticated." }
+    GuestDisabled:
+      description: Guest mode is off, or (authenticated routes) the guest session ended because the switch is off or the chosen CAFCA user is no longer eligible.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string, enum: [guest_disabled] }
+          example: { error: "guest_disabled" }
     Forbidden:
       description: Signed in but not an active Electro Bertels user with access to the bertels panel.
       content:
@@ -436,6 +551,27 @@ components:
         name: { type: string }
         email: { type: string }
         can_write_cafca: { type: boolean, description: "KNX-85: the app may offer Naar CAFCA" }
+        guest:
+          type: object
+          nullable: true
+          description: "MAG-12: null for a normal user; for a guest session the CAFCA user it acts as."
+          properties:
+            cafca_user: { $ref: "#/components/schemas/GuestCafcaUser" }
+    GuestCafcaUser:
+      type: object
+      required: [id, name, login]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        login: { type: string, maxLength: 15 }
+    GuestCafcaResult:
+      type: object
+      description: "MAG-12: what happened to a guest count in CAFCA (the same statuses as `/products/{product}/cafca`)."
+      required: [status, reason, message]
+      properties:
+        status: { type: string, enum: [sent, disabled, refused, changed, moved, no_signature, failed, already_sent] }
+        reason: { type: string, nullable: true, description: "e.g. multiple_locations, not_synced, no_location, quantity_changed, no_match" }
+        message: { type: string, description: "Sentence in the request locale." }
     Summary:
       type: object
       required: [total, counted, counted_today, last_sync]

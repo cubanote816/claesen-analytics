@@ -9,6 +9,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Magazijn\Services\GuestMode;
 
 /** KNX-78 S3: the history of counts of one product. Read only: nothing here edits or deletes. */
 class CountsRelationManager extends RelationManager
@@ -42,7 +43,7 @@ class CountsRelationManager extends RelationManager
                     ->label(__('magazijn.history.new'))
                     ->formatStateUsing(fn ($state): ?string => StockResource::formatQuantity($state))
                     ->alignEnd(),
-                TextColumn::make('user.name')->label(__('magazijn.history.user'))->placeholder('—'),
+                TextColumn::make('user.name')->label(__('magazijn.history.user'))->formatStateUsing(fn ($state, Model $record): ?string => app(GuestMode::class)->label($record) ?? $state)->placeholder('—'),
             ]);
     }
 }

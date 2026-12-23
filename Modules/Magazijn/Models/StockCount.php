@@ -12,7 +12,7 @@ class StockCount extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['product_id', 'user_id', 'client_uuid', 'previous_quantity', 'quantity'];
+    protected $fillable = ['product_id', 'user_id', 'client_uuid', 'previous_quantity', 'quantity', 'guest_cafca_user_id', 'guest_cafca_login', 'guest_ip', 'guest_user_agent'];
 
     protected function casts(): array
     {

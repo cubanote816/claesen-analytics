@@ -16,5 +16,11 @@ class RouteServiceProvider extends ServiceProvider
             ->prefix('api/v1/magazijn')
             ->name('api.magazijn.')
             ->group(module_path($this->name, '/routes/api.php'));
+
+        // MAG-12: guest mode's public routes — the same prefix, session and XSRF, but no auth/access middleware.
+        Route::middleware(['api'])
+            ->prefix('api/v1/magazijn')
+            ->name('api.magazijn.guest.')
+            ->group(module_path($this->name, '/routes/guest.php'));
     }
 }

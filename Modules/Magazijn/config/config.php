@@ -1,6 +1,7 @@
 <?php
 
 use Modules\Magazijn\Http\Middleware\EnsureBertelsPanelAccess;
+use Modules\Magazijn\Http\Middleware\EnsureGuestSessionIsValid;
 
 return [
     // KNX-77: Electro Bertels' own CAFCA database (the one BertelsCafca already reads), not
@@ -15,9 +16,17 @@ return [
     // (`api/v1/magazijn`) and the `api` group live in RouteServiceProvider.
     'middleware' => [
         'auth:sanctum',
+        // MAG-12: ends a guest session whose switch is off or whose chosen CAFCA user is no longer eligible.
+        EnsureGuestSessionIsValid::class,
         // KNX-81: no `organization:electro-bertels` here — it would turn away a Claesen super_admin.
         // MagazijnAccess (behind EnsureBertelsPanelAccess) holds the organization rule.
         EnsureBertelsPanelAccess::class,
+    ],
+
+    // MAG-12: "I am a guest of X" — the warehouse app works under a CAFCA user's login without signing in.
+    'guest' => [
+        // Kill switch, OFF by default; checked on every guest request (off = the guest session ends, 403 guest_disabled).
+        'enabled' => filter_var(env('MAGAZIJN_GUEST_ENABLED', false), FILTER_VALIDATE_BOOL),
     ],
 
     // Si una lectura trae menos de esta parte de los productos activos, no se desactiva nada

@@ -21,10 +21,11 @@ Priority: urgent (user: "prioridad maxima"). Backend (claesen-analytics, branch 
 
 ## Tasks
 
-- T1 — Backend S3–S7, S9 (backend docs). Route: worker. Commit: pending.
-- T2 — App S8 (+ app docs). Route: worker (parallel, contract S4/S6). Commit: pending.
+- T1 — Backend S3–S7, S9 (backend docs). Route: worker. Commit: MAG-12 backend commit (see git log). Evidence: RED GuestModeTest 25 failed/3 passed → 28 passed; final 445 passed (2405 assertions); route snapshots +4.
+- T2 — App S8 (+ app docs). Route: parent (API layer, mock, helpers; RED → 6 passed) + worker (screens). App commit b9454e1 on electro-bertels-magazijn `feat/mag-12-guest-mode`; typecheck, lint, 50 tests, build OK; not run in a browser.
 
 ## Log
 
 - L1 — Request + decisions (2026-12-23), S1–S2. MAG-11 backend parked on `feat/mag-11-new-product-candidates` (df32a9ad, not pushed; `stock.supp_ref` unverified, CAFCA unreachable from dev at the moment).
 - L2 — User adjustment, verbatim: "1. la ip: la app solo funciona en nuestra red privada por lo que los invitados deben estar conectados desde nuestra red privada. solo aclaracion X es igual un s\usuario de cafca" → IP allowlist dropped (S3), kill switch kept; plan otherwise approved.
+- L3 — Contract notes: public guest routes need the Sanctum stateful session (419 `session_required` without it; the app fetches /sanctum/csrf-cookie and retries a 419 once); guest count `cafca` also carries `message`; guest account `gast@magazijn.invalid` (warehouse_worker, created on first guest login); `mayWriteCafca` for the guest = guest mode on.

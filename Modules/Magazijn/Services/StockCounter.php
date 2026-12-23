@@ -41,7 +41,7 @@ class StockCounter
                 'client_uuid' => $clientUuid,
                 'previous_quantity' => $level?->quantity,
                 'quantity' => $quantity,
-            ]);
+            ] + app(GuestMode::class)->attribution($user));
 
             StockLevel::updateOrCreate(['product_id' => $product->id], [
                 'quantity' => $quantity,

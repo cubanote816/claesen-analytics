@@ -14,6 +14,7 @@ use Modules\Magazijn\Models\SyncRun;
 use Modules\Magazijn\Services\AppLocation;
 use Modules\Magazijn\Services\Barcode;
 use Modules\Magazijn\Services\CafcaWriteBack;
+use Modules\Magazijn\Services\GuestMode;
 use Modules\Magazijn\Services\ProductMirror;
 use Modules\Magazijn\Services\StockCounter;
 use Modules\Magazijn\Support\MagazijnAccess;
@@ -65,12 +66,19 @@ class ProductController extends Controller
         );
     }
 
-    public function storeCount(StoreCountRequest $request, Product $product, StockCounter $counter): JsonResponse
+    public function storeCount(StoreCountRequest $request, Product $product, StockCounter $counter, GuestMode $guest, CafcaWriteBack $writer): JsonResponse
     {
         $data = $request->validated();
-        $count = $counter->record($product, $request->user(), (string) $data['quantity'], (int) $data['expected_version'], $data['client_uuid']);
+        $user = $request->user();
+        $count = $counter->record($product, $user, (string) $data['quantity'], (int) $data['expected_version'], $data['client_uuid']);
 
-        return response()->json(new ProductResource($product->fresh(['stock.user', 'appLocationBy'])), $count->wasRecentlyCreated ? 201 : 200);
+        // MAG-12 S6: "todo el trabajo que haga se guarda directamente a cafca" — a guest count goes straight to
+        // CAFCA with the MAG-9 write-back (same switch, allowlist and audit); the count stays saved whatever happens
+        $cafca = $guest->isGuestAccount($user) ? $writer->send($product, $user)->only() : null;
+
+        $body = (new ProductResource($product->fresh(['stock.user', 'appLocationBy'])))->resolve($request);
+
+        return response()->json($cafca === null ? $body : $body + ['cafca' => $cafca], $count->wasRecentlyCreated ? 201 : 200);
     }
 
     /** KNX-83: the CAFCA warehouses an app location can be put in. */
