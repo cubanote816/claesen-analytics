@@ -16,6 +16,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\BertelsCafca\Models\BertelsMirrorEmployee;
 use Modules\Core\Filament\Resources\Users\Schemas\CreateUserForm;
 use Modules\Core\Models\Site;
 use Modules\Core\Models\User;
@@ -81,13 +82,56 @@ class BertelsUserResource extends Resource
     }
 
     /**
-     * Checkbox options: Claesen's External worker list, same order.
+     * Checkbox options: Claesen's External worker list, same order. KNX-84: the two Bertels
+     * roles carry a translated display name instead of the headline of their key.
      *
-     * @return array<int, string> role id => headline name
+     * @return array<int, string> role id => display name
      */
     public static function assignableRoleOptions(): array
     {
-        return CreateUserForm::roleOptions('external');
+        $labelled = Role::query()->whereIn('name', ['seller', 'warehouse_worker'])->pluck('name', 'id');
+
+        return collect(CreateUserForm::roleOptions('external', withBertelsRoles: true))
+            ->map(fn (string $label, int $id): string => isset($labelled[$id])
+                ? __('users/resource.role_labels.'.$labelled[$id])
+                : $label)
+            ->all();
+    }
+
+    /**
+     * KNX-84 S4: the Electro Bertels employees "Internal employee" offers — active ones in the
+     * BertelsCafca mirror with a valid address on the corporate domain that has no user yet
+     * (matched by e-mail, case-insensitive: an account already enabled is not listed). Claesen's
+     * rule, over the Bertels mirror. The create page asks this same list server-side.
+     *
+     * @return array<int, BertelsMirrorEmployee> keyed by employee id
+     */
+    public static function availableEmployees(): array
+    {
+        $domain = static::microsoftEmailDomain();
+        if ($domain === null) {
+            return [];
+        }
+
+        $taken = User::query()->pluck('email')
+            ->map(fn ($email): string => strtolower(trim((string) $email)))
+            ->flip();
+
+        return BertelsMirrorEmployee::query()
+            ->where('fl_active', true)
+            ->whereNotNull('email')
+            ->where('email', '!=', '')
+            ->orderBy('name')
+            ->get()
+            ->filter(function (BertelsMirrorEmployee $employee) use ($domain, $taken): bool {
+                $email = strtolower(trim((string) $employee->email));
+
+                return filter_var($email, FILTER_VALIDATE_EMAIL) !== false
+                    && str_ends_with($email, '@'.$domain)
+                    && ! $taken->has($email);
+            })
+            ->keyBy('id')
+            ->all();
     }
 
     public static function getEloquentQuery(): Builder

@@ -262,6 +262,21 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     }
 
     /**
+     * KNX-84 S5: `warehouse_worker` is the Magazijn app's role — "solo tendría acceso a la app de
+     * frontend". True when that is the user's ONLY role, so combining it with any office role
+     * (e.g. seller) keeps that role's panel access. Deliberately NOT part of canAccessPanel():
+     * the Magazijn app's Microsoft sign-in and API rule (MagazijnAccess) ask canAccessPanel(bertels)
+     * for "belongs to Electro Bertels", and must keep letting these users in; the Bertels panel
+     * itself shuts them out with a middleware that asks this method.
+     */
+    public function isWarehouseWorkerOnly(): bool
+    {
+        $roles = $this->getRoleNames();
+
+        return $roles->count() === 1 && $roles->first() === 'warehouse_worker';
+    }
+
+    /**
      * ¿Puede esta persona abrir la entrada a la app KNX de oficina? (CLA-602)
      *
      * Antes era la misma pregunta que `canAccessPanel('bertels')`, y lo era de verdad

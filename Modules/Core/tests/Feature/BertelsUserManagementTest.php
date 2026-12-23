@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Modules\BertelsCafca\Models\BertelsMirrorEmployee;
 use Modules\Core\Filament\Resources\Users\Pages\CreateUser;
 use Modules\Core\Filament\Resources\Users\Schemas\CreateUserForm;
 use Modules\Core\Models\Organization;
@@ -88,22 +89,35 @@ final class BertelsUserManagementTest extends TestCase
         return app(AppAuthentication::class)->getCurrentCode($this->superAdmin, $this->superAdmin->getAppAuthenticationSecret());
     }
 
+    /** KNX-84: "Internal employee" — the employee comes from the BertelsCafca mirror. */
     private function microsoftForm(array $overrides = []): array
     {
+        $email = $overrides['email'] ?? 'Marie@ElectroBertels.be';
+        unset($overrides['email']);
+        BertelsMirrorEmployee::create(['id' => 501, 'name' => 'Marie Microsoft', 'email' => $email, 'fl_active' => true]);
+
         return array_merge([
-            'account_type' => 'microsoft',
-            'name' => 'Marie Microsoft',
-            'email' => 'Marie@ElectroBertels.be',
+            'account_type' => 'internal',
+            'employee_id' => 501,
             'role_ids' => [$this->roleId('viewer')],
         ], $overrides);
     }
 
+    /** KNX-84: "External worker" — typed name and address. */
     private function localForm(array $overrides = []): array
     {
+        $map = ['name' => 'external_name', 'email' => 'external_email'];
+        foreach ($map as $from => $to) {
+            if (array_key_exists($from, $overrides)) {
+                $overrides[$to] = $overrides[$from];
+                unset($overrides[$from]);
+            }
+        }
+
         return array_merge([
-            'account_type' => 'local',
-            'name' => 'Luc Local',
-            'email' => 'luc@gmail.com',
+            'account_type' => 'external',
+            'external_name' => 'Luc Local',
+            'external_email' => 'luc@gmail.com',
             'role_ids' => [$this->roleId('admin')],
         ], $overrides);
     }
@@ -228,7 +242,7 @@ final class BertelsUserManagementTest extends TestCase
         Livewire::test(CreateBertelsUser::class)
             ->fillForm($this->microsoftForm(['email' => 'marie@gmail.com']))
             ->call('create')
-            ->assertHasFormErrors(['email']);
+            ->assertHasFormErrors(['employee_id']);
 
         $this->assertSame($before, User::count());
         Notification::assertNothingSent();
@@ -269,7 +283,7 @@ final class BertelsUserManagementTest extends TestCase
         Livewire::test(CreateBertelsUser::class)
             ->fillForm($this->localForm(['email' => 'luc@electrobertels.be']))
             ->call('create')
-            ->assertHasFormErrors(['email']);
+            ->assertHasFormErrors(['external_email']);
 
         $this->assertSame($before, User::count());
         Notification::assertNothingSent();
@@ -284,7 +298,7 @@ final class BertelsUserManagementTest extends TestCase
         Livewire::test(CreateBertelsUser::class)
             ->fillForm($this->localForm())
             ->call('create')
-            ->assertHasFormErrors(['email']);
+            ->assertHasFormErrors(['external_email']);
 
         $this->assertSame($before, User::count());
     }
@@ -378,11 +392,18 @@ final class BertelsUserManagementTest extends TestCase
     // S10: same list, same order as Claesen's External worker checkboxes.
     public function test_the_role_options_are_claesens_external_worker_list(): void
     {
-        $expected = CreateUserForm::roleOptions('external');
+        $expected = CreateUserForm::roleOptions('external', withBertelsRoles: true);
 
-        $this->assertSame($expected, BertelsUserResource::assignableRoleOptions());
+        // KNX-84: the same roles in the same order; only seller/warehouse_worker (created by the
+        // KNX-84 migration) carry a translated display name instead of the headline of their key.
+        $actual = BertelsUserResource::assignableRoleOptions();
+        $this->assertSame(array_keys($expected), array_keys($actual));
+        $this->assertSame(
+            array_diff_key($expected, [$this->roleId('seller') => 1, $this->roleId('warehouse_worker') => 1]),
+            array_diff_key($actual, [$this->roleId('seller') => 1, $this->roleId('warehouse_worker') => 1]),
+        );
         $this->assertEqualsCanonicalizing(
-            ['admin', 'finance', 'technician', 'viewer'],
+            ['admin', 'finance', 'technician', 'viewer', 'seller', 'warehouse worker'],
             array_map('strtolower', array_values($expected)),
         );
     }

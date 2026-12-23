@@ -91,6 +91,24 @@ final class MicrosoftAuthMagazijnAppTest extends TestCase
         $this->assertSame('azure-oid-1', $user->fresh()->microsoft_id);
     }
 
+    // KNX-84 S5: a warehouse worker (panel-less) still signs in to the Magazijn app only.
+    public function test_a_warehouse_worker_signs_in_from_the_magazijn_origin(): void
+    {
+        Role::firstOrCreate(['name' => 'warehouse_worker', 'guard_name' => 'web']);
+        $user = $this->account($this->bertels, 'warehouse_worker');
+
+        $this->signIn($user, 'http://localhost:5176/', 'Electro-Bertels-Magazijn')->assertRedirect('http://localhost:5176/');
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_a_warehouse_worker_is_still_rejected_from_a_claesen_frontend(): void
+    {
+        Role::firstOrCreate(['name' => 'warehouse_worker', 'guard_name' => 'web']);
+        $user = $this->account($this->bertels, 'warehouse_worker');
+
+        $this->assertRejected($this->signIn($user, 'http://localhost:5173/', 'Electro-Bertels-Magazijn'), $user);
+    }
+
     // (b)
     public function test_the_same_bertels_user_is_still_rejected_from_a_claesen_frontend(): void
     {
