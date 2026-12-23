@@ -23,7 +23,7 @@ return [
         'microsoft_account' => 'Microsoft-Konto (@electrobertels.be)',
         'local_account' => 'Lokales Konto (E-Mail + Passwort)',
         'name_placeholder' => 'Wird ausgefüllt, sobald ein Mitarbeiter ausgewählt ist',
-        'bertels_internal_email_hint' => 'Geben Sie die @:domain-Adresse der Person ein: Es ist ihre Microsoft-Anmeldung. Sie muss auf @:domain enden und darf keinem anderen Benutzer gehören.',
+        'bertels_internal_email_hint' => 'Mit der E-Mail-Adresse ausgefüllt, die CAFCA für diesen Mitarbeiter hat; Sie können sie ändern. Eine @:domain-Adresse meldet sich mit Microsoft an (nötig für die Lager-App); jede andere Adresse ist ein lokales Konto mit Aktivierungs-E-Mail.',
         'internal_email_domain' => 'Die E-Mail muss auf @:domain enden.',
         'bertels_email_hint' => 'Ein Microsoft-Konto benötigt eine @:domain-Adresse und meldet sich mit Microsoft an. Jede andere Adresse ist ein lokales Konto: Sie erhält eine Aktivierungs-E-Mail, um ihr Passwort festzulegen.',
         'clients' => 'Autorisierte Kunden',

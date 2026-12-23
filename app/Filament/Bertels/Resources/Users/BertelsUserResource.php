@@ -140,10 +140,12 @@ class BertelsUserResource extends Resource
                 $domain = static::microsoftEmailDomain();
                 $email = strtolower(trim((string) $value));
 
+                // KNX-84 S8: any valid address (CAFCA has personal ones); @domain → Microsoft account,
+                // anything else → local account with the activation e-mail
                 if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
                     $fail(__('validation.email', ['attribute' => $attribute]));
-                } elseif ($domain === null || ! str_ends_with($email, '@'.$domain)) {
-                    $fail(__('users/resource.fields.internal_email_domain', ['domain' => (string) $domain]));
+                } elseif ($domain === null) {
+                    $fail(__('users/resource.fields.internal_email_domain', ['domain' => '']));
                 } elseif (User::query()->whereRaw('LOWER(TRIM(email)) = ?', [$email])->exists()) {
                     $fail(__('validation.unique', ['attribute' => $attribute]));
                 }

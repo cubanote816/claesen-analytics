@@ -123,27 +123,33 @@ final class BertelsUserCreateEmployeeTest extends TestCase
     }
 
     // S7
-    public function test_choosing_an_employee_fills_the_name_and_leaves_the_email_to_type(): void
+    // S8: like Claesen, choosing an employee fills the e-mail CAFCA has (editable)
+    public function test_choosing_an_employee_fills_the_name_and_the_email_from_cafca(): void
     {
-        $this->mirror(1, 'Free Bertels', 'free@gmail.com');
+        $this->mirror(1, 'Free Bertels', ' Free@Gmail.com ');
+        $this->mirror(2, 'No Mail', null);
+
+        Livewire::test(CreateBertelsUser::class)
+            ->fillForm(['account_type' => 'internal', 'employee_id' => 2])
+            ->assertFormSet(['name' => 'No Mail', 'email' => null]);
 
         Livewire::test(CreateBertelsUser::class)
             ->fillForm(['account_type' => 'internal', 'employee_id' => 1])
-            ->assertFormSet(['name' => 'Free Bertels', 'email' => null])
+            ->assertFormSet(['name' => 'Free Bertels', 'email' => 'free@gmail.com'])
             ->assertFormFieldIsVisible('email')
             ->assertFormFieldIsEnabled('email')
             ->assertFormFieldIsDisabled('name');
     }
 
     // S7
-    public function test_the_internal_email_is_required_corporate_and_unique(): void
+    public function test_the_internal_email_is_required_valid_and_unique(): void
     {
         $this->mirror(1, 'Free Bertels', null);
         $this->bertelsFixtureUser($this->bertels, ['email' => 'taken@electrobertels.be']);
         $before = User::count();
         $base = ['account_type' => 'internal', 'employee_id' => 1, 'role_ids' => [$this->roleId('seller')]];
 
-        foreach ([null, '', 'nope', 'free@gmail.com', 'free@claesen-verlichting.be', 'free@electrobertels.be.evil.com', 'TAKEN@ElectroBertels.be', ' taken@electrobertels.be '] as $email) {
+        foreach ([null, '', 'nope', 'TAKEN@ElectroBertels.be', ' taken@electrobertels.be '] as $email) {
             Livewire::test(CreateBertelsUser::class)
                 ->fillForm($base + ['email' => $email])
                 ->call('create')
@@ -179,6 +185,24 @@ final class BertelsUserCreateEmployeeTest extends TestCase
         Notification::assertNothingSent();
 
         // Linked now: it leaves the list.
+        $this->assertSame([], $this->selectOptions(CreateBertelsUser::class, 'employee_id'));
+    }
+
+    // S8 (user: "Precargar y aceptar el email de CAFCA tal cual"): a personal CAFCA e-mail is a
+    // local account with the activation e-mail; it cannot use the warehouse app (Microsoft only).
+    public function test_an_employee_with_a_personal_email_gets_a_local_account_and_the_activation_email(): void
+    {
+        $this->mirror(1, 'Piet Persoonlijk', 'piet@gmail.com');
+
+        Livewire::test(CreateBertelsUser::class)
+            ->fillForm(['account_type' => 'internal', 'employee_id' => 1, 'role_ids' => [$this->roleId('warehouse_worker')]])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $user = User::where('email', 'piet@gmail.com')->firstOrFail();
+        $this->assertSame(1, $user->bertels_employee_id);
+        $this->assertSame($this->bertels->id, $user->organization_id);
+        Notification::assertSentToTimes($user, AccountActivationNotification::class, 1);
         $this->assertSame([], $this->selectOptions(CreateBertelsUser::class, 'employee_id'));
     }
 

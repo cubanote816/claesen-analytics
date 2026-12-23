@@ -53,7 +53,7 @@ class CreateBertelsUser extends CreateRecord
             $name = trim((string) ($employee->name ?: $employee->email));
             $email = strtolower(trim((string) ($data['email'] ?? '')));
             $this->refuseIf(! filter_var($email, FILTER_VALIDATE_EMAIL), 'email', 'Invalid email address.');
-            $this->refuseIf(! str_ends_with($email, '@'.$domain), 'email', "The email must be an @{$domain} address.");
+            // KNX-84 S8: a personal CAFCA address is accepted as is (local account, activation e-mail)
             $employeeId = (int) $employee->id;
         } else {
             $name = trim((string) ($data['external_name'] ?? ''));
@@ -118,15 +118,22 @@ class CreateBertelsUser extends CreateRecord
     }
 
     /**
-     * Only an external worker (local account) is e-mailed its activation link (to /bertels); an
-     * internal employee signs in with Microsoft. Deferred to the commit so a rolled-back creation
+     * A local account (external worker, or an internal employee with a non-corporate address) is
+     * e-mailed its activation link (to /bertels); an @domain employee signs in with Microsoft. Deferred to the commit so a rolled-back creation
      * never e-mails anyone.
      */
     protected function afterCreate(): void
     {
         $user = $this->getRecord();
 
-        if (! $user instanceof User || ($this->data['account_type'] ?? null) !== 'external') {
+        if (! $user instanceof User) {
+            return;
+        }
+        // External worker, or an internal employee whose address is not corporate (KNX-84 S8):
+        // a local account, so it needs the activation link; @domain signs in with Microsoft.
+        $domain = BertelsUserResource::microsoftEmailDomain();
+        $corporate = $domain !== null && str_ends_with(strtolower($user->email), '@'.$domain);
+        if (($this->data['account_type'] ?? null) !== 'external' && $corporate) {
             return;
         }
 

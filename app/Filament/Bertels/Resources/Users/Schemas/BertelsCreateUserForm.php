@@ -52,6 +52,9 @@ class BertelsCreateUserForm
                             ->afterStateUpdated(function (?string $state, Set $set): void {
                                 $employee = $state ? (BertelsUserResource::availableEmployees()[(int) $state] ?? null) : null;
                                 $set('name', $employee ? trim((string) ($employee->name ?: $employee->email)) : '');
+                                // KNX-84 S8: like Claesen, the e-mail CAFCA has for this employee (editable)
+                                $email = $employee ? strtolower(trim((string) $employee->email)) : '';
+                                $set('email', $email !== '' ? $email : null);
                             })
                             ->required(fn (Get $get): bool => $get('account_type') === 'internal')
                             ->visible(fn (Get $get): bool => $get('account_type') === 'internal'),

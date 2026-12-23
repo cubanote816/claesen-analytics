@@ -236,17 +236,18 @@ final class BertelsUserManagementTest extends TestCase
     }
 
     // S3
-    public function test_a_microsoft_account_with_another_domain_is_rejected(): void
+    // KNX-84 S8 ("Precargar y aceptar el email de CAFCA tal cual"): an employee with a personal
+    // address is no longer refused; it becomes a local account that receives the activation e-mail.
+    public function test_an_employee_with_another_domain_becomes_a_local_account(): void
     {
-        $before = User::count();
-
         Livewire::test(CreateBertelsUser::class)
             ->fillForm($this->microsoftForm(['email' => 'marie@gmail.com']))
             ->call('create')
-            ->assertHasFormErrors(['email']);
+            ->assertHasNoFormErrors();
 
-        $this->assertSame($before, User::count());
-        Notification::assertNothingSent();
+        $user = User::where('email', 'marie@gmail.com')->firstOrFail();
+        $this->assertSame($this->bertels->id, $user->organization_id);
+        Notification::assertSentToTimes($user, \Modules\Core\Notifications\AccountActivationNotification::class, 1);
     }
 
     // S3

@@ -23,7 +23,7 @@ return [
         'microsoft_account' => 'Compte Microsoft (@electrobertels.be)',
         'local_account' => 'Compte local (e-mail + mot de passe)',
         'name_placeholder' => 'Sera complété lorsqu\'un employé est sélectionné',
-        'bertels_internal_email_hint' => 'Saisissez l\'adresse @:domain de la personne : c\'est sa connexion Microsoft. Elle doit se terminer par @:domain et ne pas appartenir à un autre utilisateur.',
+        'bertels_internal_email_hint' => 'Rempli avec l\'adresse e-mail que CAFCA a pour cet employé ; vous pouvez la modifier. Une adresse @:domain se connecte avec Microsoft (nécessaire pour l\'app d\'entrepôt) ; toute autre adresse est un compte local qui reçoit un e-mail d\'activation.',
         'internal_email_domain' => 'L\'e-mail doit se terminer par @:domain.',
         'bertels_email_hint' => 'Un compte Microsoft requiert une adresse @:domain et se connecte avec Microsoft. Toute autre adresse est un compte local : elle reçoit un e-mail d\'activation pour définir son mot de passe.',
         'clients' => 'Clients autorisés',

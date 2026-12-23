@@ -23,7 +23,7 @@ return [
         'microsoft_account' => 'Microsoft-account (@electrobertels.be)',
         'local_account' => 'Lokaal account (e-mail + wachtwoord)',
         'name_placeholder' => 'Wordt ingevuld bij selectie medewerker',
-        'bertels_internal_email_hint' => 'Typ het @:domain-adres van de persoon: daarmee meldt die zich aan met Microsoft. Het moet eindigen op @:domain en mag niet van een andere gebruiker zijn.',
+        'bertels_internal_email_hint' => 'Ingevuld met het e-mailadres dat CAFCA voor deze werknemer heeft; je kunt het wijzigen. Een @:domain-adres meldt zich aan met Microsoft (nodig voor de magazijn-app); elk ander adres is een lokaal account dat een activatiemail krijgt.',
         'internal_email_domain' => 'Het e-mailadres moet eindigen op @:domain.',
         'bertels_email_hint' => 'Een Microsoft-account vereist een @:domain-adres en meldt zich aan met Microsoft. Elk ander adres is een lokaal account: het ontvangt een activatiemail om een wachtwoord in te stellen.',
         'clients' => 'Toegestane klanten',
