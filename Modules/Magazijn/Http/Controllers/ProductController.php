@@ -11,6 +11,7 @@ use Modules\Magazijn\Http\Resources\ProductResource;
 use Modules\Magazijn\Models\Product;
 use Modules\Magazijn\Models\StockLevel;
 use Modules\Magazijn\Models\SyncRun;
+use Modules\Magazijn\Services\AppLocation;
 use Modules\Magazijn\Services\Barcode;
 use Modules\Magazijn\Services\ProductMirror;
 use Modules\Magazijn\Services\StockCounter;
@@ -51,12 +52,13 @@ class ProductController extends Controller
         $search = addcslashes($data['search'] ?? '', '%_\\');
 
         return ProductResource::collection(
-            Product::with('stock.user')
+            Product::with(['stock.user', 'appLocationBy'])
                 ->where('is_active', true)
-                ->when($search !== '', fn ($q) => $q->whereAny(['cafca_id', 'reference', 'barcode', 'name', 'location', 'other_locations'], 'like', "%$search%"))
+                ->when($search !== '', fn ($q) => $q->whereAny(['cafca_id', 'reference', 'barcode', 'name', 'location', 'other_locations', 'app_position', 'app_warehouse'], 'like', "%$search%"))
                 ->when($filter === 'counted', fn ($q) => $q->whereHas('stock'))
                 ->when($filter === 'pending', fn ($q) => $q->whereDoesntHave('stock'))
-                ->orderBy('location')->orderBy('reference')->orderBy('id')
+                // The location shown: the one from the app when CAFCA has no position (KNX-83)
+                ->orderByRaw('case when cafca_position is null and app_position is not null then app_position else location end')->orderBy('reference')->orderBy('id')
                 ->paginate(30)
         );
     }
@@ -66,7 +68,24 @@ class ProductController extends Controller
         $data = $request->validated();
         $count = $counter->record($product, $request->user(), (string) $data['quantity'], (int) $data['expected_version'], $data['client_uuid']);
 
-        return response()->json(new ProductResource($product->fresh('stock.user')), $count->wasRecentlyCreated ? 201 : 200);
+        return response()->json(new ProductResource($product->fresh(['stock.user', 'appLocationBy'])), $count->wasRecentlyCreated ? 201 : 200);
+    }
+
+    /** KNX-83: the CAFCA warehouses an app location can be put in. */
+    public function warehouses(AppLocation $locations): JsonResponse
+    {
+        return response()->json(['warehouses' => $locations->warehouses()]);
+    }
+
+    /** KNX-83: 422 when the product has a CAFCA position, the warehouse is not a CAFCA one or the position is empty or too long. */
+    public function setLocation(Request $request, Product $product, AppLocation $locations): ProductResource
+    {
+        return new ProductResource($locations->assign($product, $request->user(), $request->input('warehouse'), $request->input('position'))->load('stock.user', 'appLocationBy'));
+    }
+
+    public function removeLocation(Request $request, Product $product, AppLocation $locations): ProductResource
+    {
+        return new ProductResource($locations->remove($product, $request->user())->load('stock.user', 'appLocationBy'));
     }
 
     public function summary(): JsonResponse

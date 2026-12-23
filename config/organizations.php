@@ -44,6 +44,7 @@ use Modules\Intelligence\Models\MirrorSyncRun;
 use Modules\Intelligence\Models\OfferSimulation;
 use Modules\Intelligence\Models\PriceIndex;
 use Modules\Magazijn\Models\InventoryArchiveLine as MagazijnInventoryArchiveLine;
+use Modules\Magazijn\Models\LocationChange as MagazijnLocationChange;
 use Modules\Magazijn\Models\Product as MagazijnProduct;
 use Modules\Magazijn\Models\StockCount as MagazijnStockCount;
 use Modules\Magazijn\Models\StockLevel as MagazijnStockLevel;
@@ -314,6 +315,7 @@ return [
         ], 'bertels-cafca'),
         array_fill_keys([
             MagazijnInventoryArchiveLine::class,
+            MagazijnLocationChange::class,
             MagazijnProduct::class,
             MagazijnStockCount::class,
             MagazijnStockLevel::class,

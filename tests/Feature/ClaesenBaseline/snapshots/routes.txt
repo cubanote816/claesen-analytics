@@ -10,6 +10,7 @@ DELETE api/v1/fieldops/structures/{structure}/terrains/{terrain} | name=api. | a
 DELETE api/v1/fieldops/terrains/{terrain} | name=api. | action=Modules\FieldOps\Http\Controllers\TerrainController@destroy | middleware=api,auth:sanctum,SetLocaleFromHeader,EnforceFieldOpsTenantAccess,organization:claesen
 DELETE api/v1/intelligence/{intelligence} | name=api.intelligence.destroy | action=Modules\Intelligence\Http\Controllers\IntelligenceController@destroy | middleware=api,auth:sanctum,organization:claesen
 DELETE api/v1/knx/planning | name=api.knx.planning.destroy | action=Modules\Knx\Http\Controllers\PlanningController@destroy | middleware=knx.enabled,api,auth:sanctum,organization:electro-bertels,EnsureKnxApp:office
+DELETE api/v1/magazijn/products/{product}/location | name=api.magazijn.products.location.remove | action=Modules\Magazijn\Http\Controllers\ProductController@removeLocation | middleware=api,auth:sanctum,EnsureBertelsPanelAccess,throttle:60,1,magazijn-location
 DELETE api/v1/mailings/{mailing} | name=api.mailing.destroy | action=Modules\Mailing\Http\Controllers\MailingController@destroy | middleware=api,auth:sanctum,organization:claesen
 DELETE api/v1/performances/{performance} | name=api.performance.destroy | action=Modules\Performance\Http\Controllers\PerformanceController@destroy | middleware=api,auth:sanctum,organization:claesen
 DELETE api/v1/prospects/{prospect} | name=api.prospects.destroy | action=Modules\Prospects\Http\Controllers\ProspectsController@destroy | middleware=api,auth:sanctum,organization:claesen
@@ -135,6 +136,7 @@ GET|HEAD api/v1/magazijn/products | name=api.magazijn.products.index | action=Mo
 GET|HEAD api/v1/magazijn/products/lookup | name=api.magazijn.products.lookup | action=Modules\Magazijn\Http\Controllers\ProductController@lookup | middleware=api,auth:sanctum,EnsureBertelsPanelAccess,throttle:120,1,magazijn-lookup
 GET|HEAD api/v1/magazijn/products/search | name=api.magazijn.products.search | action=Modules\Magazijn\Http\Controllers\ProductController@search | middleware=api,auth:sanctum,EnsureBertelsPanelAccess,throttle:40,1,magazijn-search
 GET|HEAD api/v1/magazijn/summary | name=api.magazijn.summary | action=Modules\Magazijn\Http\Controllers\ProductController@summary | middleware=api,auth:sanctum,EnsureBertelsPanelAccess
+GET|HEAD api/v1/magazijn/warehouses | name=api.magazijn.warehouses | action=Modules\Magazijn\Http\Controllers\ProductController@warehouses | middleware=api,auth:sanctum,EnsureBertelsPanelAccess
 GET|HEAD api/v1/mailings | name=api.mailing.index | action=Modules\Mailing\Http\Controllers\MailingController@index | middleware=api,auth:sanctum,organization:claesen
 GET|HEAD api/v1/mailings/{mailing} | name=api.mailing.show | action=Modules\Mailing\Http\Controllers\MailingController@show | middleware=api,auth:sanctum,organization:claesen
 GET|HEAD api/v1/me | name=api.safety.api.me | action=Modules\Safety\Http\Controllers\AuthController@me | middleware=api,auth:sanctum,organization:claesen
@@ -548,6 +550,7 @@ PUT api/v1/fieldops/structures/{structure}/terrains/{terrain} | name=api. | acti
 PUT api/v1/fieldops/terrains/{terrain} | name=api. | action=Modules\FieldOps\Http\Controllers\TerrainController@update | middleware=api,auth:sanctum,SetLocaleFromHeader,EnforceFieldOpsTenantAccess,organization:claesen
 PUT api/v1/fieldops/terrains/{terrain}/outline | name=api. | action=Modules\FieldOps\Http\Controllers\TerrainController@putOutline | middleware=api,auth:sanctum,SetLocaleFromHeader,EnforceFieldOpsTenantAccess,organization:claesen
 PUT api/v1/knx/planning | name=api.knx.planning.store | action=Modules\Knx\Http\Controllers\PlanningController@store | middleware=knx.enabled,api,auth:sanctum,organization:electro-bertels,EnsureKnxApp:office
+PUT api/v1/magazijn/products/{product}/location | name=api.magazijn.products.location.set | action=Modules\Magazijn\Http\Controllers\ProductController@setLocation | middleware=api,auth:sanctum,EnsureBertelsPanelAccess,throttle:60,1,magazijn-location
 PUT api/v1/user/preferences | name=api. | action=Modules\Core\Http\Controllers\UserPreferencesController@update | middleware=api,auth:sanctum,EnsurePasswordIsSet
 PUT api/v1/user/preferences/advanced | name=api. | action=Modules\Core\Http\Controllers\UserPreferencesController@updateAdvanced | middleware=api,auth:sanctum,EnsurePasswordIsSet
 PUT storage/{path} | name=storage.local.upload | action=Closure | middleware=

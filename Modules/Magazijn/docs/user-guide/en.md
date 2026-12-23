@@ -3,7 +3,7 @@ module: Magazijn
 title: Warehouse stock
 navigation_label: Warehouse
 locale: en
-summary: How the office of Electro Bertels follows the counted warehouse stock — the list and the history of counts, the archive of earlier years, the Excel export, correcting a count and the state of the CAFCA sync.
+summary: How the office of Electro Bertels follows the counted warehouse stock — the list and the history of counts, the archive of earlier years, the Excel export, correcting a count, locations assigned from the app and the state of the CAFCA sync.
 filament: app/Filament/Bertels/Magazijn
 ---
 ## Overview {#overview}
@@ -35,6 +35,30 @@ Downloads the same Excel file as the app. The sheet `Inventaris <year>` has a ti
 Use it when a count is wrong. Enter the new [[label:magazijn.fields.quantity]] (0 to 999999, up to 3 decimals) and save. The correction is recorded as a new count under your name; earlier counts stay in the history.
 
 If somebody counted the same product after you opened the window, nothing is saved and a warning appears. Close the window, check the new count and correct it again if it is still needed. The button is on every row of the list and on the page of the product.
+
+## Locations assigned from the app {#app-location}
+
+Some products have no position in CAFCA (CAFCA only knows the warehouse, or nothing). When the warehouse decides so, such a product gets a location from the app: a warehouse from the CAFCA list and a free-text position (up to 100 characters). Whoever can use these screens, and the app, can assign, change and remove it. It is always marked as assigned from the app: in the list the position is an amber badge (hover it to see who assigned it and when), the detail page shows it the same way, and the Excel export gives the Magazijn and Positie cells a light amber fill with a legend line. A product that has a position in CAFCA never gets an app location; CAFCA always wins.
+
+Use the filter [[label:magazijn.filters.app_location]] to list the products with a location from the app. Search also finds the position assigned from the app.
+
+On the page of a product, the table [[label:magazijn.location_history.heading]] lists every assignment, change and removal: when, what happened, the warehouse and position before and after, and who did it. The history cannot be edited or deleted.
+
+### [[action:magazijn.actions.assign_location]] {#action-stock-assign_location}
+
+Available on the rows of the list and on the page of every product that has no position in CAFCA. Choose the [[label:magazijn.fields.warehouse]] (only the CAFCA warehouses are offered) and enter the [[label:magazijn.fields.position]], then save. When the product already has a location from the app the button is called [[action:magazijn.actions.change_location]] and the window opens with the current values; saving the same values changes nothing. Nothing is written to CAFCA.
+
+### [[action:magazijn.actions.remove_location]] {#action-stock-remove_location}
+
+Removes the location assigned from the app, after a confirmation. The product shows what CAFCA knows again and the removal is kept in the history. The button only appears on products that have a location from the app.
+
+## From the app to CAFCA {#app-location-workflow}
+
+1. In the list, use the filter [[label:magazijn.filters.app_location]]: these are the locations the warehouse assigned that CAFCA does not know yet.
+2. Enter each position in CAFCA.
+3. Press [[action:magazijn.actions.sync_now]] on the [[nav:navigation.groups.magazijn > magazijn.sync.navigation_label]] page (or wait for the next hourly copy).
+
+When the copy finds a position in CAFCA for a product with a location from the app, the CAFCA position replaces it: the app location is cleared and the history gets the entry [[label:magazijn.location_history.actions.cafca_override]] without a user. As long as CAFCA has no position, the location from the app stays untouched by the copy.
 
 ## Archive {#archive}
 

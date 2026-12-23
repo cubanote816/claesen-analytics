@@ -4,8 +4,10 @@ namespace Modules\Magazijn\Services;
 
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Modules\Magazijn\Cafca\CafcaProduct;
 use Modules\Magazijn\Cafca\CafcaProductSource;
+use Modules\Magazijn\Models\LocationChange;
 use Modules\Magazijn\Models\Product;
 use Modules\Magazijn\Models\SyncRun;
 use Throwable;
@@ -13,7 +15,7 @@ use Throwable;
 /** Mantiene la copia local de los productos de CAFCA. Nunca toca el stock. */
 class ProductMirror
 {
-    private const UPDATABLE = ['reference', 'barcode', 'name', 'brand', 'unit', 'warehouse', 'location', 'other_locations', 'unit_price', 'is_active', 'synced_at', 'updated_at'];
+    private const UPDATABLE = ['reference', 'barcode', 'name', 'brand', 'unit', 'warehouse', 'location', 'cafca_position', 'other_locations', 'unit_price', 'is_active', 'synced_at', 'updated_at'];
 
     public function __construct(private readonly CafcaProductSource $cafca) {}
 
@@ -111,7 +113,7 @@ class ProductMirror
 
         $this->upsert($found);
         $order = array_flip(array_map(static fn (CafcaProduct $p) => $p->cafcaId, $found));
-        $products = Product::with('stock.user')->whereIn('cafca_id', array_map('strval', array_keys($order)))->get()
+        $products = Product::with(['stock.user', 'appLocationBy'])->whereIn('cafca_id', array_map('strval', array_keys($order)))->get()
             ->sortBy(static fn (Product $p) => $order[$p->cafca_id])->values();
 
         return ['products' => $products, 'cafca_available' => true];
@@ -121,7 +123,7 @@ class ProductMirror
     {
         $like = addcslashes($term, '%_\\');
 
-        return Product::with('stock.user')->where('is_active', true)
+        return Product::with(['stock.user', 'appLocationBy'])->where('is_active', true)
             ->where(fn ($q) => $q->whereLike('cafca_id', "$like%")->orWhereLike('reference', "%$like%")
                 ->orWhere(function ($q) use ($term) {
                     foreach (preg_split('/\s+/', $term) as $word) {
@@ -135,7 +137,7 @@ class ProductMirror
     /** @param list<string> $codes */
     private function active(array $codes): Collection
     {
-        return Product::with('stock.user')->where('is_active', true)->whereIn('barcode', $codes)->orderBy('reference')->get();
+        return Product::with(['stock.user', 'appLocationBy'])->where('is_active', true)->whereIn('barcode', $codes)->orderBy('reference')->get();
     }
 
     /** @param iterable<CafcaProduct> $products */
@@ -146,8 +148,40 @@ class ProductMirror
             $rows[] = $product->toMirror() + ['is_active' => true, 'synced_at' => now()] + ($runId ? ['last_sync_run_id' => $runId] : []);
         }
 
-        if ($rows !== []) {
+        if ($rows === []) {
+            return;
+        }
+
+        DB::transaction(function () use ($rows, $runId) {
+            $this->cafcaTakesOver($rows);
             Product::upsert($rows, ['cafca_id'], $runId ? [...self::UPDATABLE, 'last_sync_run_id'] : self::UPDATABLE);
+        });
+    }
+
+    /**
+     * KNX-83 S7, "CAFCA manda": a product with a location from the app whose CAFCA data now has a
+     * position loses the app location, and the history keeps what it was. The app columns are never
+     * in the upsert, so without a CAFCA position the sync leaves them untouched.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function cafcaTakesOver(array $rows): void
+    {
+        $ids = array_column(array_filter($rows, fn (array $row) => $row['cafca_position'] !== null), 'cafca_id');
+        if ($ids === []) {
+            return;
+        }
+
+        $overridden = Product::whereIn('cafca_id', $ids)->whereNotNull('app_position')->lockForUpdate()->get();
+        foreach ($overridden as $product) {
+            LocationChange::create([
+                'product_id' => $product->id,
+                'user_id' => null,
+                'action' => 'cafca_override',
+                'warehouse_before' => $product->app_warehouse,
+                'position_before' => $product->app_position,
+            ]);
+            $product->forceFill(['app_warehouse' => null, 'app_position' => null, 'app_location_by' => null, 'app_location_at' => null])->save();
         }
     }
 }

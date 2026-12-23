@@ -4,7 +4,7 @@ Recuento de stock por código de barras para el almacén de Electro Bertels. Cop
 
 ## Qué hay que configurar en un entorno
 
-1. `php artisan migrate`. Crea cuatro tablas, todas con el prefijo `magazijn_` (`magazijn_sync_runs`, `magazijn_products`, `magazijn_stock_levels`, `magazijn_stock_counts`). No cambia ninguna existente.
+1. `php artisan migrate`. Crea las tablas con el prefijo `magazijn_` (`magazijn_sync_runs`, `magazijn_products`, `magazijn_stock_levels`, `magazijn_stock_counts`, …). Las migraciones posteriores solo añaden columnas o tablas (KNX-83: columnas `cafca_position` y `app_*` en `magazijn_products` y la tabla `magazijn_location_changes`).
 2. Variables de `.env` (opcionales):
 
 | Variable | Para qué |
@@ -28,7 +28,23 @@ El módulo lee a través de su propia copia de la conexión (`magazijn_cafca`), 
 | GET | `products/lookup?barcode=` | Busca por código de barras (UPC-A y EAN-13 equivalen); si falta en el espejo, lo trae de CAFCA |
 | GET | `products/search?term=` | Búsqueda en vivo en CAFCA (`art_id-art_type`, referencia, palabras del nombre); si CAFCA no responde, usa el espejo |
 | POST | `products/{id}/counts` | Guarda un conteo (`quantity`, `expected_version`, `client_uuid`); reintentos con el mismo `client_uuid` no cuentan dos veces; versión vieja → 409 |
+| GET | `warehouses` | Almacenes de CAFCA conocidos por el espejo (`{ warehouses: [...] }`, orden natural) |
+| PUT | `products/{id}/location` | Asigna o cambia la ubicación desde la app (`warehouse`, `position`) a un artículo sin posición en CAFCA; 422 si tiene posición en CAFCA, el almacén no es de CAFCA o la posición está vacía o pasa de 100 caracteres |
+| DELETE | `products/{id}/location` | Quita la ubicación asignada desde la app (422 si el artículo tiene posición en CAFCA) |
 | GET | `export?scope=counted\|all` | Excel (`Inventaris <año>` + `Tellingen`), ver «Excel» abajo |
+
+## Ubicación asignada desde la app (KNX-83)
+
+Un artículo sin posición en CAFCA (`magazijn_products.cafca_position` nulo; hoy `location` guarda entonces el nombre del almacén) puede recibir una ubicación desde la app o el panel: almacén de CAFCA + posición (texto, máx. 100). Cualquiera con acceso a Magazijn (`MagazijnAccess`).
+
+- **Datos.** `app_warehouse`, `app_position`, `app_location_by`, `app_location_at` en `magazijn_products`; el sync **nunca** los escribe, salvo para borrarlos (ver abajo). Historial en `magazijn_location_changes` (`set`, `change`, `remove`, `cafca_override`; antes/después de almacén y posición, usuario nulo en `cafca_override`).
+- **Un solo servicio.** `Services/AppLocation` (asignar, quitar, lista de almacenes, elegibilidad, historial). La API y las acciones del panel lo usan; no hay otro camino de escritura. Guardar los mismos valores no escribe historial.
+- **Ubicación mostrada.** La posición de CAFCA si existe; si no, la de la app; si no, el comportamiento de antes (nombre del almacén). `ProductResource` mantiene `warehouse`/`location` como valores mostrados y añade `location_source` (`cafca` | `app` | null) y `app_location` (`{ warehouse, position, by, at }` o null). El Excel, el panel y `products?search=` (que también busca `app_position`/`app_warehouse`) usan la misma regla (`Product::effectiveLocation()`).
+- **CAFCA manda.** En `ProductMirror` (sync programado, «Sync now» y copias por consulta), si CAFCA trae posición para un producto con ubicación de la app, se vacían los campos `app_*` y se escribe una fila `cafca_override` (sin usuario) en la misma transacción. Sin posición en CAFCA, la ubicación de la app se mantiene.
+- **Panel.** Voorraad: insignia ámbar en la lista, filtro «Locatie uit de app», acciones asignar/cambiar y quitar (fila y página del producto) y el historial en la página del producto (`LocationChangesRelationManager`, solo lectura).
+- **Excel.** Las celdas Magazijn/Positie de esas filas llevan fondo ámbar claro y, bajo el subtítulo, una leyenda «Oranje = locatie toegewezen in de app, nog niet in CAFCA» (solo si hay alguna). Sin fórmulas.
+- **Flujo de oficina.** Filtro «Locatie uit de app» → escribir la posición en CAFCA → «Sync now».
+- `GET warehouses` devuelve los almacenes de los productos activos del espejo. `PUT`/`DELETE …/location` tienen su propio límite (`magazijn-location`, 60/min).
 
 ## Excel (KNX-78 S8)
 
