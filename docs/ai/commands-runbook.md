@@ -499,6 +499,21 @@ php artisan magazijn:sync
 
 ---
 
+### `magazijn:import-candidates` (MAG-11)
+
+**Función:** Carga inicial de los artículos de `Inventaris.xlsx` (hojas `2025` y `2026`) que CAFCA no tiene como **candidatos** de "Nieuwe producten" (`magazijn_candidates` + `magazijn_candidate_counts`, solo MySQL propio; nunca escribe en CAFCA ni toca stock de productos). Un candidato por artículo distinto (artikelnummer, si no la descripción normalizada), con `source` `inventaris_2026` (si está contado en 2026) o `inventaris_2025`, `source_row`, magazijn/positie de 2025 cuando existe, y un conteo con la cantidad de 2026 (si no, la de 2025, con la nota `Inventaris 2025 (niet geteld in 2026)`). Excluye las filas cuyo artikelnummer ya está en el espejo de CAFCA. Idempotente: un artículo ya importado (misma clave) no se toca ni se vuelve a contar. Calcula las sugerencias "Lijkt op…" al terminar. Correr **siempre primero con `--dry-run`**.
+
+```bash
+php artisan magazijn:import-candidates /ruta/Inventaris.xlsx --user=<email> --dry-run
+php artisan magazijn:import-candidates /ruta/Inventaris.xlsx --user=<email>
+```
+
+**Opciones:** `path` (obligatorio); `--user=<email>` obligatorio, usuario **activo** bajo el que quedan reportados los candidatos y sus conteos; `--dry-run` lee y reporta sin escribir.
+
+**Salida:** `Sheets read: 2025 (N rows), 2026 (M rows).`, `Articles not in CAFCA: …`, `Candidates: X to create, Y already imported.`, `Counts: …`, y `Dry run: nothing was written.` o `Imported. Candidates created: X. Counts recorded: Y.`
+
+**Códigos de salida:** `0` OK o dry-run; `1` archivo inexistente o ilegible, falta la hoja 2025 o 2026, `--user` ausente o sin usuario activo con ese email, o error durante la carga (todo en una transacción: no queda nada a medias).
+
 ### `magazijn:import-inventaris` (KNX-82)
 
 **Función:** Importa el `Inventaris.xlsx` de la oficina: archiva una hoja entera (solo lectura, `magazijn_inventory_archive_lines`) y registra como conteos las filas de otra hoja que coinciden con un producto del espejo (vía `StockCounter`: historial + stock). Es operativo y escribe datos: correr **siempre primero con `--dry-run`**.

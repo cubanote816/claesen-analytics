@@ -3,7 +3,7 @@ module: Magazijn
 title: Warehouse stock
 navigation_label: Warehouse
 locale: en
-summary: How the office of Electro Bertels follows the counted warehouse stock — the list and the history of counts, the archive of earlier years, the Excel export, correcting a count, locations assigned from the app and the state of the CAFCA sync.
+summary: How the office of Electro Bertels follows the counted warehouse stock — the list and the history of counts, the archive of earlier years, the products that are not in CAFCA yet, the Excel export, correcting a count, locations assigned from the app and the state of the CAFCA sync.
 filament: app/Filament/Bertels/Magazijn
 ---
 ## Overview {#overview}
@@ -110,6 +110,60 @@ Search looks in the warehouse, the position, the reference and the description. 
 ### [[action:magazijn.archive.actions.export]] {#action-archive-export}
 
 Downloads one archived year as an Excel file. Choose the [[label:magazijn.archive.fields.year]]; only years that are archived are offered. The sheet `Inventaris <year> (archief)` has the title "Electro Bertels · Inventaris <year> (archief)", the export date and the number of lines, and then the lines grouped per warehouse with a subtotal per group. The articles of the block [[label:magazijn.archive.blocks.outside]] form their own group "Buiten CAFCA" at the end. The file ends with TOTAAL (all groups) and the total of CAFCA without the group "Buiten CAFCA". The totals are values, not formulas. The file is named `bertels-inventaris-archief-` followed by the year.
+
+## New products {#candidates}
+
+Some articles are not in CAFCA yet. The warehouse reports them from the app instead of losing them, and the office creates them in CAFCA by hand later. [[nav:navigation.groups.magazijn > magazijn.candidates.navigation_label]] is that list. Nothing here writes to CAFCA: the list only exists in Magazijn, and a product that you mark as created in CAFCA arrives through the normal copy.
+
+Everyone who can use the warehouse screens can open it. Candidates cannot be created, edited or deleted by hand here: they come from the app or from the initial load, and the office only closes them.
+
+## How a product is reported {#candidates-app}
+
+The backend already accepts these reports; the screens in the warehouse app follow in a later release of the app.
+
+When a scan or a search finds nothing in the app, the warehouse person can report the product: the scanned barcode (prefilled), the description (required), the brand, the supplier reference, the unit, the location (warehouse and position), the counted quantity and, optionally, up to five photos. The candidate is saved under the person who reported it. While it is waiting it can be counted again, like any product; each count stays in the history.
+
+Before saving, the app asks whether it is one of the articles that look alike (see “Is it one of these?” below). If the person picks an existing article, that article is counted and no candidate is made.
+
+## Is it one of these? {#candidates-matching}
+
+The app and the screen look for existing articles (the CAFCA copy, live search included) and for other waiting candidates that look like the reported product:
+
+- **Strong:** the same EAN (a 12 digit UPC-A and the same code as 13 digit EAN count as one), the same reference after ignoring case, spaces, dashes and dots, or the same supplier reference.
+- **Weak:** a similar name. Numbers and measures weigh more than words, so “4x16” is not “4x10”.
+- **Same family:** the same name with another reference prefix and its own EAN (for example Niko 100- and 101-) is only a hint, never a duplicate.
+
+Each suggestion shows how sure it is (a percentage) and why. The suggestions are stored when a product is reported or loaded and can be refreshed with [[action:magazijn.candidates.actions.refresh_suggestions]] after the next CAFCA copy brought new articles.
+
+## The list {#candidates-list}
+
+[[nav:navigation.groups.magazijn > magazijn.candidates.navigation_label]] shows the [[label:magazijn.candidates.fields.photo]], the [[label:magazijn.fields.barcode]], the [[label:magazijn.fields.name]], the latest [[label:magazijn.fields.quantity]], the [[label:magazijn.fields.location]], who reported it ([[label:magazijn.candidates.fields.reported_by]]), when ([[label:magazijn.candidates.fields.reported_at]]), the [[label:magazijn.candidates.fields.status]] and the best [[label:magazijn.candidates.fields.suggestion]] with its confidence. The statuses are [[label:magazijn.candidates.statuses.pending]], [[label:magazijn.candidates.statuses.existing]], [[label:magazijn.candidates.statuses.created_in_cafca]] and [[label:magazijn.candidates.statuses.rejected]].
+
+The list opens on the waiting candidates. Filter on [[label:magazijn.candidates.fields.status]], on [[label:magazijn.candidates.fields.source]] ([[label:magazijn.candidates.sources.app]], [[label:magazijn.candidates.sources.inventaris_2025]] or [[label:magazijn.candidates.sources.inventaris_2026]]) or on whether a candidate looks like an article. Sort on the suggestion, or group by it, to see the candidates that look alike next to each other. Search looks in the barcode, the description and the location. Open a candidate to see all its data, every suggestion with its reason, its photos and the table [[label:magazijn.candidates.counts.heading]].
+
+### [[action:magazijn.candidates.actions.mark_existing]] {#action-candidate-mark_existing}
+
+Use it when the candidate turns out to be an article CAFCA already has. Search the article (the best suggestion is prefilled) and confirm. The candidate gets the status [[label:magazijn.candidates.statuses.existing]] and keeps the link, your name and the time. Its latest count becomes the count of the article, recorded under your name like a correction. If the article was already counted, that count is not overwritten: you get a warning and the candidate's count stays in its own history. Nothing is written to CAFCA. Only waiting candidates can be linked.
+
+### [[action:magazijn.candidates.actions.mark_created_in_cafca]] {#action-candidate-mark_created_in_cafca}
+
+Use it after you created the product in CAFCA by hand. The candidate gets the status [[label:magazijn.candidates.statuses.created_in_cafca]]; the article itself arrives in Magazijn with the next copy from CAFCA, where it can be counted. The counts of the candidate stay in its history.
+
+### [[action:magazijn.candidates.actions.reject]] {#action-candidate-reject}
+
+Use it when the product must not be created in CAFCA (a mistake, a duplicate you found yourself). Enter the [[label:magazijn.candidates.fields.reason]] (up to 500 characters); the candidate gets the status [[label:magazijn.candidates.statuses.rejected]] and the reason stays on it.
+
+### [[action:magazijn.candidates.actions.export]] (selection) {#action-candidate-export_bulk}
+
+Select the candidates you are going to create in CAFCA and use the action in the toolbar. The Excel sheet `Nieuwe producten` has the fields in the order CAFCA asks for them: Referentie / lev.ref., Omschrijving, Merk, Eenheid, EAN, Magazijn, Positie, Aantal and Gemeld door, grouped by warehouse and ordered by position. Texts stay texts (an EAN keeps its leading zero). The file is named `bertels-nieuwe-producten-` followed by the date and time.
+
+### [[action:magazijn.candidates.actions.refresh_suggestions]] {#action-candidate-refresh_suggestions}
+
+Looks again for existing articles that look like each waiting candidate. Run it after the CAFCA copy brought new articles, for example after you created products in CAFCA. It only reads.
+
+## Initial load of the products outside CAFCA {#candidates-initial-load}
+
+The articles of the office's `Inventaris.xlsx` that CAFCA does not know (sheets 2025 and 2026) are loaded once by IT as candidates with source [[label:magazijn.candidates.sources.inventaris_2025]] or [[label:magazijn.candidates.sources.inventaris_2026]]: one per article, with the location from 2025 when it has one and a count with the 2026 quantity (or the 2025 quantity, noted as such). Running the load again never duplicates a candidate.
 
 ## CAFCA sync {#cafca-sync}
 

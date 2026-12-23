@@ -314,6 +314,16 @@ Una sola vez, con el archivo real de la oficina (datos de negocio: no va al repo
 - [ ] Sin `--dry-run`, con el mismo comando: archiva 2025 y registra los conteos de 2026 bajo ese usuario (historial + stock). Repetirlo no duplica nada. Salida `1` y nada escrito si el archivo, la hoja o el usuario no son válidos.
 - [ ] Comprobar en el panel `bertels` → Magazijn → Archief (lista, filtros y export) y en Voorraad los productos contados.
 
+### Productos fuera de CAFCA — "Nieuwe producten" (MAG-11)
+
+Candidatos que el almacén reporta desde la app y que la oficina da de alta en CAFCA a mano. Solo escribe en MySQL propio; CAFCA se lee a través del espejo existente.
+
+- [ ] `php artisan migrate`: crea `magazijn_candidates` y `magazijn_candidate_counts` y añade `magazijn_products.supplier_reference` (aditiva, reversible); no cambia columnas existentes ni toca CAFCA.
+- [ ] `php artisan magazijn:sync` una vez a mano tras el deploy: llena `supplier_reference` (`stock.supp_ref`, solo `SELECT`) en el espejo. Si la columna real de CAFCA no se llama `supp_ref`, el sync falla en lectura: confirmar con una consulta de solo lectura antes del deploy.
+- [ ] Fotos de candidatos: Media Library, colección `photos`, disco `public` (`MEDIA_DISK`); `php artisan storage:link` ya hecho; JPEG/PNG/WebP hasta 5 MB, máximo 5 por candidato.
+- [ ] Una sola vez, con el archivo real: `php artisan magazijn:import-candidates /tmp/Inventaris.xlsx --user=<email> --dry-run` (≈341 candidatos esperados; no escribe nada) y después el mismo comando sin `--dry-run`. Repetirlo no duplica. Borrar el archivo de `/tmp` al terminar.
+- [ ] Comprobar en el panel `bertels` → Magazijn → Nieuwe producten: lista, filtros, "Is bestaand artikel", "Aangemaakt in CAFCA", "Afwijzen" y la exportación a Excel; con un usuario Claesen no `super_admin` la pantalla da 403.
+
 ### App Magazijn (KNX-79)
 
 Login de la app Magazijn (Electro Bertels) con Microsoft + cookie de sesión Sanctum (sin Bearer).
