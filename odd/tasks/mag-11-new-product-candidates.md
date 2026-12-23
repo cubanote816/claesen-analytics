@@ -14,8 +14,8 @@ Backend (claesen-analytics, branch to create from `main` when the worktree is fr
 
 ## Tasks
 
-- T1 — Backend: candidates model + API (report, search suggestions, count) + panel list/actions/export + initial load + tests. Commit: MAG-11 backend commit (see git log). Evidence: RED scoring 12 failed, API 21 failed, panel 20 failed → final 468 passed (2393 assertions), docs:check-modules green; dry-run on the real Inventaris.xlsx: 317 candidates, 317 counts (61 from 2026, 256 from 2025). OPEN before PR: confirm the CAFCA column `stock.supp_ref` exists (dev cannot reach CAFCA right now: login timeout).
-- T2 — App: report flow + "Is het een van deze?" + counting a candidate. Commit: pending.
+- T1 — Backend: candidates model + API (report, search suggestions, count) + panel list/actions/export + initial load + tests. Commit: MAG-11 backend commit (see git log). Evidence: RED scoring 12 failed, API 21 failed, panel 20 failed → final 468 passed (2393 assertions), docs:check-modules green; dry-run on the real Inventaris.xlsx: 317 candidates, 317 counts (61 from 2026, 256 from 2025). `stock.supp_ref` confirmed in production (L4).
+- T2 — App: report flow + "Is het een van deze?" + counting a candidate. Commit: app 7a62812 (electro-bertels-magazijn `feat/mag-11-new-products`); typecheck, lint, vitest 75, e2e 26, build OK.
 - T3 (later) — Auto-reconcile after sync (EAN/ref match → "Gevonden in CAFCA") and the CAFCA duplicates report (idea 5).
 
 ## Log
@@ -23,3 +23,4 @@ Backend (claesen-analytics, branch to create from `main` when the worktree is fr
 - L1 — Brainstorm + evidence (S7), decisions S2 (2026-12-23).
 - L2 — Initial load is 317 distinct articles, not 341 (341 was a row count; 317 = S7 "without an exact reference"). The artikelnummer goes to `supplier_reference`. "Is bestaand artikel" never overwrites an existing product count (warns; candidate count stays in its history). Parked (not pushed) because of a new top-priority requirement (guest mode).
 - L3 — MAG-12 S7 for candidates: a guest report/count stores the chosen CAFCA user (id + login), IP and user agent on `magazijn_candidates` and `magazijn_candidate_counts` (additive migration, filled by `CandidateRegistry` via `GuestMode::attribution`); the panel shows "Gast van NAME (LOGIN)" for reporter and counted-by; the API keeps the guest account name "Gast" (as for stock counts).
+- L4 — Production INFORMATION_SCHEMA check by the user: CAFCA `stock` has `supp_ref` (and `supplier_id`).
