@@ -125,6 +125,11 @@
             "pestphp/pest-plugin": true,
             "php-http/discovery": true,
             "wikimedia/composer-merge-plugin": true
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-fzw3-cjhk-3239": "CLA-869: openspout XLSX/ODS reader DoS (GHSA-84qc-g7hh-cwgg). Fixed only in 5.16.1, blocked by filament/actions ^4.23. Only reader in use: magazijn:import-inventaris (CLI, admin-supplied file). Remove when Filament allows openspout >=5.16.1."
+            }
         }
     },
     "minimum-stability": "stable",
