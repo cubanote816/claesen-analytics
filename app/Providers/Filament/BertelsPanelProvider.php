@@ -223,9 +223,12 @@ class BertelsPanelProvider extends PanelProvider
                 UpdateUserActivity::class,
                 ResolveOrganizationContext::class,
                 \Modules\Core\Http\Middleware\EnsureUserBelongsToPanelSite::class,
+                // KNX-84: warehouse_worker (alone) is the Magazijn app's role, not a panel one.
+                \App\Filament\Bertels\Http\Middleware\RefuseWarehouseWorkerOnly::class,
             ])
             ->persistentMiddleware([
                 \Modules\Core\Http\Middleware\EnsureUserBelongsToPanelSite::class,
+                \App\Filament\Bertels\Http\Middleware\RefuseWarehouseWorkerOnly::class,
             ])
             ->authMiddleware([
                 Authenticate::class,
