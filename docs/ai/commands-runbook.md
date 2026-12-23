@@ -506,13 +506,15 @@ php artisan magazijn:sync
 ```bash
 php artisan magazijn:import-candidates /ruta/Inventaris.xlsx --user=<email> --dry-run
 php artisan magazijn:import-candidates /ruta/Inventaris.xlsx --user=<email>
+# Solo la hoja 2026 (decisión del usuario para la carga real: sus artículos y sus cantidades, nada de 2025)
+php artisan magazijn:import-candidates /ruta/Inventaris.xlsx --user=<email> --sheet=2026 --dry-run
 ```
 
-**Opciones:** `path` (obligatorio); `--user=<email>` obligatorio, usuario **activo** bajo el que quedan reportados los candidatos y sus conteos; `--dry-run` lee y reporta sin escribir.
+**Opciones:** `path` (obligatorio); `--user=<email>` obligatorio, usuario **activo** bajo el que quedan reportados los candidatos y sus conteos; `--sheet=2025|2026` lee solo esa hoja (artículos, ubicación y cantidades de esa hoja; no exige la otra); `--dry-run` lee y reporta sin escribir.
 
-**Salida:** `Sheets read: 2025 (N rows), 2026 (M rows).`, `Articles not in CAFCA: …`, `Candidates: X to create, Y already imported.`, `Counts: …`, y `Dry run: nothing was written.` o `Imported. Candidates created: X. Counts recorded: Y.`
+**Salida:** `Sheets read: 2025 (N rows), 2026 (M rows).` (con `--sheet`: `Sheets read: 2026 (M rows).` y `Articles not in CAFCA: X (Y with a quantity).`), `Articles not in CAFCA: …`, `Candidates: X to create, Y already imported.`, `Counts: …`, y `Dry run: nothing was written.` o `Imported. Candidates created: X. Counts recorded: Y.`
 
-**Códigos de salida:** `0` OK o dry-run; `1` archivo inexistente o ilegible, falta la hoja 2025 o 2026, `--user` ausente o sin usuario activo con ese email, o error durante la carga (todo en una transacción: no queda nada a medias).
+**Códigos de salida:** `0` OK o dry-run; `1` archivo inexistente o ilegible, falta la hoja 2025 o 2026 (o la de `--sheet`), `--sheet` distinto de 2025/2026, `--user` ausente o sin usuario activo con ese email, o error durante la carga (todo en una transacción: no queda nada a medias).
 
 ### `magazijn:import-inventaris` (KNX-82)
 
