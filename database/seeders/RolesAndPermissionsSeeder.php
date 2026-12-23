@@ -33,6 +33,11 @@ class RolesAndPermissionsSeeder extends Seeder
             // knx_employees.knx_role, a business role, not a permission.
             'knx_office' => 9,
             'knx_field' => 10,
+            // KNX-84: Electro Bertels office seller (Bertels panel, like the other office roles)
+            // and warehouse worker (Magazijn app only — User::isWarehouseWorkerOnly() keeps the
+            // panels shut). Neither is in User::hasPanelAccess(), so neither enters Claesen's admin.
+            'seller' => 11,
+            'warehouse_worker' => 12,
         ];
 
         foreach ($roles as $roleName => $sort) {
