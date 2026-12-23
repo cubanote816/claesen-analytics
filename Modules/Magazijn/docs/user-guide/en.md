@@ -10,11 +10,11 @@ filament: app/Filament/Bertels/Magazijn
 
 The warehouse people count the stock with the app, by scanning barcodes. The section [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]] of the Bertels panel is where the office follows those counts: you see what was counted, by whom and when, you download the Excel, you correct a count and you check that the copy of the products from CAFCA is up to date.
 
-The products come from CAFCA (read only) and are copied every hour between 6:00 and 19:00. Nothing you do here changes CAFCA, and the copy never changes a count.
+The products come from CAFCA (read only) and are copied every hour between 6:00 and 19:00. Nothing you do here changes CAFCA, except the one action [[action:magazijn.actions.send_to_cafca]] described under “Sending counts to CAFCA” below; it is switched off by default and needs its own permission. The copy never changes a count.
 
 ## Who can use it {#access}
 
-Active users of Electro Bertels and every active super admin, whatever their organization. Other Claesen users do not see this section. This is the same rule as the warehouse app. Everyone with access can do everything on these screens; there are no separate rights for correcting.
+Active users of Electro Bertels and every active super admin, whatever their organization. Other Claesen users do not see this section. This is the same rule as the warehouse app. Everyone with access can do everything on these screens, except sending to CAFCA: that needs the permission `magazijn.write_cafca` (admins have it; it can be given to any user or role, but not to warehouse workers by default).
 
 ## The stock list {#stock-list}
 
@@ -59,6 +59,35 @@ Removes the location assigned from the app, after a confirmation. The product sh
 3. Press [[action:magazijn.actions.sync_now]] on the [[nav:navigation.groups.magazijn > magazijn.sync.navigation_label]] page (or wait for the next hourly copy).
 
 When the copy finds a position in CAFCA for a product with a location from the app, the CAFCA position replaces it: the app location is cleared and the history gets the entry [[label:magazijn.location_history.actions.cafca_override]] without a user. As long as CAFCA has no position, the location from the app stays untouched by the copy.
+
+## Sending counts to CAFCA {#send-to-cafca}
+
+The warehouse counts in the app and the office decides when a count goes to CAFCA. Sending writes what CAFCA's own stock-take writes, signed with **your** CAFCA login: one line in the CAFCA stock history (a stock-take with the counted quantity) and the new quantity on the location of the product. Nothing else in CAFCA is touched, and an existing location is never changed or removed.
+
+The action only appears when two things are true: writing to CAFCA is switched on (an IT setting, off by default) and you have the permission `magazijn.write_cafca`. Your CAFCA login is found in CAFCA by your e-mail address (the active CAFCA user with the same e-mail). Without a login nothing is sent and the screen says so.
+
+What is sent, per product:
+
+- **Quantity.** The product has exactly one location in CAFCA: its quantity there becomes the counted quantity. Products with several locations are not sent.
+- **Location.** Only for a product that has no location at all in CAFCA, and that got a location from the app: the location is created in CAFCA (warehouse and a position of at most 2 characters) with the counted quantity. Locations already in CAFCA are never changed.
+
+Before anything is written the window shows, per product, the quantity in CAFCA now and the quantity that will be written. Nothing is sent when:
+
+- the quantity in CAFCA is no longer the one Magazijn last copied (somebody changed it): the result says [[label:magazijn.cafca.status.changed]];
+- CAFCA booked a movement for the product after the count was made: the result says [[label:magazijn.cafca.status.moved]]. Count again, or use the switch in the window to send anyway; a forced send is recorded as forced;
+- the count was already sent.
+
+After a successful send the product is read from CAFCA again, so the list shows CAFCA's state, and the location from the app disappears because CAFCA now has it.
+
+On the page of a product, the table [[label:magazijn.cafca.history.heading]] lists every attempt: when, status, what, the quantities, the CAFCA login, whether it was forced, the CAFCA history number and the result. It cannot be edited or deleted. To undo a send, make a new stock-take in the CAFCA client with the previous quantity; a location created by mistake is removed in the CAFCA client.
+
+### [[action:magazijn.actions.send_to_cafca]] {#action-stock-send_to_cafca}
+
+On every counted product (row and product page). Open it, check the quantities and press [[label:magazijn.actions.send_to_cafca_submit]]. The window has a switch to send anyway when CAFCA changed after the count; leave it off when in doubt.
+
+### [[action:magazijn.actions.send_to_cafca]] (selection) {#action-stock-send_to_cafca_bulk}
+
+Select several products in the list and use the action in the toolbar: up to 200 products at a time, each one checked and written on its own. At the end a summary tells how many were sent, changed in CAFCA, had no CAFCA login or failed, with the reason per product that was not sent. A product that fails does not stop the others.
 
 ## Archive {#archive}
 

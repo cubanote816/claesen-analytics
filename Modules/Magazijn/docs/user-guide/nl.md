@@ -10,11 +10,11 @@ filament: app/Filament/Bertels/Magazijn
 
 De magazijniers tellen de voorraad met de app, door barcodes te scannen. In het onderdeel [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]] van het Bertels-paneel volgt het kantoor die tellingen: je ziet wat er geteld is, door wie en wanneer, je downloadt de Excel, je corrigeert een telling en je controleert of de kopie van de producten uit CAFCA up-to-date is.
 
-De producten komen uit CAFCA (alleen lezen) en worden elk uur tussen 6:00 en 19:00 gekopieerd. Wat je hier doet, wijzigt CAFCA niet, en de kopie wijzigt nooit een telling.
+De producten komen uit CAFCA (alleen lezen) en worden elk uur tussen 6:00 en 19:00 gekopieerd. Wat je hier doet, wijzigt CAFCA niet, behalve met de ene actie [[action:magazijn.actions.send_to_cafca]] die onder “Tellingen naar CAFCA sturen” hieronder staat; die staat standaard uit en vraagt een eigen recht. De kopie wijzigt nooit een telling.
 
 ## Wie kan het gebruiken {#access}
 
-Actieve gebruikers van Electro Bertels en elke actieve super-admin, van welke organisatie ook. Andere gebruikers van Claesen zien dit onderdeel niet. Dit is dezelfde regel als in de magazijn-app. Wie toegang heeft, kan alles op deze schermen doen; er zijn geen aparte rechten om te corrigeren.
+Actieve gebruikers van Electro Bertels en elke actieve super-admin, van welke organisatie ook. Andere gebruikers van Claesen zien dit onderdeel niet. Dit is dezelfde regel als in de magazijn-app. Wie toegang heeft, kan alles op deze schermen doen, behalve naar CAFCA sturen: daarvoor is het recht `magazijn.write_cafca` nodig (beheerders hebben het; het kan aan elke gebruiker of rol gegeven worden, standaard niet aan magazijniers).
 
 ## De voorraadlijst {#stock-list}
 
@@ -59,6 +59,35 @@ Verwijdert de vanuit de app toegewezen locatie, na een bevestiging. Het product 
 3. Druk op [[action:magazijn.actions.sync_now]] op de pagina [[nav:navigation.groups.magazijn > magazijn.sync.navigation_label]] (of wacht op de volgende uurlijkse kopie).
 
 Vindt de kopie een positie in CAFCA voor een product met een locatie vanuit de app, dan vervangt de CAFCA-positie die: de app-locatie wordt gewist en de geschiedenis krijgt de regel [[label:magazijn.location_history.actions.cafca_override]] zonder gebruiker. Zolang CAFCA geen positie heeft, blijft de locatie vanuit de app onaangeroerd door de kopie.
+
+## Tellingen naar CAFCA sturen {#send-to-cafca}
+
+Het magazijn telt in de app en het kantoor beslist wanneer een telling naar CAFCA gaat. Versturen schrijft wat de eigen voorraadtelling van CAFCA schrijft, ondertekend met **uw** CAFCA-login: één regel in de CAFCA-voorraadhistoriek (een voorraadtelling met de getelde hoeveelheid) en de nieuwe hoeveelheid op de locatie van het product. Verder raakt niets in CAFCA aan, en een bestaande locatie wordt nooit gewijzigd of verwijderd.
+
+De actie verschijnt alleen als twee dingen waar zijn: schrijven naar CAFCA staat aan (een IT-instelling, standaard uit) en u hebt het recht `magazijn.write_cafca`. Uw CAFCA-login wordt in CAFCA gevonden via uw e-mailadres (de actieve CAFCA-gebruiker met hetzelfde e-mailadres). Zonder login wordt niets verstuurd en zegt het scherm dat.
+
+Wat er per product verstuurd wordt:
+
+- **Hoeveelheid.** Het product heeft precies één locatie in CAFCA: de hoeveelheid daar wordt de getelde hoeveelheid. Producten met meerdere locaties worden niet verstuurd.
+- **Locatie.** Alleen voor een product dat helemaal geen locatie in CAFCA heeft en een locatie uit de app kreeg: de locatie wordt in CAFCA aangemaakt (magazijn en een positie van hoogstens 2 tekens) met de getelde hoeveelheid. Locaties die al in CAFCA staan, worden nooit gewijzigd.
+
+Voor er iets geschreven wordt, toont het venster per product de hoeveelheid die nu in CAFCA staat en de hoeveelheid die geschreven wordt. Er wordt niets verstuurd als:
+
+- de hoeveelheid in CAFCA niet meer die is die Magazijn het laatst kopieerde (iemand wijzigde ze): het resultaat zegt [[label:magazijn.cafca.status.changed]];
+- CAFCA na de telling een beweging voor het product boekte: het resultaat zegt [[label:magazijn.cafca.status.moved]]. Tel opnieuw, of gebruik de schakelaar in het venster om toch te versturen; een geforceerde verzending wordt als geforceerd vastgelegd;
+- de telling al verstuurd is.
+
+Na een geslaagde verzending wordt het product opnieuw uit CAFCA gelezen, zodat de lijst de toestand van CAFCA toont, en verdwijnt de locatie uit de app omdat CAFCA ze nu heeft.
+
+Op de pagina van een product toont de tabel [[label:magazijn.cafca.history.heading]] elke poging: wanneer, status, wat, de hoeveelheden, de CAFCA-login, of het geforceerd was, het CAFCA-historieknummer en het resultaat. Ze kan niet gewijzigd of verwijderd worden. Om een verzending ongedaan te maken, maakt u in de CAFCA-client een nieuwe voorraadtelling met de vorige hoeveelheid; een per vergissing aangemaakte locatie verwijdert u in de CAFCA-client.
+
+### [[action:magazijn.actions.send_to_cafca]] {#action-stock-send_to_cafca}
+
+Bij elk geteld product (rij en productpagina). Open ze, controleer de hoeveelheden en druk op [[label:magazijn.actions.send_to_cafca_submit]]. Het venster heeft een schakelaar om toch te versturen als CAFCA na de telling gewijzigd is; laat ze uit bij twijfel.
+
+### [[action:magazijn.actions.send_to_cafca]] (selectie) {#action-stock-send_to_cafca_bulk}
+
+Selecteer meerdere producten in de lijst en gebruik de actie in de werkbalk: tot 200 producten per keer, elk apart gecontroleerd en geschreven. Op het einde zegt een samenvatting hoeveel er verstuurd werden, gewijzigd waren in CAFCA, geen CAFCA-login hadden of mislukten, met de reden per product dat niet verstuurd werd. Een product dat mislukt, stopt de andere niet.
 
 ## Archief {#archive}
 

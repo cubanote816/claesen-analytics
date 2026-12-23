@@ -13,8 +13,10 @@ use Modules\Magazijn\Models\StockLevel;
 use Modules\Magazijn\Models\SyncRun;
 use Modules\Magazijn\Services\AppLocation;
 use Modules\Magazijn\Services\Barcode;
+use Modules\Magazijn\Services\CafcaWriteBack;
 use Modules\Magazijn\Services\ProductMirror;
 use Modules\Magazijn\Services\StockCounter;
+use Modules\Magazijn\Support\MagazijnAccess;
 
 class ProductController extends Controller
 {
@@ -86,6 +88,42 @@ class ProductController extends Controller
     public function removeLocation(Request $request, Product $product, AppLocation $locations): ProductResource
     {
         return new ProductResource($locations->remove($product, $request->user())->load('stock.user', 'appLocationBy'));
+    }
+
+    /**
+     * KNX-85: `preview` returns the exact values a send would write (nothing is written); otherwise the
+     * count is written to CAFCA signed with the user's CAFCA login. 403 when the kill switch is off or the
+     * user lacks `magazijn.write_cafca`; 409 changed in CAFCA / moved after the count / already sent;
+     * 422 no CAFCA login or not sendable; 502 CAFCA failed (nothing written).
+     */
+    public function sendToCafca(Request $request, Product $product, CafcaWriteBack $writer): JsonResponse
+    {
+        if (! CafcaWriteBack::enabled()) {
+            return response()->json(['error' => 'cafca_writeback_disabled', 'message' => __('magazijn.cafca.status.disabled')], 403);
+        }
+        if (! MagazijnAccess::mayWriteCafca($request->user())) {
+            return response()->json(['error' => 'cafca_write_forbidden', 'message' => __('magazijn.cafca.forbidden')], 403);
+        }
+
+        $request->validate(['preview' => ['sometimes', 'boolean'], 'force' => ['sometimes', 'boolean']]);
+        $preview = $request->boolean('preview');
+
+        $outcome = $preview
+            ? $writer->preview($product, $request->user(), $request->boolean('force'))
+            : $writer->send($product, $request->user(), $request->boolean('force'));
+
+        $body = ['preview' => $preview] + $outcome->toArray();
+        if ($outcome->wasSent()) {
+            $body['product'] = new ProductResource($product->fresh(['stock.user', 'appLocationBy']));
+        }
+
+        return response()->json($body, $preview ? 200 : match ($outcome->status) {
+            'sent' => 200,
+            'changed', 'moved', 'already_sent' => 409,
+            'failed' => 502,
+            'disabled' => 403,
+            default => 422,
+        });
     }
 
     public function summary(): JsonResponse

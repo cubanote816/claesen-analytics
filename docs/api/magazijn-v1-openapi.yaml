@@ -26,11 +26,11 @@ paths:
       summary: Signed-in user
       responses:
         "200":
-          description: Exactly the frontend `User` type.
+          description: The frontend `User` type plus `can_write_cafca` (KNX-85) — true only with the write-back switch on and the `magazijn.write_cafca` permission.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/User" }
-              example: { id: 7, name: "Jan Peeters", email: "jan@bertels.test" }
+              example: { id: 7, name: "Jan Peeters", email: "jan@bertels.test", can_write_cafca: false }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /summary:
@@ -262,6 +262,87 @@ paths:
           description: Unknown product.
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/{product}/cafca:
+    post:
+      summary: Preview or send the count of an article to CAFCA, signed by the user (KNX-85; rate limit 20/min)
+      description: >-
+        Writes what CAFCA's own stock-take writes: one `stock_history` row (source 11, the counted
+        quantity) and the new `qty_on_stock` on the article's single `stock_location` row, signed with
+        the CAFCA login of the signed-in user (found by e-mail in CAFCASYSTEM, active users only), in
+        one transaction. For an article with no location row at all that got a location from the app
+        (position of at most 2 characters), the location row is created first. Existing location rows
+        are never changed beyond that quantity. Nothing is written when CAFCA no longer holds the
+        quantity Magazijn last copied (`changed`), when CAFCA booked a movement for the article after
+        the count (`moved`, unless `force`), or when the count was already sent (`already_sent`).
+        Requires the kill switch `MAGAZIJN_CAFCA_WRITEBACK` (off by default: 403
+        `cafca_writeback_disabled`) and the permission `magazijn.write_cafca` (403
+        `cafca_write_forbidden`). With `preview: true` nothing is written; the response is always 200
+        and carries the exact values and the status the send would have (`ready` or why not).
+        Statuses of a real send: 200 `sent`; 409 `changed`, `moved`, `already_sent`; 422
+        `no_signature` (reason `no_match`, `ambiguous`, `too_long`) or `refused` (reason for example
+        `not_counted`, `multiple_locations`, `no_location`, `position_too_long`,
+        `warehouse_unknown`, `not_synced`, `inactive`); 502 `failed` (nothing written). Needs the
+        X-XSRF-TOKEN header.
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                preview: { type: boolean, default: false, description: "Return the exact values without writing." }
+                force: { type: boolean, default: false, description: "Send even when CAFCA booked a movement after the count; audited as forced." }
+            example: { preview: true }
+      responses:
+        "200":
+          description: The preview, or the result of a successful send (with the refreshed product).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CafcaWrite" }
+              example: { preview: true, status: ready, reason: null, operation: stock, cafca_login: HG, warehouse: Magazijn, position: "A-01-3", quantity_before: 5, quantity_after: 8, history_id: null, forced: false, message: "Ready to send." }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403":
+          description: Not an Electro Bertels warehouse user, or `{error}` `cafca_writeback_disabled` / `cafca_write_forbidden`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string, enum: [cafca_writeback_disabled, cafca_write_forbidden] }
+                  message: { type: string }
+        "404":
+          description: Unknown product.
+        "409":
+          description: Changed in CAFCA, moved after the count, or already sent. Nothing was written.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CafcaWrite" }
+        "422":
+          description: No CAFCA login, product not sendable, or invalid body. Nothing was written.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/CafcaWrite"
+                  - type: object
+                    properties:
+                      message: { type: string }
+                      errors:
+                        type: object
+                        additionalProperties:
+                          type: array
+                          items: { type: string }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "502":
+          description: CAFCA failed or refused the write; the transaction was rolled back and nothing was written.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CafcaWrite" }
   /export:
     get:
       summary: Excel export (sheets "Inventaris <year>" and "Tellingen"; rate limit 10/min)
@@ -349,11 +430,12 @@ components:
         message: { type: string }
     User:
       type: object
-      required: [id, name, email]
+      required: [id, name, email, can_write_cafca]
       properties:
         id: { type: integer }
         name: { type: string }
         email: { type: string }
+        can_write_cafca: { type: boolean, description: "KNX-85: the app may offer Naar CAFCA" }
     Summary:
       type: object
       required: [total, counted, counted_today, last_sync]
@@ -411,6 +493,29 @@ components:
           description: null until the product has been counted.
           allOf:
             - $ref: "#/components/schemas/Stock"
+    CafcaWrite:
+      type: object
+      required: [preview, status, reason, operation, cafca_login, warehouse, position, quantity_before, quantity_after, history_id, forced, message]
+      properties:
+        preview: { type: boolean }
+        status:
+          type: string
+          enum: [ready, sent, changed, moved, no_signature, refused, failed, already_sent]
+          description: "`ready` only appears in a preview."
+        reason: { type: string, nullable: true, description: "Machine-readable cause, for example `quantity_changed`, `movement_after_count`, `no_match`." }
+        operation: { type: string, nullable: true, enum: [stock, location], description: "`location` also creates the location row first." }
+        cafca_login: { type: string, nullable: true, description: The CAFCA login that signs the write. }
+        warehouse: { type: string, nullable: true }
+        position: { type: string, nullable: true }
+        quantity_before: { type: number, nullable: true, description: The quantity Magazijn last copied from CAFCA; null for a new location. }
+        quantity_after: { type: number, nullable: true, description: The counted quantity that is (or would be) written. }
+        history_id: { type: integer, nullable: true, description: "The `stock_history.id` written; null in a preview or when nothing was written." }
+        forced: { type: boolean, description: True when a movement after the count was knowingly overridden. }
+        message: { type: string, description: A sentence in the user's locale. }
+        product:
+          description: Only after a successful send.
+          allOf:
+            - $ref: "#/components/schemas/Product"
     AppLocation:
       type: object
       required: [warehouse, position, by, at]

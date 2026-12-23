@@ -512,6 +512,7 @@ POST api/v1/knx/notifications/ack-all | name=api.knx.notifications.ack-all | act
 POST api/v1/knx/notifications/{id}/ack | name=api.knx.notifications.ack | action=Modules\Knx\Http\Controllers\FieldNotificationController@ack | middleware=knx.enabled,api,auth:sanctum,organization:electro-bertels,EnsureKnxApp:office
 POST api/v1/knx/reports | name=api.knx.reports.store | action=Modules\Knx\Http\Controllers\ReportController@store | middleware=knx.enabled,api,auth:sanctum,organization:electro-bertels,EnsureKnxApp:office
 POST api/v1/login | name=api.safety.api.login | action=Modules\Safety\Http\Controllers\AuthController@login | middleware=api
+POST api/v1/magazijn/products/{product}/cafca | name=api.magazijn.products.cafca | action=Modules\Magazijn\Http\Controllers\ProductController@sendToCafca | middleware=api,auth:sanctum,EnsureBertelsPanelAccess,throttle:20,1,magazijn-cafca
 POST api/v1/magazijn/products/{product}/counts | name=api.magazijn.products.counts.store | action=Modules\Magazijn\Http\Controllers\ProductController@storeCount | middleware=api,auth:sanctum,EnsureBertelsPanelAccess,throttle:120,1,magazijn-count
 POST api/v1/mailing/unsubscribe/{prospect}/{token} | name=api.mailing.unsubscribe.oneclick | action=Modules\Mailing\Http\Controllers\UnsubscribeController@oneClick | middleware=api
 POST api/v1/mailings | name=api.mailing.store | action=Modules\Mailing\Http\Controllers\MailingController@store | middleware=api,auth:sanctum,organization:claesen

@@ -43,6 +43,7 @@ use Modules\Intelligence\Models\BillingAlert;
 use Modules\Intelligence\Models\MirrorSyncRun;
 use Modules\Intelligence\Models\OfferSimulation;
 use Modules\Intelligence\Models\PriceIndex;
+use Modules\Magazijn\Models\CafcaWrite as MagazijnCafcaWrite;
 use Modules\Magazijn\Models\InventoryArchiveLine as MagazijnInventoryArchiveLine;
 use Modules\Magazijn\Models\LocationChange as MagazijnLocationChange;
 use Modules\Magazijn\Models\Product as MagazijnProduct;
@@ -314,6 +315,7 @@ return [
             BertelsMirrorSyncRun::class,
         ], 'bertels-cafca'),
         array_fill_keys([
+            MagazijnCafcaWrite::class,
             MagazijnInventoryArchiveLine::class,
             MagazijnLocationChange::class,
             MagazijnProduct::class,

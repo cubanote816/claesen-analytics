@@ -115,14 +115,14 @@ class MagazijnAccessTest extends TestCase
             ->getJson('/api/v1/magazijn/summary')->assertOk();
     }
 
-    /** KNX-77 S11: the frontend `User` type, nothing more. */
-    public function test_me_returns_exactly_id_name_and_email_of_the_signed_in_user(): void
+    /** KNX-77 S11 + KNX-85: the frontend `User` type, plus whether the app may offer "Naar CAFCA". */
+    public function test_me_returns_exactly_id_name_email_and_the_cafca_write_flag(): void
     {
         $user = $this->user(['organization_id' => $this->bertels->id, 'name' => 'Jan Peeters', 'email' => 'jan@bertels.test']);
 
         $this->actingAs($user)->getJson('/api/v1/magazijn/me')
             ->assertOk()
-            ->assertExactJson(['id' => $user->id, 'name' => 'Jan Peeters', 'email' => 'jan@bertels.test']);
+            ->assertExactJson(['id' => $user->id, 'name' => 'Jan Peeters', 'email' => 'jan@bertels.test', 'can_write_cafca' => false]);
         $this->assertSame('api.magazijn.me', app('router')->getRoutes()->match(Request::create('/api/v1/magazijn/me'))->getName());
     }
 }

@@ -7,8 +7,10 @@ namespace App\Filament\Bertels\Magazijn\Resources;
 use App\Filament\Bertels\Magazijn\Actions\AssignLocationAction;
 use App\Filament\Bertels\Magazijn\Actions\CorrectCountAction;
 use App\Filament\Bertels\Magazijn\Actions\RemoveLocationAction;
+use App\Filament\Bertels\Magazijn\Actions\SendToCafcaAction;
 use App\Filament\Bertels\Magazijn\Resources\StockResource\Pages\ListStock;
 use App\Filament\Bertels\Magazijn\Resources\StockResource\Pages\ViewStock;
+use App\Filament\Bertels\Magazijn\Resources\StockResource\RelationManagers\CafcaWritesRelationManager;
 use App\Filament\Bertels\Magazijn\Resources\StockResource\RelationManagers\CountsRelationManager;
 use App\Filament\Bertels\Magazijn\Resources\StockResource\RelationManagers\LocationChangesRelationManager;
 use BackedEnum;
@@ -176,6 +178,10 @@ class StockResource extends Resource
                 AssignLocationAction::make(),
                 RemoveLocationAction::make(),
                 CorrectCountAction::make(),
+                SendToCafcaAction::make(),
+            ])
+            ->toolbarActions([
+                SendToCafcaAction::bulk(),
             ]);
     }
 
@@ -208,8 +214,21 @@ class StockResource extends Resource
                     ->placeholder(__('magazijn.stock.not_counted')),
                 TextEntry::make('stock.user.name')->label(__('magazijn.fields.counted_by'))->placeholder('—'),
                 TextEntry::make('stock.counted_at')->label(__('magazijn.fields.counted_at'))->dateTime('d/m/Y H:i')->placeholder('—'),
+                // KNX-85: the state of the last attempt to send the count to CAFCA
+                TextEntry::make('cafca_write_status')
+                    ->label(__('magazijn.cafca.history.last'))
+                    ->getStateUsing(fn (Product $record): ?string => static::lastCafcaWrite($record))
+                    ->placeholder(__('magazijn.cafca.history.never')),
             ]),
         ]);
+    }
+
+    /** "Verzonden naar CAFCA op 24/12/2026 10:05 (HG)" — the last audit row of the product, null when none. */
+    public static function lastCafcaWrite(Product $record): ?string
+    {
+        $write = $record->cafcaWrites()->latest('id')->first();
+
+        return $write === null ? null : __("magazijn.cafca.history.statuses.{$write->status}").' — '.$write->created_at->setTimezone('Europe/Brussels')->format('d/m/Y H:i').' ('.$write->cafca_login.')';
     }
 
     /** "Toegewezen in de app (Magazijn) door Jan op 23/12/2026 10:00" — null when the location is not from the app. */
@@ -231,6 +250,7 @@ class StockResource extends Resource
         return [
             CountsRelationManager::class,
             LocationChangesRelationManager::class,
+            CafcaWritesRelationManager::class,
         ];
     }
 

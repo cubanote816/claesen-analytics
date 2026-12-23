@@ -22,4 +22,15 @@ return [
 
     // Si una lectura trae menos de esta parte de los productos activos, no se desactiva nada
     'min_expected_ratio' => 0.5,
+
+    // KNX-85: writing the counted stock back to CAFCA (one stock-take per article, signed by the user).
+    'cafca_writeback' => [
+        // Kill switch, OFF by default: while false nothing can reach CAFCA and the UI hides the actions.
+        'enabled' => filter_var(env('MAGAZIJN_CAFCA_WRITEBACK', false), FILTER_VALIDATE_BOOL),
+        // Where the CAFCA login of a person lives. Read through the SELECT-only connection, `login` only.
+        'user_table' => env('MAGAZIJN_CAFCA_USER_TABLE', 'CAFCASYSTEM.CAFCA.[user]'),
+        // CAFCA stores local times
+        'timezone' => 'Europe/Brussels',
+        'signature_cache_seconds' => 300,
+    ],
 ];

@@ -18,6 +18,9 @@ final class MagazijnAccess
 {
     public const PANEL = 'bertels';
 
+    /** KNX-85: the permission to write a stock count to CAFCA. */
+    public const WRITE_CAFCA = 'magazijn.write_cafca';
+
     public static function allows(?Authenticatable $user = null): bool
     {
         $user ??= auth()->user();
@@ -41,5 +44,21 @@ final class MagazijnAccess
         }
 
         return $user->organization_id !== null && (int) $user->organization_id === (int) $siteOrganizationId;
+    }
+
+    /**
+     * KNX-85 S6.2: warehouse access AND the permission to write to CAFCA. A super_admin passes
+     * explicitly (the Gate bypass would not cover a plain ability string when the organization
+     * rules are enforced). The kill switch is a separate question: CafcaWriteBack::mayWrite.
+     */
+    public static function mayWriteCafca(?Authenticatable $user = null): bool
+    {
+        $user ??= auth()->user();
+
+        if (! self::allows($user)) {
+            return false;
+        }
+
+        return $user->hasRole('super_admin') || $user->can(self::WRITE_CAFCA);
     }
 }
