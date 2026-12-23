@@ -3,7 +3,7 @@ module: BertelsUsers
 title: Gebruikers Electro Bertels
 navigation_label: Gebruikers Bertels
 locale: nl
-summary: Hoe superbeheerders de accounts van Electro Bertels aanmaken en beheren in het Bertels-paneel — Microsoft- of lokale accounts, rollen, activatiemails en sessies.
+summary: Hoe superbeheerders de accounts van Electro Bertels aanmaken en beheren in het Bertels-paneel — interne en externe medewerkers, rollen, activatiemails en sessies.
 ---
 ## Overzicht {#overview}
 
@@ -13,20 +13,25 @@ Het Bertels-paneel heeft een eigen lijst met gebruikers: de mensen van Electro B
 
 Alleen een superbeheerder opent deze schermen en deze handleiding. Beheerders en andere gebruikers van Electro Bertels zien ze niet.
 
-## Microsoft- of lokaal account {#account-types}
+## Accounttypes en rollen {#account-types}
 
-Elke nieuwe gebruiker is een van twee soorten, en het e-mailadres beslist welke:
+Het formulier voor een nieuwe gebruiker werkt zoals dat van het Claesen-paneel. Het [[label:users/resource.fields.account_type]] bepaalt hoe de gebruiker wordt toegevoegd:
 
-- Een **Microsoft-account** heeft een bedrijfsadres (het domein staat onder het e-mailveld). De gebruiker meldt zich aan met Microsoft en krijgt nooit een activatiemail.
-- Een **lokaal account** heeft een ander adres. De gebruiker krijgt een activatiemail om een wachtwoord te kiezen.
+- **Interne medewerker**: je kiest de persoon in de lijst [[label:users/resource.fields.employee]]. Die toont de actieve medewerkers van Electro Bertels met een bedrijfsadres (het domein staat onder het veld) die nog geen account hebben. Het e-mailadres wordt voor je ingevuld. De gebruiker meldt zich aan met Microsoft en krijgt nooit een activatiemail. Zodra het account bestaat, verdwijnt de persoon uit de lijst.
+- **Externe medewerker (niet in Cafca)**: je typt de naam en een e-mailadres buiten het bedrijfsdomein. De gebruiker krijgt een activatiemail om een wachtwoord te kiezen.
 
 Omdat het adres de soort bepaalt, kun je een e-mailadres niet van een bedrijfsadres naar een ander adres wijzigen, of omgekeerd. Om te wisselen maak je een nieuwe gebruiker aan.
+
+Naast de bestaande rollen zijn er twee voor het magazijn en de werkvloer:
+
+- **Verkoper**: een kantoorgebruiker van Electro Bertels. Zoals de andere kantoorrollen opent een verkoper het Bertels-paneel.
+- **Magazijnier**: gebruikt alleen de Magazijn-app (daar aanmelden met Microsoft). Een gebruiker met enkel de rol magazijnier kan het Bertels-paneel en het Claesen-paneel niet openen en komt op de pagina "geen toegang" terecht. Geef een andere kantoorrol erbij als die persoon ook in het paneel moet werken.
 
 ## De gebruikers {#users}
 
 ### [[action:filament-actions::create.single.label?label=users/resource.model_label]] {#action-bertels-user-create}
 
-Kies het [[label:users/resource.fields.account_type]], vul de [[label:users/resource.fields.name]] en het [[label:users/resource.fields.email]] in, en vink minstens één van de [[label:users/resource.fields.roles]] aan. Superbeheerder en klant worden nooit aangeboden. De gebruiker wordt toegevoegd aan Electro Bertels; een lokaal account krijgt de activatiemail zodra het bewaard is.
+Kies het [[label:users/resource.fields.account_type]]. Kies bij een interne medewerker de [[label:users/resource.fields.employee]]; vul bij een externe medewerker de naam en het e-mailadres in. Vink daarna minstens één van de [[label:users/resource.fields.roles]] aan. Superbeheerder en klant worden nooit aangeboden. De gebruiker wordt toegevoegd aan Electro Bertels; een externe medewerker krijgt de activatiemail zodra het account bewaard is.
 
 ### [[action:filament-actions::edit.single.label]] {#action-bertels-user-edit}
 

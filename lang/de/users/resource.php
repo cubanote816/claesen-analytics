@@ -4,6 +4,11 @@ return [
     'navigation_group' => 'Benutzerverwaltung',
     'model_label' => 'Benutzer',
     'plural_model_label' => 'Benutzer',
+    // KNX-84: display names of the roles Spatie only stores by key.
+    'role_labels' => [
+        'seller' => 'Verkäufer',
+        'warehouse_worker' => 'Lagerarbeiter',
+    ],
     'fields' => [
         'name' => 'Name',
         'email' => 'E-Mail',

@@ -9,8 +9,17 @@ use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
+/**
+ * KNX-84 S3/S4: Claesen's create form (Modules\Core ... CreateUserForm), same fields and same
+ * Account type methods, over the Electro Bertels organization: "Internal employee" picks an
+ * active @electrobertels.be employee of the BertelsCafca mirror without a user (Microsoft
+ * account), "External worker" is any other address (local account + activation e-mail). The
+ * client account type does not exist here: the client role is never given in this panel.
+ */
 class BertelsCreateUserForm
 {
     public static function configure(Schema $schema): Schema
@@ -24,27 +33,53 @@ class BertelsCreateUserForm
                         Select::make('account_type')
                             ->label(__('users/resource.fields.account_type'))
                             ->options([
-                                'microsoft' => __('users/resource.fields.microsoft_account'),
-                                'local' => __('users/resource.fields.local_account'),
+                                'internal' => __('users/resource.fields.internal_account'),
+                                'external' => __('users/resource.fields.external_account'),
                             ])
-                            ->default('microsoft')
+                            ->default('internal')
                             ->required()
                             ->live(),
 
-                        TextInput::make('name')
-                            ->label(__('users/resource.fields.name'))
-                            ->required()
-                            ->maxLength(255),
+                        Select::make('employee_id')
+                            ->label(__('users/resource.fields.employee'))
+                            ->helperText(__('users/resource.fields.employee_hint', ['domain' => $domain]))
+                            ->options(fn (): array => collect(BertelsUserResource::availableEmployees())
+                                ->map(fn ($employee): string => (string) ($employee->name ?: $employee->email))
+                                ->all())
+                            ->searchable()
+                            ->live()
+                            ->afterStateUpdated(function (?string $state, Set $set): void {
+                                $employee = $state ? (BertelsUserResource::availableEmployees()[(int) $state] ?? null) : null;
+                                $set('email', $employee?->email ?? '');
+                            })
+                            ->required(fn (Get $get): bool => $get('account_type') === 'internal')
+                            ->visible(fn (Get $get): bool => $get('account_type') === 'internal'),
 
                         TextInput::make('email')
                             ->label(__('users/resource.fields.email'))
+                            ->email()
+                            ->disabled()
+                            ->dehydrated(false)
+                            ->placeholder(__('users/resource.fields.email_placeholder'))
+                            ->visible(fn (Get $get): bool => $get('account_type') === 'internal'),
+
+                        TextInput::make('external_name')
+                            ->label(__('users/resource.fields.name'))
+                            ->required(fn (Get $get): bool => $get('account_type') === 'external')
+                            ->maxLength(255)
+                            ->visible(fn (Get $get): bool => $get('account_type') === 'external'),
+
+                        TextInput::make('external_email')
+                            ->label(__('users/resource.fields.email'))
                             ->helperText(__('users/resource.fields.bertels_email_hint', ['domain' => $domain]))
                             ->email()
-                            ->required()
-                            ->maxLength(255),
+                            ->required(fn (Get $get): bool => $get('account_type') === 'external')
+                            ->maxLength(255)
+                            ->visible(fn (Get $get): bool => $get('account_type') === 'external'),
 
                         // role_ids: plain array so handleRecordCreation() can syncRoles() inside
-                        // its transaction. Only viewer/admin are offered (and enforced server-side).
+                        // its transaction. Roles offered (and enforced server-side): every role
+                        // but super_admin and client.
                         CheckboxList::make('role_ids')
                             ->label(__('users/resource.fields.roles'))
                             ->options(fn (): array => BertelsUserResource::assignableRoleOptions())

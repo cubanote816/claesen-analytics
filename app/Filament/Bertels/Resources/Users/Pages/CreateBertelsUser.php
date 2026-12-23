@@ -16,12 +16,14 @@ use Modules\Core\Services\PasswordResetService;
 use Spatie\Permission\Models\Role;
 
 /**
- * CLA-704 S2-S4. Two account types, both without a password and always inside the
- * Bertels organization:
- *  - microsoft: an address on the corporate domain; signs in with Microsoft, no e-mail.
- *  - local: any other address; gets the activation e-mail with a /bertels reset link.
- * The domain/type split, the forbidden roles and the organization are all decided here,
- * server-side, never by what the form happened to offer.
+ * CLA-704 S2-S4, KNX-84 S3/S4. Two account types (Claesen's Account type methods), both without
+ * a password and always inside the Bertels organization:
+ *  - internal: an Electro Bertels employee (BertelsCafca mirror, @electrobertels.be, no user
+ *    yet); signs in with Microsoft, no e-mail.
+ *  - external: any address outside the corporate domain; gets the activation e-mail with a
+ *    /bertels reset link.
+ * The type/domain split, the employee rules, the forbidden roles and the organization are all
+ * decided here, server-side, never by what the form happened to offer.
  */
 class CreateBertelsUser extends CreateRecord
 {
@@ -40,20 +42,28 @@ class CreateBertelsUser extends CreateRecord
         abort_if($domain === null, 403);
 
         $type = $data['account_type'] ?? null;
-        $this->refuseIf(! in_array($type, ['microsoft', 'local'], true), 'account_type', 'Invalid account type.');
+        $this->refuseIf(! in_array($type, ['internal', 'external'], true), 'account_type', 'Invalid account type.');
 
-        $name = trim((string) ($data['name'] ?? ''));
-        $this->refuseIf($name === '', 'name', 'A name is required.');
+        if ($type === 'internal') {
+            // The employee must be one the list would offer (active, corporate address, no user).
+            $employee = BertelsUserResource::availableEmployees()[(int) ($data['employee_id'] ?? 0)] ?? null;
+            $this->refuseIf($employee === null, 'employee_id', 'This employee is not available: it must be an active employee with an @'.$domain.' address and no user yet.');
 
-        $email = strtolower(trim((string) ($data['email'] ?? '')));
-        $this->refuseIf(! filter_var($email, FILTER_VALIDATE_EMAIL), 'email', 'Invalid email address.');
+            $name = trim((string) ($employee->name ?: $employee->email));
+            $email = strtolower(trim((string) $employee->email));
+        } else {
+            $name = trim((string) ($data['external_name'] ?? ''));
+            $this->refuseIf($name === '', 'external_name', 'A name is required.');
 
-        $isCorporate = str_ends_with($email, '@'.$domain);
-        $this->refuseIf($type === 'microsoft' && ! $isCorporate, 'email', "A Microsoft account needs an @{$domain} address.");
-        $this->refuseIf($type === 'local' && $isCorporate, 'email', "Use the Microsoft account type for @{$domain} addresses.");
+            $email = strtolower(trim((string) ($data['external_email'] ?? '')));
+            $this->refuseIf(! filter_var($email, FILTER_VALIDATE_EMAIL), 'external_email', 'Invalid email address.');
+            $this->refuseIf(str_ends_with($email, '@'.$domain), 'external_email', "Use the Internal employee type for @{$domain} addresses.");
+        }
+
+        $field = $type === 'internal' ? 'employee_id' : 'external_email';
         $this->refuseIf(
             User::whereRaw('LOWER(TRIM(email)) = ?', [$email])->exists(),
-            'email', 'A user with this email already exists.'
+            $field, 'A user with this email already exists.'
         );
 
         $roleIds = collect($data['role_ids'] ?? [])->filter()->unique()->values()->all();
@@ -67,7 +77,8 @@ class CreateBertelsUser extends CreateRecord
             'role_ids', 'Bertels accounts cannot have the Super Admin or Client role.'
         );
 
-        // Only these keys ever reach the model: forged attributes are dropped here.
+        // Only these keys ever reach the model: forged attributes are dropped here. employee_id
+        // is never stored: it is a BertelsCafca id, not a Claesen Cafca employee.
         return [
             'account_type' => $type,
             'name' => $name,
@@ -102,15 +113,15 @@ class CreateBertelsUser extends CreateRecord
     }
 
     /**
-     * Only a local account is e-mailed its activation link (to /bertels); a Microsoft
-     * account signs in with Microsoft. Deferred to the commit so a rolled-back creation
+     * Only an external worker (local account) is e-mailed its activation link (to /bertels); an
+     * internal employee signs in with Microsoft. Deferred to the commit so a rolled-back creation
      * never e-mails anyone.
      */
     protected function afterCreate(): void
     {
         $user = $this->getRecord();
 
-        if (! $user instanceof User || ($this->data['account_type'] ?? null) !== 'local') {
+        if (! $user instanceof User || ($this->data['account_type'] ?? null) !== 'external') {
             return;
         }
 

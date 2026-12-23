@@ -23,6 +23,9 @@ class CreateUserForm
     /** CLA-683: roles an external worker (not in Cafca) can never receive. */
     public const EXTERNAL_FORBIDDEN_ROLES = ['super_admin', 'client'];
 
+    /** KNX-84: roles of the Electro Bertels warehouse/sales; never offered on the Claesen form. */
+    public const BERTELS_ONLY_ROLES = ['seller', 'warehouse_worker'];
+
     public static function configure(Schema $schema): Schema
     {
         $domain = config('core.company_email_domain');
@@ -171,10 +174,11 @@ class CreateUserForm
      *
      * @return array<int, string> role id => headline name
      */
-    public static function roleOptions(string $accountType): array
+    public static function roleOptions(string $accountType, bool $withBertelsRoles = false): array
     {
         return Role::orderBy('sort')
             ->when($accountType === 'external', fn ($query) => $query->whereNotIn('name', self::EXTERNAL_FORBIDDEN_ROLES))
+            ->when(! $withBertelsRoles, fn ($query) => $query->whereNotIn('name', self::BERTELS_ONLY_ROLES))
             ->pluck('name', 'id')
             ->map(fn ($name) => Str::headline($name))
             ->toArray();

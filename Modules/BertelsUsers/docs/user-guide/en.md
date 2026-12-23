@@ -3,7 +3,7 @@ module: BertelsUsers
 title: Electro Bertels users
 navigation_label: Bertels users
 locale: en
-summary: How super admins create and manage the accounts of Electro Bertels on the Bertels panel — Microsoft or local accounts, roles, activation emails and sessions.
+summary: How super admins create and manage the accounts of Electro Bertels on the Bertels panel — internal employees and external workers, roles, activation emails and sessions.
 filament: app/Filament/Bertels/Resources, app/Filament/Bertels/Pages
 ---
 ## Overview {#overview}
@@ -14,20 +14,25 @@ The Bertels panel has its own list of users: the people of Electro Bertels. You 
 
 Only a super admin opens these screens and this guide. Admins and other users of Electro Bertels do not see them.
 
-## Microsoft or local account {#account-types}
+## Account types and roles {#account-types}
 
-Every new user is one of two kinds, decided by the email address:
+The new-user form works like the one on the Claesen panel. The [[label:users/resource.fields.account_type]] decides how the user is added:
 
-- A **Microsoft account** has a company address (the domain shown under the email field). The user signs in with Microsoft and never receives an activation email.
-- A **local account** has any other address. The user receives an activation email to choose a password.
+- **Internal employee**: you pick the person in the [[label:users/resource.fields.employee]] list, which shows the active Electro Bertels employees with a company address (the domain shown under the field) who do not have an account yet. The email is filled in for you. The user signs in with Microsoft and never receives an activation email. Once the account exists, the person leaves the list.
+- **External worker (not in Cafca)**: you type the name and an email address outside the company domain. The user receives an activation email to choose a password.
 
 Because the address decides the kind, you cannot change an email from a company address to another address or the other way round. To switch, create a new user.
+
+Besides the existing roles, two are meant for the warehouse and the shop floor:
+
+- **Seller**: an office user of Electro Bertels. Like the other office roles, a seller opens the Bertels panel.
+- **Warehouse worker**: uses the Magazijn app only (sign in with Microsoft there). A user whose only role is warehouse worker cannot open the Bertels panel or the Claesen panel and lands on the "no access" page. Give them another office role as well if they must also work in the panel.
 
 ## The users {#users}
 
 ### [[action:filament-actions::create.single.label?label=users/resource.model_label]] {#action-bertels-user-create}
 
-Choose the [[label:users/resource.fields.account_type]], enter the [[label:users/resource.fields.name]] and the [[label:users/resource.fields.email]], and tick at least one of the [[label:users/resource.fields.roles]]. Super admin and client are never offered. The user is added to Electro Bertels; a local account receives its activation email as soon as it is saved.
+Choose the [[label:users/resource.fields.account_type]]. For an internal employee pick the [[label:users/resource.fields.employee]]; for an external worker enter the name and the email. Then tick at least one of the [[label:users/resource.fields.roles]]. Super admin and client are never offered. The user is added to Electro Bertels; an external worker receives the activation email as soon as the account is saved.
 
 ### [[action:filament-actions::edit.single.label]] {#action-bertels-user-edit}
 
