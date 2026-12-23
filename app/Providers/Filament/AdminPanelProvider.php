@@ -231,6 +231,11 @@ HTML
             ])
             ->multiFactorAuthenticationRequiredMiddlewareName(\Modules\Core\Http\Middleware\EnsureLocalPasswordMultiFactorAuthenticationIsEnabled::class)
             ->requiresMultiFactorAuthentication()
+            // CLA-868: reload the page when a Livewire request meets the deploy's 503 page.
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => view('filament.shared.maintenance-reload')->render(),
+            )
             ->navigationGroups([
                 NavigationGroup::make('Workforce & Performance')
                     ->label(fn () => __('navigation.groups.workforce_performance'))
