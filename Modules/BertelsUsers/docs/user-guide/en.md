@@ -18,7 +18,7 @@ Only a super admin opens these screens and this guide. Admins and other users of
 
 The new-user form works like the one on the Claesen panel. The [[label:users/resource.fields.account_type]] decides how the user is added:
 
-- **Internal employee**: you pick the person in the [[label:users/resource.fields.employee]] list, which shows the active Electro Bertels employees with a company address (the domain shown under the field) who do not have an account yet. The email is filled in for you. The user signs in with Microsoft and never receives an activation email. Once the account exists, the person leaves the list.
+- **Internal employee**: you pick the person in the [[label:users/resource.fields.employee]] list, which shows the active Electro Bertels employees (from Cafca, with their specialty when known) who are not linked to an account yet, whatever e-mail Cafca holds for them. The name and the email address Cafca holds for the person are filled in for you; you can change the address. With a company address (the domain shown under the field) the user signs in with Microsoft and receives no activation email — that is also what the warehouse app needs. With any other address (for example a personal one) it becomes a local account that receives an activation email; such an account cannot use the warehouse app. The address must not belong to another user. Once the account exists, the person leaves the list.
 - **External worker (not in Cafca)**: you type the name and an email address outside the company domain. The user receives an activation email to choose a password.
 
 Because the address decides the kind, you cannot change an email from a company address to another address or the other way round. To switch, create a new user.

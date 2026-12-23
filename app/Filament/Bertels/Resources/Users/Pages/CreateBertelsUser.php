@@ -16,10 +16,10 @@ use Modules\Core\Services\PasswordResetService;
 use Spatie\Permission\Models\Role;
 
 /**
- * CLA-704 S2-S4, KNX-84 S3/S4. Two account types (Claesen's Account type methods), both without
+ * CLA-704 S2-S4, KNX-84 S3/S4/S7. Two account types (Claesen's Account type methods), both without
  * a password and always inside the Bertels organization:
- *  - internal: an Electro Bertels employee (BertelsCafca mirror, @electrobertels.be, no user
- *    yet); signs in with Microsoft, no e-mail.
+ *  - internal: an active Electro Bertels employee (BertelsCafca mirror) not linked to a user yet,
+ *    plus a typed @electrobertels.be address; signs in with Microsoft, no e-mail.
  *  - external: any address outside the corporate domain; gets the activation e-mail with a
  *    /bertels reset link.
  * The type/domain split, the employee rules, the forbidden roles and the organization are all
@@ -42,15 +42,19 @@ class CreateBertelsUser extends CreateRecord
         abort_if($domain === null, 403);
 
         $type = $data['account_type'] ?? null;
+        $employeeId = null;
         $this->refuseIf(! in_array($type, ['internal', 'external'], true), 'account_type', 'Invalid account type.');
 
         if ($type === 'internal') {
-            // The employee must be one the list would offer (active, corporate address, no user).
+            // The employee must be one the list would offer (active, not linked to a user yet).
             $employee = BertelsUserResource::availableEmployees()[(int) ($data['employee_id'] ?? 0)] ?? null;
-            $this->refuseIf($employee === null, 'employee_id', 'This employee is not available: it must be an active employee with an @'.$domain.' address and no user yet.');
+            $this->refuseIf($employee === null, 'employee_id', 'This employee is not available: it must be an active employee without a user yet.');
 
             $name = trim((string) ($employee->name ?: $employee->email));
-            $email = strtolower(trim((string) $employee->email));
+            $email = strtolower(trim((string) ($data['email'] ?? '')));
+            $this->refuseIf(! filter_var($email, FILTER_VALIDATE_EMAIL), 'email', 'Invalid email address.');
+            // KNX-84 S8: a personal CAFCA address is accepted as is (local account, activation e-mail)
+            $employeeId = (int) $employee->id;
         } else {
             $name = trim((string) ($data['external_name'] ?? ''));
             $this->refuseIf($name === '', 'external_name', 'A name is required.');
@@ -60,7 +64,7 @@ class CreateBertelsUser extends CreateRecord
             $this->refuseIf(str_ends_with($email, '@'.$domain), 'external_email', "Use the Internal employee type for @{$domain} addresses.");
         }
 
-        $field = $type === 'internal' ? 'employee_id' : 'external_email';
+        $field = $type === 'internal' ? 'email' : 'external_email';
         $this->refuseIf(
             User::whereRaw('LOWER(TRIM(email)) = ?', [$email])->exists(),
             $field, 'A user with this email already exists.'
@@ -78,11 +82,12 @@ class CreateBertelsUser extends CreateRecord
         );
 
         // Only these keys ever reach the model: forged attributes are dropped here. employee_id
-        // is never stored: it is a BertelsCafca id, not a Claesen Cafca employee.
+        // (a Claesen Cafca id) is never stored; the BertelsCafca link goes to bertels_employee_id.
         return [
             'account_type' => $type,
             'name' => $name,
             'email' => $email,
+            'bertels_employee_id' => $employeeId,
             'password' => null,
             'password_set_at' => null,
             'role_ids' => $roleIds,
@@ -113,15 +118,22 @@ class CreateBertelsUser extends CreateRecord
     }
 
     /**
-     * Only an external worker (local account) is e-mailed its activation link (to /bertels); an
-     * internal employee signs in with Microsoft. Deferred to the commit so a rolled-back creation
+     * A local account (external worker, or an internal employee with a non-corporate address) is
+     * e-mailed its activation link (to /bertels); an @domain employee signs in with Microsoft. Deferred to the commit so a rolled-back creation
      * never e-mails anyone.
      */
     protected function afterCreate(): void
     {
         $user = $this->getRecord();
 
-        if (! $user instanceof User || ($this->data['account_type'] ?? null) !== 'external') {
+        if (! $user instanceof User) {
+            return;
+        }
+        // External worker, or an internal employee whose address is not corporate (KNX-84 S8):
+        // a local account, so it needs the activation link; @domain signs in with Microsoft.
+        $domain = BertelsUserResource::microsoftEmailDomain();
+        $corporate = $domain !== null && str_ends_with(strtolower($user->email), '@'.$domain);
+        if (($this->data['account_type'] ?? null) !== 'external' && $corporate) {
             return;
         }
 

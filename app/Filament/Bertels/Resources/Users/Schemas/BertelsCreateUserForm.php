@@ -16,8 +16,9 @@ use Filament\Schemas\Schema;
 /**
  * KNX-84 S3/S4: Claesen's create form (Modules\Core ... CreateUserForm), same fields and same
  * Account type methods, over the Electro Bertels organization: "Internal employee" picks an
- * active @electrobertels.be employee of the BertelsCafca mirror without a user (Microsoft
- * account), "External worker" is any other address (local account + activation e-mail). The
+ * active employee of the BertelsCafca mirror not linked to a user yet, plus the typed
+ *
+ * @electrobertels.be address (Microsoft account), "External worker" is any other address (local account + activation e-mail). The
  * client account type does not exist here: the client role is never given in this panel.
  */
 class BertelsCreateUserForm
@@ -44,23 +45,35 @@ class BertelsCreateUserForm
                             ->label(__('users/resource.fields.employee'))
                             ->helperText(__('users/resource.fields.employee_hint', ['domain' => $domain]))
                             ->options(fn (): array => collect(BertelsUserResource::availableEmployees())
-                                ->map(fn ($employee): string => (string) ($employee->name ?: $employee->email))
+                                ->map(fn ($employee): string => BertelsUserResource::employeeLabel($employee))
                                 ->all())
                             ->searchable()
                             ->live()
                             ->afterStateUpdated(function (?string $state, Set $set): void {
                                 $employee = $state ? (BertelsUserResource::availableEmployees()[(int) $state] ?? null) : null;
-                                $set('email', $employee?->email ?? '');
+                                $set('name', $employee ? trim((string) ($employee->name ?: $employee->email)) : '');
+                                // KNX-84 S8: like Claesen, the e-mail CAFCA has for this employee (editable)
+                                $email = $employee ? strtolower(trim((string) $employee->email)) : '';
+                                $set('email', $email !== '' ? $email : null);
                             })
                             ->required(fn (Get $get): bool => $get('account_type') === 'internal')
                             ->visible(fn (Get $get): bool => $get('account_type') === 'internal'),
 
-                        TextInput::make('email')
-                            ->label(__('users/resource.fields.email'))
-                            ->email()
+                        TextInput::make('name')
+                            ->label(__('users/resource.fields.name'))
                             ->disabled()
                             ->dehydrated(false)
-                            ->placeholder(__('users/resource.fields.email_placeholder'))
+                            ->placeholder(__('users/resource.fields.name_placeholder'))
+                            ->visible(fn (Get $get): bool => $get('account_type') === 'internal'),
+
+                        TextInput::make('email')
+                            ->label(__('users/resource.fields.email'))
+                            ->helperText(__('users/resource.fields.bertels_internal_email_hint', ['domain' => $domain]))
+                            ->trim()
+                            ->email()
+                            ->maxLength(255)
+                            ->required(fn (Get $get): bool => $get('account_type') === 'internal')
+                            ->rules(fn (Get $get): array => $get('account_type') === 'internal' ? BertelsUserResource::internalEmailRules() : [])
                             ->visible(fn (Get $get): bool => $get('account_type') === 'internal'),
 
                         TextInput::make('external_name')

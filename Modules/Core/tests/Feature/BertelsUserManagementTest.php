@@ -8,8 +8,8 @@ use App\Filament\Bertels\Resources\Users\BertelsUserResource;
 use App\Filament\Bertels\Resources\Users\Pages\CreateBertelsUser;
 use App\Filament\Bertels\Resources\Users\Pages\EditBertelsUser;
 use App\Filament\Bertels\Resources\Users\Pages\ListBertelsUsers;
-use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Actions\Testing\TestAction;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -89,16 +89,17 @@ final class BertelsUserManagementTest extends TestCase
         return app(AppAuthentication::class)->getCurrentCode($this->superAdmin, $this->superAdmin->getAppAuthenticationSecret());
     }
 
-    /** KNX-84: "Internal employee" — the employee comes from the BertelsCafca mirror. */
+    /** KNX-84/S7: "Internal employee" — the employee comes from the BertelsCafca mirror, the e-mail is typed. */
     private function microsoftForm(array $overrides = []): array
     {
         $email = $overrides['email'] ?? 'Marie@ElectroBertels.be';
         unset($overrides['email']);
-        BertelsMirrorEmployee::create(['id' => 501, 'name' => 'Marie Microsoft', 'email' => $email, 'fl_active' => true]);
+        BertelsMirrorEmployee::create(['id' => 501, 'name' => 'Marie Microsoft', 'email' => null, 'fl_active' => true]);
 
         return array_merge([
             'account_type' => 'internal',
             'employee_id' => 501,
+            'email' => $email,
             'role_ids' => [$this->roleId('viewer')],
         ], $overrides);
     }
@@ -235,17 +236,18 @@ final class BertelsUserManagementTest extends TestCase
     }
 
     // S3
-    public function test_a_microsoft_account_with_another_domain_is_rejected(): void
+    // KNX-84 S8 ("Precargar y aceptar el email de CAFCA tal cual"): an employee with a personal
+    // address is no longer refused; it becomes a local account that receives the activation e-mail.
+    public function test_an_employee_with_another_domain_becomes_a_local_account(): void
     {
-        $before = User::count();
-
         Livewire::test(CreateBertelsUser::class)
             ->fillForm($this->microsoftForm(['email' => 'marie@gmail.com']))
             ->call('create')
-            ->assertHasFormErrors(['employee_id']);
+            ->assertHasNoFormErrors();
 
-        $this->assertSame($before, User::count());
-        Notification::assertNothingSent();
+        $user = User::where('email', 'marie@gmail.com')->firstOrFail();
+        $this->assertSame($this->bertels->id, $user->organization_id);
+        Notification::assertSentToTimes($user, \Modules\Core\Notifications\AccountActivationNotification::class, 1);
     }
 
     // S3
