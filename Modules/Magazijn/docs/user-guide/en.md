@@ -14,7 +14,7 @@ The products come from CAFCA (read only) and are copied every hour between 6:00 
 
 ## Who can use it {#access}
 
-Active users of Electro Bertels, and super admins that belong to no organization. Super admins of Claesen do not see this section, even though they can enter the Bertels panel. This is the same rule as the warehouse app. Everyone with access can do everything on these screens; there are no separate rights for correcting.
+Active users of Electro Bertels and every active super admin, whatever their organization. Other Claesen users do not see this section. This is the same rule as the warehouse app. Everyone with access can do everything on these screens; there are no separate rights for correcting.
 
 ## The stock list {#stock-list}
 

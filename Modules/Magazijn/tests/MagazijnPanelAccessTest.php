@@ -52,14 +52,23 @@ class MagazijnPanelAccessTest extends TestCase
         $this->assertEveryScreen(200);
     }
 
-    public function test_a_claesen_super_admin_does_not_get_in(): void
+    // KNX-81: "un super_admin debe entrar" — whatever their organization.
+    public function test_a_claesen_super_admin_gets_in(): void
     {
         $this->signIn($this->officeUser(['organization_id' => Organization::claesenId()], ['super_admin']));
 
+        $this->assertTrue(StockResource::canAccess());
+        $this->assertTrue(StockResource::canViewAny());
+        $this->assertTrue(CafcaSyncPage::canAccess());
+        $this->assertEveryScreen(200);
+    }
+
+    public function test_a_claesen_admin_who_is_not_super_admin_does_not_get_in(): void
+    {
+        $this->signIn($this->officeUser(['organization_id' => Organization::claesenId()], ['admin']));
+
         $this->assertFalse(StockResource::canAccess());
-        $this->assertFalse(StockResource::canViewAny());
         $this->assertFalse(CafcaSyncPage::canAccess());
-        $this->assertEveryScreen(403);
     }
 
     public function test_a_user_without_organization_and_without_super_admin_does_not_get_in(): void

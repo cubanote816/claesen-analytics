@@ -29,10 +29,11 @@ class MagazijnDocumentationPageTest extends TestCase
             ->assertOk()->assertSee('Telling corrigeren')->assertSee('Wie kan het gebruiken');
     }
 
-    public function test_a_claesen_super_admin_cannot_open_the_guide(): void
+    // KNX-81: every super_admin gets into Magazijn, so also into its guide.
+    public function test_a_claesen_super_admin_can_open_the_guide(): void
     {
         $this->signIn($this->officeUser(['organization_id' => Organization::claesenId()], ['super_admin']));
 
-        $this->get('/bertels/documentation/magazijn')->assertForbidden();
+        $this->get('/bertels/documentation/magazijn')->assertOk();
     }
 }

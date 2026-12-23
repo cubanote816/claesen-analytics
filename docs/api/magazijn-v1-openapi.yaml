@@ -12,8 +12,9 @@ info:
 
     Auth: Sanctum SPA cookie session (no bearer token). Mutating requests (POST)
     must send the X-XSRF-TOKEN header with the decoded XSRF-TOKEN cookie. Every
-    route requires a signed-in, active user of the electro-bertels organization
-    with access to the `bertels` panel: no session is 401, any other user is 403.
+    route requires a signed-in, active user who is either a super_admin (any
+    organization) or an electro-bertels user with access to the `bertels` panel
+    (MagazijnAccess): no session is 401, any other user is 403.
     Each route has its own named rate limit; exceeding it is 429.
 servers:
   - url: /api/v1/magazijn
