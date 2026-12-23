@@ -64,7 +64,7 @@ Vindt de kopie een positie in CAFCA voor een product met een locatie vanuit de a
 
 Het magazijn telt in de app en het kantoor beslist wanneer een telling naar CAFCA gaat. Versturen schrijft wat de eigen voorraadtelling van CAFCA schrijft, ondertekend met **uw** CAFCA-login: één regel in de CAFCA-voorraadhistoriek (een voorraadtelling met de getelde hoeveelheid) en de nieuwe hoeveelheid op de locatie van het product. Verder raakt niets in CAFCA aan, en een bestaande locatie wordt nooit gewijzigd of verwijderd.
 
-De actie verschijnt alleen als twee dingen waar zijn: schrijven naar CAFCA staat aan (een IT-instelling, standaard uit) en u hebt het recht `magazijn.write_cafca`. Uw CAFCA-login wordt in CAFCA gevonden via uw e-mailadres (de actieve CAFCA-gebruiker met hetzelfde e-mailadres). Zonder login wordt niets verstuurd en zegt het scherm dat.
+De actie verschijnt alleen als twee dingen waar zijn: schrijven naar CAFCA staat aan (een IT-instelling, standaard uit) en u hebt het recht `magazijn.write_cafca`. Uw CAFCA-login (bijvoorbeeld HG) is de login die bij Gebruikers aan uw account gekoppeld is ("CAFCA-gebruiker"); zonder gekoppelde, actieve CAFCA-login kunt u niet verzenden. Zonder login wordt niets verstuurd en zegt het scherm dat.
 
 Wat er per product verstuurd wordt:
 

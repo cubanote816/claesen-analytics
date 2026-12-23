@@ -52,11 +52,32 @@ class BertelsCreateUserForm
                             ->afterStateUpdated(function (?string $state, Set $set): void {
                                 $employee = $state ? (BertelsUserResource::availableEmployees()[(int) $state] ?? null) : null;
                                 $set('name', $employee ? trim((string) ($employee->name ?: $employee->email)) : '');
-                                // KNX-84 S8: like Claesen, the e-mail CAFCA has for this employee (editable)
-                                $email = $employee ? strtolower(trim((string) $employee->email)) : '';
-                                $set('email', $email !== '' ? $email : null);
+                                // KNX-86 S3: suggest the CAFCASYSTEM user with the same name words, or none
+                                $login = BertelsUserResource::suggestedCafcaLogin($employee);
+                                $set('cafca_login', $login);
+                                // KNX-84 S8 + KNX-86 S3: the CAFCASYSTEM e-mail when a user is suggested, else the
+                                // e-mail CAFCA has for this employee (editable)
+                                $set('email', BertelsUserResource::prefilledEmail($employee, $login));
                             })
                             ->required(fn (Get $get): bool => $get('account_type') === 'internal')
+                            ->visible(fn (Get $get): bool => $get('account_type') === 'internal'),
+
+                        Select::make('cafca_login')
+                            ->label(__('users/resource.fields.cafca_user'))
+                            ->helperText(fn (Get $get): string => __('users/resource.fields.cafca_user_hint').' '
+                                .BertelsUserResource::cafcaEmailsHint(
+                                    BertelsUserResource::availableEmployees()[(int) $get('employee_id')] ?? null,
+                                    $get('cafca_login') ?: null,
+                                ))
+                            ->options(fn (): array => collect(BertelsUserResource::availableCafcaUsers())
+                                ->map(fn ($user): string => BertelsUserResource::cafcaUserLabel($user))
+                                ->all())
+                            ->searchable()
+                            ->live()
+                            ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
+                                $employee = BertelsUserResource::availableEmployees()[(int) $get('employee_id')] ?? null;
+                                $set('email', BertelsUserResource::prefilledEmail($employee, $state ?: null));
+                            })
                             ->visible(fn (Get $get): bool => $get('account_type') === 'internal'),
 
                         TextInput::make('name')

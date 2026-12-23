@@ -451,7 +451,7 @@ Salida: `Refresh: unchanged N, refreshed N, translations_refreshed N, edited N, 
 
 ### `bertels:sync-cafca-mirror` (CLA-838)
 
-**Función:** Refleja la base CAFCA de Electro Bertels (SQL Server, conexión `sqlsrv_bertels`) en MySQL: proyectos activos (`bertels_mirror_projects`), clientes (`bertels_mirror_relations`) y empleados (`bertels_mirror_employees`, con `fl_active` para las bajas).
+**Función:** Refleja la base CAFCA de Electro Bertels (SQL Server, conexión `sqlsrv_bertels`) en MySQL: proyectos activos (`bertels_mirror_projects`), clientes (`bertels_mirror_relations`) empleados (`bertels_mirror_employees`, con `fl_active` para las bajas) y, desde KNX-86, los usuarios de `CAFCASYSTEM.CAFCA.[user]` (`bertels_mirror_cafca_users`: solo `id, name, login, email, fl_active`, nunca `password`; los que desaparecen quedan `fl_active = false`). El `--dry-run` informa también `cafca_users: N`.
 
 ```bash
 # Previsualizar: lee y cuenta cada tabla, no escribe ni registra corrida
@@ -470,7 +470,7 @@ php artisan bertels:sync-cafca-mirror --full --source=manual
 
 **Notas:**
 - Programado diario a las **04:30** con `withoutOverlapping` (después del sync de Claesen de las 04:00).
-- Solo lee de CAFCA (SELECT con columnas explícitas); nunca escribe ahí ni lee `CAFCASYSTEM`. No crea cuentas ni revoca accesos.
+- Solo lee de CAFCA (SELECT con columnas explícitas); nunca escribe ahí. De `CAFCASYSTEM` solo lee `id, name, login, email, fl_active` de `[user]` (KNX-86), con la misma conexión. No crea cuentas ni revoca accesos.
 - Corridas registradas en `bertels_mirror_sync_runs` (independiente de `intelligence_mirror_sync_runs`); lock contra corridas simultáneas.
 - Corrida en `running` hace más de **2 horas**: se marca fallida y deja pasar a la siguiente.
 - Tras una corrida completa, los proyectos que ya no están activos en CAFCA quedan `fl_active = false` (nunca se borran filas). Si CAFCA devuelve 0 proyectos activos, la corrida aborta sin desactivar nada; también con `--full`.
@@ -526,12 +526,12 @@ php artisan magazijn:import-inventaris /ruta/Inventaris.xlsx --archive=2025 --co
 **Configuración (todo apagado por defecto):**
 - `MAGAZIJN_CAFCA_WRITEBACK=true` enciende el interruptor (`magazijn.cafca_writeback.enabled`). Apagado: ninguna acción visible, la API responde 403 `cafca_writeback_disabled` y la conexión `magazijn_cafca_write` ni se crea. Para apagar de emergencia: `MAGAZIJN_CAFCA_WRITEBACK=false` + `php artisan config:cache` (o `config:clear`).
 - Permiso Spatie `magazijn.write_cafca` (guard `web`): lo crean la migración `2026_12_24_120000_create_magazijn_write_cafca_permission` y el seeder; por defecto `admin` (el `super_admin` pasa); **no** `warehouse_worker`. Se concede por usuario o rol desde el panel de usuarios/roles.
-- `MAGAZIJN_CAFCA_USER_TABLE` (por defecto `CAFCASYSTEM.CAFCA.[user]`): tabla de la que se lee `login` por e-mail (`fl_active = 1`). Nunca se selecciona `password`.
+- `MAGAZIJN_CAFCA_USER_TABLE` (por defecto `CAFCASYSTEM.CAFCA.[user]`): tabla de usuarios CAFCASYSTEM que lee el sync de `bertels:sync-cafca-mirror` (columnas `id, name, login, email, fl_active`). Desde KNX-86 la firma ya no la consulta: usa `users.cafca_login` contra el espejo `bertels_mirror_cafca_users`. Nunca se selecciona `password`.
 - El login SQL actual tiene derechos de propietario (L2): la barrera real es el código (lista cerrada de sentencias en `CafcaWriteBack::STATEMENTS`, una transacción, aserciones de una sola fila, check optimista, check de movimientos posteriores al conteo, auditoría). Una cuenta SQL de solo lectura + una `magazijn_writer` con permisos mínimos sigue siendo lo recomendable (T0).
 
 **Piloto en producción (un artículo, con la oficina delante):**
 1. `php artisan migrate` (crea `magazijn_cafca_writes`, columnas de espejo `cafca_*`, el permiso). `php artisan magazijn:sync` para llenar `cafca_location_rows/id/quantity`.
-2. Elegir un artículo con **una sola** ubicación y contarlo en la app. Encender el interruptor solo para el piloto y dar el permiso a una persona cuyo e-mail exista en `CAFCASYSTEM.[user]`.
+2. Elegir un artículo con **una sola** ubicación y contarlo en la app. Encender el interruptor solo para el piloto y dar el permiso a una persona con `users.cafca_login` vinculado (formulario de usuarios Bertels) a un usuario activo del espejo (`bertels:sync-cafca-mirror` antes).
 3. En Voorraad, "Naar CAFCA" sobre ese artículo: revisar el antes/después del diálogo y confirmar.
 4. Verificar **solo lectura**: `stock_history` (nueva fila `source = 11`, `quantity = 0`, `current_quantity` = contado, `user`/`user_crea` = login, `date`/`ts_crea` = ahora) y `stock_location` (`qty_on_stock`, `user_modif`, `ts_modif`); comparar con una toma de stock hecha en el cliente CAFCA; comprobar en el cliente CAFCA que el artículo se ve bien. Revisar la fila de `magazijn_cafca_writes` (`done`).
 5. Si todo coincide, dejar el interruptor encendido; si no, apagarlo.

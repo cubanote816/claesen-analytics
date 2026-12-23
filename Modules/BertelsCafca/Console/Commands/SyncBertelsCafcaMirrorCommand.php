@@ -16,7 +16,7 @@ class SyncBertelsCafcaMirrorCommand extends Command
                             {--source=scheduled : Trigger source recorded on the run (scheduled|manual)}
                             {--triggered-by= : User ID that triggered a manual run}';
 
-    protected $description = "Mirror Electro Bertels' CAFCA projects, clients and employees (read only on CAFCA).";
+    protected $description = "Mirror Electro Bertels' CAFCA projects, clients, employees and CAFCASYSTEM users (read only on CAFCA).";
 
     public function handle(BertelsCafcaMirrorService $service): int
     {

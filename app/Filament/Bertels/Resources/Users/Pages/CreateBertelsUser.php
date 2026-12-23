@@ -43,6 +43,7 @@ class CreateBertelsUser extends CreateRecord
 
         $type = $data['account_type'] ?? null;
         $employeeId = null;
+        $cafcaLogin = null;
         $this->refuseIf(! in_array($type, ['internal', 'external'], true), 'account_type', 'Invalid account type.');
 
         if ($type === 'internal') {
@@ -55,6 +56,13 @@ class CreateBertelsUser extends CreateRecord
             $this->refuseIf(! filter_var($email, FILTER_VALIDATE_EMAIL), 'email', 'Invalid email address.');
             // KNX-84 S8: a personal CAFCA address is accepted as is (local account, activation e-mail)
             $employeeId = (int) $employee->id;
+
+            // KNX-86 S3: the CAFCASYSTEM user must be one the list would offer (active, not linked yet)
+            $cafcaLogin = trim((string) ($data['cafca_login'] ?? '')) ?: null;
+            $this->refuseIf(
+                $cafcaLogin !== null && ! isset(BertelsUserResource::availableCafcaUsers()[$cafcaLogin]),
+                'cafca_login', 'This CAFCA user is not available: it must be active and not linked to a user yet.'
+            );
         } else {
             $name = trim((string) ($data['external_name'] ?? ''));
             $this->refuseIf($name === '', 'external_name', 'A name is required.');
@@ -88,6 +96,7 @@ class CreateBertelsUser extends CreateRecord
             'name' => $name,
             'email' => $email,
             'bertels_employee_id' => $employeeId,
+            'cafca_login' => $cafcaLogin,
             'password' => null,
             'password_set_at' => null,
             'role_ids' => $roleIds,

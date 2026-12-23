@@ -110,7 +110,7 @@ class CafcaWriteApiTest extends TestCase
 
     public function test_no_cafca_login_is_422_and_writes_nothing(): void
     {
-        $other = $this->writer(['email' => 'nobody@bertels.test']);
+        $other = $this->writer(['email' => 'nobody@bertels.test', 'cafca_login' => null]);
         $before = $this->snapshot();
 
         $this->cafcaPost([], $other)->assertUnprocessable()->assertJsonPath('status', 'no_signature')->assertJsonPath('reason', 'no_match');

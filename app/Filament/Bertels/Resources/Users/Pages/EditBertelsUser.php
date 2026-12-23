@@ -48,6 +48,15 @@ class EditBertelsUser extends EditRecord
         $current = strtolower(trim((string) $record->email));
         $new = strtolower(trim((string) ($data['email'] ?? $current)));
 
+        // KNX-86 S3: a changed CAFCA user must be one the list would offer (active, not linked elsewhere)
+        $login = trim((string) ($data['cafca_login'] ?? '')) ?: null;
+        if ($login !== null && $login !== $record->cafca_login && ! isset(BertelsUserResource::availableCafcaUsers()[$login])) {
+            throw ValidationException::withMessages([
+                'data.cafca_login' => 'This CAFCA user is not available: it must be active and not linked to a user yet.',
+            ]);
+        }
+        $data['cafca_login'] = $login;
+
         if ($new !== $current) {
             $domain = BertelsUserResource::microsoftEmailDomain();
             abort_if($domain === null, 403);

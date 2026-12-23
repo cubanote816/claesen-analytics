@@ -3,13 +3,13 @@
 namespace Modules\Magazijn\Tests;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
+use Modules\BertelsCafca\Models\BertelsMirrorCafcaUser;
 use Modules\Core\Models\User;
 use Modules\Magazijn\Exceptions\CafcaSignatureException;
 use Modules\Magazijn\Services\CafcaSignature;
 use Tests\TestCase;
 
-/** KNX-85 S4, S6.3: the CAFCA login of the signed-in user, by e-mail, `login` only. */
+/** KNX-85 S4, S6.3 + KNX-86 S4: the CAFCA login that signs is the user's linked `cafca_login`, active in the mirror. */
 class CafcaSignatureTest extends TestCase
 {
     use RefreshDatabase;
@@ -20,65 +20,64 @@ class CafcaSignatureTest extends TestCase
     {
         parent::setUp();
         $this->bootMagazijnPanel();
-        Cache::flush();
+        $this->mirrorCafcaUsers();
     }
 
-    private function login(string $email): string
+    private function login(?string $linked, ?string $email = null): string
     {
-        return app(CafcaSignature::class)->resolve(User::query()->firstWhere('email', $email) ?? $this->officeUser(['email' => $email]));
+        $email ??= uniqid('u', true).'@bertels.test';
+
+        return app(CafcaSignature::class)->resolve($this->officeUser(['email' => $email, 'cafca_login' => $linked]));
     }
 
-    private function reason(string $email): string
+    private function reason(?string $linked, ?string $email = null): string
     {
         try {
-            $this->login($email);
+            $this->login($linked, $email);
         } catch (CafcaSignatureException $e) {
             return $e->reason;
         }
-        $this->fail('Expected a refusal for '.$email);
+        $this->fail('Expected a refusal for '.var_export($linked, true));
     }
 
-    public function test_the_login_is_found_by_e_mail_ignoring_case(): void
+    public function test_the_linked_login_that_is_active_in_the_mirror_signs(): void
     {
-        $this->assertSame('HG', $this->login('LIEN@bertels.test'));
-        $this->assertSame('JP', $this->login('jan.peeters@bertels.test'));
-        $this->assertSame('HG', $this->login(' lien@bertels.test '));
+        $this->assertSame('HG', $this->login('HG'));
+        $this->assertSame('JP', $this->login('JP', 'whatever@bertels.test'));
     }
 
-    public function test_no_match_inactive_blank_ambiguous_and_too_long_logins_are_refused(): void
+    public function test_an_e_mail_alone_no_longer_signs(): void
     {
-        $this->assertSame('no_match', $this->reason('nobody@bertels.test'));
-        $this->assertSame('no_match', $this->reason('old@bertels.test'), 'fl_active = 0');
-        $this->assertSame('no_match', $this->reason('blank@bertels.test'));
-        $this->assertSame('ambiguous', $this->reason('dup@bertels.test'));
-        $this->assertSame('too_long', $this->reason('long@bertels.test'));
+        // lien@bertels.test is HG's e-mail in the mirror and in the fake CAFCASYSTEM table
+        $this->assertSame('no_match', $this->reason(null, 'lien@bertels.test'));
+        $this->assertSame('no_match', $this->reason('', 'lien2@bertels.test'));
     }
 
-    public function test_only_the_login_column_is_ever_selected(): void
+    public function test_inactive_missing_unknown_and_shared_logins_are_refused(): void
     {
-        $seen = $this->cafcaStatements(fn () => $this->login('lien@bertels.test'));
-
-        $this->assertSame(['select login from cafca_user where lower(email) = ? and fl_active = 1'], $seen);
-        $this->assertStringNotContainsStringIgnoringCase('password', implode(' ', $seen));
+        $this->assertSame('no_match', $this->reason('OLD'), 'inactive in the mirror');
+        $this->assertSame('no_match', $this->reason('NOPE'), 'not in the mirror');
+        BertelsMirrorCafcaUser::query()->where('login', 'HG')->delete();
+        $this->assertSame('no_match', $this->reason('HG'), 'mirror row gone');
+        $this->assertSame('ambiguous', $this->reason('DUP'));
     }
 
-    public function test_a_found_login_is_cached_briefly_and_a_refusal_is_not(): void
+    public function test_a_login_deactivated_in_the_mirror_stops_signing_at_once(): void
     {
-        $this->assertSame('HG', $this->login('lien@bertels.test'));
-        $this->cafca()->table('cafca_user')->where('login', 'HG')->update(['fl_active' => 0]);
-        $this->assertSame([], $this->cafcaStatements(fn () => $this->assertSame('HG', $this->login('lien@bertels.test'))));
+        $user = $this->officeUser(['cafca_login' => 'HG']);
+        $this->assertSame('HG', app(CafcaSignature::class)->resolve($user));
 
-        $this->assertSame('no_match', $this->reason('old@bertels.test'));
-        $this->cafca()->table('cafca_user')->where('login', 'OLD')->update(['fl_active' => 1]);
-        $this->assertSame('OLD', $this->login('old@bertels.test'));
+        BertelsMirrorCafcaUser::query()->where('login', 'HG')->update(['fl_active' => false]);
+
+        $this->expectException(CafcaSignatureException::class);
+        app(CafcaSignature::class)->resolve($user);
     }
 
-    public function test_the_user_table_name_comes_from_config_and_defaults_to_the_cafcasystem_table(): void
+    public function test_signing_never_reaches_cafca_or_the_user_table(): void
     {
+        $seen = $this->cafcaStatements(fn () => $this->login('HG'));
+
+        $this->assertSame([], $seen, 'the signature is read from the local mirror only');
         $this->assertSame('CAFCASYSTEM.CAFCA.[user]', (include base_path('Modules/Magazijn/config/config.php'))['cafca_writeback']['user_table']);
-
-        config(['magazijn.cafca_writeback.user_table' => 'x; drop table stock']);
-        $this->expectException(\InvalidArgumentException::class);
-        $this->login('lien@bertels.test');
     }
 }

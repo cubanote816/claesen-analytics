@@ -345,7 +345,7 @@ class CafcaWriteBackTest extends TestCase
 
     public function test_a_user_without_a_cafca_login_cannot_write(): void
     {
-        $other = $this->writer(['email' => 'nobody@bertels.test']);
+        $other = $this->writer(['email' => 'nobody@bertels.test', 'cafca_login' => null]);
         $product = $this->countLed();
         $before = $this->snapshot();
 

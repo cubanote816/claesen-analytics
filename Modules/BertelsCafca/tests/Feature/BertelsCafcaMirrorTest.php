@@ -75,6 +75,17 @@ class BertelsCafcaMirrorTest extends TestCase
             }
         });
 
+        // Stands for CAFCASYSTEM.CAFCA.[user] (KNX-86); `password` proves it is never read.
+        config(['magazijn.cafca_writeback.user_table' => 'cafca_user']);
+        $cafca->create('cafca_user', function ($t): void {
+            $t->integer('id')->primary();
+            $t->string('name')->nullable();
+            $t->string('login')->nullable();
+            $t->string('email')->nullable();
+            $t->integer('fl_active')->default(1);
+            $t->string('password')->nullable();
+        });
+
         $this->cafcaProject('P-1 ', ['name' => 'Client A  ', 'descr' => ' Hall 1', 'relation_id' => 10, 'type' => 4, 'state' => 11,
             'date_start' => '2026-01-05', 'date_end' => '2026-06-30', 'ts_modif' => '2026-12-01 10:00:00']);
         $this->cafcaProject('P-2', ['name' => 'Client B', 'relation_id' => 11, 'ts_crea' => '2026-03-01 09:00:00']);
