@@ -6,11 +6,11 @@ Priority: urgent (user: "prioridad maxima"). Backend (claesen-analytics, branch 
 
 - S1 — User, verbatim: "surge un requeriminto con prioridad maxima: en la pantalla de inicio de seccion agregar un boton con nombre invitado y que deje pasar a la app una ves dentro debe mostrarse una pantalla con los usuarios de cafca y que le permita decir yo soy invitado de X y todo el trabajo que haga se guarda directamente a cafca a nombre de ese user"
 - S2 — Decisions (verbatim answers): identity "Sin nada, como lo pedí" (no PIN, no code); CAFCA "Al instante, ya mismo" (no prior MAG-9 pilot); where "Solo red del almacén (recomendado)"; what "Contar (va a CAFCA), Ubicación, Reportar productos nuevos". Risk accepted: anyone on the warehouse network can write stock to CAFCA under any CAFCA user's login without proving who they are.
-- S3 — Availability: guest mode works only when `MAGAZIJN_GUEST_ENABLED=true` AND the request IP is in `MAGAZIJN_GUEST_ALLOWED_IPS` (comma-separated IPs/CIDRs; empty = off). Checked on every guest request; outside → the guest session ends, 403 `{"error":"guest_not_allowed"}`.
+- S3 — Availability (L2): the app only runs on Electro Bertels' private network, so guests are on that network by construction; NO IP allowlist. Guest mode works only while `MAGAZIJN_GUEST_ENABLED=true` (kill switch, default false); checked on every guest request; off → the guest session ends, 403 `{"error":"guest_disabled"}`. X is always a CAFCA (CAFCASYSTEM) user.
 - S4 — API (backend), public part (session + XSRF, no login, own throttles):
-  - `GET /api/v1/magazijn/guest` → 200 `{available: bool, reason: null|"disabled"|"ip_not_allowed", client_ip}`.
-  - `GET /api/v1/magazijn/guest/users` → 200 `{data:[{id, name, login}]}` active CAFCASYSTEM mirror users with a usable unique login, sorted by name; no e-mails; 403 `guest_not_allowed` when not available.
-  - `POST /api/v1/magazijn/guest/login` `{cafca_user_id}` → 200 `/me` payload; logs the session in as the technical guest account (role warehouse_worker, never panel access) and remembers the chosen CAFCA user; 422 unknown/inactive/ambiguous user; 403 when not available; throttle 10/min.
+  - `GET /api/v1/magazijn/guest` → 200 `{available: bool}`.
+  - `GET /api/v1/magazijn/guest/users` → 200 `{data:[{id, name, login}]}` active CAFCASYSTEM mirror users with a usable unique login, sorted by name; no e-mails; 403 `guest_disabled` when not available.
+  - `POST /api/v1/magazijn/guest/login` `{cafca_user_id}` → 200 `/me` payload; logs the session in as the technical guest account (role warehouse_worker, never panel access) and remembers the chosen CAFCA user; 422 unknown/inactive/ambiguous user; 403 `guest_disabled` when not available; throttle 10/min.
   - `POST /api/v1/magazijn/guest/logout` → 204.
   - `/me` gains `guest: null | {cafca_user: {id, name, login}}`.
 - S5 — Signature: for a guest session, MAG-9 signs with the chosen CAFCA user's login (re-checked active and unique in the mirror on every write); normal users unchanged (linked `cafca_login`).
@@ -27,3 +27,4 @@ Priority: urgent (user: "prioridad maxima"). Backend (claesen-analytics, branch 
 ## Log
 
 - L1 — Request + decisions (2026-12-23), S1–S2. MAG-11 backend parked on `feat/mag-11-new-product-candidates` (df32a9ad, not pushed; `stock.supp_ref` unverified, CAFCA unreachable from dev at the moment).
+- L2 — User adjustment, verbatim: "1. la ip: la app solo funciona en nuestra red privada por lo que los invitados deben estar conectados desde nuestra red privada. solo aclaracion X es igual un s\usuario de cafca" → IP allowlist dropped (S3), kill switch kept; plan otherwise approved.
