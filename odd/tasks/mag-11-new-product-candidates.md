@@ -22,3 +22,4 @@ Backend (claesen-analytics, branch to create from `main` when the worktree is fr
 
 - L1 — Brainstorm + evidence (S7), decisions S2 (2026-12-23).
 - L2 — Initial load is 317 distinct articles, not 341 (341 was a row count; 317 = S7 "without an exact reference"). The artikelnummer goes to `supplier_reference`. "Is bestaand artikel" never overwrites an existing product count (warns; candidate count stays in its history). Parked (not pushed) because of a new top-priority requirement (guest mode).
+- L3 — MAG-12 S7 for candidates: a guest report/count stores the chosen CAFCA user (id + login), IP and user agent on `magazijn_candidates` and `magazijn_candidate_counts` (additive migration, filled by `CandidateRegistry` via `GuestMode::attribution`); the panel shows "Gast van NAME (LOGIN)" for reporter and counted-by; the API keeps the guest account name "Gast" (as for stock counts).

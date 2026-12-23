@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Magazijn\Models\Candidate;
 use Modules\Magazijn\Services\CandidateMatcher;
+use Modules\Magazijn\Services\GuestMode;
 use Modules\Magazijn\Support\MagazijnAccess;
 
 /**
@@ -140,7 +141,7 @@ class CandidateResource extends Resource
                     ->getStateUsing(fn (Candidate $record): ?string => static::location($record))
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(fn (Builder $q) => $q->whereLike('warehouse', "%$search%")->orWhereLike('position', "%$search%")))
                     ->placeholder('—'),
-                TextColumn::make('reporter.name')->label(__('magazijn.candidates.fields.reported_by'))->placeholder('—'),
+                TextColumn::make('reporter.name')->label(__('magazijn.candidates.fields.reported_by'))->formatStateUsing(fn ($state, Model $record): ?string => app(GuestMode::class)->label($record) ?? $state)->placeholder('—'),
                 TextColumn::make('created_at')->label(__('magazijn.candidates.fields.reported_at'))->dateTime('d/m/Y H:i')->sortable(),
                 TextColumn::make('status')
                     ->label(__('magazijn.candidates.fields.status'))
@@ -204,7 +205,7 @@ class CandidateResource extends Resource
                     ->label(__('magazijn.fields.quantity'))
                     ->formatStateUsing(fn ($state): ?string => StockResource::formatQuantity($state))
                     ->placeholder(__('magazijn.stock.not_counted')),
-                TextEntry::make('reporter.name')->label(__('magazijn.candidates.fields.reported_by'))->placeholder('—'),
+                TextEntry::make('reporter.name')->label(__('magazijn.candidates.fields.reported_by'))->formatStateUsing(fn ($state, Model $record): ?string => app(GuestMode::class)->label($record) ?? $state)->placeholder('—'),
                 TextEntry::make('created_at')->label(__('magazijn.candidates.fields.reported_at'))->dateTime('d/m/Y H:i'),
                 TextEntry::make('source')->label(__('magazijn.candidates.fields.source'))->formatStateUsing(fn (string $state): string => __("magazijn.candidates.sources.$state")),
                 TextEntry::make('status')->label(__('magazijn.candidates.fields.status'))->badge()->formatStateUsing(fn (string $state): string => __("magazijn.candidates.statuses.$state")),

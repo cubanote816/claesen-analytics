@@ -11,6 +11,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Magazijn\Models\CandidateCount;
+use Modules\Magazijn\Services\GuestMode;
 
 /** MAG-11 S5: the counts of one candidate. Read only: nothing here edits or deletes. */
 class CandidateCountsRelationManager extends RelationManager
@@ -39,7 +40,7 @@ class CandidateCountsRelationManager extends RelationManager
                     ->label(__('magazijn.fields.quantity'))
                     ->formatStateUsing(fn ($state): ?string => StockResource::formatQuantity($state))
                     ->alignEnd(),
-                TextColumn::make('user.name')->label(__('magazijn.history.user'))->placeholder('—'),
+                TextColumn::make('user.name')->label(__('magazijn.history.user'))->formatStateUsing(fn ($state, Model $record): ?string => app(GuestMode::class)->label($record) ?? $state)->placeholder('—'),
                 TextColumn::make('note')->label(__('magazijn.candidates.fields.note'))->placeholder('—'),
                 IconColumn::make('moved')
                     ->label(__('magazijn.candidates.counts.moved'))

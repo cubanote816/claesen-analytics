@@ -48,7 +48,7 @@ class CandidateRegistry
                 'status' => Candidate::PENDING,
                 'reported_by' => $user->getAuthIdentifier(),
                 'source' => 'app',
-            ]);
+            ] + app(GuestMode::class)->attribution($user));
 
             if (isset($data['quantity']) && $data['quantity'] !== '') {
                 // The first count has a uuid derived from the candidate's, so the retry cannot add a second one
@@ -90,7 +90,7 @@ class CandidateRegistry
                 'client_uuid' => $clientUuid,
                 'quantity' => $quantity,
                 'note' => $note,
-            ]), true];
+            ] + app(GuestMode::class)->attribution($user)), true];
         }, attempts: 3);
     }
 

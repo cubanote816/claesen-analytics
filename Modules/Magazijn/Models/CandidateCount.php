@@ -12,7 +12,7 @@ class CandidateCount extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['candidate_id', 'user_id', 'client_uuid', 'quantity', 'note', 'moved_stock_count_id'];
+    protected $fillable = ['candidate_id', 'user_id', 'client_uuid', 'quantity', 'note', 'moved_stock_count_id', 'guest_cafca_user_id', 'guest_cafca_login', 'guest_ip', 'guest_user_agent'];
 
     protected function casts(): array
     {
