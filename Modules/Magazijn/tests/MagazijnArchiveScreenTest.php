@@ -65,9 +65,18 @@ class MagazijnArchiveScreenTest extends TestCase
         $this->assertTrue(ArchiveResource::canAccess());
         $this->get('/bertels/magazijn-archief')->assertOk();
 
-        $this->signIn($this->officeUser(['organization_id' => Organization::claesenId()], ['super_admin']));
+        $this->signIn($this->officeUser(['organization_id' => Organization::claesenId()], ['admin']));
         $this->assertFalse(ArchiveResource::canAccess());
         $this->get('/bertels/magazijn-archief')->assertForbidden();
+    }
+
+    // KNX-81: every super_admin gets in, also a Claesen one.
+    public function test_a_claesen_super_admin_opens_the_screen(): void
+    {
+        $this->signIn($this->officeUser(['organization_id' => Organization::claesenId()], ['super_admin']));
+
+        $this->assertTrue(ArchiveResource::canAccess());
+        $this->get('/bertels/magazijn-archief')->assertOk();
     }
 
     // S6
