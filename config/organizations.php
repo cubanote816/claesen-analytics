@@ -1,5 +1,6 @@
 <?php
 
+use Modules\BertelsCafca\Models\BertelsMirrorCafcaUser;
 use Modules\BertelsCafca\Models\BertelsMirrorEmployee;
 use Modules\BertelsCafca\Models\BertelsMirrorProject;
 use Modules\BertelsCafca\Models\BertelsMirrorRelation;
@@ -309,6 +310,7 @@ return [
             ProjectEstimate::class,
         ], 'cafca'),
         array_fill_keys([
+            BertelsMirrorCafcaUser::class,
             BertelsMirrorEmployee::class,
             BertelsMirrorProject::class,
             BertelsMirrorRelation::class,

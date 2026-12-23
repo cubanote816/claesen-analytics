@@ -164,8 +164,8 @@ return [
             'already_sent' => 'Deze telling is al verstuurd.',
         ],
         'reason' => [
-            'no_match' => 'Geen enkele actieve CAFCA-gebruiker heeft uw e-mailadres.',
-            'ambiguous' => 'Meerdere actieve CAFCA-gebruikers hebben uw e-mailadres.',
+            'no_match' => 'Er is geen actieve CAFCA-gebruiker aan uw account gekoppeld.',
+            'ambiguous' => 'Meerdere actieve CAFCA-gebruikers hebben uw gekoppelde login.',
             'too_long' => 'Uw CAFCA-login is langer dan 15 tekens.',
             'inactive' => 'Het product is niet meer actief in CAFCA.',
             'not_counted' => 'Het product is nooit geteld.',

@@ -164,8 +164,8 @@ return [
             'already_sent' => 'Ce comptage a déjà été envoyé.',
         ],
         'reason' => [
-            'no_match' => 'Aucun utilisateur CAFCA actif n\'a votre adresse e-mail.',
-            'ambiguous' => 'Plusieurs utilisateurs CAFCA actifs ont votre adresse e-mail.',
+            'no_match' => 'Aucun utilisateur CAFCA actif n\'est lié à votre compte.',
+            'ambiguous' => 'Plusieurs utilisateurs CAFCA actifs ont votre login lié.',
             'too_long' => 'Votre login CAFCA dépasse 15 caractères.',
             'inactive' => 'Le produit n\'est plus actif dans CAFCA.',
             'not_counted' => 'Le produit n\'a jamais été compté.',

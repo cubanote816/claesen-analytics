@@ -522,7 +522,7 @@ final class BertelsUserManagementTest extends TestCase
         $this->assertSame(BertelsUserResource::getNavigationGroup(), $bertels->getLabel());
     }
 
-    // S10
+    // S10 (+ KNX-86 S3: the CAFCA login column at the end)
     public function test_the_list_shows_claesens_columns_in_claesens_order(): void
     {
         $this->bertelsUser();
@@ -530,7 +530,7 @@ final class BertelsUserManagementTest extends TestCase
 
         $columns = array_keys($test->instance()->getTable()->getColumns());
         $this->assertSame(
-            ['name', 'organization.name', 'status', 'last_active_at', 'last_login_at', 'last_login_app_source', 'last_login_channel', 'email', 'roles.name', 'created_at'],
+            ['name', 'organization.name', 'status', 'last_active_at', 'last_login_at', 'last_login_app_source', 'last_login_channel', 'email', 'roles.name', 'created_at', 'cafca_login'],
             $columns,
         );
         $this->assertTrue($test->instance()->getTable()->getColumn('created_at')->isToggledHiddenByDefault());

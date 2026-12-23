@@ -64,7 +64,7 @@ When the copy finds a position in CAFCA for a product with a location from the a
 
 The warehouse counts in the app and the office decides when a count goes to CAFCA. Sending writes what CAFCA's own stock-take writes, signed with **your** CAFCA login: one line in the CAFCA stock history (a stock-take with the counted quantity) and the new quantity on the location of the product. Nothing else in CAFCA is touched, and an existing location is never changed or removed.
 
-The action only appears when two things are true: writing to CAFCA is switched on (an IT setting, off by default) and you have the permission `magazijn.write_cafca`. Your CAFCA login is found in CAFCA by your e-mail address (the active CAFCA user with the same e-mail). Without a login nothing is sent and the screen says so.
+The action only appears when two things are true: writing to CAFCA is switched on (an IT setting, off by default) and you have the permission `magazijn.write_cafca`. Your CAFCA login (for example HG) is the one linked to your account under Users ("CAFCA user"); without a linked, active CAFCA login you cannot send. Without a login nothing is sent and the screen says so.
 
 What is sent, per product:
 

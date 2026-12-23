@@ -73,6 +73,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'password_set_at',
         'employee_id',
         'bertels_employee_id',
+        'cafca_login',
         'organization_id',
         'microsoft_id',
         'azure_token',

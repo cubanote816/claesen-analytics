@@ -6,6 +6,7 @@ use Illuminate\Database\Connection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\BertelsCafca\Models\BertelsMirrorCafcaUser;
 use Modules\Core\Models\User;
 use Modules\Magazijn\Models\Product;
 use Modules\Magazijn\Services\StockCounter;
@@ -22,10 +23,24 @@ trait WritesToFakeCafca
         config(['magazijn.cafca_writeback.enabled' => true]);
     }
 
-    /** A Bertels user with the write permission, mapped to CAFCA login HG by e-mail. */
+    /** KNX-86: the mirror of CAFCASYSTEM.CAFCA.[user] that the signature reads (HG, OLD, two DUP and JP; logins are ≤ 15 like users.cafca_login). */
+    protected function mirrorCafcaUsers(): void
+    {
+        $rows = [
+            [1, 'Lien Smet', 'HG', 'lien@bertels.test', true], [2, 'Old User', 'OLD', 'old@bertels.test', false],
+            [3, 'Dup A', 'DUP', null, true], [4, 'Dup B', 'DUP', null, true],
+            [6, 'Jan Peeters', 'JP', 'jan.peeters@bertels.test', true],
+        ];
+        foreach ($rows as [$id, $name, $login, $email, $active]) {
+            BertelsMirrorCafcaUser::updateOrCreate(['id' => $id], ['name' => $name, 'login' => $login, 'email' => $email, 'fl_active' => $active]);
+        }
+    }
+
+    /** A Bertels user with the write permission, linked to CAFCA login HG (KNX-86: `users.cafca_login`; pass cafca_login => null for none). */
     protected function writer(array $attributes = []): User
     {
-        $user = $this->officeUser($attributes + ['email' => 'lien@bertels.test', 'name' => 'Lien Smet']);
+        $this->mirrorCafcaUsers();
+        $user = $this->officeUser($attributes + ['email' => 'lien@bertels.test', 'name' => 'Lien Smet', 'cafca_login' => 'HG']);
         $user->givePermissionTo(Permission::findOrCreate(MagazijnAccess::WRITE_CAFCA, 'web'));
 
         return $user->fresh();

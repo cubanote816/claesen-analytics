@@ -164,8 +164,8 @@ return [
             'already_sent' => 'Diese Zählung wurde bereits gesendet.',
         ],
         'reason' => [
-            'no_match' => 'Kein aktiver CAFCA-Benutzer hat Ihre E-Mail-Adresse.',
-            'ambiguous' => 'Mehrere aktive CAFCA-Benutzer haben Ihre E-Mail-Adresse.',
+            'no_match' => 'Ihrem Konto ist kein aktiver CAFCA-Benutzer zugeordnet.',
+            'ambiguous' => 'Mehrere aktive CAFCA-Benutzer haben Ihr verknüpftes Login.',
             'too_long' => 'Ihr CAFCA-Login ist länger als 15 Zeichen.',
             'inactive' => 'Das Produkt ist in CAFCA nicht mehr aktiv.',
             'not_counted' => 'Das Produkt wurde nie gezählt.',

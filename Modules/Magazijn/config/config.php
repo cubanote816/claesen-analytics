@@ -27,10 +27,10 @@ return [
     'cafca_writeback' => [
         // Kill switch, OFF by default: while false nothing can reach CAFCA and the UI hides the actions.
         'enabled' => filter_var(env('MAGAZIJN_CAFCA_WRITEBACK', false), FILTER_VALIDATE_BOOL),
-        // Where the CAFCA login of a person lives. Read through the SELECT-only connection, `login` only.
+        // CAFCASYSTEM user table. Since KNX-86 only the Bertels mirror sync reads it (id, name, login, email,
+        // fl_active); signing uses users.cafca_login checked against that mirror.
         'user_table' => env('MAGAZIJN_CAFCA_USER_TABLE', 'CAFCASYSTEM.CAFCA.[user]'),
         // CAFCA stores local times
         'timezone' => 'Europe/Brussels',
-        'signature_cache_seconds' => 300,
     ],
 ];

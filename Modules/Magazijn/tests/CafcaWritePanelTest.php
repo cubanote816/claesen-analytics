@@ -158,7 +158,7 @@ class CafcaWritePanelTest extends TestCase
 
     public function test_the_bulk_summary_counts_a_user_without_cafca_login(): void
     {
-        $this->signIn($this->writer(['email' => 'nobody@bertels.test']));
+        $this->signIn($this->writer(['email' => 'nobody@bertels.test', 'cafca_login' => null]));
         $led = $this->counted('ARM-LED-400', '8', $this->user);
         $before = $this->snapshot();
 

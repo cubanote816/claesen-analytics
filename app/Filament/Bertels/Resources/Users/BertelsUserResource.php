@@ -16,6 +16,8 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+use Modules\BertelsCafca\Models\BertelsMirrorCafcaUser;
 use Modules\BertelsCafca\Models\BertelsMirrorEmployee;
 use Modules\Core\Filament\Resources\Users\Schemas\CreateUserForm;
 use Modules\Core\Models\Site;
@@ -125,6 +127,85 @@ class BertelsUserResource extends Resource
         $specialty = trim((string) $employee->specialty);
 
         return $specialty !== '' ? $name.' · '.$specialty : $name;
+    }
+
+    /**
+     * KNX-86 S3: the CAFCASYSTEM users the "CAFCA user" select offers — active ones of the
+     * bertels_mirror_cafca_users mirror whose login is not linked to a user yet (`users.cafca_login`)
+     * and is not shared by two active CAFCASYSTEM users (it could not tell who signs). The create
+     * and edit pages ask this same list server-side. $keepLogin (the edited user's own login) stays
+     * in, whatever its mirror state, so the form can show it.
+     *
+     * @return array<string, BertelsMirrorCafcaUser> keyed by login
+     */
+    public static function availableCafcaUsers(?string $keepLogin = null): array
+    {
+        $active = BertelsMirrorCafcaUser::query()
+            ->where('fl_active', true)
+            ->whereNotNull('login')->where('login', '!=', '')
+            ->whereNotIn('login', User::query()->whereNotNull('cafca_login')->select('cafca_login'))
+            ->orderBy('name')->orderBy('id')
+            ->get();
+        $shared = $active->groupBy('login')->filter(fn ($rows) => $rows->count() > 1)->keys()->all();
+        $available = $active->reject(fn ($user) => in_array($user->login, $shared, true))->keyBy('login')->all();
+
+        if ($keepLogin !== null && $keepLogin !== '' && ! isset($available[$keepLogin])) {
+            $own = BertelsMirrorCafcaUser::query()->where('login', $keepLogin)->orderByDesc('fl_active')->first();
+            $available[$keepLogin] = $own ?? new BertelsMirrorCafcaUser(['login' => $keepLogin, 'name' => '', 'fl_active' => false]);
+        }
+
+        return $available;
+    }
+
+    /** Select label: "Name · LOGIN · email" (the e-mail only when CAFCASYSTEM has one). */
+    public static function cafcaUserLabel(BertelsMirrorCafcaUser $user): string
+    {
+        return collect([trim((string) $user->name), trim((string) $user->login), trim((string) $user->email)])
+            ->filter(fn (string $part): bool => $part !== '')
+            ->implode(' · ');
+    }
+
+    /** Name words, accent/case/punctuation-insensitive and order-insensitive, as one comparable string. */
+    public static function nameWords(?string $name): string
+    {
+        $words = preg_split('/[^a-z0-9]+/', Str::lower(Str::ascii((string) $name)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        sort($words);
+
+        return implode(' ', $words);
+    }
+
+    /** KNX-86 S3: the login of the one offered CAFCASYSTEM user whose name has the employee's words, else null. */
+    public static function suggestedCafcaLogin(?BertelsMirrorEmployee $employee): ?string
+    {
+        $words = $employee ? static::nameWords($employee->name) : '';
+        if ($words === '') {
+            return null;
+        }
+
+        $matches = collect(static::availableCafcaUsers())
+            ->filter(fn (BertelsMirrorCafcaUser $user): bool => static::nameWords($user->name) === $words);
+
+        return $matches->count() === 1 ? (string) $matches->keys()->first() : null;
+    }
+
+    /** Both e-mails of one person: the CAFCA employee's and the CAFCASYSTEM user's. */
+    public static function cafcaEmailsHint(?BertelsMirrorEmployee $employee, ?string $login): string
+    {
+        $user = $login ? BertelsMirrorCafcaUser::query()->where('login', $login)->orderByDesc('fl_active')->first() : null;
+
+        return __('users/resource.fields.cafca_emails_hint', [
+            'employee' => strtolower(trim((string) $employee?->email)) ?: '—',
+            'user' => strtolower(trim((string) $user?->email)) ?: '—',
+        ]);
+    }
+
+    /** The e-mail the form prefills: the CAFCASYSTEM (corporate) one when a user is linked, else the employee's. */
+    public static function prefilledEmail(?BertelsMirrorEmployee $employee, ?string $login): ?string
+    {
+        $user = $login ? (static::availableCafcaUsers()[$login] ?? null) : null;
+        $email = strtolower(trim((string) ($user?->email ?: $employee?->email)));
+
+        return $email !== '' ? $email : null;
     }
 
     /**

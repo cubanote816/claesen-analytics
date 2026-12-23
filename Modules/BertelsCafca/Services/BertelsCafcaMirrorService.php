@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\BertelsCafca\Models\BertelsMirrorCafcaUser;
 use Modules\BertelsCafca\Models\BertelsMirrorEmployee;
 use Modules\BertelsCafca\Models\BertelsMirrorProject;
 use Modules\BertelsCafca\Models\BertelsMirrorRelation;
@@ -71,9 +72,11 @@ class BertelsCafcaMirrorService
             }
             $this->syncRelations($syncedAt);
             $this->syncEmployees($syncedAt);
+            $cafcaUserIds = $this->syncCafcaUsers($syncedAt);
 
             // S4 — only reached when every table synced without error.
             $this->deactivateUnseenProjects($seenProjectIds);
+            $this->deactivateUnseenCafcaUsers($cafcaUserIds);
 
             $run->update(['status' => BertelsMirrorSyncRun::STATUS_COMPLETED, 'finished_at' => now()]);
         } catch (\Throwable $e) {
@@ -93,7 +96,7 @@ class BertelsCafcaMirrorService
     /**
      * Read and count only. Writes nothing and records no run.
      *
-     * @return array{projects: int, relations: int, employees: int}
+     * @return array{projects: int, relations: int, employees: int, cafca_users: int}
      */
     public function dryRun(bool $fullHistory = false): array
     {
@@ -101,6 +104,7 @@ class BertelsCafcaMirrorService
             'projects' => $this->projectsQuery($fullHistory)->count(),
             'relations' => $this->source('relation')->count(),
             'employees' => $this->source('employee')->count(),
+            'cafca_users' => (int) ($this->cafcaUserRows('select count(*) as total from %s')[0]->total ?? 0),
         ];
     }
 
@@ -242,6 +246,51 @@ class BertelsCafcaMirrorService
                     ]);
                 }
             });
+    }
+
+    /**
+     * KNX-86 S5: CAFCASYSTEM.CAFCA.[user], read through the same connection with an explicit column
+     * list (the table also has a password column that must never be asked for).
+     *
+     * @return list<int> ids seen
+     */
+    private function syncCafcaUsers(Carbon $syncedAt): array
+    {
+        $seen = [];
+
+        foreach ($this->cafcaUserRows('select id, name, login, email, fl_active from %s order by id') as $user) {
+            $seen[] = (int) $user->id;
+            BertelsMirrorCafcaUser::updateOrCreate(['id' => (int) $user->id], [
+                'name' => trim((string) ($user->name ?? '')),
+                'login' => trim((string) ($user->login ?? '')),
+                'email' => ($email = strtolower(trim((string) ($user->email ?? '')))) !== '' ? $email : null,
+                'fl_active' => (bool) $user->fl_active,
+                'synced_at' => $syncedAt,
+            ]);
+        }
+
+        return $seen;
+    }
+
+    /** Users gone from CAFCASYSTEM are marked inactive, never deleted. An empty read changes nothing. */
+    private function deactivateUnseenCafcaUsers(array $seenIds): void
+    {
+        if ($seenIds === []) {
+            return;
+        }
+
+        BertelsMirrorCafcaUser::where('fl_active', true)->whereNotIn('id', $seenIds)->update(['fl_active' => false]);
+    }
+
+    /** @return array<int, object> */
+    private function cafcaUserRows(string $sqlFormat): array
+    {
+        $table = (string) config('magazijn.cafca_writeback.user_table', 'CAFCASYSTEM.CAFCA.[user]');
+        if (! preg_match('/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+|\.\[[A-Za-z0-9_]+\]|\[[A-Za-z0-9_]+\])*$/', $table)) {
+            throw new \InvalidArgumentException('BertelsCafca: the CAFCASYSTEM user table name is not valid.');
+        }
+
+        return DB::connection(self::CONNECTION)->select(sprintf($sqlFormat, $table));
     }
 
     /** @param list<string> $seenIds */
