@@ -72,6 +72,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'password',
         'password_set_at',
         'employee_id',
+        'bertels_employee_id',
         'organization_id',
         'microsoft_id',
         'azure_token',
@@ -102,6 +103,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'activation_code_expires_at' => 'datetime',
             'last_active_at' => 'datetime',
             'is_active' => 'boolean',
+            'bertels_employee_id' => 'integer',
             'preferences_data' => 'array',
             'last_login_at'              => 'datetime',
         ];

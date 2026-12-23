@@ -8,8 +8,10 @@ use App\Filament\Bertels\Resources\Users\BertelsUserResource;
 use App\Filament\Bertels\Resources\Users\Pages\CreateBertelsUser;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Modules\BertelsCafca\Models\BertelsMirrorEmployee;
 use Modules\Cafca\Models\Employee;
@@ -100,82 +102,124 @@ final class BertelsUserCreateEmployeeTest extends TestCase
             ->assertFormFieldIsVisible('external_email');
     }
 
-    // S4
-    public function test_the_employee_list_only_has_active_electro_bertels_employees_without_a_user(): void
+    // S7
+    public function test_the_employee_list_has_active_unlinked_employees_whatever_their_email(): void
     {
-        $free = $this->mirror(1, 'Free Bertels', 'free@electrobertels.be');
-        $this->mirror(2, 'Mixed Case', 'Mixed.Case@ElectroBertels.be');
-        $this->mirror(3, 'Inactive', 'inactive@electrobertels.be', false);
-        $this->mirror(4, 'Other Domain', 'someone@gmail.com');
-        $this->mirror(5, 'Claesen Domain', 'someone@claesen-verlichting.be');
-        $this->mirror(6, 'No Email', null);
-        $this->mirror(7, 'Blank Email', '');
-        $enabled = $this->mirror(8, 'Already Enabled', 'enabled@electrobertels.be');
-        $this->bertelsFixtureUser($this->bertels, ['email' => 'ENABLED@electrobertels.be']);
-        $this->mirror(9, 'Has Claesen Account', 'claesen.user@electrobertels.be');
-        $this->claesenUser(['email' => 'claesen.user@electrobertels.be']);
+        $this->mirror(1, 'Free Bertels', 'free@electrobertels.be');
+        $this->mirror(2, 'Personal Mail', 'someone@gmail.com');
+        $this->mirror(3, 'No Email', null);
+        $this->mirror(4, 'Blank Email', '');
+        $this->mirror(5, 'Inactive', 'inactive@electrobertels.be', false);
+        $this->mirror(6, 'Already Linked', null);
+        $this->bertelsFixtureUser($this->bertels, ['email' => 'linked@electrobertels.be', 'bertels_employee_id' => 6]);
+        BertelsMirrorEmployee::query()->whereKey(2)->update(['specialty' => 'Elektricien']);
 
         $options = $this->selectOptions(CreateBertelsUser::class, 'employee_id');
 
-        $this->assertEqualsCanonicalizing([1, 2], array_map('intval', array_keys($options)));
-        $this->assertSame('Free Bertels', $options[$free->id]);
-        $this->assertNotContains('Already Enabled', $options);
-        $this->assertArrayNotHasKey($enabled->id, $options);
+        $this->assertEqualsCanonicalizing([1, 2, 3, 4], array_map('intval', array_keys($options)));
+        $this->assertSame('Free Bertels', $options[1]);
+        $this->assertSame('Personal Mail · Elektricien', $options[2]);
+        $this->assertSame(['Blank Email', 'Free Bertels', 'No Email', 'Personal Mail · Elektricien'], array_values($options));
     }
 
-    // S4
-    public function test_choosing_an_employee_fills_the_email_like_claesen(): void
+    // S7
+    public function test_choosing_an_employee_fills_the_name_and_leaves_the_email_to_type(): void
     {
-        $this->mirror(1, 'Free Bertels', 'free@electrobertels.be');
+        $this->mirror(1, 'Free Bertels', 'free@gmail.com');
 
         Livewire::test(CreateBertelsUser::class)
             ->fillForm(['account_type' => 'internal', 'employee_id' => 1])
-            ->assertFormSet(['email' => 'free@electrobertels.be']);
+            ->assertFormSet(['name' => 'Free Bertels', 'email' => null])
+            ->assertFormFieldIsVisible('email')
+            ->assertFormFieldIsEnabled('email')
+            ->assertFormFieldIsDisabled('name');
     }
 
-    // S3, S4, S5
-    public function test_creating_from_an_employee_makes_a_microsoft_account_in_bertels(): void
+    // S7
+    public function test_the_internal_email_is_required_corporate_and_unique(): void
     {
-        $this->mirror(1, 'Free Bertels', 'Free@ElectroBertels.be');
+        $this->mirror(1, 'Free Bertels', null);
+        $this->bertelsFixtureUser($this->bertels, ['email' => 'taken@electrobertels.be']);
+        $before = User::count();
+        $base = ['account_type' => 'internal', 'employee_id' => 1, 'role_ids' => [$this->roleId('seller')]];
+
+        foreach ([null, '', 'nope', 'free@gmail.com', 'free@claesen-verlichting.be', 'free@electrobertels.be.evil.com', 'TAKEN@ElectroBertels.be', ' taken@electrobertels.be '] as $email) {
+            Livewire::test(CreateBertelsUser::class)
+                ->fillForm($base + ['email' => $email])
+                ->call('create')
+                ->assertHasFormErrors(['email']);
+        }
+
+        $this->assertSame($before, User::count());
+        $this->assertNull(User::where('name', 'Free Bertels')->first());
+    }
+
+    // S3, S4, S5, S7
+    public function test_creating_from_an_employee_links_it_and_makes_a_microsoft_account_in_bertels(): void
+    {
+        $this->mirror(1, 'Free Bertels', 'old@gmail.com');
 
         Livewire::test(CreateBertelsUser::class)
             ->fillForm([
                 'account_type' => 'internal',
                 'employee_id' => 1,
+                'email' => '  Free.Bertels@ElectroBertels.be ',
                 'role_ids' => [$this->roleId('seller'), $this->roleId('warehouse_worker')],
             ])
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $user = User::where('email', 'free@electrobertels.be')->firstOrFail();
+        $user = User::where('email', 'free.bertels@electrobertels.be')->firstOrFail();
         $this->assertSame('Free Bertels', $user->name);
+        $this->assertSame(1, $user->bertels_employee_id);
         $this->assertSame($this->bertels->id, $user->organization_id);
         $this->assertNull($user->employee_id);
         $this->assertNull($user->password);
         $this->assertEqualsCanonicalizing(['seller', 'warehouse_worker'], $user->getRoleNames()->all());
         Notification::assertNothingSent();
 
-        // Enabled now: it leaves the list.
+        // Linked now: it leaves the list.
         $this->assertSame([], $this->selectOptions(CreateBertelsUser::class, 'employee_id'));
     }
 
-    // S4: forged employee ids are refused server-side, nothing is created.
+    // S7: forged employee ids are refused server-side, nothing is created.
     public function test_the_server_refuses_employees_the_list_would_not_offer(): void
     {
-        $this->mirror(3, 'Inactive', 'inactive@electrobertels.be', false);
-        $this->mirror(4, 'Other Domain', 'someone@gmail.com');
-        $this->mirror(8, 'Already Enabled', 'enabled@electrobertels.be');
-        $this->bertelsFixtureUser($this->bertels, ['email' => 'enabled@electrobertels.be']);
+        $this->mirror(3, 'Inactive', null, false);
+        $this->mirror(8, 'Already Linked', null);
+        $this->bertelsFixtureUser($this->bertels, ['email' => 'enabled@electrobertels.be', 'bertels_employee_id' => 8]);
         $before = User::count();
 
-        foreach ([3, 4, 8, 999] as $id) {
+        foreach ([3, 8, 999] as $id) {
             Livewire::test(CreateBertelsUser::class)
-                ->fillForm(['account_type' => 'internal', 'employee_id' => $id, 'role_ids' => [$this->roleId('seller')]])
+                ->fillForm(['account_type' => 'internal', 'employee_id' => $id, 'email' => 'new@electrobertels.be', 'role_ids' => [$this->roleId('seller')]])
                 ->call('create')
                 ->assertHasFormErrors(['employee_id']);
         }
 
         $this->assertSame($before, User::count());
+    }
+
+    // S7: the migration is additive and reversible.
+    public function test_the_employee_link_column_is_nullable_unique_and_reversible(): void
+    {
+        $this->assertTrue(Schema::hasColumn('users', 'bertels_employee_id'));
+        $this->bertelsFixtureUser($this->bertels, ['email' => 'a@electrobertels.be', 'bertels_employee_id' => 5]);
+        $this->bertelsFixtureUser($this->bertels, ['email' => 'b@electrobertels.be']);
+        $this->bertelsFixtureUser($this->bertels, ['email' => 'c@electrobertels.be']);
+
+        try {
+            $this->bertelsFixtureUser($this->bertels, ['email' => 'd@electrobertels.be', 'bertels_employee_id' => 5]);
+            $this->fail('A second user linked to the same employee must be refused.');
+        } catch (QueryException) {
+            $this->addToAssertionCount(1);
+        }
+
+        $migration = require base_path('database/migrations/2026_12_23_130000_add_bertels_employee_id_to_users_table.php');
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('users', 'bertels_employee_id'));
+        $migration->up();
+        $this->assertTrue(Schema::hasColumn('users', 'bertels_employee_id'));
     }
 
     // S3 (kept): the external method is a local account with the activation e-mail.

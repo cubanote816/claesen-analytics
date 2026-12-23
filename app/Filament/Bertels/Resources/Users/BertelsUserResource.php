@@ -99,39 +99,56 @@ class BertelsUserResource extends Resource
     }
 
     /**
-     * KNX-84 S4: the Electro Bertels employees "Internal employee" offers — active ones in the
-     * BertelsCafca mirror with a valid address on the corporate domain that has no user yet
-     * (matched by e-mail, case-insensitive: an account already enabled is not listed). Claesen's
-     * rule, over the Bertels mirror. The create page asks this same list server-side.
+     * KNX-84 S7: the Electro Bertels employees "Internal employee" offers — the active ones of the
+     * BertelsCafca mirror, whatever their e-mail, that are not linked to a user yet
+     * (`users.bertels_employee_id`), ordered by name. The create page asks this same list
+     * server-side.
      *
      * @return array<int, BertelsMirrorEmployee> keyed by employee id
      */
     public static function availableEmployees(): array
     {
-        $domain = static::microsoftEmailDomain();
-        if ($domain === null) {
-            return [];
-        }
-
-        $taken = User::query()->pluck('email')
-            ->map(fn ($email): string => strtolower(trim((string) $email)))
-            ->flip();
-
         return BertelsMirrorEmployee::query()
             ->where('fl_active', true)
-            ->whereNotNull('email')
-            ->where('email', '!=', '')
+            ->whereNotIn('id', User::query()->whereNotNull('bertels_employee_id')->select('bertels_employee_id'))
             ->orderBy('name')
+            ->orderBy('id')
             ->get()
-            ->filter(function (BertelsMirrorEmployee $employee) use ($domain, $taken): bool {
-                $email = strtolower(trim((string) $employee->email));
-
-                return filter_var($email, FILTER_VALIDATE_EMAIL) !== false
-                    && str_ends_with($email, '@'.$domain)
-                    && ! $taken->has($email);
-            })
             ->keyBy('id')
             ->all();
+    }
+
+    /** Select label: the name, plus the specialty when there is one ("Jan Peeters · Elektricien"). */
+    public static function employeeLabel(BertelsMirrorEmployee $employee): string
+    {
+        $name = trim((string) ($employee->name ?: $employee->email ?: '#'.$employee->id));
+        $specialty = trim((string) $employee->specialty);
+
+        return $specialty !== '' ? $name.' · '.$specialty : $name;
+    }
+
+    /**
+     * Rules of the corporate address typed for an internal employee: valid, on the Microsoft
+     * domain (case-insensitive) and unique among users (lower/trim).
+     *
+     * @return array<int, \Closure>
+     */
+    public static function internalEmailRules(): array
+    {
+        return [
+            function (string $attribute, mixed $value, \Closure $fail): void {
+                $domain = static::microsoftEmailDomain();
+                $email = strtolower(trim((string) $value));
+
+                if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                    $fail(__('validation.email', ['attribute' => $attribute]));
+                } elseif ($domain === null || ! str_ends_with($email, '@'.$domain)) {
+                    $fail(__('users/resource.fields.internal_email_domain', ['domain' => (string) $domain]));
+                } elseif (User::query()->whereRaw('LOWER(TRIM(email)) = ?', [$email])->exists()) {
+                    $fail(__('validation.unique', ['attribute' => $attribute]));
+                }
+            },
+        ];
     }
 
     public static function getEloquentQuery(): Builder

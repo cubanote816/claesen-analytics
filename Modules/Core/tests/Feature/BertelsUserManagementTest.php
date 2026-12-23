@@ -8,8 +8,8 @@ use App\Filament\Bertels\Resources\Users\BertelsUserResource;
 use App\Filament\Bertels\Resources\Users\Pages\CreateBertelsUser;
 use App\Filament\Bertels\Resources\Users\Pages\EditBertelsUser;
 use App\Filament\Bertels\Resources\Users\Pages\ListBertelsUsers;
-use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Actions\Testing\TestAction;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -89,16 +89,17 @@ final class BertelsUserManagementTest extends TestCase
         return app(AppAuthentication::class)->getCurrentCode($this->superAdmin, $this->superAdmin->getAppAuthenticationSecret());
     }
 
-    /** KNX-84: "Internal employee" — the employee comes from the BertelsCafca mirror. */
+    /** KNX-84/S7: "Internal employee" — the employee comes from the BertelsCafca mirror, the e-mail is typed. */
     private function microsoftForm(array $overrides = []): array
     {
         $email = $overrides['email'] ?? 'Marie@ElectroBertels.be';
         unset($overrides['email']);
-        BertelsMirrorEmployee::create(['id' => 501, 'name' => 'Marie Microsoft', 'email' => $email, 'fl_active' => true]);
+        BertelsMirrorEmployee::create(['id' => 501, 'name' => 'Marie Microsoft', 'email' => null, 'fl_active' => true]);
 
         return array_merge([
             'account_type' => 'internal',
             'employee_id' => 501,
+            'email' => $email,
             'role_ids' => [$this->roleId('viewer')],
         ], $overrides);
     }
@@ -242,7 +243,7 @@ final class BertelsUserManagementTest extends TestCase
         Livewire::test(CreateBertelsUser::class)
             ->fillForm($this->microsoftForm(['email' => 'marie@gmail.com']))
             ->call('create')
-            ->assertHasFormErrors(['employee_id']);
+            ->assertHasFormErrors(['email']);
 
         $this->assertSame($before, User::count());
         Notification::assertNothingSent();
