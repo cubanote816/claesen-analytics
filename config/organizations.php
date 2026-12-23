@@ -43,6 +43,7 @@ use Modules\Intelligence\Models\BillingAlert;
 use Modules\Intelligence\Models\MirrorSyncRun;
 use Modules\Intelligence\Models\OfferSimulation;
 use Modules\Intelligence\Models\PriceIndex;
+use Modules\Magazijn\Models\InventoryArchiveLine as MagazijnInventoryArchiveLine;
 use Modules\Magazijn\Models\Product as MagazijnProduct;
 use Modules\Magazijn\Models\StockCount as MagazijnStockCount;
 use Modules\Magazijn\Models\StockLevel as MagazijnStockLevel;
@@ -312,6 +313,7 @@ return [
             BertelsMirrorSyncRun::class,
         ], 'bertels-cafca'),
         array_fill_keys([
+            MagazijnInventoryArchiveLine::class,
             MagazijnProduct::class,
             MagazijnStockCount::class,
             MagazijnStockLevel::class,

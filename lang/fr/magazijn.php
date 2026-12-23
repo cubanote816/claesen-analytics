@@ -77,4 +77,31 @@ return [
         'sync_queued_title' => 'Synchronisation mise en file',
         'sync_queued_body' => 'La synchronisation démarre sous peu. Rechargez la page pour voir le résultat.',
     ],
+    // KNX-82: the archived Inventaris sheets.
+    'archive' => [
+        'navigation_label' => 'Archives',
+        'model_label' => 'ligne archivée',
+        'plural_model_label' => 'Archives',
+        'fields' => [
+            'year' => 'Année',
+            'sheet_row' => 'Ligne de la feuille',
+            'block' => 'Bloc',
+            'position' => 'Emplacement',
+            'unit_price' => 'Prix unitaire',
+            'total' => 'Total',
+            'matched' => 'Correspond à un produit',
+        ],
+        'blocks' => [
+            'cafca' => 'CAFCA',
+            'outside' => 'Hors CAFCA',
+        ],
+        'matched' => [
+            'all' => 'Tous',
+            'yes' => 'Associé',
+            'no' => 'Non associé',
+        ],
+        'actions' => [
+            'export' => 'Exporter les archives',
+        ],
+    ],
 ];

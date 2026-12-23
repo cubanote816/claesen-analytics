@@ -3,7 +3,7 @@ module: Magazijn
 title: Magazijnvoorraad
 navigation_label: Magazijn
 locale: nl
-summary: Hoe het kantoor van Electro Bertels de getelde magazijnvoorraad volgt — de lijst en de geschiedenis van tellingen, de Excel-export, een telling corrigeren en de status van de CAFCA-synchronisatie.
+summary: Hoe het kantoor van Electro Bertels de getelde magazijnvoorraad volgt — de lijst en de geschiedenis van tellingen, het archief van eerdere jaren, de Excel-export, een telling corrigeren en de status van de CAFCA-synchronisatie.
 filament: app/Filament/Bertels/Magazijn
 ---
 ## Overzicht {#overview}
@@ -35,6 +35,18 @@ Downloadt hetzelfde Excel-bestand als de app. Het blad `Inventaris <jaar>` heeft
 Gebruik dit als een telling fout is. Geef het nieuwe [[label:magazijn.fields.quantity]] in (0 tot 999999, tot 3 decimalen) en sla op. De correctie wordt als nieuwe telling op jouw naam bewaard; eerdere tellingen blijven in de geschiedenis.
 
 Heeft iemand hetzelfde product geteld nadat je het venster opende, dan wordt niets opgeslagen en verschijnt een waarschuwing. Sluit het venster, bekijk de nieuwe telling en corrigeer ze opnieuw als dat nog nodig is. De knop staat op elke rij van de lijst en op de pagina van het product.
+
+## Archief {#archive}
+
+[[nav:navigation.groups.magazijn > magazijn.archive.navigation_label]] bevat de gearchiveerde bladen van de `Inventaris.xlsx` van het kantoor (bijvoorbeeld het hele jaar 2025), één regel per rij van het blad. Het is alleen-lezen: niemand kan hier een regel toevoegen, wijzigen of verwijderen, en gearchiveerde regels veranderen nooit een telling. De regels worden één keer door IT geladen met een import; de import opnieuw uitvoeren dupliceert nooit een regel.
+
+Elke regel toont het [[label:magazijn.archive.fields.year]], de [[label:magazijn.archive.fields.sheet_row]], het [[label:magazijn.archive.fields.block]] ([[label:magazijn.archive.blocks.cafca]] of [[label:magazijn.archive.blocks.outside]]), het [[label:magazijn.fields.warehouse]], de [[label:magazijn.archive.fields.position]], de [[label:magazijn.fields.reference]], de [[label:magazijn.fields.name]], de [[label:magazijn.archive.fields.unit_price]], het [[label:magazijn.fields.quantity]] en het [[label:magazijn.archive.fields.total]] (eenheidsprijs × aantal, als waarde). De kolom [[label:magazijn.archive.fields.matched]] is aangevinkt wanneer de referentie (vergeleken zonder hoofd- of kleine letters en zonder spaties eromheen) een product van het magazijn is. Artikelen van het blok [[label:magazijn.archive.blocks.outside]] staan niet in CAFCA en kunnen in dit onderdeel niet worden geteld.
+
+Zoeken kan op magazijn, positie, referentie en omschrijving. Filter op [[label:magazijn.archive.fields.year]], [[label:magazijn.archive.fields.block]], [[label:magazijn.fields.warehouse]] of [[label:magazijn.archive.fields.matched]] ([[label:magazijn.archive.matched.yes]] of [[label:magazijn.archive.matched.no]]). Iedereen die de magazijnschermen mag gebruiken, kan het archief openen.
+
+### [[action:magazijn.archive.actions.export]] {#action-archive-export}
+
+Downloadt één gearchiveerd jaar als Excel-bestand. Kies het [[label:magazijn.archive.fields.year]]; alleen gearchiveerde jaren worden aangeboden. Het blad `Inventaris <jaar> (archief)` heeft de titel "Electro Bertels · Inventaris <jaar> (archief)", de exportdatum en het aantal regels, en daarna de regels gegroepeerd per magazijn met een subtotaal per groep. De artikelen van het blok [[label:magazijn.archive.blocks.outside]] vormen aan het einde een eigen groep "Buiten CAFCA". Het bestand eindigt met TOTAAL (alle groepen) en het totaal van CAFCA zonder de groep "Buiten CAFCA". De totalen zijn waarden, geen formules. Het bestand heet `bertels-inventaris-archief-` gevolgd door het jaar.
 
 ## CAFCA-synchronisatie {#cafca-sync}
 
