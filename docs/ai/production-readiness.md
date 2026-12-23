@@ -283,6 +283,16 @@ php artisan test --testsuite=Modules --filter=Mailing
 - [ ] "Sincronizar ahora" (panel `bertels` → Magazijn → Sync CAFCA) usa `Artisan::queue` en la cola `default`: lo procesa el worker existente (`queue:work --queue=default,mailing`, ver "Queue workers"). Reiniciar los workers tras el deploy.
 - [ ] Guía de usuario en + nl publicada con el módulo; revisión del texto NL pendiente (dirección).
 
+### Import de Inventaris.xlsx (KNX-82)
+
+Una sola vez, con el archivo real de la oficina (datos de negocio: no va al repositorio ni a git). Requiere `magazijn:sync` ya corrido (el import enlaza por `magazijn_products.reference`).
+
+- [ ] `php artisan migrate`: crea `magazijn_inventory_archive_lines` (aditiva, reversible); no cambia tablas existentes.
+- [ ] Subir `Inventaris.xlsx` al servidor fuera del árbol desplegado (p. ej. `/tmp`) y borrarlo al terminar.
+- [ ] **Primero `--dry-run`**: `php artisan magazijn:import-inventaris /tmp/Inventaris.xlsx --archive=2025 --counts=2026 --user=<email del usuario activo que lo corre> --dry-run`. Revisar filas leídas, líneas de archivo (nuevas/existentes), conteos a registrar, omitidos (ya contados) y sin coincidencia. No escribe nada; salida `0`.
+- [ ] Sin `--dry-run`, con el mismo comando: archiva 2025 y registra los conteos de 2026 bajo ese usuario (historial + stock). Repetirlo no duplica nada. Salida `1` y nada escrito si el archivo, la hoja o el usuario no son válidos.
+- [ ] Comprobar en el panel `bertels` → Magazijn → Archief (lista, filtros y export) y en Voorraad los productos contados.
+
 ### App Magazijn (KNX-79)
 
 Login de la app Magazijn (Electro Bertels) con Microsoft + cookie de sesión Sanctum (sin Bearer).
