@@ -22,7 +22,7 @@ jobs:
   phpunit:
     name: PHPUnit (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60  # CLA-870: the suite takes ~35-45 min on a busy runner
 
     strategy:
       fail-fast: false
