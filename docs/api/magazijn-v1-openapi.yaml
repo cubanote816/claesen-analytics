@@ -26,11 +26,11 @@ paths:
       summary: Signed-in user
       responses:
         "200":
-          description: Exactly the frontend `User` type.
+          description: The frontend `User` type plus `can_write_cafca` (KNX-85) — true only with the write-back switch on and the `magazijn.write_cafca` permission.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/User" }
-              example: { id: 7, name: "Jan Peeters", email: "jan@bertels.test" }
+              example: { id: 7, name: "Jan Peeters", email: "jan@bertels.test", can_write_cafca: false }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /summary:
@@ -430,11 +430,12 @@ components:
         message: { type: string }
     User:
       type: object
-      required: [id, name, email]
+      required: [id, name, email, can_write_cafca]
       properties:
         id: { type: integer }
         name: { type: string }
         email: { type: string }
+        can_write_cafca: { type: boolean, description: "KNX-85: the app may offer Naar CAFCA" }
     Summary:
       type: object
       required: [total, counted, counted_today, last_sync]

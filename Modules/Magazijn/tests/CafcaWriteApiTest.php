@@ -42,6 +42,19 @@ class CafcaWriteApiTest extends TestCase
         return $this->actingAs($as ?? $this->user)->postJson("/api/v1/magazijn/products/{$this->product->id}/cafca", $body);
     }
 
+    // KNX-85 S2: the app shows "Naar CAFCA" only to who may use it, and only with the switch on
+    public function test_me_tells_the_app_whether_it_may_send_to_cafca(): void
+    {
+        $this->actingAs($this->user)->getJson('/api/v1/magazijn/me')->assertOk()->assertJsonPath('can_write_cafca', true);
+
+        config(['magazijn.cafca_writeback.enabled' => false]);
+        $this->actingAs($this->user)->getJson('/api/v1/magazijn/me')->assertOk()->assertJsonPath('can_write_cafca', false);
+
+        config(['magazijn.cafca_writeback.enabled' => true]);
+        $counter = $this->officeUser(['email' => 'piet@bertels.test']);
+        $this->actingAs($counter)->getJson('/api/v1/magazijn/me')->assertOk()->assertJsonPath('can_write_cafca', false);
+    }
+
     public function test_it_needs_a_session(): void
     {
         $this->postJson("/api/v1/magazijn/products/{$this->product->id}/cafca")->assertUnauthorized();
