@@ -18,7 +18,7 @@ El módulo lee a través de su propia copia de la conexión (`magazijn_cafca`), 
 
 ## Acceso a la API
 
-`/api/v1/magazijn/*` exige `auth:sanctum`, `organization:electro-bertels` y poder entrar al panel `bertels` (`User::canAccessPanel`). En la práctica: personas activas de la organización Electro Bertels o `super_admin`. Un usuario de Claesen recibe 403, aunque sea `super_admin`. La lista está en `config('magazijn.middleware')`.
+`/api/v1/magazijn/*` exige `auth:sanctum` y la regla `Modules/Magazijn/Support/MagazijnAccess` (vía `EnsureBertelsPanelAccess`), la misma que usan las pantallas del panel `bertels`: cualquier `super_admin` activo, sea de la organización que sea (KNX-81), o una persona activa de Electro Bertels con acceso al panel. Cualquier otro usuario de Claesen recibe 403. La lista está en `config('magazijn.middleware')`.
 
 | Método | Ruta | Para qué |
 | --- | --- | --- |

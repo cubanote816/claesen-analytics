@@ -15,7 +15,8 @@ return [
     // (`api/v1/magazijn`) and the `api` group live in RouteServiceProvider.
     'middleware' => [
         'auth:sanctum',
-        'organization:electro-bertels',
+        // KNX-81: no `organization:electro-bertels` here — it would turn away a Claesen super_admin.
+        // MagazijnAccess (behind EnsureBertelsPanelAccess) holds the organization rule.
         EnsureBertelsPanelAccess::class,
     ],
 

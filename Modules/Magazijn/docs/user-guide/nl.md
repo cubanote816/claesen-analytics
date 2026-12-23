@@ -14,7 +14,7 @@ De producten komen uit CAFCA (alleen lezen) en worden elk uur tussen 6:00 en 19:
 
 ## Wie kan het gebruiken {#access}
 
-Actieve gebruikers van Electro Bertels en super-admins die bij geen enkele organisatie horen. Super-admins van Claesen zien dit onderdeel niet, ook al kunnen ze het Bertels-paneel openen. Dit is dezelfde regel als in de magazijn-app. Wie toegang heeft, kan alles op deze schermen doen; er zijn geen aparte rechten om te corrigeren.
+Actieve gebruikers van Electro Bertels en elke actieve super-admin, van welke organisatie ook. Andere gebruikers van Claesen zien dit onderdeel niet. Dit is dezelfde regel als in de magazijn-app. Wie toegang heeft, kan alles op deze schermen doen; er zijn geen aparte rechten om te corrigeren.
 
 ## De voorraadlijst {#stock-list}
 
