@@ -25,6 +25,8 @@ final readonly class CafcaProduct
         public ?int $locationId = null,
         public ?string $rowPosition = null,
         public ?string $quantity = null,
+        /** MAG-11: the supplier's own code (`stock.supp_ref`), used to spot an article that already exists. */
+        public ?string $supplierReference = null,
     ) {}
 
     /**
@@ -72,6 +74,7 @@ final readonly class CafcaProduct
             isset($first['location_id']) ? (int) $first['location_id'] : null,
             isset($first['location_id']) ? mb_substr((string) ($first['position'] ?? ''), 0, 50) : null,
             is_numeric($quantity) ? number_format(round((float) $quantity, 3), 3, '.', '') : null,
+            ($supplierReference = $clean($row['supplier_reference'] ?? null)) === null ? null : mb_substr($supplierReference, 0, 100),
         );
     }
 
@@ -81,6 +84,7 @@ final readonly class CafcaProduct
         return [
             'cafca_id' => $this->cafcaId,
             'reference' => $this->reference,
+            'supplier_reference' => $this->supplierReference,
             'barcode' => $this->barcode,
             'name' => $this->name,
             'brand' => $this->brand,

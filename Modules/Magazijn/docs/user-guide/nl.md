@@ -3,7 +3,7 @@ module: Magazijn
 title: Magazijnvoorraad
 navigation_label: Magazijn
 locale: nl
-summary: Hoe het kantoor van Electro Bertels de getelde magazijnvoorraad volgt — de lijst en de geschiedenis van tellingen, het archief van eerdere jaren, de Excel-export, een telling corrigeren, locaties vanuit de app en de status van de CAFCA-synchronisatie.
+summary: Hoe het kantoor van Electro Bertels de getelde magazijnvoorraad volgt — de lijst en de geschiedenis van tellingen, het archief van eerdere jaren, de producten die nog niet in CAFCA staan, de Excel-export, een telling corrigeren, locaties vanuit de app en de status van de CAFCA-synchronisatie.
 filament: app/Filament/Bertels/Magazijn
 ---
 ## Overzicht {#overview}
@@ -110,6 +110,60 @@ Zoeken kan op magazijn, positie, referentie en omschrijving. Filter op [[label:m
 ### [[action:magazijn.archive.actions.export]] {#action-archive-export}
 
 Downloadt één gearchiveerd jaar als Excel-bestand. Kies het [[label:magazijn.archive.fields.year]]; alleen gearchiveerde jaren worden aangeboden. Het blad `Inventaris <jaar> (archief)` heeft de titel "Electro Bertels · Inventaris <jaar> (archief)", de exportdatum en het aantal regels, en daarna de regels gegroepeerd per magazijn met een subtotaal per groep. De artikelen van het blok [[label:magazijn.archive.blocks.outside]] vormen aan het einde een eigen groep "Buiten CAFCA". Het bestand eindigt met TOTAAL (alle groepen) en het totaal van CAFCA zonder de groep "Buiten CAFCA". De totalen zijn waarden, geen formules. Het bestand heet `bertels-inventaris-archief-` gevolgd door het jaar.
+
+## Nieuwe producten {#candidates}
+
+Sommige artikelen staan nog niet in CAFCA. Het magazijn meldt ze via de app in plaats van ze te verliezen, en het kantoor maakt ze later met de hand aan in CAFCA. [[nav:navigation.groups.magazijn > magazijn.candidates.navigation_label]] is die lijst. Niets hier schrijft naar CAFCA: de lijst bestaat alleen in Magazijn, en een product dat u als aangemaakt in CAFCA markeert, komt binnen via de gewone kopie.
+
+Iedereen die de magazijnschermen mag gebruiken, kan ze openen. Kandidaten kunnen hier niet met de hand worden aangemaakt, gewijzigd of verwijderd: ze komen uit de app of uit de eerste inlading, en het kantoor sluit ze alleen af.
+
+## Zo wordt een product gemeld {#candidates-app}
+
+De backend aanvaardt deze meldingen al; de schermen in de magazijn-app volgen in een latere versie van de app.
+
+Vindt een scan of zoekopdracht in de app niets, dan kan de magazijnier het product melden: de gescande barcode (vooraf ingevuld), de omschrijving (verplicht), het merk, de leveranciersreferentie, de eenheid, de locatie (magazijn en positie), het getelde aantal en eventueel tot vijf foto's. De kandidaat wordt bewaard onder de persoon die hem meldde. Zolang hij wacht, kan hij zoals elk product opnieuw geteld worden; elke telling blijft in de geschiedenis.
+
+Vóór het opslaan vraagt de app of het een van de gelijkaardige artikelen is (zie “Is het een van deze?” hieronder). Kiest de persoon een bestaand artikel, dan wordt dat artikel geteld en ontstaat er geen kandidaat.
+
+## Is het een van deze? {#candidates-matching}
+
+De app en het scherm zoeken naar bestaande artikelen (de CAFCA-kopie, live zoeken inbegrepen) en naar andere wachtende kandidaten die op het gemelde product lijken:
+
+- **Sterk:** dezelfde EAN (een UPC-A van 12 cijfers en dezelfde code als EAN van 13 cijfers tellen als één), dezelfde referentie als hoofdletters, spaties, streepjes en punten genegeerd worden, of dezelfde leveranciersreferentie.
+- **Zwak:** een gelijkaardige naam. Getallen en maten wegen zwaarder dan woorden, dus “4x16” is niet “4x10”.
+- **Zelfde familie:** dezelfde naam met een ander referentievoorvoegsel en een eigen EAN (bijvoorbeeld Niko 100- en 101-) is enkel een hint, nooit een dubbel.
+
+Elke suggestie toont hoe zeker ze is (een percentage) en waarom. De suggesties worden bewaard wanneer een product wordt gemeld of ingeladen en kunnen worden vernieuwd met [[action:magazijn.candidates.actions.refresh_suggestions]] nadat de volgende CAFCA-kopie nieuwe artikelen bracht.
+
+## De lijst {#candidates-list}
+
+[[nav:navigation.groups.magazijn > magazijn.candidates.navigation_label]] toont de [[label:magazijn.candidates.fields.photo]], de [[label:magazijn.fields.barcode]], de [[label:magazijn.fields.name]], het laatste [[label:magazijn.fields.quantity]], de [[label:magazijn.fields.location]], wie het meldde ([[label:magazijn.candidates.fields.reported_by]]), wanneer ([[label:magazijn.candidates.fields.reported_at]]), de [[label:magazijn.candidates.fields.status]] en de beste [[label:magazijn.candidates.fields.suggestion]] met zekerheid. De statussen zijn [[label:magazijn.candidates.statuses.pending]], [[label:magazijn.candidates.statuses.existing]], [[label:magazijn.candidates.statuses.created_in_cafca]] en [[label:magazijn.candidates.statuses.rejected]].
+
+De lijst opent op de wachtende kandidaten. Filter op [[label:magazijn.candidates.fields.status]], op [[label:magazijn.candidates.fields.source]] ([[label:magazijn.candidates.sources.app]], [[label:magazijn.candidates.sources.inventaris_2025]] of [[label:magazijn.candidates.sources.inventaris_2026]]) of op of een kandidaat op een artikel lijkt. Sorteer op de suggestie, of groepeer erop, om kandidaten die op elkaar lijken naast elkaar te zien. Zoeken kijkt in de barcode, de omschrijving en de locatie. Open een kandidaat voor al zijn gegevens, elke suggestie met haar reden, zijn foto's en de tabel [[label:magazijn.candidates.counts.heading]].
+
+### [[action:magazijn.candidates.actions.mark_existing]] {#action-candidate-mark_existing}
+
+Gebruik dit wanneer de kandidaat een artikel blijkt te zijn dat CAFCA al heeft. Zoek het artikel (de beste suggestie is vooraf ingevuld) en bevestig. De kandidaat krijgt de status [[label:magazijn.candidates.statuses.existing]] en bewaart de koppeling, uw naam en het tijdstip. Zijn laatste telling wordt de telling van het artikel, vastgelegd onder uw naam zoals een correctie. Was het artikel al geteld, dan wordt die telling niet overschreven: u krijgt een waarschuwing en de telling van de kandidaat blijft in zijn eigen geschiedenis. Er wordt niets naar CAFCA geschreven. Alleen wachtende kandidaten kunnen worden gekoppeld.
+
+### [[action:magazijn.candidates.actions.mark_created_in_cafca]] {#action-candidate-mark_created_in_cafca}
+
+Gebruik dit nadat u het product met de hand in CAFCA hebt aangemaakt. De kandidaat krijgt de status [[label:magazijn.candidates.statuses.created_in_cafca]]; het artikel zelf komt met de volgende kopie uit CAFCA in Magazijn, waar het geteld kan worden. De tellingen van de kandidaat blijven in zijn geschiedenis.
+
+### [[action:magazijn.candidates.actions.reject]] {#action-candidate-reject}
+
+Gebruik dit wanneer het product niet in CAFCA aangemaakt mag worden (een vergissing, een dubbel dat u zelf vond). Geef de [[label:magazijn.candidates.fields.reason]] in (maximaal 500 tekens); de kandidaat krijgt de status [[label:magazijn.candidates.statuses.rejected]] en de reden blijft erbij bewaard.
+
+### [[action:magazijn.candidates.actions.export]] (selectie) {#action-candidate-export_bulk}
+
+Selecteer de kandidaten die u in CAFCA gaat aanmaken en gebruik de actie in de werkbalk. Het Excelblad `Nieuwe producten` heeft de velden in de volgorde waarin CAFCA ze vraagt: Referentie / lev.ref., Omschrijving, Merk, Eenheid, EAN, Magazijn, Positie, Aantal en Gemeld door, gegroepeerd per magazijn en geordend op positie. Teksten blijven tekst (een EAN behoudt zijn voorloopnul). Het bestand heet `bertels-nieuwe-producten-` gevolgd door datum en uur.
+
+### [[action:magazijn.candidates.actions.refresh_suggestions]] {#action-candidate-refresh_suggestions}
+
+Zoekt opnieuw naar bestaande artikelen die op elke wachtende kandidaat lijken. Voer dit uit nadat de CAFCA-kopie nieuwe artikelen bracht, bijvoorbeeld nadat u producten in CAFCA aanmaakte. Het leest alleen.
+
+## Eerste inlading van de producten buiten CAFCA {#candidates-initial-load}
+
+De artikelen van het `Inventaris.xlsx` van het kantoor die CAFCA niet kent (bladen 2025 en 2026) worden eenmalig door IT als kandidaten ingeladen met bron [[label:magazijn.candidates.sources.inventaris_2025]] of [[label:magazijn.candidates.sources.inventaris_2026]]: één per artikel, met de locatie uit 2025 wanneer die er is en een telling met het aantal van 2026 (of dat van 2025, zo vermeld). De inlading opnieuw uitvoeren dupliceert nooit een kandidaat.
 
 ## CAFCA-synchronisatie {#cafca-sync}
 

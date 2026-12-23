@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Magazijn\Http\Controllers\CandidateController;
 use Modules\Magazijn\Http\Controllers\ExportController;
 use Modules\Magazijn\Http\Controllers\MeController;
 use Modules\Magazijn\Http\Controllers\ProductController;
@@ -21,3 +22,9 @@ Route::delete('products/{product}/location', [ProductController::class, 'removeL
 // KNX-85: write the count of an article to CAFCA (kill switch + permission; preview or send)
 Route::post('products/{product}/cafca', [ProductController::class, 'sendToCafca'])->whereNumber('product')->middleware('throttle:20,1,magazijn-cafca')->name('products.cafca');
 Route::get('export', ExportController::class)->middleware('throttle:10,1,magazijn-export')->name('export');
+// MAG-11: products that are not in CAFCA — suggestions ("is het een van deze?"), report, list, count while pending, optional photos
+Route::post('candidates/suggest', [CandidateController::class, 'suggest'])->middleware('throttle:60,1,magazijn-candidate-suggest')->name('candidates.suggest');
+Route::get('candidates', [CandidateController::class, 'index'])->middleware('throttle:120,1,magazijn-candidate-list')->name('candidates.index');
+Route::post('candidates', [CandidateController::class, 'store'])->middleware('throttle:60,1,magazijn-candidate-store')->name('candidates.store');
+Route::post('candidates/{candidate}/counts', [CandidateController::class, 'storeCount'])->whereNumber('candidate')->middleware('throttle:120,1,magazijn-candidate-count')->name('candidates.counts.store');
+Route::post('candidates/{candidate}/photos', [CandidateController::class, 'storePhoto'])->whereNumber('candidate')->middleware('throttle:30,1,magazijn-candidate-photo')->name('candidates.photos.store');

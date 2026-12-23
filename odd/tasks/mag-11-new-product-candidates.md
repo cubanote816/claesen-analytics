@@ -14,10 +14,11 @@ Backend (claesen-analytics, branch to create from `main` when the worktree is fr
 
 ## Tasks
 
-- T1 — Backend: candidates model + API (report, search suggestions, count) + panel list/actions/export + initial load of the 341 + tests. Commit: pending.
+- T1 — Backend: candidates model + API (report, search suggestions, count) + panel list/actions/export + initial load + tests. Commit: MAG-11 backend commit (see git log). Evidence: RED scoring 12 failed, API 21 failed, panel 20 failed → final 468 passed (2393 assertions), docs:check-modules green; dry-run on the real Inventaris.xlsx: 317 candidates, 317 counts (61 from 2026, 256 from 2025). OPEN before PR: confirm the CAFCA column `stock.supp_ref` exists (dev cannot reach CAFCA right now: login timeout).
 - T2 — App: report flow + "Is het een van deze?" + counting a candidate. Commit: pending.
 - T3 (later) — Auto-reconcile after sync (EAN/ref match → "Gevonden in CAFCA") and the CAFCA duplicates report (idea 5).
 
 ## Log
 
 - L1 — Brainstorm + evidence (S7), decisions S2 (2026-12-23).
+- L2 — Initial load is 317 distinct articles, not 341 (341 was a row count; 317 = S7 "without an exact reference"). The artikelnummer goes to `supplier_reference`. "Is bestaand artikel" never overwrites an existing product count (warns; candidate count stays in its history). Parked (not pushed) because of a new top-priority requirement (guest mode).
