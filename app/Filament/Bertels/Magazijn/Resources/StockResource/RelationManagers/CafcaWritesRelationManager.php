@@ -10,6 +10,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\On;
+use Modules\Magazijn\Services\GuestMode;
 
 /** KNX-85 S6.8: what was sent to CAFCA for this product, from the audit table. Read only. */
 class CafcaWritesRelationManager extends RelationManager
@@ -54,7 +55,7 @@ class CafcaWritesRelationManager extends RelationManager
                 TextColumn::make('quantity_after')->label(__('magazijn.history.new')),
                 TextColumn::make('position')->label(__('magazijn.fields.position'))->placeholder('—'),
                 TextColumn::make('cafca_login')->label(__('magazijn.cafca.history.cafca_login')),
-                TextColumn::make('user.name')->label(__('magazijn.history.user'))->placeholder('—'),
+                TextColumn::make('user.name')->label(__('magazijn.history.user'))->formatStateUsing(fn ($state, Model $record): ?string => app(GuestMode::class)->label($record) ?? $state)->placeholder('—'),
                 IconColumn::make('forced')->label(__('magazijn.cafca.history.forced'))->boolean(),
                 TextColumn::make('cafca_history_id')->label(__('magazijn.cafca.history.history_id'))->placeholder('—'),
                 TextColumn::make('error')

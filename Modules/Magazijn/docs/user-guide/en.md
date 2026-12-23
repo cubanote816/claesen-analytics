@@ -89,6 +89,16 @@ On every counted product (row and product page). Open it, check the quantities a
 
 Select several products in the list and use the action in the toolbar: up to 200 products at a time, each one checked and written on its own. At the end a summary tells how many were sent, changed in CAFCA, had no CAFCA login or failed, with the reason per product that was not sent. A product that fails does not stop the others.
 
+## Guest mode {#guest-mode}
+
+Guest mode lets a warehouse person use the app **without signing in**: they press the guest button on the sign-in screen, pick a CAFCA user and say “I am a guest of …”. Everything they do from then on is stored in the name of that CAFCA user, and every count goes to CAFCA straight away, signed with that user's login. It is switched off by default; IT turns it on and off with `MAGAZIJN_GUEST_ENABLED`.
+
+**Responsibility.** Nothing proves who the guest really is: there is no PIN and no code, and anyone on the warehouse network can choose any CAFCA user. The CAFCA user named in “I am a guest of …” is the one who shows up in CAFCA for that stock change. Only switch guest mode on when the warehouse accepts that, and only choose yourself.
+
+What a guest can do: look products up, count (the count is saved and sent to CAFCA at once, with the same checks as [[action:magazijn.actions.send_to_cafca]]: if CAFCA changed, the product has several locations or writing to CAFCA is switched off, the count stays saved and the app shows why) and assign locations (locations stay in this system; CAFCA never receives them). A guest never gets into this panel.
+
+Who did what stays visible: for every guest action the system stores the chosen CAFCA user, the IP address and the device. The history of counts, locations and CAFCA sends shows “Guest of NAME (LOGIN)” where it normally shows a user. Turning guest mode off, or deactivating the chosen CAFCA user in CAFCA, ends running guest sessions with the next request.
+
 ## Archive {#archive}
 
 [[nav:navigation.groups.magazijn > magazijn.archive.navigation_label]] holds the archived sheets of the office's `Inventaris.xlsx` (for example the whole year 2025), one line per row of the sheet. It is read only: nobody can add, change or delete a line here, and archived lines never change a stock count. The lines are loaded once by IT with an import; running that import again never duplicates a line.

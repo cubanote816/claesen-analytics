@@ -543,6 +543,21 @@ php artisan magazijn:import-inventaris /ruta/Inventaris.xlsx --archive=2025 --co
 - Si CAFCA registró un movimiento del artículo después del conteo (`stock_history.ts_crea > counted_at`), no se escribe; con el permiso se puede forzar (auditado como `forced`).
 - `stock_history.id` no es identidad: `MAX(id)+1` con reintento (hasta 3) ante clave duplicada. Las demás columnas de la fila de toma de stock quedan `NULL` (a confirmar en el piloto con una fila real del cliente CAFCA).
 
+### Modo invitado de Magazijn (MAG-12)
+
+**Función:** La app de almacén ofrece "Gast / Guest": entra sin iniciar sesión como la cuenta técnica de invitado y dice "Ik ben gast van X" (X = usuario CAFCA activo de `bertels_mirror_cafca_users`, login único ≤ 15). Cada conteo del invitado se guarda **y se envía a CAFCA al instante** (mismo `CafcaWriteBack`: interruptor `MAGAZIJN_CAFCA_WRITEBACK`, lista cerrada, auditoría) firmado con el login de X. **Sin PIN ni código**: cualquiera en la red del almacén puede escribir stock en CAFCA con el login de cualquier usuario CAFCA (riesgo aceptado por el usuario, MAG-12 S2). No hay allowlist de IP: la app solo corre en la red privada de Electro Bertels.
+
+**Configuración (apagado por defecto):**
+- `MAGAZIJN_GUEST_ENABLED=true` enciende el modo (`magazijn.guest.enabled`). Se comprueba en **cada** petición de invitado.
+- Cuenta técnica: una fila de `users` (`gast@magazijn.invalid`, rol `warehouse_worker`, organización Bertels, contraseña aleatoria que nadie conoce). Se crea sola en el primer "Ik ben gast van". Nunca entra al panel ni por Microsoft; no la borres ni la reutilices.
+- Para escribir a CAFCA como invitado hace falta además `MAGAZIJN_CAFCA_WRITEBACK=true`; con él apagado el conteo se guarda y la app recibe `cafca.status = disabled`.
+
+**Apagar de emergencia:** `MAGAZIJN_GUEST_ENABLED=false` + `php artisan config:cache` (o `config:clear`). Las sesiones de invitado abiertas terminan en la siguiente petición con 403 `{"error":"guest_disabled"}` y la pantalla de entrada deja de ofrecer "Gast". Para cortar solo la escritura: `MAGAZIJN_CAFCA_WRITEBACK=false`.
+
+**Auditoría:** `magazijn_stock_counts`, `magazijn_location_changes` y `magazijn_cafca_writes` guardan `guest_cafca_user_id`, `guest_cafca_login`, `guest_ip`, `guest_user_agent` (solo en acciones de invitado; `NULL` en el resto). El panel muestra "Gast van NOMBRE (LOGIN)". `user_id` de esos registros es la cuenta técnica.
+
+**Rollback de un conteo erróneo:** igual que MAG-9 (nueva toma de stock en el cliente CAFCA con `quantity_before` de `magazijn_cafca_writes`).
+
 ---
 
 ## Módulo Intelligence

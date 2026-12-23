@@ -9,6 +9,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\On;
+use Modules\Magazijn\Services\GuestMode;
 
 /** KNX-83 S5: the history of the location assigned from the app. Read only: nothing here edits or deletes. */
 class LocationChangesRelationManager extends RelationManager
@@ -44,7 +45,7 @@ class LocationChangesRelationManager extends RelationManager
                 TextColumn::make('position_before')->label(__('magazijn.location_history.position_before'))->placeholder('—'),
                 TextColumn::make('warehouse_after')->label(__('magazijn.location_history.warehouse_after'))->placeholder('—'),
                 TextColumn::make('position_after')->label(__('magazijn.location_history.position_after'))->placeholder('—'),
-                TextColumn::make('user.name')->label(__('magazijn.history.user'))->placeholder(fn (): string => __('magazijn.location_history.by_cafca')),
+                TextColumn::make('user.name')->label(__('magazijn.history.user'))->formatStateUsing(fn ($state, Model $record): ?string => app(GuestMode::class)->label($record) ?? $state)->placeholder(fn (): string => __('magazijn.location_history.by_cafca')),
             ]);
     }
 }

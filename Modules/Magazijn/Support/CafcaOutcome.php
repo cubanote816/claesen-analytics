@@ -52,6 +52,12 @@ final readonly class CafcaOutcome
         return $this->reason === null ? $text : $text.' '.__("magazijn.cafca.reason.{$this->reason}");
     }
 
+    /** MAG-12 S6: what the app shows after a guest count. @return array{status: string, reason: ?string, message: string} */
+    public function only(): array
+    {
+        return ['status' => $this->status, 'reason' => $this->reason, 'message' => $this->message()];
+    }
+
     /** @return array<string, mixed> */
     public function toArray(): array
     {

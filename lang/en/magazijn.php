@@ -209,4 +209,10 @@ return [
             ],
         ],
     ],
+
+    // MAG-12: guest mode ("I am a guest of X")
+    'guest' => [
+        'label' => 'Guest of :name (:login)',
+        'not_eligible' => 'This CAFCA user cannot be chosen as host (unknown, inactive or without a unique login).',
+    ],
 ];

@@ -204,7 +204,7 @@ class CafcaWriteBack
             'stock_version' => $plan->version,
             'status' => 'pending',
             'created_at' => now(),
-        ]);
+        ] + app(GuestMode::class)->attribution($user));
 
         $error = null;
         try {

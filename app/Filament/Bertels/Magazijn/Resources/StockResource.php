@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Magazijn\Models\Product;
 use Modules\Magazijn\Models\StockLevel;
+use Modules\Magazijn\Services\GuestMode;
 use Modules\Magazijn\Support\MagazijnAccess;
 
 /**
@@ -103,6 +104,19 @@ class StockResource extends Resource
         return __('magazijn.stock.plural_model_label');
     }
 
+    /** MAG-12 S7: who counted — "Gast van NAME (LOGIN)" when the last count was a guest's, else the user's name. */
+    public static function countedBy(Product $record, mixed $name): ?string
+    {
+        $guest = app(GuestMode::class);
+        if ($record->stock?->user !== null && $guest->isGuestAccount($record->stock->user)) {
+            $last = $record->counts()->latest('id')->first();
+
+            return $last === null ? $name : ($guest->label($last) ?? $name);
+        }
+
+        return $name;
+    }
+
     /** "12.500" → "12.5": quantities are stored with 3 decimals, some material is counted by the metre. */
     public static function formatQuantity(string|float|null $value): ?string
     {
@@ -138,7 +152,7 @@ class StockResource extends Resource
                     ->formatStateUsing(fn ($state): ?string => static::formatQuantity($state))
                     ->placeholder(__('magazijn.stock.not_counted'))
                     ->alignEnd(),
-                TextColumn::make('stock.user.name')->label(__('magazijn.fields.counted_by'))->placeholder('—'),
+                TextColumn::make('stock.user.name')->label(__('magazijn.fields.counted_by'))->formatStateUsing(fn ($state, Product $record): ?string => static::countedBy($record, $state))->placeholder('—'),
                 TextColumn::make('stock.counted_at')
                     ->label(__('magazijn.fields.counted_at'))
                     ->dateTime('d/m/Y H:i')
@@ -212,7 +226,7 @@ class StockResource extends Resource
                     ->label(__('magazijn.fields.quantity'))
                     ->formatStateUsing(fn ($state): ?string => static::formatQuantity($state))
                     ->placeholder(__('magazijn.stock.not_counted')),
-                TextEntry::make('stock.user.name')->label(__('magazijn.fields.counted_by'))->placeholder('—'),
+                TextEntry::make('stock.user.name')->label(__('magazijn.fields.counted_by'))->formatStateUsing(fn ($state, Product $record): ?string => static::countedBy($record, $state))->placeholder('—'),
                 TextEntry::make('stock.counted_at')->label(__('magazijn.fields.counted_at'))->dateTime('d/m/Y H:i')->placeholder('—'),
                 // KNX-85: the state of the last attempt to send the count to CAFCA
                 TextEntry::make('cafca_write_status')

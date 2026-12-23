@@ -89,6 +89,16 @@ Bij elk geteld product (rij en productpagina). Open ze, controleer de hoeveelhed
 
 Selecteer meerdere producten in de lijst en gebruik de actie in de werkbalk: tot 200 producten per keer, elk apart gecontroleerd en geschreven. Op het einde zegt een samenvatting hoeveel er verstuurd werden, gewijzigd waren in CAFCA, geen CAFCA-login hadden of mislukten, met de reden per product dat niet verstuurd werd. Een product dat mislukt, stopt de andere niet.
 
+## Gastmodus {#guest-mode}
+
+Met de gastmodus kan iemand uit het magazijn de app gebruiken **zonder aan te melden**: op het aanmeldscherm kiest die persoon de gastknop, kiest een CAFCA-gebruiker en zegt “Ik ben gast van …”. Alles wat daarna gebeurt wordt opgeslagen op naam van die CAFCA-gebruiker, en elke telling gaat meteen naar CAFCA, ondertekend met het login van die gebruiker. Standaard staat de gastmodus uit; IT zet hem aan of uit met `MAGAZIJN_GUEST_ENABLED`.
+
+**Verantwoordelijkheid.** Niets bewijst wie de gast echt is: er is geen pincode en geen code, en iedereen op het magazijnnetwerk kan elke CAFCA-gebruiker kiezen. De CAFCA-gebruiker bij “Ik ben gast van …” is degene die in CAFCA voor die voorraadwijziging verschijnt. Zet de gastmodus alleen aan als het magazijn dat aanvaardt, en kies enkel jezelf.
+
+Wat een gast kan: producten opzoeken, tellen (de telling wordt bewaard en meteen naar CAFCA gestuurd, met dezelfde controles als [[action:magazijn.actions.send_to_cafca]]: is CAFCA gewijzigd, heeft het product meerdere locaties of staat schrijven naar CAFCA uit, dan blijft de telling bewaard en toont de app waarom) en locaties toewijzen (locaties blijven in dit systeem; CAFCA krijgt ze nooit). Een gast komt nooit in dit paneel.
+
+Wie wat deed blijft zichtbaar: bij elke gastactie worden de gekozen CAFCA-gebruiker, het IP-adres en het toestel bewaard. De geschiedenis van tellingen, locaties en CAFCA-verzendingen toont “Gast van NAAM (LOGIN)” waar normaal een gebruiker staat. Zet je de gastmodus uit, of wordt de gekozen CAFCA-gebruiker in CAFCA gedeactiveerd, dan eindigen lopende gastsessies bij het volgende verzoek.
+
 ## Archief {#archive}
 
 [[nav:navigation.groups.magazijn > magazijn.archive.navigation_label]] bevat de gearchiveerde bladen van de `Inventaris.xlsx` van het kantoor (bijvoorbeeld het hele jaar 2025), één regel per rij van het blad. Het is alleen-lezen: niemand kan hier een regel toevoegen, wijzigen of verwijderen, en gearchiveerde regels veranderen nooit een telling. De regels worden één keer door IT geladen met een import; de import opnieuw uitvoeren dupliceert nooit een regel.

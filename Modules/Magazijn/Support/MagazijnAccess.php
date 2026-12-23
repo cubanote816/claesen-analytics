@@ -5,6 +5,7 @@ namespace Modules\Magazijn\Support;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Core\Models\Site;
+use Modules\Magazijn\Services\GuestMode;
 
 /**
  * KNX-77 S4 / KNX-78 S2 — who may use the warehouse: the API middleware and the Filament
@@ -57,6 +58,11 @@ final class MagazijnAccess
 
         if (! self::allows($user)) {
             return false;
+        }
+
+        // MAG-12 S2 ("Al instante"): the guest account writes while guest mode is on; whose login signs is CafcaSignature's call
+        if (app(GuestMode::class)->isGuestAccount($user)) {
+            return GuestMode::available();
         }
 
         return $user->hasRole('super_admin') || $user->can(self::WRITE_CAFCA);

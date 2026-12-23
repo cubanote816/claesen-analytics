@@ -118,6 +118,6 @@ class AppLocation
             'warehouse_after' => $warehouse,
             'position_before' => $product->app_position,
             'position_after' => $position,
-        ]);
+        ] + app(GuestMode::class)->attribution($user));
     }
 }
