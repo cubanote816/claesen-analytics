@@ -141,6 +141,11 @@ class BertelsPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn (): string => view('filament.bertels.layout-theme')->render(),
             )
+            // CLA-868: reload the page when a Livewire request meets the deploy's 503 page.
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => view('filament.shared.maintenance-reload')->render(),
+            )
             ->favicon(asset('img/bertels-favicon.jpg'))
             // No discoverResources/Pages/Widgets on purpose — F3/F4 give
             // Bertels its own resources once P5 enforcement exists.

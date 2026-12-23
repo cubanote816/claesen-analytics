@@ -72,7 +72,9 @@ jobs:
           extensions: curl, exif, fileinfo, gd, imagick, intl, libxml, mbstring, openssl, pdo_mysql, simplexml, sodium, xml, xmlreader, xmlwriter, zip
           coverage: none
           tools: composer:v2
-          ini-values: memory_limit=512M
+          # CLA-870: the full suite outgrew 512M (PHPUnit died in the Website image-conversion
+          # tests once Magazijn/Bertels tests were added); the runner has ~7 GB.
+          ini-values: memory_limit=1G
 
       - name: Cache Composer packages
         uses: actions/cache@v4

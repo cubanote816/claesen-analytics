@@ -13,6 +13,14 @@
     $startedAt = is_file($downFile)
         ? \Illuminate\Support\Carbon::createFromTimestamp(filemtime($downFile))->timezone(config('app.timezone'))->format('H:i')
         : null;
+
+    // CLA-868: config + request only, this page must render without a database.
+    $brand = \App\Support\Maintenance\MaintenanceBrand::for(request());
+    $isClaesen = $brand['key'] === 'claesen-verlichting';
+    $logoSrc = $isClaesen ? asset('img/brand-logo-dark.png') : asset($brand['logo']);
+    $logoAlt = $isClaesen ? 'Claesen Verlichting' : $brand['logo_alt'];
+    $logoHeight = $isClaesen ? 40 : (int) $brand['logo_height'];
+    $hue = (float) ($brand['accent_hue'] ?? 0);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $locale }}">
@@ -29,6 +37,9 @@
             --radius: 12px;
             --shadow-signature-dark: 0 0 0 1px rgba(255,255,255,.08), 0 20px 50px -12px rgba(0,0,0,.6);
         }
+        @unless ($isClaesen)
+        :root { --primary: oklch(0.72 0.17 {{ $hue }}); --primary-400: oklch(0.78 0.16 {{ $hue }}); }
+        @endunless
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             min-height: 100vh; display: flex; flex-direction: column;
@@ -42,7 +53,7 @@
         :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
         header { display: flex; align-items: center; justify-content: space-between; padding: 28px 56px; }
-        .brand img { display: block; height: 40px; width: auto; }
+        .brand img { display: block; height: {{ $logoHeight }}px; width: auto; }
         .env { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--gray-50); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; background: var(--surface); }
         .env i { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); animation: blink 1.6s ease-in-out infinite; }
 
@@ -92,7 +103,7 @@
 <body>
     <header>
         <div class="brand">
-            <img src="{{ asset('img/brand-logo-dark.png') }}" alt="Claesen Verlichting" height="40">
+            <img src="{{ $logoSrc }}" alt="{{ $logoAlt }}" height="{{ $logoHeight }}">
         </div>
         <span class="env"><i aria-hidden="true"></i>{{ __('errors.maintenance.badge', [], $locale) }}</span>
     </header>
@@ -129,12 +140,12 @@
             <svg viewBox="0 0 560 640" fill="none" focusable="false">
                 <defs>
                     <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stop-color="#00aeef" stop-opacity=".32"/>
-                        <stop offset="1" stop-color="#00aeef" stop-opacity="0"/>
+                        <stop offset="0" style="stop-color:var(--primary)" stop-opacity=".32"/>
+                        <stop offset="1" style="stop-color:var(--primary)" stop-opacity="0"/>
                     </linearGradient>
                     <radialGradient id="pool" cx="50%" cy="50%" r="50%">
-                        <stop offset="0" stop-color="#00aeef" stop-opacity=".22"/>
-                        <stop offset="1" stop-color="#00aeef" stop-opacity="0"/>
+                        <stop offset="0" style="stop-color:var(--primary)" stop-opacity=".22"/>
+                        <stop offset="1" style="stop-color:var(--primary)" stop-opacity="0"/>
                     </radialGradient>
                 </defs>
                 <path d="M120 600 V120 Q120 72 168 72 H300" stroke="#252533" stroke-width="10" stroke-linecap="round"/>
