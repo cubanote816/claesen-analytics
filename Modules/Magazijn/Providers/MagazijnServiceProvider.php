@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Modules\Magazijn\Cafca\CafcaProductSource;
 use Modules\Magazijn\Cafca\SqlServerCafcaProductSource;
+use Modules\Magazijn\Console\ImportInventaris;
 use Modules\Magazijn\Console\SyncCafca;
 
 /**
@@ -63,6 +64,7 @@ class MagazijnServiceProvider extends ServiceProvider
     {
         $this->commands([
             SyncCafca::class,
+            ImportInventaris::class,
         ]);
     }
 

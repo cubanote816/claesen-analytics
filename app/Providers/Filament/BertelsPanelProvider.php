@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Bertels\Magazijn\Pages\CafcaSyncPage;
 use App\Filament\Bertels\Magazijn\Pages\MagazijnDocumentation;
+use App\Filament\Bertels\Magazijn\Resources\ArchiveResource;
 use App\Filament\Bertels\Magazijn\Resources\StockResource;
 use App\Filament\Bertels\Resources\KnxStaff\KnxStaffResource;
 use App\Filament\Bertels\Resources\Users\BertelsUserResource;
@@ -154,6 +155,8 @@ class BertelsPanelProvider extends PanelProvider
                 KnxStaffResource::class,
                 // KNX-78: the counted warehouse stock (Modules/Magazijn), read only.
                 StockResource::class,
+                // KNX-82: the archived Inventaris sheets (Modules/Magazijn), read only.
+                ArchiveResource::class,
             ])
             ->pages([
                 Dashboard::class,

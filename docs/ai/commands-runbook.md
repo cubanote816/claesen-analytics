@@ -499,6 +499,28 @@ php artisan magazijn:sync
 
 ---
 
+### `magazijn:import-inventaris` (KNX-82)
+
+**Función:** Importa el `Inventaris.xlsx` de la oficina: archiva una hoja entera (solo lectura, `magazijn_inventory_archive_lines`) y registra como conteos las filas de otra hoja que coinciden con un producto del espejo (vía `StockCounter`: historial + stock). Es operativo y escribe datos: correr **siempre primero con `--dry-run`**.
+
+```bash
+php artisan magazijn:import-inventaris /ruta/Inventaris.xlsx --archive=2025 --counts=2026 --user=<email> --dry-run
+php artisan magazijn:import-inventaris /ruta/Inventaris.xlsx --archive=2025 --counts=2026 --user=<email>
+```
+
+**Opciones:** `path` (obligatorio); `--archive=<año>` hoja a archivar; `--counts=<año>` hoja a contar (al menos una de las dos); `--user=<email>` obligatorio, usuario **activo** que corre el import (los conteos quedan a su nombre y a la hora del import); `--dry-run` lee y reporta sin escribir.
+
+**Salida:** líneas `Sheet 2025 (archive): N rows read (…), M matched a product.`, `Archive 2025: N lines to store (X new, Y existing).`, `Sheet 2026 (counts): …`, `Counts: A to record, B skipped (already counted), C already imported, D unmatched.`, la lista de omitidos y de filas sin coincidencia, y `Dry run: nothing was written.` o `Imported. …`.
+
+**Códigos de salida:** `0` OK o dry-run; `1` archivo inexistente o ilegible, hoja inexistente, año no numérico, sin `--archive`/`--counts`, `--user` ausente o sin usuario activo con ese email (no se escribe nada), o un error durante una fase (esa fase hace rollback).
+
+**Notas:**
+- Hoja `2025`/`2026`: fila 1 cabecera; filas 2–259 = bloque `outside` (fuera de CAFCA), 260+ = `cafca`; el match con un producto se decide por artikelnummer (`magazijn_products.reference`, sin mayúsculas ni espacios), no por el bloque. Filas sin artikelnummer ni omschrijving (p. ej. la fila SUM) se saltan. El total se recalcula EP × aantal.
+- Archivo: upsert por (año, fila de la hoja); repetir no duplica. Conteos: solo filas con coincidencia y cantidad, sumadas por producto; un producto que ya tiene stock contado **no se sobrescribe** (se reporta como omitido). `client_uuid` determinista (UUID v5 por hoja + artikelnummer): repetir el import no registra nada nuevo.
+- Cada fase (archivo, conteos) va en su propia transacción. El archivo real son datos de negocio: nunca se commitea.
+
+---
+
 ## Módulo Intelligence
 
 ### `intelligence:sync-mirror`

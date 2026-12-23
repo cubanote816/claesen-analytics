@@ -3,7 +3,7 @@ module: Magazijn
 title: Warehouse stock
 navigation_label: Warehouse
 locale: en
-summary: How the office of Electro Bertels follows the counted warehouse stock — the list and the history of counts, the Excel export, correcting a count and the state of the CAFCA sync.
+summary: How the office of Electro Bertels follows the counted warehouse stock — the list and the history of counts, the archive of earlier years, the Excel export, correcting a count and the state of the CAFCA sync.
 filament: app/Filament/Bertels/Magazijn
 ---
 ## Overview {#overview}
@@ -35,6 +35,18 @@ Downloads the same Excel file as the app. The sheet `Inventaris <year>` has a ti
 Use it when a count is wrong. Enter the new [[label:magazijn.fields.quantity]] (0 to 999999, up to 3 decimals) and save. The correction is recorded as a new count under your name; earlier counts stay in the history.
 
 If somebody counted the same product after you opened the window, nothing is saved and a warning appears. Close the window, check the new count and correct it again if it is still needed. The button is on every row of the list and on the page of the product.
+
+## Archive {#archive}
+
+[[nav:navigation.groups.magazijn > magazijn.archive.navigation_label]] holds the archived sheets of the office's `Inventaris.xlsx` (for example the whole year 2025), one line per row of the sheet. It is read only: nobody can add, change or delete a line here, and archived lines never change a stock count. The lines are loaded once by IT with an import; running that import again never duplicates a line.
+
+Each line shows the [[label:magazijn.archive.fields.year]], the [[label:magazijn.archive.fields.sheet_row]], the [[label:magazijn.archive.fields.block]] ([[label:magazijn.archive.blocks.cafca]] or [[label:magazijn.archive.blocks.outside]]), the [[label:magazijn.fields.warehouse]], the [[label:magazijn.archive.fields.position]], the [[label:magazijn.fields.reference]], the [[label:magazijn.fields.name]], the [[label:magazijn.archive.fields.unit_price]], the [[label:magazijn.fields.quantity]] and the [[label:magazijn.archive.fields.total]] (unit price × quantity, as a value). The column [[label:magazijn.archive.fields.matched]] is ticked when the reference (compared without upper or lower case and without spaces around it) is a product of the warehouse. Articles of the block [[label:magazijn.archive.blocks.outside]] are not in CAFCA and cannot be counted in this section.
+
+Search looks in the warehouse, the position, the reference and the description. Filter on [[label:magazijn.archive.fields.year]], [[label:magazijn.archive.fields.block]], [[label:magazijn.fields.warehouse]] or [[label:magazijn.archive.fields.matched]] ([[label:magazijn.archive.matched.yes]] or [[label:magazijn.archive.matched.no]]). Everyone who can use the warehouse screens can open the archive.
+
+### [[action:magazijn.archive.actions.export]] {#action-archive-export}
+
+Downloads one archived year as an Excel file. Choose the [[label:magazijn.archive.fields.year]]; only years that are archived are offered. The sheet `Inventaris <year> (archief)` has the title "Electro Bertels · Inventaris <year> (archief)", the export date and the number of lines, and then the lines grouped per warehouse with a subtotal per group. The articles of the block [[label:magazijn.archive.blocks.outside]] form their own group "Buiten CAFCA" at the end. The file ends with TOTAAL (all groups) and the total of CAFCA without the group "Buiten CAFCA". The totals are values, not formulas. The file is named `bertels-inventaris-archief-` followed by the year.
 
 ## CAFCA sync {#cafca-sync}
 

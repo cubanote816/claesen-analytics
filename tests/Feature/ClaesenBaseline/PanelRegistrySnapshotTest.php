@@ -107,6 +107,7 @@ final class PanelRegistrySnapshotTest extends TestCase
         $this->assertFalse($panel->isDefault());
         $this->assertSame(
             $this->sorted([
+                \App\Filament\Bertels\Magazijn\Resources\ArchiveResource::class,
                 \App\Filament\Bertels\Magazijn\Resources\StockResource::class,
                 \App\Filament\Bertels\Resources\KnxStaff\KnxStaffResource::class,
                 \App\Filament\Bertels\Resources\Users\BertelsUserResource::class,
