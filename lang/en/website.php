@@ -321,6 +321,8 @@ return [
             'status' => 'Status',
             'error' => 'Error',
             'updated_at' => 'Updated',
+            'source_text' => 'Source text',
+            'proposal' => 'Proposal',
         ],
         // The seven lifecycle states (documented on TranslationState), in the words of the
         // person approving. «Reviewed» is the word the column already uses, and the same one
@@ -335,11 +337,16 @@ return [
             'failed' => 'Failed',
         ],
 
+        'item' => 'item :n',
         'filters' => [
+            'page' => 'Page',
+            'section' => 'Section',
+            'locale' => 'Language',
             'fieldops' => 'FieldOps (catalogs)',
         ],
 
         'actions' => [
+            'approve_selected' => 'Approve selected',
             'edit' => 'Edit',
             'edit_value' => 'Translation (:locale)',
             'approve' => 'Approve',
@@ -348,6 +355,7 @@ return [
             'retranslate_confirm' => 'The approved value will be overwritten by a fresh AI translation and must be approved again. Continue?',
         ],
         'notifications' => [
+            'bulk_approved' => ':approved approved, :skipped skipped (already approved or without a translation).',
             'updated' => 'Translation status updated',
             'empty_value' => 'This translation is empty, so it cannot be approved or published. Edit it first.',
             'no_source_text' => 'There is no source text to translate from. Edit the content first.',
@@ -513,6 +521,7 @@ return [
             'translation_title' => 'Translations',
             'source_note' => 'Write each text once, in Dutch, French, English or German. The AI detects the language, places the text where it belongs and translates the other three; the translations wait in Translation review before publishing.',
             'review_translations' => 'Review translations before publishing',
+            'review_translations_action' => 'Review translations',
             'review_translations_helper' => 'When on, each translation waits for approval in Translation review. When off, translations are used as soon as the AI writes them.',
             'description' => 'Edit the page copy in whichever language you prefer; the AI detects it and fills in the other languages.',
             'placeholders' => 'Use exactly the same placeholders: :expected.',

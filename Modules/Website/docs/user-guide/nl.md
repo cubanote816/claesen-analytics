@@ -269,6 +269,12 @@ Bouwt de hele site opnieuw op zodat de paginawijzigingen bij de bezoekers komen,
 
 Teksten die in één taal geschreven zijn, worden automatisch vertaald. [[label:website.translation_review.label]] toont die vertalingen, zodat iemand ze kan nakijken voor ze online gaan.
 
+De tabel toont elke rij in de woorden van de editor, bijvoorbeeld "Home › Hero › Kicker", met de brontekst en het AI-voorstel naast elkaar (lange teksten worden ingekort; houd de muis erboven om ze volledig te lezen). Filter op pagina, sectie, taal of status. Na het opslaan van een pagina onder [Websiteteksten](#website-copy) biedt de bevestiging **Vertalingen nakijken** aan, dat dit scherm opent gefilterd op die pagina; u wordt nooit automatisch doorgestuurd en de link verschijnt alleen als een vertaalde tekst is gewijzigd.
+
+### [[action:website.translation_review.actions.approve_selected]] {#action-translation-review-page-approve_selected_bulk}
+
+Vink meerdere rijen aan, bijvoorbeeld alle Franse rijen van één pagina na het filteren, en keur ze in één keer goed. Dezelfde regels als bij **Goedkeuren**: rijen die al nagekeken of gepubliceerd zijn, of geen vertaling hebben, worden overgeslagen en de melding zegt hoeveel er zijn goedgekeurd en overgeslagen.
+
 ### [[action:website.translation_review.actions.edit]] {#action-translation-review-page-edit}
 
 Verbeter een vertaling. Je verbetering wordt als concept bewaard en moet nog goedgekeurd worden.
