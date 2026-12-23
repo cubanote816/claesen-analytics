@@ -21,9 +21,17 @@ class ProductResource extends JsonResource
             'name' => $this->name,
             'brand' => $this->brand,
             'unit' => $this->unit,
-            'warehouse' => $this->warehouse,
-            'location' => $this->location,
+            // KNX-83: the shown warehouse and location: CAFCA's, else the one assigned from the app
+            'warehouse' => $this->effectiveWarehouse(),
+            'location' => $this->effectiveLocation(),
             'other_locations' => $this->other_locations,
+            'location_source' => $this->locationSource(),
+            'app_location' => $this->hasAppLocation() ? [
+                'warehouse' => $this->app_warehouse,
+                'position' => $this->app_position,
+                'by' => $this->appLocationBy?->name,
+                'at' => $this->app_location_at?->toIso8601String(),
+            ] : null,
             'stock' => $this->stock ? [
                 'quantity' => (float) $this->stock->quantity,
                 'version' => $this->stock->version,

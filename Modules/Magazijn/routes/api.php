@@ -14,4 +14,8 @@ Route::get('products/lookup', [ProductController::class, 'lookup'])->middleware(
 // Consulta CAFCA en vivo: límite más bajo para no cargar el ERP
 Route::get('products/search', [ProductController::class, 'search'])->middleware('throttle:40,1,magazijn-search')->name('products.search');
 Route::post('products/{product}/counts', [ProductController::class, 'storeCount'])->whereNumber('product')->middleware('throttle:120,1,magazijn-count')->name('products.counts.store');
+// KNX-83: a location assigned from the app to an article without a CAFCA position
+Route::get('warehouses', [ProductController::class, 'warehouses'])->name('warehouses');
+Route::put('products/{product}/location', [ProductController::class, 'setLocation'])->whereNumber('product')->middleware('throttle:60,1,magazijn-location')->name('products.location.set');
+Route::delete('products/{product}/location', [ProductController::class, 'removeLocation'])->whereNumber('product')->middleware('throttle:60,1,magazijn-location')->name('products.location.remove');
 Route::get('export', ExportController::class)->middleware('throttle:10,1,magazijn-export')->name('export');

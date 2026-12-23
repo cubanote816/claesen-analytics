@@ -10,7 +10,7 @@ info:
     Shapes mirror Modules/Magazijn/Http/Resources/ProductResource.php.
 
 
-    Auth: Sanctum SPA cookie session (no bearer token). Mutating requests (POST)
+    Auth: Sanctum SPA cookie session (no bearer token). Mutating requests (POST, PUT, DELETE)
     must send the X-XSRF-TOKEN header with the decoded XSRF-TOKEN cookie. Every
     route requires a signed-in, active user who is either a super_admin (any
     organization) or an electro-bertels user with access to the `bertels` panel
@@ -51,7 +51,7 @@ paths:
       parameters:
         - name: search
           in: query
-          description: Matches id, reference, barcode, name and locations (wildcards are plain text).
+          description: Matches id, reference, barcode, name, locations and the position or warehouse assigned from the app (wildcards are plain text).
           schema: { type: string, maxLength: 100 }
         - name: filter
           in: query
@@ -176,11 +176,98 @@ paths:
                   - $ref: "#/components/schemas/Message"
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /warehouses:
+    get:
+      summary: The CAFCA warehouses an app location can be put in
+      description: >-
+        The distinct warehouse names of the active products of the mirror (the CAFCA
+        `location` names), sorted naturally ("Magazijn 2" before "Magazijn 10").
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [warehouses]
+                properties:
+                  warehouses:
+                    type: array
+                    items: { type: string }
+              example: { warehouses: ["Bestelwagen 1", "Magazijn", "Magazijn 2"] }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /products/{product}/location:
+    put:
+      summary: Assign or change the location of an article without a CAFCA position (rate limit 60/min)
+      description: >-
+        Only for an active product whose CAFCA data has no position (`location_source` is not
+        `cafca`). Sets (first time) or changes the location assigned from the app and writes a
+        history row (`set` or `change`) with the user. Saving the values already stored writes no
+        history. The product comes back with `location_source: "app"`, `location` and `warehouse`
+        showing the app location and `app_location` filled. Needs the X-XSRF-TOKEN header.
+        422 when the product has a CAFCA position or is inactive (error on `product`), the
+        `warehouse` is not one of `GET /warehouses`, or the `position` is empty, blank or longer
+        than 100 characters (it is trimmed first). The next CAFCA sync clears the app location
+        again when CAFCA gets a position for the product ("CAFCA wins").
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [warehouse, position]
+              properties:
+                warehouse: { type: string, description: "One of the names from GET /warehouses." }
+                position: { type: string, minLength: 1, maxLength: 100, description: "Free text, trimmed." }
+            example: { warehouse: "Magazijn", position: "Rek 7" }
+      responses:
+        "200":
+          description: The product with its new location.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown product.
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+    delete:
+      summary: Remove the location assigned from the app (rate limit 60/min)
+      description: >-
+        Clears the app location and writes a `remove` history row with the user; the product
+        shows its CAFCA location again. A product without an app location is returned unchanged
+        and nothing is written. 422 (error on `product`) when the product has a CAFCA position or
+        is inactive. Needs the X-XSRF-TOKEN header.
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The product without app location.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown product.
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /export:
     get:
       summary: Excel export (sheets "Inventaris <year>" and "Tellingen"; rate limit 10/min)
       description: |
-        Sheet "Inventaris <year>": title, export line, then columns Magazijn, Positie, Artikelnummer, Barcode,
+        Sheet "Inventaris <year>": title, export line, a legend line ("Oranje = locatie toegewezen in de app, nog niet in CAFCA",
+        only when a row has a location assigned from the app; those Magazijn/Positie cells get a light amber fill), then columns Magazijn, Positie, Artikelnummer, Barcode,
         Omschrijving, EP, Aantal, Totaal (EP x Aantal, a value), Eenheid, Geteld door, Geteld op, grouped by
         magazijn with a "Subtotaal" row per group and a final "TOTAAL" row. `counted` exports only counted
         products; `all` every active product (uncounted rows keep Aantal and Totaal empty).
@@ -285,7 +372,7 @@ components:
         counted_by: { type: string, nullable: true }
     Product:
       type: object
-      required: [id, cafca_id, reference, barcode, name, brand, unit, warehouse, location, other_locations, stock]
+      required: [id, cafca_id, reference, barcode, name, brand, unit, warehouse, location, other_locations, location_source, app_location, stock]
       properties:
         id: { type: integer }
         cafca_id: { type: string, description: 'art_id-art_type, for example "10100-1".' }
@@ -294,14 +381,44 @@ components:
         name: { type: string }
         brand: { type: string, nullable: true }
         unit: { type: string, nullable: true }
-        warehouse: { type: string, nullable: true }
-        location: { type: string, nullable: true }
+        warehouse:
+          type: string
+          nullable: true
+          description: The shown warehouse - the app location's when `location_source` is `app`.
+        location:
+          type: string
+          nullable: true
+          description: >-
+            The shown location (KNX-83): the CAFCA position (`location_source` `cafca`); else the
+            position assigned from the app (`app`); else today's fallback, the warehouse name
+            (`location_source` null).
         other_locations: { type: string, nullable: true }
+        location_source:
+          type: string
+          nullable: true
+          enum: [cafca, app]
+          description: >-
+            Where `location` comes from. `app` = assigned from the app, not yet in CAFCA (the app
+            shows it with an amber background). null = CAFCA has no position and none was assigned.
+            Every product that is not `cafca` accepts PUT /products/{product}/location.
+        app_location:
+          nullable: true
+          description: null unless `location_source` is `app`.
+          allOf:
+            - $ref: "#/components/schemas/AppLocation"
         stock:
           nullable: true
           description: null until the product has been counted.
           allOf:
             - $ref: "#/components/schemas/Stock"
+    AppLocation:
+      type: object
+      required: [warehouse, position, by, at]
+      properties:
+        warehouse: { type: string }
+        position: { type: string }
+        by: { type: string, nullable: true, description: "Name of the user who assigned it." }
+        at: { type: string, format: date-time }
     StockChanged:
       type: object
       required: [error, product]
