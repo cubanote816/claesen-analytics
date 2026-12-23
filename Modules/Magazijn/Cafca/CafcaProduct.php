@@ -18,6 +18,8 @@ final readonly class CafcaProduct
         public ?string $location,
         public ?string $otherLocations,
         public ?string $unitPrice = null,
+        /** KNX-83: the raw CAFCA position (null when CAFCA only knows the warehouse). */
+        public ?string $position = null,
     ) {}
 
     /**
@@ -57,6 +59,7 @@ final readonly class CafcaProduct
             $names[0] ?? null,
             count($names) > 1 ? mb_substr(implode(', ', array_slice($names, 1)), 0, 255) : null,
             $price,
+            $clean($places[0]['position'] ?? null) === null ? null : mb_substr($clean($places[0]['position']), 0, 100),
         );
     }
 
@@ -72,6 +75,7 @@ final readonly class CafcaProduct
             'unit' => $this->unit,
             'warehouse' => $this->warehouse,
             'location' => $this->location,
+            'cafca_position' => $this->position,
             'other_locations' => $this->otherLocations,
             'unit_price' => $this->unitPrice,
         ];

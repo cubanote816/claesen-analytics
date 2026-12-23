@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Bertels\Magazijn\Resources;
 
+use App\Filament\Bertels\Magazijn\Actions\AssignLocationAction;
 use App\Filament\Bertels\Magazijn\Actions\CorrectCountAction;
+use App\Filament\Bertels\Magazijn\Actions\RemoveLocationAction;
 use App\Filament\Bertels\Magazijn\Resources\StockResource\Pages\ListStock;
 use App\Filament\Bertels\Magazijn\Resources\StockResource\Pages\ViewStock;
 use App\Filament\Bertels\Magazijn\Resources\StockResource\RelationManagers\CountsRelationManager;
+use App\Filament\Bertels\Magazijn\Resources\StockResource\RelationManagers\LocationChangesRelationManager;
 use BackedEnum;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
@@ -15,6 +18,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -74,7 +78,7 @@ class StockResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->where('magazijn_products.is_active', true)->with('stock.user');
+        return parent::getEloquentQuery()->where('magazijn_products.is_active', true)->with(['stock.user', 'appLocationBy']);
     }
 
     public static function getNavigationGroup(): ?string
@@ -117,7 +121,16 @@ class StockResource extends Resource
                 TextColumn::make('barcode')->label(__('magazijn.fields.barcode'))->searchable()->sortable()->copyable()->placeholder('—'),
                 TextColumn::make('reference')->label(__('magazijn.fields.reference'))->searchable()->sortable(),
                 TextColumn::make('name')->label(__('magazijn.fields.name'))->searchable()->sortable()->wrap(),
-                TextColumn::make('location')->label(__('magazijn.fields.location'))->searchable()->sortable()->placeholder('—'),
+                // KNX-83 S6: the shown location; an amber badge when it comes from the app, not from CAFCA
+                TextColumn::make('location')
+                    ->label(__('magazijn.fields.location'))
+                    ->getStateUsing(fn (Product $record): ?string => $record->effectiveLocation())
+                    ->badge(fn (Product $record): bool => $record->hasAppLocation())
+                    ->color(fn (Product $record): ?string => $record->hasAppLocation() ? 'warning' : null)
+                    ->tooltip(fn (Product $record): ?string => static::appLocationTooltip($record))
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(fn (Builder $q) => $q->whereLike('location', "%$search%")->orWhereLike('app_position', "%$search%")))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw('case when cafca_position is null and app_position is not null then app_position else location end '.($direction === 'desc' ? 'desc' : 'asc')))
+                    ->placeholder('—'),
                 TextColumn::make('stock.quantity')
                     ->label(__('magazijn.fields.quantity'))
                     ->formatStateUsing(fn ($state): ?string => static::formatQuantity($state))
@@ -145,6 +158,10 @@ class StockResource extends Resource
                         'pending' => $query->whereDoesntHave('stock'),
                         default => $query,
                     }),
+                Filter::make('app_location')
+                    ->label(__('magazijn.filters.app_location'))
+                    ->toggle()
+                    ->query(fn (Builder $query): Builder => $query->whereNull('cafca_position')->whereNotNull('app_position')),
                 SelectFilter::make('warehouse')
                     ->label(__('magazijn.fields.warehouse'))
                     ->options(fn (): array => Product::query()
@@ -156,6 +173,8 @@ class StockResource extends Resource
                         ->all()),
             ])
             ->recordActions([
+                AssignLocationAction::make(),
+                RemoveLocationAction::make(),
                 CorrectCountAction::make(),
             ]);
     }
@@ -168,9 +187,18 @@ class StockResource extends Resource
                 TextEntry::make('reference')->label(__('magazijn.fields.reference')),
                 TextEntry::make('name')->label(__('magazijn.fields.name')),
                 TextEntry::make('brand')->label(__('magazijn.fields.brand'))->placeholder('—'),
-                TextEntry::make('warehouse')->label(__('magazijn.fields.warehouse'))->placeholder('—'),
+                TextEntry::make('warehouse')->label(__('magazijn.fields.warehouse'))->getStateUsing(fn (Product $record): ?string => $record->effectiveWarehouse())->placeholder('—'),
                 TextEntry::make('unit')->label(__('magazijn.fields.unit'))->placeholder('—'),
-                TextEntry::make('location')->label(__('magazijn.fields.location'))->placeholder('—'),
+                TextEntry::make('location')
+                    ->label(__('magazijn.fields.location'))
+                    ->getStateUsing(fn (Product $record): ?string => $record->effectiveLocation())
+                    ->badge(fn (Product $record): bool => $record->hasAppLocation())
+                    ->color(fn (Product $record): ?string => $record->hasAppLocation() ? 'warning' : null)
+                    ->placeholder('—'),
+                TextEntry::make('app_location_info')
+                    ->label(__('magazijn.fields.app_location'))
+                    ->getStateUsing(fn (Product $record): ?string => static::appLocationTooltip($record))
+                    ->visible(fn (Product $record): bool => $record->hasAppLocation()),
                 TextEntry::make('other_locations')->label(__('magazijn.fields.other_locations'))->placeholder('—'),
             ]),
             Section::make(__('magazijn.stock.count'))->columns(3)->schema([
@@ -184,10 +212,25 @@ class StockResource extends Resource
         ]);
     }
 
+    /** "Toegewezen in de app (Magazijn) door Jan op 23/12/2026 10:00" — null when the location is not from the app. */
+    public static function appLocationTooltip(Product $record): ?string
+    {
+        if (! $record->hasAppLocation()) {
+            return null;
+        }
+
+        return __('magazijn.location.assigned_in_app', [
+            'warehouse' => $record->app_warehouse ?? '—',
+            'by' => $record->appLocationBy?->name ?? '—',
+            'at' => $record->app_location_at?->setTimezone('Europe/Brussels')->format('d/m/Y H:i') ?? '—',
+        ]);
+    }
+
     public static function getRelations(): array
     {
         return [
             CountsRelationManager::class,
+            LocationChangesRelationManager::class,
         ];
     }
 

@@ -3,7 +3,7 @@ module: Magazijn
 title: Magazijnvoorraad
 navigation_label: Magazijn
 locale: nl
-summary: Hoe het kantoor van Electro Bertels de getelde magazijnvoorraad volgt — de lijst en de geschiedenis van tellingen, het archief van eerdere jaren, de Excel-export, een telling corrigeren en de status van de CAFCA-synchronisatie.
+summary: Hoe het kantoor van Electro Bertels de getelde magazijnvoorraad volgt — de lijst en de geschiedenis van tellingen, het archief van eerdere jaren, de Excel-export, een telling corrigeren, locaties vanuit de app en de status van de CAFCA-synchronisatie.
 filament: app/Filament/Bertels/Magazijn
 ---
 ## Overzicht {#overview}
@@ -35,6 +35,30 @@ Downloadt hetzelfde Excel-bestand als de app. Het blad `Inventaris <jaar>` heeft
 Gebruik dit als een telling fout is. Geef het nieuwe [[label:magazijn.fields.quantity]] in (0 tot 999999, tot 3 decimalen) en sla op. De correctie wordt als nieuwe telling op jouw naam bewaard; eerdere tellingen blijven in de geschiedenis.
 
 Heeft iemand hetzelfde product geteld nadat je het venster opende, dan wordt niets opgeslagen en verschijnt een waarschuwing. Sluit het venster, bekijk de nieuwe telling en corrigeer ze opnieuw als dat nog nodig is. De knop staat op elke rij van de lijst en op de pagina van het product.
+
+## Locaties toegewezen vanuit de app {#app-location}
+
+Sommige producten hebben geen positie in CAFCA (CAFCA kent enkel het magazijn, of niets). Als het magazijn dat beslist, krijgt zo'n product een locatie vanuit de app: een magazijn uit de CAFCA-lijst en een vrije tekst als positie (tot 100 tekens). Wie deze schermen en de app mag gebruiken, kan ze toewijzen, wijzigen en verwijderen. Ze is altijd gemarkeerd als toegewezen vanuit de app: in de lijst is de positie een oranje badge (houd de muis erboven om te zien wie ze wanneer toewees), de detailpagina toont ze op dezelfde manier en de Excel-export geeft de cellen Magazijn en Positie een lichtoranje achtergrond met een legenda. Een product met een positie in CAFCA krijgt nooit een locatie vanuit de app; CAFCA wint altijd.
+
+Gebruik het filter [[label:magazijn.filters.app_location]] om de producten met een locatie vanuit de app te tonen. Zoeken vindt ook de positie die vanuit de app is toegewezen.
+
+Op de pagina van een product toont de tabel [[label:magazijn.location_history.heading]] elke toewijzing, wijziging en verwijdering: wanneer, wat er gebeurde, het magazijn en de positie ervoor en erna, en wie het deed. De geschiedenis kan niet worden gewijzigd of verwijderd.
+
+### [[action:magazijn.actions.assign_location]] {#action-stock-assign_location}
+
+Beschikbaar op de rijen van de lijst en op de pagina van elk product zonder positie in CAFCA. Kies het [[label:magazijn.fields.warehouse]] (enkel de CAFCA-magazijnen worden aangeboden), vul de [[label:magazijn.fields.position]] in en sla op. Heeft het product al een locatie vanuit de app, dan heet de knop [[action:magazijn.actions.change_location]] en opent het venster met de huidige waarden; dezelfde waarden opslaan wijzigt niets. Er wordt niets naar CAFCA geschreven.
+
+### [[action:magazijn.actions.remove_location]] {#action-stock-remove_location}
+
+Verwijdert de vanuit de app toegewezen locatie, na een bevestiging. Het product toont opnieuw wat CAFCA kent en de verwijdering blijft in de geschiedenis. De knop verschijnt enkel bij producten met een locatie vanuit de app.
+
+## Van de app naar CAFCA {#app-location-workflow}
+
+1. Gebruik in de lijst het filter [[label:magazijn.filters.app_location]]: dat zijn de locaties die het magazijn toewees en die CAFCA nog niet kent.
+2. Voer elke positie in CAFCA in.
+3. Druk op [[action:magazijn.actions.sync_now]] op de pagina [[nav:navigation.groups.magazijn > magazijn.sync.navigation_label]] (of wacht op de volgende uurlijkse kopie).
+
+Vindt de kopie een positie in CAFCA voor een product met een locatie vanuit de app, dan vervangt de CAFCA-positie die: de app-locatie wordt gewist en de geschiedenis krijgt de regel [[label:magazijn.location_history.actions.cafca_override]] zonder gebruiker. Zolang CAFCA geen positie heeft, blijft de locatie vanuit de app onaangeroerd door de kopie.
 
 ## Archief {#archive}
 

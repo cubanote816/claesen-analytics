@@ -37,6 +37,11 @@ class StockExport
 
     private const TOTAL_FILL = 'F2F2F2';
 
+    /** KNX-83 S6: a location assigned in the app, not yet in CAFCA. */
+    private const APP_FILL = 'FFE0A3';
+
+    private const LEGEND = 'Oranje = locatie toegewezen in de app, nog niet in CAFCA';
+
     public function write(string $path, bool $onlyCounted): void
     {
         $now = now()->setTimezone('Europe/Brussels');
@@ -67,7 +72,8 @@ class StockExport
             ->when($onlyCounted, fn ($q) => $q->whereHas('stock'))
             ->lazyById(500)
             ->each(function (Product $p) use (&$groups) {
-                $groups[$p->warehouse !== null && trim($p->warehouse) !== '' ? $p->warehouse : self::NO_WAREHOUSE][] = $p;
+                $warehouse = $p->effectiveWarehouse();
+                $groups[$warehouse !== null && trim($warehouse) !== '' ? $warehouse : self::NO_WAREHOUSE][] = $p;
             });
 
         uksort($groups, fn (string $a, string $b) => ($a === self::NO_WAREHOUSE) <=> ($b === self::NO_WAREHOUSE) ?: $this->natural($a, $b));
@@ -85,6 +91,11 @@ class StockExport
      */
     private function position(Product $p): ?string
     {
+        // KNX-83: without a CAFCA position, the one assigned from the app
+        if ($p->hasAppLocation()) {
+            return $p->app_position;
+        }
+
         $location = $p->location !== null ? trim($p->location) : null;
 
         return $location === '' || ($p->warehouse !== null && $location === trim($p->warehouse)) ? null : $location;
@@ -126,6 +137,7 @@ class StockExport
         $this->widths($sheet, self::STOCK_WIDTHS);
 
         $plain = new Style;
+        $app = (new Style)->setBackgroundColor(self::APP_FILL);
         $euro = (new Style)->setFormat(self::EURO);
         $date = (new Style)->setFormat(self::DATETIME);
         $boldTotal = (new Style)->setFontBold()->setBackgroundColor(self::TOTAL_FILL);
@@ -134,7 +146,12 @@ class StockExport
         $count = array_sum(array_map('count', $groups));
         $writer->addRow(new Row([$this->text('Electro Bertels · Inventaris '.$now->format('Y'))], (new Style)->setFontBold()->setFontSize(16)));
         $writer->addRow(new Row([$this->text(sprintf('Geëxporteerd %s · %d artikelen%s', $now->format('d-m-Y H:i'), $count, $onlyCounted ? ' · alleen getelde artikelen' : ''))], (new Style)->setFontColor('595959')));
-        $writer->addRow(new Row([]));
+        // The legend takes the blank row, so the header stays on row 4; only when a cell uses the colour
+        $fromApp = false;
+        foreach ($groups as $products) {
+            $fromApp = $fromApp || array_filter($products, fn (Product $p) => $p->hasAppLocation()) !== [];
+        }
+        $writer->addRow($fromApp ? new Row([$this->text(self::LEGEND)], (new Style)->setFontItalic()->setFontColor('595959')->setBackgroundColor(self::APP_FILL)) : new Row([]));
         $writer->addRow(new Row(array_map(fn (string $h) => $this->text($h, $this->header()), self::STOCK_HEAD)));
         $headerRow = 4;
 
@@ -147,8 +164,9 @@ class StockExport
                 $price = $p->unit_price;
                 $total = $quantity !== null && $price !== null ? round((float) $price * (float) $quantity, 4) : null;
                 $subtotal += $total ?? 0;
+                $location = $p->hasAppLocation() ? $app : $plain;
                 $writer->addRow(new Row([
-                    $this->text($warehouse, $plain), $this->text($this->position($p), $plain), $this->text($p->reference, $plain), $this->text($p->barcode, $plain),
+                    $this->text($warehouse, $location), $this->text($this->position($p), $location), $this->text($p->reference, $plain), $this->text($p->barcode, $plain),
                     $this->text($p->name, $plain), $this->number($price, 4, $euro), $this->number($quantity, 3, $plain), $this->number($total, 4, $euro),
                     $this->text($p->unit, $plain), $this->text($p->stock?->user?->name, $plain), $this->date($p->stock?->counted_at, $date),
                 ]));
@@ -182,7 +200,7 @@ class StockExport
         StockCount::with(['product', 'user'])->lazyByIdDesc(500)->each(function (StockCount $c) use ($writer, &$rows, $date, $plain) {
             $p = $c->product;
             $writer->addRow(new Row([
-                $this->date($c->created_at, $date), $this->text($p->warehouse, $plain), $this->text($this->position($p), $plain), $this->text($p->reference, $plain),
+                $this->date($c->created_at, $date), $this->text($p->effectiveWarehouse(), $plain), $this->text($this->position($p), $plain), $this->text($p->reference, $plain),
                 $this->text($p->barcode, $plain), $this->text($p->name, $plain),
                 $this->number($c->previous_quantity, 3, $plain), $this->number($c->quantity, 3, $plain),
                 $this->number((float) $c->quantity - (float) $c->previous_quantity, 3, $plain), $this->text($c->user?->name, $plain),

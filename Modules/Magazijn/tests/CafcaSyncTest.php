@@ -7,8 +7,10 @@ use Illuminate\Support\Str;
 use Modules\Core\Models\User;
 use Modules\Magazijn\Cafca\CafcaProduct;
 use Modules\Magazijn\Cafca\CafcaProductSource;
+use Modules\Magazijn\Models\LocationChange;
 use Modules\Magazijn\Models\Product;
 use Modules\Magazijn\Models\SyncRun;
+use Modules\Magazijn\Services\AppLocation;
 use Modules\Magazijn\Services\ProductMirror;
 use Modules\Magazijn\Services\StockCounter;
 use Tests\TestCase;
@@ -96,5 +98,71 @@ class CafcaSyncTest extends TestCase
 
         $this->cafcaHas([$this->row('1')]);
         $this->assertSame('ok', app(ProductMirror::class)->sync()->status);
+    }
+
+    // KNX-83 S7
+    public function test_the_sync_stores_the_raw_cafca_position_separately_from_the_shown_location(): void
+    {
+        $this->cafcaHas([$this->row('1'), $this->row('2', ['position' => ''])]);
+        app(ProductMirror::class)->sync();
+
+        $this->assertSame(['A-1', 'A-1'], [Product::firstWhere('cafca_id', '1-1')->cafca_position, Product::firstWhere('cafca_id', '1-1')->location]);
+        $without = Product::firstWhere('cafca_id', '2-1');
+        $this->assertNull($without->cafca_position);
+        $this->assertSame('Magazijn', $without->location, 'the warehouse name is still the fallback');
+    }
+
+    // KNX-83 S7
+    public function test_an_app_location_survives_the_sync_while_cafca_has_no_position(): void
+    {
+        $this->cafcaHas([$this->row('1', ['position' => ''])]);
+        app(ProductMirror::class)->sync();
+        $user = User::factory()->create();
+        app(AppLocation::class)->assign(Product::sole(), $user, 'Magazijn', 'B-12');
+
+        $this->cafcaHas([$this->row('1', ['position' => '', 'name' => 'Nieuwe naam'])]);
+        app(ProductMirror::class)->sync();
+
+        $product = Product::sole();
+        $this->assertSame('Nieuwe naam', $product->name);
+        $this->assertSame(['Magazijn', 'B-12', $user->id], [$product->app_warehouse, $product->app_position, $product->app_location_by]);
+        $this->assertNotNull($product->app_location_at);
+        $this->assertSame(['set'], LocationChange::pluck('action')->all());
+    }
+
+    // KNX-83 S7: CAFCA manda
+    public function test_cafca_wins_when_it_gets_a_position_for_a_product_with_an_app_location(): void
+    {
+        $this->cafcaHas([$this->row('1', ['position' => '']), $this->row('2', ['position' => ''])]);
+        app(ProductMirror::class)->sync();
+        $user = User::factory()->create();
+        app(AppLocation::class)->assign(Product::firstWhere('cafca_id', '1-1'), $user, 'Magazijn', 'B-12');
+        app(AppLocation::class)->assign(Product::firstWhere('cafca_id', '2-1'), $user, 'Magazijn', 'B-13');
+
+        $this->cafcaHas([$this->row('1', ['position' => 'Z-9']), $this->row('2', ['position' => ''])]);
+        app(ProductMirror::class)->sync();
+
+        $won = Product::firstWhere('cafca_id', '1-1');
+        $this->assertSame(['Z-9', 'Z-9', null, null, null, null], [$won->cafca_position, $won->location, $won->app_warehouse, $won->app_position, $won->app_location_by, $won->app_location_at]);
+        $override = LocationChange::where('product_id', $won->id)->where('action', 'cafca_override')->sole();
+        $this->assertSame([null, 'Magazijn', null, 'B-12', null], [$override->user_id, $override->warehouse_before, $override->warehouse_after, $override->position_before, $override->position_after]);
+        $this->assertSame(['set', 'cafca_override'], LocationChange::where('product_id', $won->id)->orderBy('id')->pluck('action')->all());
+
+        $kept = Product::firstWhere('cafca_id', '2-1');
+        $this->assertSame('B-13', $kept->app_position);
+        $this->assertSame(['set'], LocationChange::where('product_id', $kept->id)->pluck('action')->all());
+    }
+
+    // KNX-83 S7
+    public function test_a_second_sync_does_not_repeat_the_override(): void
+    {
+        $this->cafcaHas([$this->row('1', ['position' => ''])]);
+        app(ProductMirror::class)->sync();
+        app(AppLocation::class)->assign(Product::sole(), User::factory()->create(), 'Magazijn', 'B-12');
+        $this->cafcaHas([$this->row('1', ['position' => 'Z-9'])]);
+        app(ProductMirror::class)->sync();
+        app(ProductMirror::class)->sync();
+
+        $this->assertSame(1, LocationChange::where('action', 'cafca_override')->count());
     }
 }
