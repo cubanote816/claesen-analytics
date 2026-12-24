@@ -125,6 +125,16 @@ Vindt een scan of zoekopdracht in de app niets, dan kan de magazijnier het produ
 
 Vóór het opslaan vraagt de app of het een van de gelijkaardige artikelen is (zie “Is het een van deze?” hieronder). Kiest de persoon een bestaand artikel, dan wordt dat artikel geteld en ontstaat er geen kandidaat.
 
+## Invullen met AI {#candidates-ai}
+
+Zet het kantoor dit aan, dan toont de magazijn-app op het scherm waar een nieuw product wordt gemeld een knop “Invullen met AI”. De persoon neemt één tot drie foto's van de doos of het etiket; de app probeert eerst zelf de barcode te lezen en stuurt de foto's daarna naar een AI-aanbieder, die de omschrijving (in het Nederlands, in de stijl van de CAFCA-omschrijvingen en van hetzelfde merk als het merk herkend wordt), het merk, de leveranciersreferentie, de eenheid en de barcode voorstelt. De app vult alleen de velden die nog leeg zijn, nooit wat de persoon zelf typte, en markeert de ingevulde velden als door AI ingevuld.
+
+- **De persoon blijft verantwoordelijk.** Het resultaat is een voorstel: lees het na en verbeter het vóór het opslaan. Een veld dat de AI niet kan lezen blijft leeg; de AI krijgt de opdracht nooit te raden.
+- **De foto's worden naar de AI-aanbieder gestuurd** (nu Anthropic, instelbaar) om gelezen te worden en worden door deze stap niet bewaard. Bij het opslaan van het product voegt de app dezelfde foto's toe aan het nieuwe product, zoals elke andere foto.
+- **Controles op het antwoord.** Een barcode wordt alleen aanvaard met een juist controlecijfer; het merk wordt geschreven zoals het merk in CAFCA als het overeenkomt; de eenheid is er een die CAFCA gebruikt.
+- **Schakelaar en grenzen.** De knop verschijnt alleen als de AI-assistent aanstaat (`MAGAZIJN_AI_ENABLED`, standaard uit) en een aanbieder klaarstaat. Het gebruik is beperkt tot 10 keer per minuut per gebruiker; mislukt het, staat het uit of is de gsm offline, dan blijft het formulier zoals het was en kan het product met de hand gemeld worden. Gasten van de app kunnen het ook gebruiken.
+- **Kosten.** Elk gebruik wordt gelogd in de schermen voor AI-gebruik en -kosten van de module Intelligence, onder de module Magazijn en de functie productfoto lezen. Aanbieder en model kies je daar (scherm AI-aanbieders) of in de configuratie; in de magazijn-app hoeft niets te veranderen om te wisselen.
+
 ## Is het een van deze? {#candidates-matching}
 
 De app en het scherm zoeken naar bestaande artikelen (de CAFCA-kopie, live zoeken inbegrepen) en naar andere wachtende kandidaten die op het gemelde product lijken:

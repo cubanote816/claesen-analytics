@@ -11,7 +11,11 @@ namespace Modules\Intelligence\TextGeneration;
  */
 final readonly class TextGenerationRequest
 {
-    /** @param  array<string, mixed>|null  $jsonSchema  when set, the answer must be JSON matching it */
+    /**
+     * @param  array<string, mixed>|null  $jsonSchema  when set, the answer must be JSON matching it
+     * @param  list<array{media_type: string, data: string}>  $images  MAG-15: photos for the model to read (raw base64, no data: prefix);
+     *                                                                 only providers with `vision` in config can take them, the others refuse
+     */
     public function __construct(
         public string $task,
         public string $prompt,
@@ -19,5 +23,6 @@ final readonly class TextGenerationRequest
         public ?array $jsonSchema = null,
         public ?int $maxTokens = null,
         public ?float $temperature = null,
+        public array $images = [],
     ) {}
 }

@@ -27,6 +27,11 @@ final class GeminiTextGenerationDriver implements TextGenerationProvider
 
     public function generate(TextGenerationRequest $request): TextGenerationResult
     {
+        // MAG-15: GeminiService takes text only; never drop photos silently.
+        if ($request->images !== []) {
+            throw new TextGenerationException('The Gemini driver cannot read images yet.');
+        }
+
         if ($request->jsonSchema !== null) {
             ProviderSchema::assertSupported($request->jsonSchema);
         }

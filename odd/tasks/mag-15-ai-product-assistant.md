@@ -14,9 +14,10 @@ Backend (claesen-analytics, branch `feat/mag-15-ai-product-assistant` from `main
 
 ## Tasks
 
-- T1 — Backend S3–S5, S7 (backend docs). Route: worker. Commit: pending.
-- T2 — App S6, S7 (app docs). Route: worker (parallel; contract S4). Commit: pending.
+- T1 — Backend S3–S5, S7 (backend docs). Route: worker. Commit: MAG-15 backend commit (see git log). Evidence: RED (Anthropic driver `$images` unknown; CandidateAnalyzeTest all failing) → CandidateAnalyzeTest 23/23; Magazijn + Intelligence + Baseline + guide coverage 1378 passed, 1 failed `GeminiEuResidencyTest` (reads `services.gemini.url` from the local env; Gemini config untouched — CI decides).
+- T2 — App S6, S7 (app docs). Route: worker (parallel; contract S4). Commit: app ffa9c2a; typecheck, lint, vitest 89, e2e 30 (second run; one existing camera test flaky once), build OK.
 
 ## Log
 
 - L1 — Request, review, decisions and GO (2026-12-24), S1–S2. Existing: Modules/Intelligence (anthropic-ai/sdk, TextGenerationManager + Drivers, ClaudeVisionService, model price tables, config services.anthropic.{key,vision_model}).
+- L2 — Design: provider/model live in the Intelligence task `product_photo_analysis` (AI providers screen or AI_PRODUCT_PHOTO_ANALYSIS_PROVIDER/MODEL); only `magazijn.ai.enabled` (MAGAZIJN_AI_ENABLED) is Magazijn config. Two calls when the brand is recognised (photos → fields; text-only rewrite of the description with ≤10 same-brand CAFCA descriptions). User confirmed ANTHROPIC_API_KEY ready and management OK for sending photos.

@@ -163,6 +163,7 @@ return [
         'connection_test' => 'Verbindingstest',
         'docs_embedding' => 'Embeddings voor documentatiezoeken',
         'opportunity_extraction' => 'Extractie van aanbestedingen (Opportunities)',
+        'product_photo_analysis' => 'Productfoto lezen (Magazijn)',
         'unattributed' => 'Niet toegewezen',
     ],
     'error_codes' => [

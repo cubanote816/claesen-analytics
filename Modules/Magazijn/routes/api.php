@@ -24,6 +24,8 @@ Route::post('products/{product}/cafca', [ProductController::class, 'sendToCafca'
 Route::get('export', ExportController::class)->middleware('throttle:10,1,magazijn-export')->name('export');
 // MAG-11: products that are not in CAFCA — suggestions ("is het een van deze?"), report, list, count while pending, optional photos
 Route::post('candidates/suggest', [CandidateController::class, 'suggest'])->middleware('throttle:60,1,magazijn-candidate-suggest')->name('candidates.suggest');
+// MAG-15: read 1–3 photos of a box with AI and give back the fields; stores nothing (503 ai_disabled, 502 ai_failed)
+Route::post('candidates/analyze', [CandidateController::class, 'analyze'])->middleware('throttle:10,1,magazijn-candidate-analyze')->name('candidates.analyze');
 Route::get('candidates', [CandidateController::class, 'index'])->middleware('throttle:120,1,magazijn-candidate-list')->name('candidates.index');
 Route::post('candidates', [CandidateController::class, 'store'])->middleware('throttle:60,1,magazijn-candidate-store')->name('candidates.store');
 Route::post('candidates/{candidate}/counts', [CandidateController::class, 'storeCount'])->whereNumber('candidate')->middleware('throttle:120,1,magazijn-candidate-count')->name('candidates.counts.store');

@@ -163,6 +163,7 @@ return [
         'connection_test' => 'Connection test',
         'docs_embedding' => 'Docs search embeddings',
         'opportunity_extraction' => 'Opportunities notice extraction',
+        'product_photo_analysis' => 'Product photo reading (Magazijn)',
         'unattributed' => 'Unattributed',
     ],
     'error_codes' => [

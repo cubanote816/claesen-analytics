@@ -294,6 +294,16 @@ php artisan test --testsuite=Modules --filter=Mailing
 - [ ] Rollback = nueva toma de stock con la cantidad anterior (auditoría `magazijn_cafca_writes.quantity_before`); apagar el interruptor + `config:cache`.
 - [ ] Pendiente T0 (proveedor/DBA): login SQL de solo lectura y `magazijn_writer` con permisos mínimos; mientras tanto la seguridad es la lista cerrada de sentencias del código.
 
+### Asistente AI "Invullen met AI" (MAG-15)
+
+**Apagado por defecto** (`MAGAZIJN_AI_ENABLED` ausente o `false`): `POST /api/v1/magazijn/candidates/analyze` responde 503 `ai_disabled` y `/me` da `ai_assistant: false`. Las fotos de la caja se envían al proveedor de AI (hoy Anthropic); el endpoint no las guarda. Todos los usuarios de la app (invitados incluidos) pueden usarlo: límite 10/min por usuario.
+
+- [ ] `ANTHROPIC_API_KEY` definida en producción (no leer ni copiar `.env`; confirmar con quien administra el servidor). Sin clave `/me` da `ai_assistant: false` aunque el interruptor esté encendido.
+- [ ] Proveedor/modelo: tarea `product_photo_analysis` de Intelligence (`AI_PRODUCT_PHOTO_ANALYSIS_PROVIDER` / `_MODEL`, por defecto `anthropic` + `ANTHROPIC_VISION_MODEL`; o panel AI providers). El modelo debe estar en `intelligence.ai.providers.anthropic.models`. Cambiar de proveedor no requiere código de Magazijn (ver `docs/ai/commands-runbook.md` → "Asistente AI de Magazijn").
+- [ ] Precios del modelo cargados en `ai_model_prices` para que el coste de `ai_usage_events` (feature `product_photo_analysis`, módulo `magazijn`) no quede sin precio.
+- [ ] Probar con una caja real tras encenderlo; revisar la descripción, la marca y que un código de barras ilegible quede vacío. Apagar de emergencia: `MAGAZIJN_AI_ENABLED=false` + `config:cache`.
+- [ ] Aviso a la dirección: las fotos de producto salen hacia el proveedor de AI; el usuario revisa siempre el resultado antes de guardar.
+
 ### Modo invitado (MAG-12)
 
 **Apagado por defecto** (`MAGAZIJN_GUEST_ENABLED` ausente o `false`). Riesgo aceptado por el usuario (S2): sin PIN ni código, cualquiera en la red privada del almacén puede contar y escribir a CAFCA con el login de cualquier usuario CAFCA activo. Sin allowlist de IP (la app solo corre en la red privada).

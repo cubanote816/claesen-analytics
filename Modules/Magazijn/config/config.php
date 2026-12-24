@@ -29,6 +29,14 @@ return [
         'enabled' => filter_var(env('MAGAZIJN_GUEST_ENABLED', false), FILTER_VALIDATE_BOOL),
     ],
 
+    // MAG-15: "Invullen met AI" — photos of a product box are read by an AI provider to prefill "Nieuw product melden".
+    // Which provider and model is NOT set here: it is the Intelligence task `product_photo_analysis`
+    // (env AI_PRODUCT_PHOTO_ANALYSIS_PROVIDER / AI_PRODUCT_PHOTO_ANALYSIS_MODEL, default Anthropic + ANTHROPIC_VISION_MODEL).
+    'ai' => [
+        // Kill switch, OFF by default: while false the endpoint answers 503 ai_disabled and /me says ai_assistant false.
+        'enabled' => filter_var(env('MAGAZIJN_AI_ENABLED', false), FILTER_VALIDATE_BOOL),
+    ],
+
     // Si una lectura trae menos de esta parte de los productos activos, no se desactiva nada
     'min_expected_ratio' => 0.5,
 

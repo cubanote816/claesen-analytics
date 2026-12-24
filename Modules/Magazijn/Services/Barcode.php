@@ -11,6 +11,26 @@ final class Barcode
     }
 
     /**
+     * MAG-15 S5: EAN-8, UPC-A (12) or EAN-13 with a correct check digit. Only digits, no spaces (normalize first).
+     */
+    public static function isValid(string $code): bool
+    {
+        if (! preg_match('/^(\d{8}|\d{12}|\d{13})$/', $code)) {
+            return false;
+        }
+
+        $digits = array_map('intval', str_split($code));
+        $check = array_pop($digits);
+        $sum = 0;
+        // From the digit next to the check digit, weights alternate 3, 1, 3, 1 ... (same for EAN-8, UPC-A and EAN-13)
+        foreach (array_reverse($digits) as $i => $digit) {
+            $sum += $digit * ($i % 2 === 0 ? 3 : 1);
+        }
+
+        return (10 - $sum % 10) % 10 === $check;
+    }
+
+    /**
      * Un mismo artículo puede leerse como UPC-A (12 dígitos) o EAN-13 (con 0 delante).
      *
      * @return list<string>

@@ -33,6 +33,12 @@ return [
                 'provider' => env('AI_OPPORTUNITY_EXTRACTION_PROVIDER'),
                 'model' => env('AI_OPPORTUNITY_EXTRACTION_MODEL'),
             ],
+            // MAG-15: Magazijn reads product-box photos; needs a provider that can read images
+            // (`vision` below). Own default (Anthropic), unlike the Gemini default of the other tasks.
+            'product_photo_analysis' => [
+                'provider' => env('AI_PRODUCT_PHOTO_ANALYSIS_PROVIDER', 'anthropic'),
+                'model' => env('AI_PRODUCT_PHOTO_ANALYSIS_MODEL', env('ANTHROPIC_VISION_MODEL', 'claude-sonnet-5')),
+            ],
             'project_audit' => [
                 'provider' => env('AI_PROJECT_AUDIT_PROVIDER'),
                 'model' => env('AI_PROJECT_AUDIT_MODEL'),
@@ -97,6 +103,8 @@ return [
             ],
             'anthropic' => [
                 'label' => 'Anthropic Claude',
+                // MAG-15: the driver can send photos. A new driver sets this once it supports images.
+                'vision' => true,
                 'models' => ['claude-sonnet-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-5-5'],
             ],
         ],

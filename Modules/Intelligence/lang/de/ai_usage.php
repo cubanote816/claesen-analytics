@@ -163,6 +163,7 @@ return [
         'connection_test' => 'Verbindungstest',
         'docs_embedding' => 'Embeddings der Dokumentationssuche',
         'opportunity_extraction' => 'Extraktion von Ausschreibungen (Opportunities)',
+        'product_photo_analysis' => 'Produktfoto-Erkennung (Magazijn)',
         'unattributed' => 'Nicht zugeordnet',
     ],
     'error_codes' => [
