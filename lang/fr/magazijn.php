@@ -31,6 +31,19 @@ return [
         'pending' => 'Pas encore compté',
         'app_location' => 'Emplacement de l\'app',
     ],
+    // MAG-17: the common table pattern of New products, Stock and Archive.
+    'table' => [
+        'search' => 'Rechercher dans ce tableau',
+        'clear_filters' => 'Effacer les filtres',
+        'empty' => 'Aucun résultat pour ces filtres.',
+        'sorted_by' => 'Trié par :column, :direction',
+        'ascending' => 'croissant',
+        'descending' => 'décroissant',
+        'yes' => 'Oui',
+        'no' => 'Non',
+        'all' => 'Tous',
+        'actions' => 'Actions',
+    ],
     'history' => [
         'heading' => 'Historique des comptages',
         'when' => 'Quand',
@@ -223,6 +236,7 @@ return [
         'not_pending' => 'Ce produit a déjà été traité et ne peut plus être modifié.',
         'no_suggestions' => 'Aucun article similaire trouvé.',
         'other_candidate' => 'Autre nouveau produit',
+        'no_photo' => 'Pas de photo',
         'fields' => [
             'photo' => 'Photo',
             'supplier_reference' => 'Référence fournisseur',
@@ -236,6 +250,7 @@ return [
             'resolved_by' => 'Traité par',
             'resolved_at' => 'Traité le',
             'note' => 'Remarque',
+            'resolve' => 'Traiter',
         ],
         'statuses' => [
             'pending' => 'En attente',

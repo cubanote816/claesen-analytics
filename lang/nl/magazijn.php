@@ -31,6 +31,19 @@ return [
         'pending' => 'Nog niet geteld',
         'app_location' => 'Locatie uit de app',
     ],
+    // MAG-17: the common table pattern of New products, Stock and Archive.
+    'table' => [
+        'search' => 'Zoeken in deze tabel',
+        'clear_filters' => 'Filters wissen',
+        'empty' => 'Niets komt overeen met deze filters.',
+        'sorted_by' => 'Gesorteerd op :column, :direction',
+        'ascending' => 'oplopend',
+        'descending' => 'aflopend',
+        'yes' => 'Ja',
+        'no' => 'Nee',
+        'all' => 'Alles',
+        'actions' => 'Acties',
+    ],
     'history' => [
         'heading' => 'Geschiedenis van tellingen',
         'when' => 'Wanneer',
@@ -223,6 +236,7 @@ return [
         'not_pending' => 'Dit product is al afgehandeld en kan niet meer worden aangepast.',
         'no_suggestions' => 'Geen gelijkaardige artikelen gevonden.',
         'other_candidate' => 'Andere nieuwe product',
+        'no_photo' => 'Geen foto',
         'fields' => [
             'photo' => 'Foto',
             'supplier_reference' => 'Leveranciersreferentie',
@@ -236,6 +250,7 @@ return [
             'resolved_by' => 'Afgehandeld door',
             'resolved_at' => 'Afgehandeld op',
             'note' => 'Opmerking',
+            'resolve' => 'Afhandelen',
         ],
         'statuses' => [
             'pending' => 'In afwachting',

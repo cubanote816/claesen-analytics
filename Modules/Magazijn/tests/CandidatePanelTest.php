@@ -122,7 +122,7 @@ class CandidatePanelTest extends TestCase
     }
 
     // S5 — filters
-    public function test_filters_status_source_and_has_suggestion(): void
+    public function test_tabs_status_and_filters_source_and_has_suggestion(): void
     {
         $pending = $this->candidate(['description' => 'A']);
         $rejected = $this->candidate(['description' => 'B', 'status' => 'rejected', 'reason' => 'dubbel']);
@@ -131,8 +131,8 @@ class CandidatePanelTest extends TestCase
         app(CandidateMatcher::class)->refresh($similar);
 
         Livewire::test(ListCandidates::class)
-            ->filterTable('status', 'rejected')->assertCanSeeTableRecords([$rejected])->assertCanNotSeeTableRecords([$pending, $inventaris, $similar])
-            ->removeTableFilters()
+            ->set('activeTab', 'rejected')->assertCanSeeTableRecords([$rejected])->assertCanNotSeeTableRecords([$pending, $inventaris, $similar])
+            ->set('activeTab', 'all')
             ->filterTable('source', 'inventaris_2026')->assertCanSeeTableRecords([$inventaris])->assertCanNotSeeTableRecords([$pending, $rejected, $similar])
             ->removeTableFilters()
             ->filterTable('has_suggestion', true)->assertCanSeeTableRecords([$similar])->assertCanNotSeeTableRecords([$pending, $rejected, $inventaris])
@@ -140,14 +140,15 @@ class CandidatePanelTest extends TestCase
             ->filterTable('has_suggestion', false)->assertCanSeeTableRecords([$pending, $rejected, $inventaris])->assertCanNotSeeTableRecords([$similar]);
     }
 
-    public function test_the_default_filter_shows_the_pending_candidates_and_search_finds_barcode_and_description(): void
+    public function test_the_default_tab_shows_the_pending_candidates_and_search_finds_barcode_and_description(): void
     {
         $pending = $this->candidate(['description' => 'Spot buiten', 'barcode' => '5400000000099']);
         $done = $this->candidate(['description' => 'Spot oud', 'status' => 'created_in_cafca']);
 
         Livewire::test(ListCandidates::class)
             ->assertCanSeeTableRecords([$pending])->assertCanNotSeeTableRecords([$done])
-            ->removeTableFilters()
+            ->set('activeTab', 'created_in_cafca')->assertCanSeeTableRecords([$done])->assertCanNotSeeTableRecords([$pending])
+            ->set('activeTab', 'all')
             ->searchTable('Spot oud')->assertCanSeeTableRecords([$done])->assertCanNotSeeTableRecords([$pending])
             ->searchTable('5400000000099')->assertCanSeeTableRecords([$pending])->assertCanNotSeeTableRecords([$done]);
     }
@@ -220,7 +221,7 @@ class CandidatePanelTest extends TestCase
         $this->assertSame('pending', $candidate->fresh()->status);
 
         $done = $this->candidate(['status' => 'rejected', 'reason' => 'x']);
-        Livewire::test(ListCandidates::class)->removeTableFilters()
+        Livewire::test(ListCandidates::class)->set('activeTab', 'rejected')
             ->assertActionHidden(TestAction::make('mark_existing')->table($done))
             ->assertActionHidden(TestAction::make('mark_created_in_cafca')->table($done))
             ->assertActionHidden(TestAction::make('reject')->table($done));
