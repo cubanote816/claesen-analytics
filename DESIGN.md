@@ -184,6 +184,8 @@ Las tres tablas del almacén son `ListRecords` con la tabla nativa de Filament y
 - **Pie:** paginación y total de Filament intactos (se dimensionan con una container query) y debajo, a la derecha, «Sorted by X, ascending/descending» (`resources/views/filament/bertels/table-sorted-by.blade.php`, enganchado a `TablesRenderHook::CONTENT_AFTER` con el ámbito de la página). Vacío: «Nothing matches these filters.»
 - **Pantallas pequeñas:** la tabla se desplaza en horizontal dentro de su tarjeta; la página no.
 
+**CAFCA sync (MAG-18):** misma tabla (`BertelsTable::apply($table, 'sync')`, `BertelsTablePage` sobre `BertelsStandaloneTablePage`, una `Page` con `HasTable`) con filas de 44px, sin paginación y sobre las 20 últimas ejecuciones (los ids se obtienen antes: MySQL no admite `LIMIT` dentro de `IN`). Encima, una tarjeta de resumen de tres celdas separadas por líneas de 1px `#333336` (etiqueta `#a6a49f`, valor 22px/600 blanco, nota `#b9b6b1`; apiladas en pantallas pequeñas; clases `.bertels-summary*`). La diferencia «+3» (`#8ee6a9`) / «−3» (`#a6a49f`) bajo Products read es la de la ejecución `ok` anterior por fecha. «Sync now» es el botón principal y, mientras hay una ejecución en curso, dice «Syncing…» y su icono gira (`.bertels-syncing`, sin animación con `prefers-reduced-motion`).
+
 ## Do's and Don'ts
 
 - Do usar Claesen Cyan (`primary`) para toda acción interactiva primaria — es el único color que un usuario debe poder interpretar como "esto es clickeable".

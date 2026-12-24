@@ -12,7 +12,7 @@ Recuento de stock por código de barras para el almacén de Electro Bertels. Cop
 | `MAGAZIJN_CAFCA_CONNECTION` | Conexión SQL Server de CAFCA Bertels. Por defecto `sqlsrv_bertels`, la misma que usa `BertelsCafca` (necesita `DB_DATABASE_SQLSRV_BERTELS`). |
 | `MAGAZIJN_CAFCA_BARCODE_COLUMN` | Columna de `stock` con el código de barras (por defecto `ref`, donde la sonda de solo lectura encontró el EAN-13 de 2236 artículos; `call_id2` no). |
 
-3. `php artisan magazijn:sync`. Después corre sola cada hora, de 6:00 a 19:00 (`withoutOverlapping`).
+3. `php artisan magazijn:sync`. Después corre sola cada hora, de 6:00 a 18:00 (la de las 19:00 no se dispara) (`withoutOverlapping`).
 
 El módulo lee a través de su propia copia de la conexión (`magazijn_cafca`), idéntica a la configurada. Así el bloqueo de escrituras no afecta a la conexión compartida.
 

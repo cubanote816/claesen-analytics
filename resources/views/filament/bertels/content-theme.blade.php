@@ -672,6 +672,110 @@
         font-weight: 400;
     }
 
+    /* =====================================================================================================
+       MAG-18 C: CAFCA sync (summary card, runs table, «Sync now»). The table is `.bertels-table-sync`.
+       ===================================================================================================== */
+    body.fi-panel-bertels .fi-header-subheading {
+        max-width: 51.25rem;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+    }
+
+    body.fi-panel-bertels .bertels-summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        border: 1px solid #e8e6e3;
+        border-radius: 0.75rem;
+        background-color: #ffffff;
+        overflow: hidden;
+    }
+
+    body.fi-panel-bertels .bertels-summary-cell {
+        padding: 1rem 1.25rem;
+        border-left: 1px solid #e8e6e3;
+        min-width: 0;
+    }
+
+    body.fi-panel-bertels .bertels-summary-cell:first-child {
+        border-left: 0;
+    }
+
+    body.fi-panel-bertels .bertels-summary-cell p {
+        margin: 0;
+    }
+
+    body.fi-panel-bertels .bertels-summary-label {
+        font-size: 0.8125rem;
+        line-height: 1.125rem;
+        color: #6f6f74;
+    }
+
+    body.fi-panel-bertels .bertels-summary-cell .bertels-summary-value {
+        margin-top: 0.25rem;
+        font-size: 1.375rem;
+        line-height: 1.75rem;
+        font-weight: 600;
+        color: #121212;
+        font-variant-numeric: tabular-nums;
+    }
+
+    body.fi-panel-bertels .bertels-summary-cell .bertels-summary-note {
+        margin-top: 0.125rem;
+        font-size: 0.8125rem;
+        line-height: 1.125rem;
+        color: #55555a;
+    }
+
+    @media (max-width: 47.99rem) {
+        body.fi-panel-bertels .bertels-summary {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        body.fi-panel-bertels .bertels-summary-cell {
+            border-left: 0;
+            border-top: 1px solid #e8e6e3;
+        }
+
+        body.fi-panel-bertels .bertels-summary-cell:first-child {
+            border-top: 0;
+        }
+    }
+
+    body.fi-panel-bertels .bertels-table-sync .fi-ta-table {
+        min-width: 860px;
+    }
+
+    body.fi-panel-bertels .bertels-table-sync .fi-ta-cell {
+        height: 2.75rem;
+    }
+
+    body.fi-panel-bertels .bertels-table .bertels-nowrap {
+        white-space: nowrap;
+    }
+
+    body.fi-panel-bertels .bertels-delta {
+        font-size: 0.75rem;
+        line-height: 1rem;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    body.fi-panel-bertels .bertels-delta-up {
+        color: #15803d;
+    }
+
+    body.fi-panel-bertels .bertels-delta-down {
+        color: #6f6f74;
+    }
+
+    /* «Syncing…»: the icon of «Sync now» spins, unless the user prefers reduced motion. */
+    @media (prefers-reduced-motion: no-preference) {
+        body.fi-panel-bertels .bertels-syncing .fi-icon {
+            /* the `spin` keyframes come from Filament's own CSS (the loading indicators use them) */
+            animation: spin 1s linear infinite;
+        }
+    }
+
     /* ---- Warehouse tables: dark colours (the approved mode) ---- */
     body.fi-panel-bertels:where(.dark *) .fi-page-content > .fi-grid:has(.bertels-table) .fi-sc-tabs {
         border-color: #333336;
@@ -814,5 +918,40 @@
     body.fi-panel-bertels:where(.dark *) .bertels-table .fi-ta-empty-state-heading,
     body.fi-panel-bertels:where(.dark *) .bertels-table .fi-ta-empty-state-description {
         color: #b9b6b1;
+    }
+    /* ---- CAFCA sync: dark colours ---- */
+    body.fi-panel-bertels:where(.dark *) .bertels-summary {
+        border-color: #333336;
+        background-color: #202022;
+    }
+
+    body.fi-panel-bertels:where(.dark *) .bertels-summary-cell {
+        border-left-color: #333336;
+    }
+
+    body.fi-panel-bertels:where(.dark *) .bertels-summary-cell .bertels-summary-label {
+        color: #a6a49f;
+    }
+
+    body.fi-panel-bertels:where(.dark *) .bertels-summary-cell .bertels-summary-value {
+        color: #ffffff;
+    }
+
+    body.fi-panel-bertels:where(.dark *) .bertels-summary-cell .bertels-summary-note {
+        color: #b9b6b1;
+    }
+
+    @media (max-width: 47.99rem) {
+        body.fi-panel-bertels:where(.dark *) .bertels-summary-cell {
+            border-top-color: #333336;
+        }
+    }
+
+    body.fi-panel-bertels:where(.dark *) .bertels-delta-up {
+        color: #8ee6a9;
+    }
+
+    body.fi-panel-bertels:where(.dark *) .bertels-delta-down {
+        color: #a6a49f;
     }
 </style>

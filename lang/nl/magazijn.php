@@ -72,9 +72,19 @@ return [
     'sync' => [
         'title' => 'CAFCA-synchronisatie',
         'navigation_label' => 'CAFCA-synchronisatie',
-        'description' => 'Het magazijn kopieert elk uur (6:00–19:00) de producten uit CAFCA. De voorraadtellingen worden door de kopie nooit gewijzigd.',
+        'description' => 'Het magazijn kopieert elk uur (6:00–18:00) de producten uit CAFCA. De voorraadtellingen worden door de kopie nooit gewijzigd.',
         'recent_runs' => 'Laatste uitvoeringen',
         'never' => 'Er is nog geen synchronisatie uitgevoerd.',
+        'syncing' => 'Synchroniseren…',
+        'summary' => [
+            'last_sync' => 'Laatste synchronisatie',
+            'products_read' => 'Producten gelezen',
+            'next_sync' => 'Volgende synchronisatie',
+            'finished_ok' => 'zonder fouten afgerond',
+            'in_last_run' => 'In de laatst afgeronde uitvoering',
+            'schedule' => 'Elk uur, 6:00–18:00',
+            'tomorrow' => 'Morgen',
+        ],
         'busy_tooltip' => 'Er loopt al een synchronisatie. Probeer opnieuw als ze klaar is.',
         'columns' => [
             'status' => 'Status',

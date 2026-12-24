@@ -10,7 +10,7 @@ filament: app/Filament/Bertels/Magazijn
 
 De magazijniers tellen de voorraad met de app, door barcodes te scannen. In het onderdeel [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]] van het Bertels-paneel volgt het kantoor die tellingen: je ziet wat er geteld is, door wie en wanneer, je downloadt de Excel, je corrigeert een telling en je controleert of de kopie van de producten uit CAFCA up-to-date is.
 
-De producten komen uit CAFCA (alleen lezen) en worden elk uur tussen 6:00 en 19:00 gekopieerd. Wat je hier doet, wijzigt CAFCA niet, behalve met de ene actie [[action:magazijn.actions.send_to_cafca]] die onder “Tellingen naar CAFCA sturen” hieronder staat; die staat standaard uit en vraagt een eigen recht. De kopie wijzigt nooit een telling.
+De producten komen uit CAFCA (alleen lezen) en worden elk uur tussen 6:00 en 18:00 gekopieerd (de laatste kopie van de dag start om 18:00). Wat je hier doet, wijzigt CAFCA niet, behalve met de ene actie [[action:magazijn.actions.send_to_cafca]] die onder “Tellingen naar CAFCA sturen” hieronder staat; die staat standaard uit en vraagt een eigen recht. De kopie wijzigt nooit een telling.
 
 ## Wie kan het gebruiken {#access}
 
@@ -179,7 +179,7 @@ De artikelen van het `Inventaris.xlsx` van het kantoor die CAFCA niet kent (blad
 
 ## CAFCA-synchronisatie {#cafca-sync}
 
-[[nav:navigation.groups.magazijn > magazijn.sync.navigation_label]] toont de laatste 20 uitvoeringen van de kopie: de status ([[label:magazijn.sync.status.running]], [[label:magazijn.sync.status.ok]], [[label:magazijn.sync.status.partial]] of [[label:magazijn.sync.status.failed]]), wanneer ze startte en klaar was, hoeveel producten ze las en deactiveerde, en de fout als ze mislukte. Bij een uitvoering met status [[label:magazijn.sync.status.partial]] las ze verdacht weinig producten en deactiveerde ze er daarom geen.
+[[nav:navigation.groups.magazijn > magazijn.sync.navigation_label]] begint met een overzicht van drie vakken — [[label:magazijn.sync.summary.last_sync]] (wanneer de laatst afgeronde uitvoering eindigde en hoe ze verliep), [[label:magazijn.sync.summary.products_read]] (in de laatste uitvoering die zonder fouten eindigde) en [[label:magazijn.sync.summary.next_sync]] (het volgende uur waarop de kopie echt loopt: elk uur van 6:00 tot 18:00, dus na 18:00 staat er morgen om 6:00) — en daaronder de tabel met de laatste 20 uitvoeringen van de kopie: de status ([[label:magazijn.sync.status.running]], [[label:magazijn.sync.status.ok]], [[label:magazijn.sync.status.partial]] of [[label:magazijn.sync.status.failed]]), wanneer ze startte en klaar was, hoeveel producten ze las en deactiveerde, en de fout als ze mislukte. Onder de gelezen producten staat +3 of −3: het verschil met de vorige uitvoering die zonder fouten eindigde (mislukte uitvoeringen ertussen tellen niet mee). Elke kolom sorteert in beide richtingen (lege waarden komen laatst) en het filter [[label:magazijn.sync.columns.status]] beperkt de lijst; er worden nooit meer dan de laatste 20 uitvoeringen getoond. Bij een uitvoering met status [[label:magazijn.sync.status.partial]] las ze verdacht weinig producten en deactiveerde ze er daarom geen.
 
 ### [[action:magazijn.actions.sync_now]] {#action-cafca-sync-page-sync_now}
 

@@ -10,7 +10,7 @@ filament: app/Filament/Bertels/Magazijn
 
 The warehouse people count the stock with the app, by scanning barcodes. The section [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]] of the Bertels panel is where the office follows those counts: you see what was counted, by whom and when, you download the Excel, you correct a count and you check that the copy of the products from CAFCA is up to date.
 
-The products come from CAFCA (read only) and are copied every hour between 6:00 and 19:00. Nothing you do here changes CAFCA, except the one action [[action:magazijn.actions.send_to_cafca]] described under “Sending counts to CAFCA” below; it is switched off by default and needs its own permission. The copy never changes a count.
+The products come from CAFCA (read only) and are copied every hour between 6:00 and 18:00 (the last copy of the day starts at 18:00). Nothing you do here changes CAFCA, except the one action [[action:magazijn.actions.send_to_cafca]] described under “Sending counts to CAFCA” below; it is switched off by default and needs its own permission. The copy never changes a count.
 
 ## Who can use it {#access}
 
@@ -179,7 +179,7 @@ The articles of the office's `Inventaris.xlsx` that CAFCA does not know (sheets 
 
 ## CAFCA sync {#cafca-sync}
 
-[[nav:navigation.groups.magazijn > magazijn.sync.navigation_label]] shows the latest 20 runs of the copy: the status ([[label:magazijn.sync.status.running]], [[label:magazijn.sync.status.ok]], [[label:magazijn.sync.status.partial]] or [[label:magazijn.sync.status.failed]]), when it started and finished, how many products it read and deactivated, and the error if it failed. A [[label:magazijn.sync.status.partial]] run read suspiciously few products, so it deactivated none.
+[[nav:navigation.groups.magazijn > magazijn.sync.navigation_label]] starts with a summary of three cells — [[label:magazijn.sync.summary.last_sync]] (when the last finished run ended and how it went), [[label:magazijn.sync.summary.products_read]] (in the last run that finished without errors) and [[label:magazijn.sync.summary.next_sync]] (the next hour the copy really runs: every hour from 6:00 to 18:00, so after 18:00 it says tomorrow at 6:00) — and then the table with the latest 20 runs of the copy: the status ([[label:magazijn.sync.status.running]], [[label:magazijn.sync.status.ok]], [[label:magazijn.sync.status.partial]] or [[label:magazijn.sync.status.failed]]), when it started and finished, how many products it read and deactivated, and the error if it failed. Under the products read, +3 or −3 is the difference with the previous run that finished without errors (failed runs in between do not count). Every column sorts both ways (empty values come last) and the [[label:magazijn.sync.columns.status]] filter narrows the list; only the latest 20 runs are ever listed. A [[label:magazijn.sync.status.partial]] run read suspiciously few products, so it deactivated none.
 
 ### [[action:magazijn.actions.sync_now]] {#action-cafca-sync-page-sync_now}
 

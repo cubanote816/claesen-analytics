@@ -72,9 +72,19 @@ return [
     'sync' => [
         'title' => 'Synchronisation CAFCA',
         'navigation_label' => 'Synchronisation CAFCA',
-        'description' => 'L\'entrepôt copie les produits de CAFCA toutes les heures (6 h–19 h). La copie ne modifie jamais les comptages.',
+        'description' => 'L\'entrepôt copie les produits de CAFCA toutes les heures (6 h–18 h). La copie ne modifie jamais les comptages.',
         'recent_runs' => 'Dernières exécutions',
         'never' => 'Aucune synchronisation n\'a encore été exécutée.',
+        'syncing' => 'Synchronisation…',
+        'summary' => [
+            'last_sync' => 'Dernière synchronisation',
+            'products_read' => 'Produits lus',
+            'next_sync' => 'Prochaine synchronisation',
+            'finished_ok' => 'terminée sans erreur',
+            'in_last_run' => 'Dans la dernière exécution terminée',
+            'schedule' => 'Toutes les heures, 6 h–18 h',
+            'tomorrow' => 'Demain',
+        ],
         'busy_tooltip' => 'Une synchronisation est déjà en cours. Réessayez quand elle sera terminée.',
         'columns' => [
             'status' => 'Statut',

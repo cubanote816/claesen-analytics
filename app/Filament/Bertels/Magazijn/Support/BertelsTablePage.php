@@ -11,7 +11,7 @@ use Filament\Tables\Table;
 use Filament\Tables\View\TablesRenderHook;
 
 /**
- * MAG-17 B1 for the ListRecords pages of New products, Stock and Archive: the «Warehouse > page»
+ * MAG-17 B1 for the ListRecords pages of New products, Stock and Archive (and, MAG-18 C, the CAFCA sync page): the «Warehouse > page»
  * breadcrumb and the «Sorted by X, ascending» note in the footer of the table card.
  */
 trait BertelsTablePage
@@ -57,7 +57,10 @@ trait BertelsTablePage
     /** @return array<int, string> */
     public function getBreadcrumbs(): array
     {
-        return [__('navigation.groups.magazijn'), static::getResource()::getNavigationLabel()];
+        // a resource list takes the label of its resource; a plain page (CAFCA sync) has its own
+        $label = method_exists(static::class, 'getResource') ? static::getResource()::getNavigationLabel() : static::getNavigationLabel();
+
+        return [__('navigation.groups.magazijn'), $label];
     }
 
     /** "Sorted by Reported on, descending": the active sort (the default one counts), else null. */

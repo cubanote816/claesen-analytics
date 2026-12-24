@@ -72,9 +72,19 @@ return [
     'sync' => [
         'title' => 'CAFCA sync',
         'navigation_label' => 'CAFCA sync',
-        'description' => 'The warehouse copies the products of CAFCA every hour (6:00–19:00). Stock counts are never changed by the copy.',
+        'description' => 'The warehouse copies the products of CAFCA every hour (6:00–18:00). Stock counts are never changed by the copy.',
         'recent_runs' => 'Latest runs',
         'never' => 'No sync has run yet.',
+        'syncing' => 'Syncing…',
+        'summary' => [
+            'last_sync' => 'Last sync',
+            'products_read' => 'Products read',
+            'next_sync' => 'Next sync',
+            'finished_ok' => 'finished without errors',
+            'in_last_run' => 'In the last finished run',
+            'schedule' => 'Every hour, 6:00–18:00',
+            'tomorrow' => 'Tomorrow',
+        ],
         'busy_tooltip' => 'A sync is already running. Try again when it has finished.',
         'columns' => [
             'status' => 'Status',
