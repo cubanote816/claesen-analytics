@@ -492,7 +492,7 @@ php artisan magazijn:sync
 **Salida:** `Leídos: N. Desactivados: M. Estado: ok|partial.` **Códigos de salida:** `0` estado `ok`; `1` estado `partial`; excepción (no cero) si falla la lectura o ya hay otra corrida en curso.
 
 **Notas:**
-- Programado cada hora de **6:00 a 19:00** con `withoutOverlapping`; además un lock de caché (`magazijn-sync`, 30 min) impide corridas simultáneas.
+- Programado cada hora con `hourly()->between('6:00', '19:00')` y `withoutOverlapping`; **corre de 6:00 a 18:00** (la de las 19:00 no se dispara: `between()` evalúa el reloj unos ms después de :00, fuera del límite; lo fija MagazijnSyncPageTest); además un lock de caché (`magazijn-sync`, 30 min) impide corridas simultáneas.
 - Solo `SELECT` sobre su copia `magazijn_cafca` de la conexión; cualquier otra consulta se bloquea.
 - Un artículo que ya no viene de CAFCA queda `is_active = false` (nunca se borra). Si la lectura trae menos de la mitad de los activos (`min_expected_ratio`), la corrida queda `partial` y no desactiva nada.
 - Corridas en `magazijn_sync_runs`. Código de barras: `stock.ref` (EAN-13) por defecto; ver `Modules/Magazijn/README.md`.

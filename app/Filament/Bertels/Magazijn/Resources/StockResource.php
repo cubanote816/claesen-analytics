@@ -13,6 +13,8 @@ use App\Filament\Bertels\Magazijn\Resources\StockResource\Pages\ViewStock;
 use App\Filament\Bertels\Magazijn\Resources\StockResource\RelationManagers\CafcaWritesRelationManager;
 use App\Filament\Bertels\Magazijn\Resources\StockResource\RelationManagers\CountsRelationManager;
 use App\Filament\Bertels\Magazijn\Resources\StockResource\RelationManagers\LocationChangesRelationManager;
+use App\Filament\Bertels\Magazijn\Support\BertelsTable;
+use App\Filament\Bertels\Magazijn\Support\TableSort;
 use BackedEnum;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
@@ -20,11 +22,12 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Expression;
 use Modules\Magazijn\Models\Product;
 use Modules\Magazijn\Models\StockLevel;
 use Modules\Magazijn\Services\GuestMode;
@@ -40,6 +43,7 @@ class StockResource extends Resource
 
     protected static ?string $slug = 'magazijn-stock';
 
+    // Warehouse order: Stock 1, CAFCA sync 2, New products 3, Archive 4 (distinct, so it never depends on registration order).
     protected static ?int $navigationSort = 1;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
@@ -129,57 +133,82 @@ class StockResource extends Resource
         return rtrim(rtrim($text, '0'), '.');
     }
 
+    /** The location the table shows: the app's when CAFCA has none, else CAFCA's (same rule as Product::effectiveLocation). */
+    private static function shownLocationSql(): Expression
+    {
+        return new Expression('case when magazijn_products.cafca_position is null and magazijn_products.app_position is not null then magazijn_products.app_position else magazijn_products.location end');
+    }
+
     public static function table(Table $table): Table
     {
-        return $table
+        $users = app(config('auth.providers.users.model'))->getTable();
+        $counter = "(select u.name from magazijn_stock_levels sl inner join `$users` u on u.id = sl.counted_by where sl.product_id = magazijn_products.id limit 1)";
+        $counterEmail = "(select u.email from magazijn_stock_levels sl inner join `$users` u on u.id = sl.counted_by where sl.product_id = magazijn_products.id limit 1)";
+        $guestLogin = '(select c.guest_cafca_login from magazijn_stock_counts c where c.product_id = magazijn_products.id order by c.id desc limit 1)';
+
+        return BertelsTable::apply($table, 'stock')
             ->defaultSort('reference')
+            ->recordActionsColumnLabel(__('magazijn.table.actions'))
             ->columns([
-                TextColumn::make('barcode')->label(__('magazijn.fields.barcode'))->searchable()->sortable()->copyable()->placeholder('—'),
-                TextColumn::make('reference')->label(__('magazijn.fields.reference'))->searchable()->sortable(),
-                TextColumn::make('name')->label(__('magazijn.fields.name'))->searchable()->sortable()->wrap(),
+                TextColumn::make('barcode')
+                    ->label(__('magazijn.fields.barcode'))
+                    ->width('134px')
+                    ->searchable()
+                    ->copyable()
+                    ->placeholder('—')
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::nullsLast($query, 'magazijn_products.barcode', $direction)),
+                TextColumn::make('reference')->label(__('magazijn.fields.reference'))->width('108px')->searchable()->sortable(),
+                TextColumn::make('name')->label(__('magazijn.fields.name'))->weight('medium')->searchable()->sortable()->wrap(),
                 // KNX-83 S6: the shown location; an amber badge when it comes from the app, not from CAFCA
                 TextColumn::make('location')
                     ->label(__('magazijn.fields.location'))
+                    ->width('100px')
                     ->getStateUsing(fn (Product $record): ?string => $record->effectiveLocation())
                     ->badge(fn (Product $record): bool => $record->hasAppLocation())
                     ->color(fn (Product $record): ?string => $record->hasAppLocation() ? 'warning' : null)
+                    ->icon(fn (Product $record): ?Heroicon => $record->hasAppLocation() ? Heroicon::MapPin : null)
                     ->tooltip(fn (Product $record): ?string => static::appLocationTooltip($record))
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(fn (Builder $q) => $q->whereLike('location', "%$search%")->orWhereLike('app_position', "%$search%")))
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw('case when cafca_position is null and app_position is not null then app_position else location end '.($direction === 'desc' ? 'desc' : 'asc')))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::natural($query, static::shownLocationSql(), $direction))
                     ->placeholder('—'),
                 TextColumn::make('stock.quantity')
                     ->label(__('magazijn.fields.quantity'))
+                    ->width('100px')
                     ->formatStateUsing(fn ($state): ?string => static::formatQuantity($state))
                     ->placeholder(__('magazijn.stock.not_counted'))
-                    ->alignEnd(),
-                TextColumn::make('stock.user.name')->label(__('magazijn.fields.counted_by'))->formatStateUsing(fn ($state, Product $record): ?string => static::countedBy($record, $state))->placeholder('—'),
-                TextColumn::make('stock.counted_at')
-                    ->label(__('magazijn.fields.counted_at'))
-                    ->dateTime('d/m/Y H:i')
-                    ->placeholder('—')
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy(
-                        StockLevel::query()->select('counted_at')->whereColumn('magazijn_stock_levels.product_id', 'magazijn_products.id'),
+                    ->alignEnd()
+                    // a counted 0 is a value; not counted is empty and stays last
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::nullsLast(
+                        $query,
+                        StockLevel::query()->select('quantity')->whereColumn('magazijn_stock_levels.product_id', 'magazijn_products.id'),
                         $direction,
                     )),
+                TextColumn::make('stock.user.name')
+                    ->label(__('magazijn.fields.counted_by'))
+                    ->width('116px')
+                    ->formatStateUsing(fn ($state, Product $record): ?string => static::countedBy($record, $state))
+                    ->placeholder('—')
+                    // users by name, guest counts after them by the login of their last count, not counted last
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::ranked(
+                        $query,
+                        "case when $counter is null then 2 when $counterEmail = ? then 1 else 0 end",
+                        "case when $counterEmail = ? then coalesce($guestLogin, $counter) else $counter end",
+                        $direction,
+                        [GuestMode::EMAIL],
+                        [GuestMode::EMAIL],
+                    )),
+                TextColumn::make('stock.counted_at')
+                    ->label(__('magazijn.fields.counted_at'))
+                    ->width('112px')
+                    ->dateTime('d/m/Y')
+                    ->description(fn (Product $record): ?string => $record->stock?->counted_at?->format('H:i'))
+                    ->placeholder('—')
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::nullsLast($query, StockLevel::query()->select('counted_at')->whereColumn('magazijn_stock_levels.product_id', 'magazijn_products.id'), $direction)),
             ])
             ->filters([
-                SelectFilter::make('status')
-                    ->label(__('magazijn.filters.status'))
-                    ->options([
-                        'counted' => __('magazijn.filters.counted'),
-                        'pending' => __('magazijn.filters.pending'),
-                    ])
-                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
-                        'counted' => $query->whereHas('stock'),
-                        'pending' => $query->whereDoesntHave('stock'),
-                        default => $query,
-                    }),
-                Filter::make('app_location')
-                    ->label(__('magazijn.filters.app_location'))
-                    ->toggle()
-                    ->query(fn (Builder $query): Builder => $query->whereNull('cafca_position')->whereNotNull('app_position')),
                 SelectFilter::make('warehouse')
                     ->label(__('magazijn.fields.warehouse'))
+                    ->placeholder(__('magazijn.table.all'))
                     ->options(fn (): array => Product::query()
                         ->where('is_active', true)
                         ->whereNotNull('warehouse')
@@ -187,12 +216,22 @@ class StockResource extends Resource
                         ->orderBy('warehouse')
                         ->pluck('warehouse', 'warehouse')
                         ->all()),
+                TernaryFilter::make('app_location')
+                    ->label(__('magazijn.filters.app_location'))
+                    ->placeholder(__('magazijn.table.all'))
+                    ->trueLabel(__('magazijn.table.yes'))
+                    ->falseLabel(__('magazijn.table.no'))
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->whereNull('cafca_position')->whereNotNull('app_position'),
+                        false: fn (Builder $query): Builder => $query->where(fn (Builder $q) => $q->whereNotNull('cafca_position')->orWhereNull('app_position')),
+                        blank: fn (Builder $query): Builder => $query,
+                    ),
             ])
             ->recordActions([
-                AssignLocationAction::make(),
-                RemoveLocationAction::make(),
-                CorrectCountAction::make(),
-                SendToCafcaAction::make(),
+                BertelsTable::iconAction(CorrectCountAction::make(), 'gray'),
+                BertelsTable::iconAction(SendToCafcaAction::make(), 'primary'),
+                BertelsTable::iconAction(AssignLocationAction::make(), 'gray'),
+                BertelsTable::iconAction(RemoveLocationAction::make()->icon('heroicon-o-x-circle'), 'danger'),
             ])
             ->toolbarActions([
                 SendToCafcaAction::bulk(),

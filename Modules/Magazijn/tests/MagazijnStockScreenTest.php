@@ -69,17 +69,18 @@ class MagazijnStockScreenTest extends TestCase
     }
 
     // S3
-    public function test_the_filters_counted_and_pending(): void
+    public function test_the_tabs_all_counted_and_pending(): void
     {
         $this->counted('ARM-LED-400', '3');
         $counted = $this->product('ARM-LED-400');
         $pending = $this->product('KAB-XVB-3G25');
 
         Livewire::test(ListStock::class)
-            ->filterTable('status', 'counted')
+            ->assertCanSeeTableRecords([$counted, $pending])
+            ->set('activeTab', 'counted')
             ->assertCanSeeTableRecords([$counted])
             ->assertCanNotSeeTableRecords([$pending])
-            ->filterTable('status', 'pending')
+            ->set('activeTab', 'pending')
             ->assertCanSeeTableRecords([$pending])
             ->assertCanNotSeeTableRecords([$counted]);
     }

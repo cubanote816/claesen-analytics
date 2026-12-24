@@ -17,6 +17,13 @@
        icono + texto (CLA-808, imagen de referencia del usuario). Un ítem de primer nivel con icono
        (Publishing, Apps…) lleva sólo el icono; uno sin icono (Workforce…) sólo el marcador.
 
+    4. KNX-87 A3: sólo en el panel `bertels`, un punto de aviso (`bertels-sidebar-badge-dot`) junto al
+       icono cuando el menú está recogido y el ítem tiene badge, y el número en el `aria-label` del
+       enlace recogido. El badge normal ya se oculta con `x-show`. Claesen no cambia.
+
+       Además, un ítem de primer nivel sin icono (las guías de módulo) usa `heroicon-o-document-text`
+       en Bertels, para que recogido todas las páginas muestren su icono.
+
     Contexto completo: `odd/tasks/publish-to-live-website.md`, slice S1.
 
     Base: Filament 5.10.3. Esta copia salió de 5.7 y quedó desfasada: desde 5.10 Filament pasa el
@@ -55,6 +62,11 @@
     $sidebarCollapsible = $sidebarCollapsible && filament()->isSidebarCollapsibleOnDesktop();
     $tooltip = $label ?? $slot;
     $labelText = ($tooltip instanceof Htmlable) ? trim(html_entity_decode(strip_tags($tooltip->toHtml()), ENT_QUOTES | ENT_HTML5, 'UTF-8')) : $tooltip;
+    // KNX-87 A3: Bertels marks pending items with a dot when collapsed, and announces the number.
+    // Collapsed, every Bertels page shows its own icon: an item without one (the module guides) falls back to a document.
+    $icon = (blank($icon) && (! $subGrouped) && filament()->getCurrentPanel()?->getId() === 'bertels') ? 'heroicon-o-document-text' : $icon;
+    $showCollapsedDot = filled($badge) && filament()->getCurrentPanel()?->getId() === 'bertels';
+    $ariaLabelText = $showCollapsedDot ? ((string) $labelText) . ' (' . $badge . ')' : $labelText;
 @endphp
 
 <li
@@ -74,7 +86,7 @@
         @endif
         x-on:click="$store.sidebar.isMobile && $store.sidebar.close()"
         @if ($sidebarCollapsible && (! $subNavigation))
-            x-bind:aria-label="$store.sidebar.isOpen ? null : @js($labelText)"
+            x-bind:aria-label="$store.sidebar.isOpen ? null : @js($ariaLabelText)"
             x-data="filamentSidebarTooltip"
             x-tooltip="
                 getTooltip({
@@ -117,6 +129,14 @@
             que haya icono.
         --}}
         @if (filled($icon))
+            @if ($showCollapsedDot && $sidebarCollapsible && (! $subNavigation))
+                <span
+                    x-show="! $store.sidebar.isOpen"
+                    aria-hidden="true"
+                    class="bertels-sidebar-badge-dot"
+                ></span>
+            @endif
+
             {{
                 \Filament\Support\generate_icon_html(($active && $activeIcon) ? $activeIcon : $icon, attributes: (new \Filament\Support\View\ComponentAttributeBag([
                     // WU-S1b: el icono se ve **siempre**, también con el sidebar abierto.

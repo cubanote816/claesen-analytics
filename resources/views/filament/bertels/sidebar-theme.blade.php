@@ -20,7 +20,7 @@
 
     The sidebar is dark in BOTH colour modes, like the reference, so no rule has a `.dark` variant
     (except the 1px divider that mirrors Claesen's). Contrast (WCAG): text #e8e6e3 on #262628
-    12.1:1, group label / icon #9a9893 on #262628 5.2:1, active #f07a2a on #333336 4.5:1, badge
+    12.1:1, group label / icon #9a9893 on #262628 5.2:1, active #f58a42 on #333336 5.5:1 (#f07a2a stays the keyboard focus ring), badge
     #e8e6e3 on #3a3a3d 9.1:1.
 --}}
 <style id="bertels-sidebar-theme">
@@ -31,6 +31,10 @@
         --bsb-hover: #2f2f32;
         --bsb-active-bg: #333336;
         --bsb-accent: #f07a2a;
+        /* KNX-87 A2: text / icon / dot on the active row (#333336) use the lighter orange. */
+        --bsb-accent-on-active: #f58a42;
+        --bsb-tree-line: #55555a;
+        --bsb-tree-dot: #85858b;
         --bsb-badge-bg: #3a3a3d;
     }
 
@@ -94,7 +98,21 @@
     body.fi-panel-bertels .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label,
     body.fi-panel-bertels .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-icon,
     body.fi-panel-bertels .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
-        color: var(--bsb-accent);
+        color: var(--bsb-accent-on-active);
+    }
+
+    /* Nested items (CLA-808): the vertical line joins the dots; the active dot is orange. */
+    body.fi-panel-bertels .fi-sidebar-item-grouped-border-part-not-first,
+    body.fi-panel-bertels .fi-sidebar-item-grouped-border-part-not-last {
+        background-color: var(--bsb-tree-line);
+    }
+
+    body.fi-panel-bertels .fi-sidebar-item-grouped-border-part {
+        background-color: var(--bsb-tree-dot);
+    }
+
+    body.fi-panel-bertels .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-grouped-border > .fi-sidebar-item-grouped-border-part {
+        background-color: var(--bsb-accent-on-active);
     }
 
     /* Pending-count badge: grey chip, whatever colour the page asked for (warning / danger). */

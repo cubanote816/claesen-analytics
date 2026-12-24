@@ -11,6 +11,8 @@ use App\Filament\Bertels\Magazijn\Actions\RejectCandidateAction;
 use App\Filament\Bertels\Magazijn\Resources\CandidateResource\Pages\ListCandidates;
 use App\Filament\Bertels\Magazijn\Resources\CandidateResource\Pages\ViewCandidate;
 use App\Filament\Bertels\Magazijn\Resources\CandidateResource\RelationManagers\CandidateCountsRelationManager;
+use App\Filament\Bertels\Magazijn\Support\BertelsTable;
+use App\Filament\Bertels\Magazijn\Support\TableSort;
 use BackedEnum;
 use Filament\Infolists\Components\SpatieMediaLibraryImageEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -18,15 +20,15 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\SpatieMediaLibraryImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
-use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Magazijn\Models\Candidate;
+use Modules\Magazijn\Models\CandidateCount;
 use Modules\Magazijn\Services\CandidateMatcher;
 use Modules\Magazijn\Services\GuestMode;
 use Modules\Magazijn\Support\MagazijnAccess;
@@ -45,7 +47,8 @@ class CandidateResource extends Resource
 
     protected static ?string $slug = 'magazijn-nieuwe-producten';
 
-    protected static ?int $navigationSort = 2;
+    // Warehouse order: Stock 1, CAFCA sync 2, New products 3, Archive 4 (distinct, so it never depends on registration order).
+    protected static ?int $navigationSort = 3;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;
 
@@ -121,58 +124,122 @@ class CandidateResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table
-            ->defaultSort('id', 'desc')
+        $users = app(config('auth.providers.users.model'))->getTable();
+        $media = app(config('media-library.media_model'))->getTable();
+
+        return BertelsTable::apply($table, 'products')
+            ->defaultSort('created_at', 'desc')
+            ->recordActionsColumnLabel(__('magazijn.candidates.fields.resolve'))
             ->columns([
-                SpatieMediaLibraryImageColumn::make('photo')
+                ViewColumn::make('photo')
                     ->label(__('magazijn.candidates.fields.photo'))
-                    ->collection('photos')
-                    ->limit(1)
-                    ->imageSize(40),
-                TextColumn::make('barcode')->label(__('magazijn.fields.barcode'))->searchable()->copyable()->placeholder('—'),
-                TextColumn::make('description')->label(__('magazijn.fields.name'))->searchable()->sortable()->wrap(),
+                    ->view('filament.bertels.columns.candidate-photo')
+                    ->width('64px')
+                    // with or without a photo (the `photos` collection): without first when ascending
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw(
+                        "exists (select 1 from `$media` where `$media`.model_type = ? and `$media`.model_id = magazijn_candidates.id and `$media`.collection_name = 'photos') ".TableSort::direction($direction),
+                        [(new Candidate)->getMorphClass()],
+                    )),
+                TextColumn::make('barcode')
+                    ->label(__('magazijn.fields.barcode'))
+                    ->width('130px')
+                    ->searchable()
+                    ->copyable()
+                    ->placeholder('—')
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::nullsLast($query, 'magazijn_candidates.barcode', $direction)),
+                TextColumn::make('description')->label(__('magazijn.fields.name'))->weight('medium')->searchable()->sortable()->wrap(),
                 TextColumn::make('latestCount.quantity')
                     ->label(__('magazijn.fields.quantity'))
+                    ->width('92px')
                     ->formatStateUsing(fn ($state): ?string => StockResource::formatQuantity($state))
                     ->placeholder(__('magazijn.stock.not_counted'))
-                    ->alignEnd(),
+                    ->alignEnd()
+                    // the LATEST count (highest id), not the biggest or the oldest; a counted 0 is a value
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::nullsLast(
+                        $query,
+                        CandidateCount::query()->select('quantity')->whereColumn('magazijn_candidate_counts.candidate_id', 'magazijn_candidates.id')->orderByDesc('magazijn_candidate_counts.id')->limit(1),
+                        $direction,
+                    )),
                 TextColumn::make('location')
                     ->label(__('magazijn.fields.location'))
+                    ->width('84px')
                     ->getStateUsing(fn (Candidate $record): ?string => static::location($record))
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(fn (Builder $q) => $q->whereLike('warehouse', "%$search%")->orWhereLike('position', "%$search%")))
-                    ->placeholder('—'),
-                TextColumn::make('reporter.name')->label(__('magazijn.candidates.fields.reported_by'))->formatStateUsing(fn ($state, Model $record): ?string => app(GuestMode::class)->label($record) ?? $state)->placeholder('—'),
-                TextColumn::make('created_at')->label(__('magazijn.candidates.fields.reported_at'))->dateTime('d/m/Y H:i')->sortable(),
+                    ->placeholder('—')
+                    // natural order by warehouse, then position; empty when both are missing
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::natural(
+                        TableSort::natural(
+                            $query->orderByRaw("(nullif(trim(magazijn_candidates.warehouse), '') is null and nullif(trim(magazijn_candidates.position), '') is null)"),
+                            'magazijn_candidates.warehouse',
+                            $direction,
+                        ),
+                        'magazijn_candidates.position',
+                        $direction,
+                    )),
+                TextColumn::make('reporter.name')
+                    ->label(__('magazijn.candidates.fields.reported_by'))
+                    ->width('108px')
+                    ->formatStateUsing(fn ($state, Model $record): ?string => app(GuestMode::class)->label($record) ?? $state)
+                    ->placeholder('—')
+                    // users by name, guests after them by the login they chose, nobody last
+                    ->sortable(query: function (Builder $query, string $direction) use ($users): Builder {
+                        $name = "(select `$users`.name from `$users` where `$users`.id = magazijn_candidates.reported_by)";
+
+                        return TableSort::ranked(
+                            $query,
+                            "case when magazijn_candidates.guest_cafca_user_id is not null then 1 when $name is not null then 0 else 2 end",
+                            "case when magazijn_candidates.guest_cafca_user_id is not null then coalesce(magazijn_candidates.guest_cafca_login, '') else $name end",
+                            $direction,
+                        );
+                    }),
+                TextColumn::make('created_at')
+                    ->label(__('magazijn.candidates.fields.reported_at'))
+                    ->width('110px')
+                    ->dateTime('d/m/Y')
+                    ->description(fn (Candidate $record): ?string => $record->created_at?->format('H:i'))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query
+                        ->orderBy('magazijn_candidates.created_at', TableSort::direction($direction))
+                        ->orderBy('magazijn_candidates.id', TableSort::direction($direction))),
                 TextColumn::make('status')
                     ->label(__('magazijn.candidates.fields.status'))
+                    // one-line badge: wide enough for the longest label of the locale («Aangemaakt in CAFCA» / «Created in CAFCA») with its icon
+                    ->width('136px')
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => __("magazijn.candidates.statuses.$state"))
+                    ->icon(fn (string $state): Heroicon => match ($state) {
+                        Candidate::PENDING => Heroicon::Clock,
+                        Candidate::EXISTING => Heroicon::Link,
+                        Candidate::CREATED_IN_CAFCA => Heroicon::Check,
+                        default => Heroicon::XMark,
+                    })
                     ->color(fn (string $state): string => match ($state) {
                         Candidate::PENDING => 'warning',
                         Candidate::REJECTED => 'danger',
                         default => 'success',
-                    }),
+                    })
+                    // logical order, not alphabetical
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw(
+                        'field(magazijn_candidates.status, '.implode(', ', array_fill(0, count(Candidate::STATUSES), '?')).') '.TableSort::direction($direction),
+                        Candidate::STATUSES,
+                    )),
                 TextColumn::make('suggestion')
                     ->label(__('magazijn.candidates.fields.suggestion'))
                     ->getStateUsing(fn (Candidate $record): ?string => static::suggestionText($record))
+                    // two lines: the article and the percentage, the reason below
+                    ->formatStateUsing(fn (?string $state, Candidate $record): ?string => $state === null ? null : sprintf('%s (%d%%)', $record->suggestion_label, (int) round(((float) $record->suggestion_confidence) * 100)))
+                    ->description(fn (Candidate $record): ?string => $record->suggestion_type === null ? null : __("magazijn.candidates.reasons.{$record->suggestion_reason}"))
                     ->wrap()
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('suggestion_confidence', $direction === 'desc' ? 'desc' : 'asc'))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::nullsLast($query, 'magazijn_candidates.suggestion_confidence', $direction))
                     ->placeholder('—'),
             ])
-            ->groups([
-                Group::make('suggestion_label')->label(__('magazijn.candidates.fields.suggestion'))->collapsible(),
-            ])
             ->filters([
-                SelectFilter::make('status')
-                    ->label(__('magazijn.candidates.fields.status'))
-                    ->options(fn (): array => collect(Candidate::STATUSES)->mapWithKeys(fn (string $status): array => [$status => __("magazijn.candidates.statuses.$status")])->all())
-                    ->default(Candidate::PENDING),
                 SelectFilter::make('source')
                     ->label(__('magazijn.candidates.fields.source'))
+                    ->placeholder(__('magazijn.table.all'))
                     ->options(fn (): array => collect(Candidate::SOURCES)->mapWithKeys(fn (string $source): array => [$source => __("magazijn.candidates.sources.$source")])->all()),
                 TernaryFilter::make('has_suggestion')
                     ->label(__('magazijn.candidates.fields.suggestion'))
-                    ->placeholder(__('magazijn.archive.matched.all'))
+                    ->placeholder(__('magazijn.table.all'))
                     ->trueLabel(__('magazijn.candidates.filters.with_suggestion'))
                     ->falseLabel(__('magazijn.candidates.filters.without_suggestion'))
                     ->queries(
@@ -182,9 +249,9 @@ class CandidateResource extends Resource
                     ),
             ])
             ->recordActions([
-                MarkCandidateExistingAction::make(),
-                MarkCandidateCreatedAction::make(),
-                RejectCandidateAction::make(),
+                BertelsTable::iconAction(MarkCandidateExistingAction::make(), 'gray'),
+                BertelsTable::iconAction(MarkCandidateCreatedAction::make(), 'success'),
+                BertelsTable::iconAction(RejectCandidateAction::make(), 'danger'),
             ])
             ->toolbarActions([
                 ExportCandidatesAction::bulk(),

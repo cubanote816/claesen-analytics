@@ -31,6 +31,19 @@ return [
         'pending' => 'Not counted yet',
         'app_location' => 'Location from the app',
     ],
+    // MAG-17: the common table pattern of New products, Stock and Archive.
+    'table' => [
+        'search' => 'Search in this table',
+        'clear_filters' => 'Clear filters',
+        'empty' => 'Nothing matches these filters.',
+        'sorted_by' => 'Sorted by :column, :direction',
+        'ascending' => 'ascending',
+        'descending' => 'descending',
+        'yes' => 'Yes',
+        'no' => 'No',
+        'all' => 'All',
+        'actions' => 'Actions',
+    ],
     'history' => [
         'heading' => 'History of counts',
         'when' => 'When',
@@ -59,9 +72,19 @@ return [
     'sync' => [
         'title' => 'CAFCA sync',
         'navigation_label' => 'CAFCA sync',
-        'description' => 'The warehouse copies the products of CAFCA every hour (6:00–19:00). Stock counts are never changed by the copy.',
+        'description' => 'The warehouse copies the products of CAFCA every hour (6:00–18:00). Stock counts are never changed by the copy.',
         'recent_runs' => 'Latest runs',
         'never' => 'No sync has run yet.',
+        'syncing' => 'Syncing…',
+        'summary' => [
+            'last_sync' => 'Last sync',
+            'products_read' => 'Products read',
+            'next_sync' => 'Next sync',
+            'finished_ok' => 'finished without errors',
+            'in_last_run' => 'In the last finished run',
+            'schedule' => 'Every hour, 6:00–18:00',
+            'tomorrow' => 'Tomorrow',
+        ],
         'busy_tooltip' => 'A sync is already running. Try again when it has finished.',
         'columns' => [
             'status' => 'Status',
@@ -223,6 +246,7 @@ return [
         'not_pending' => 'This product has already been handled and can no longer be changed.',
         'no_suggestions' => 'No similar articles found.',
         'other_candidate' => 'Other new product',
+        'no_photo' => 'No photo',
         'fields' => [
             'photo' => 'Photo',
             'supplier_reference' => 'Supplier reference',
@@ -236,6 +260,7 @@ return [
             'resolved_by' => 'Handled by',
             'resolved_at' => 'Handled on',
             'note' => 'Note',
+            'resolve' => 'Resolve',
         ],
         'statuses' => [
             'pending' => 'Waiting',

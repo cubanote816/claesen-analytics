@@ -4,7 +4,6 @@ namespace App\Filament\Clusters\Website;
 
 use BackedEnum;
 use Filament\Clusters\Cluster;
-use Filament\Facades\Filament;
 use Filament\Navigation\NavigationItem;
 use UnitEnum;
 
@@ -27,25 +26,13 @@ class WebsiteCluster extends Cluster
 
     public static function getNavigationGroup(): ?string
     {
-        return static::usesFlatSidebar()
-            ? WebsiteNavigationGroups::label(WebsiteNavigationGroups::CONTENT)
-            : __('navigation.groups.content_website');
+        return __('navigation.groups.content_website');
     }
 
     /**
-     * El clúster se descubre en dos paneles. Sólo el de Electro Bertels dibuja el sidebar del
-     * prototipo (odd/tasks/bertels-sidebar.reference.html): cuatro grupos de primer nivel con las
-     * páginas planas. El panel de Claesen cuelga los cuatro grupos, con sus páginas, dentro de
-     * «Content & Website» (CLA-808).
-     */
-    private static function usesFlatSidebar(): bool
-    {
-        return Filament::getCurrentOrDefaultPanel()?->getId() === 'bertels';
-    }
-
-    /**
-     * El submenú, **dentro del sidebar**: en Claesen los cuatro grupos dentro de «Content &
-     * Website» (CLA-808; antes colgaban de un ítem «Website» que ya no se publica).
+     * El submenú, **dentro del sidebar**, igual en los dos paneles: los cuatro grupos dentro de
+     * «Content & Website» (CLA-808 en Claesen, KNX-87 en Bertels; antes colgaban de un ítem
+     * «Website» que ya no se publica).
      *
      * Filament corta a propósito el registro de las páginas de un clúster
      * (`Page::registerNavigationItems()` sale temprano si hay clúster), así que sus ítems **nunca**
@@ -61,45 +48,11 @@ class WebsiteCluster extends Cluster
      */
     public static function getNavigationItems(): array
     {
-        return static::usesFlatSidebar()
-            ? static::flatNavigationItems()
-            : static::nestedNavigationItems();
+        return static::nestedNavigationItems();
     }
 
     /**
-     * Bertels: los ítems del clúster, **planos y dentro del sidebar**, cada uno en su grupo.
-     *
-     * Se piden a los componentes —con las mismas comprobaciones que hace el submenú nativo de
-     * Filament— y se publican junto al ítem del clúster. Cada uno lleva el grupo de su componente
-     * (`WebsiteNavigationGroups`), y los cuatro grupos están declarados en el panel
-     * (`->navigationGroups()`): el sidebar los dibuja como grupos colapsables de primer nivel
-     * (Publishing, Content, Site settings, Inbox) en vez de anidarlos bajo «Website». El ítem
-     * «Website» abre el clúster y va el primero del grupo Content.
-     *
-     * @return array<NavigationItem>
-     */
-    private static function flatNavigationItems(): array
-    {
-        $leaves = collect(static::getClusteredComponents())
-            ->filter(fn (string $component): bool => $component::shouldRegisterNavigation() && $component::canAccess())
-            ->flatMap(fn (string $component): array => $component::getNavigationItems())
-            ->values()
-            ->all();
-
-        $root = array_map(
-            // Sólo activo en su propia ruta: la coincidencia por patrón de Filament lo marcaría en
-            // cada página del clúster, y la página abierta ya tiene su ítem activo.
-            fn (NavigationItem $item): NavigationItem => $item
-                ->sort(0)
-                ->isActiveWhen(fn (): bool => \Filament\Support\original_request()->routeIs(static::getRouteName())),
-            parent::getNavigationItems(),
-        );
-
-        return [...$root, ...$leaves];
-    }
-
-    /**
-     * Claesen (CLA-808): los cuatro grupos como ítems de primer nivel de «Content & Website»,
+     * Los cuatro grupos como ítems de primer nivel de «Content & Website»,
      * cada uno con sus páginas como `childItems`. El ítem «Website» del clúster ya no se publica:
      * su portada sigue en su URL, pero no en el menú (decisión del usuario).
      *
@@ -113,6 +66,9 @@ class WebsiteCluster extends Cluster
         $groups = collect(WebsiteNavigationGroups::all());
 
         $itemsByGroup = collect(static::getClusteredComponents())
+            // Las mismas comprobaciones que hace el submenú nativo de Filament: sin ellas Bertels
+            // mostraría páginas de contenido (Home, About…) que le responden 403 (KNX-87).
+            ->filter(fn (string $component): bool => $component::shouldRegisterNavigation() && $component::canAccess())
             ->flatMap(fn (string $component): array => $component::getNavigationItems())
             ->groupBy(fn (NavigationItem $item): string => (string) $item->getGroup());
 

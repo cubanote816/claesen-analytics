@@ -31,6 +31,19 @@ return [
         'pending' => 'Noch nicht gezählt',
         'app_location' => 'Lagerplatz aus der App',
     ],
+    // MAG-17: the common table pattern of New products, Stock and Archive.
+    'table' => [
+        'search' => 'In dieser Tabelle suchen',
+        'clear_filters' => 'Filter zurücksetzen',
+        'empty' => 'Nichts entspricht diesen Filtern.',
+        'sorted_by' => 'Sortiert nach :column, :direction',
+        'ascending' => 'aufsteigend',
+        'descending' => 'absteigend',
+        'yes' => 'Ja',
+        'no' => 'Nein',
+        'all' => 'Alle',
+        'actions' => 'Aktionen',
+    ],
     'history' => [
         'heading' => 'Verlauf der Zählungen',
         'when' => 'Wann',
@@ -59,9 +72,19 @@ return [
     'sync' => [
         'title' => 'CAFCA-Synchronisierung',
         'navigation_label' => 'CAFCA-Synchronisierung',
-        'description' => 'Das Lager kopiert die Produkte aus CAFCA jede Stunde (6:00–19:00). Die Kopie ändert nie die Zählungen.',
+        'description' => 'Das Lager kopiert die Produkte aus CAFCA jede Stunde (6:00–18:00). Die Kopie ändert nie die Zählungen.',
         'recent_runs' => 'Letzte Läufe',
         'never' => 'Es wurde noch keine Synchronisierung ausgeführt.',
+        'syncing' => 'Synchronisiert…',
+        'summary' => [
+            'last_sync' => 'Letzte Synchronisierung',
+            'products_read' => 'Gelesene Produkte',
+            'next_sync' => 'Nächste Synchronisierung',
+            'finished_ok' => 'ohne Fehler beendet',
+            'in_last_run' => 'Im letzten beendeten Lauf',
+            'schedule' => 'Jede Stunde, 6:00–18:00',
+            'tomorrow' => 'Morgen',
+        ],
         'busy_tooltip' => 'Eine Synchronisierung läuft bereits. Versuchen Sie es erneut, wenn sie fertig ist.',
         'columns' => [
             'status' => 'Status',
@@ -223,6 +246,7 @@ return [
         'not_pending' => 'Dieses Produkt wurde bereits bearbeitet und kann nicht mehr geändert werden.',
         'no_suggestions' => 'Keine ähnlichen Artikel gefunden.',
         'other_candidate' => 'Anderes neues Produkt',
+        'no_photo' => 'Kein Foto',
         'fields' => [
             'photo' => 'Foto',
             'supplier_reference' => 'Lieferantenreferenz',
@@ -236,6 +260,7 @@ return [
             'resolved_by' => 'Bearbeitet von',
             'resolved_at' => 'Bearbeitet am',
             'note' => 'Anmerkung',
+            'resolve' => 'Bearbeiten',
         ],
         'statuses' => [
             'pending' => 'Wartend',
