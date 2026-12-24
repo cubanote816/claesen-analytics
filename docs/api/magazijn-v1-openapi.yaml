@@ -821,6 +821,13 @@ components:
             Where `location` comes from. `app` = assigned from the app, not yet in CAFCA (the app
             shows it with an amber background). null = CAFCA has no position and none was assigned.
             Every product that is not `cafca` accepts PUT /products/{product}/location.
+        cafca_quantity:
+          type: number
+          nullable: true
+          description: >-
+            MAG-14: the quantity in CAFCA at the shown CAFCA location, as of the last mirror sync
+            or CAFCA write from this module (0 is a real zero). null = CAFCA has no location row
+            for the product. The app shows it while the product has no count of its own.
         app_location:
           nullable: true
           description: null unless `location_source` is `app`.

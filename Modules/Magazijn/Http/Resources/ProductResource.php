@@ -32,6 +32,9 @@ class ProductResource extends JsonResource
                 'by' => $this->appLocationBy?->name,
                 'at' => $this->app_location_at?->toIso8601String(),
             ] : null,
+            // MAG-14: the quantity CAFCA had at the shown CAFCA location on the last sync or write
+            // (null = CAFCA has no location row for it); the app shows it until the product is counted
+            'cafca_quantity' => $this->cafca_quantity === null ? null : (float) $this->cafca_quantity,
             'stock' => $this->stock ? [
                 'quantity' => (float) $this->stock->quantity,
                 'version' => $this->stock->version,

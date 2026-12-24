@@ -53,6 +53,21 @@ class StockApiTest extends TestCase
             ->assertJsonPath('products.0.location', 'A-01-3')->assertJsonPath('products.0.stock', null);
     }
 
+    // MAG-14: "en lugar de decir Nog nooit geteld mostrar ... la cantidad que exite en cafca ... ya sea 0 o el valor que corresponda"
+    public function test_products_carry_the_cafca_quantity_of_the_mirror_including_zero_and_unknown(): void
+    {
+        $url = '/api/v1/magazijn/products/lookup?barcode='.$this->product->barcode;
+
+        $this->product->update(['cafca_quantity' => '12.500']);
+        $this->actingAs($this->user)->getJson($url)->assertOk()->assertJsonPath('products.0.cafca_quantity', 12.5);
+
+        $this->product->update(['cafca_quantity' => '0.000']);
+        $this->getJson($url)->assertJsonPath('products.0.cafca_quantity', 0);
+
+        $this->product->update(['cafca_quantity' => null]);
+        $this->getJson($url)->assertJsonPath('products.0.cafca_quantity', null);
+    }
+
     public function test_lookup_copies_a_product_missing_from_the_mirror(): void
     {
         $barcode = $this->product->barcode;
