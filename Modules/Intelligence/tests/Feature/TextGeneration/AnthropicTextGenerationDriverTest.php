@@ -131,6 +131,42 @@ final class AnthropicTextGenerationDriverTest extends TestCase
         $this->assertArrayNotHasKey('system', $client->calls[0]['params']);
     }
 
+    // CLA-871: production answered 400 "`temperature` is deprecated for this model." for claude-sonnet-5-5;
+    // a model listed in models_without_temperature never receives one, any other model keeps it.
+    public function test_a_model_that_refuses_temperature_never_receives_one(): void
+    {
+        config(['services.anthropic.key' => 'test-key']);
+        $client = $this->client($this->message('ok'));
+
+        (new AnthropicTextGenerationDriver($client, 'claude-sonnet-5-5', 30))
+            ->generate(new TextGenerationRequest(task: 't', prompt: 'Hi', temperature: 0.4));
+
+        $this->assertArrayNotHasKey('temperature', $client->calls[0]['params']);
+    }
+
+    public function test_other_models_still_receive_the_requested_temperature(): void
+    {
+        config(['services.anthropic.key' => 'test-key']);
+        $client = $this->client($this->message('ok'));
+
+        (new AnthropicTextGenerationDriver($client, 'claude-haiku-5-5', 30))
+            ->generate(new TextGenerationRequest(task: 't', prompt: 'Hi', temperature: 0.4));
+
+        $this->assertSame(0.4, $client->calls[0]['params']['temperature']);
+    }
+
+    public function test_the_list_of_models_without_temperature_is_configuration(): void
+    {
+        $this->assertContains('claude-sonnet-5-5', config('intelligence.ai.providers.anthropic.models_without_temperature'));
+
+        config(['services.anthropic.key' => 'test-key', 'intelligence.ai.providers.anthropic.models_without_temperature' => ['claude-haiku-5-5']]);
+        $client = $this->client($this->message('ok'));
+        (new AnthropicTextGenerationDriver($client, 'claude-haiku-5-5', 30))
+            ->generate(new TextGenerationRequest(task: 't', prompt: 'Hi', temperature: 0.1));
+
+        $this->assertArrayNotHasKey('temperature', $client->calls[0]['params']);
+    }
+
     public function test_an_http_status_from_the_sdk_is_kept_in_the_message(): void
     {
         config(['services.anthropic.key' => 'test-key']);
