@@ -6,6 +6,7 @@ namespace Modules\Intelligence\Tests\Feature\TextGeneration;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Intelligence\Exceptions\TextGenerationException;
+use Modules\Intelligence\Models\AiUsageEvent;
 use Modules\Intelligence\TextGeneration\AnthropicMessageClient;
 use Modules\Intelligence\TextGeneration\Drivers\AnthropicTextGenerationDriver;
 use Modules\Intelligence\TextGeneration\TextGenerationRequest;
@@ -187,5 +188,41 @@ final class AnthropicTextGenerationDriverTest extends TestCase
 
         (new AnthropicTextGenerationDriver($this->client($this->message('nope')), 'claude-sonnet-5', 30))
             ->generate(new TextGenerationRequest(task: 't', prompt: 'Hi', jsonSchema: ['type' => 'object']));
+    }
+
+    // MAG-15 S3: photos travel as image blocks before the prompt text; the usage event counts them.
+    public function test_images_are_sent_as_image_blocks_before_the_prompt_and_counted_in_the_usage(): void
+    {
+        config(['services.anthropic.key' => 'test-key']);
+        $client = $this->client($this->message('{"ok": true}'));
+
+        (new AnthropicTextGenerationDriver($client, 'claude-sonnet-5', 30))->generate(new TextGenerationRequest(
+            task: 'product_photo_analysis', prompt: 'Read the box',
+            jsonSchema: ['type' => 'object'],
+            images: [['media_type' => 'image/png', 'data' => 'AAAA'], ['media_type' => 'image/jpeg', 'data' => 'BBBB']],
+        ));
+
+        $this->assertSame([[
+            'role' => 'user',
+            'content' => [
+                ['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => 'image/png', 'data' => 'AAAA']],
+                ['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => 'image/jpeg', 'data' => 'BBBB']],
+                ['type' => 'text', 'text' => 'Read the box'],
+            ],
+        ]], $client->calls[0]['params']['messages']);
+
+        $event = AiUsageEvent::query()->latest('id')->firstOrFail();
+        $this->assertSame('product_photo_analysis', $event->feature->value);
+        $this->assertSame(2, (int) $event->input_images);
+    }
+
+    public function test_a_request_without_images_keeps_the_plain_string_content(): void
+    {
+        config(['services.anthropic.key' => 'test-key']);
+        $client = $this->client($this->message('hi'));
+
+        (new AnthropicTextGenerationDriver($client, 'claude-sonnet-5', 30))->generate(new TextGenerationRequest(task: 't', prompt: 'Hello'));
+
+        $this->assertSame([['role' => 'user', 'content' => 'Hello']], $client->calls[0]['params']['messages']);
     }
 }

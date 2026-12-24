@@ -32,6 +32,7 @@ enum AiFeature: string
     case ConnectionTest = 'connection_test';
     case DocsEmbedding = 'docs_embedding';
     case OpportunityExtraction = 'opportunity_extraction';
+    case ProductPhotoAnalysis = 'product_photo_analysis';
     case Unattributed = 'unattributed';
 
     /** Module that owns the feature (lowercase module name). */
@@ -60,6 +61,7 @@ enum AiFeature: string
             self::FrameTypeImageGeneration,
             self::FrameTypeNaming => 'fieldops',
             self::OpportunityExtraction => 'opportunities',
+            self::ProductPhotoAnalysis => 'magazijn',
             self::Unattributed => 'unknown',
         };
     }
@@ -76,6 +78,7 @@ enum AiFeature: string
             'translation_batch' => self::TranslationBatch,
             'lead_summary' => self::LeadSummary,
             'opportunity_extraction' => self::OpportunityExtraction,
+            'product_photo_analysis' => self::ProductPhotoAnalysis,
             'connection_test' => self::ConnectionTest,
             'project_audit' => self::ProjectAudit,
             'project_audit_legacy' => self::ProjectAuditLegacy,
@@ -104,6 +107,7 @@ enum AiFeature: string
             self::TranslationBatch => 'translation_batch',
             self::LeadSummary => 'lead_summary',
             self::OpportunityExtraction => 'opportunity_extraction',
+            self::ProductPhotoAnalysis => 'product_photo_analysis',
             self::ConnectionTest => 'connection_test',
             self::ProjectAudit => 'project_audit',
             self::ProjectAuditLegacy => 'project_audit_legacy',

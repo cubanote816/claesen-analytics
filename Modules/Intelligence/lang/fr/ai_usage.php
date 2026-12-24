@@ -163,6 +163,7 @@ return [
         'connection_test' => 'Test de connexion',
         'docs_embedding' => 'Embeddings de la recherche documentaire',
         'opportunity_extraction' => 'Extraction des avis (Opportunities)',
+        'product_photo_analysis' => 'Lecture de photos de produit (Magazijn)',
         'unattributed' => 'Non attribué',
     ],
     'error_codes' => [

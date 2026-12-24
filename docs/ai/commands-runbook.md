@@ -536,6 +536,17 @@ php artisan magazijn:import-inventaris /ruta/Inventaris.xlsx --archive=2025 --co
 - Archivo: upsert por (año, fila de la hoja); repetir no duplica. Conteos: solo filas con coincidencia y cantidad, sumadas por producto; un producto que ya tiene stock contado **no se sobrescribe** (se reporta como omitido). `client_uuid` determinista (UUID v5 por hoja + artikelnummer): repetir el import no registra nada nuevo.
 - Cada fase (archivo, conteos) va en su propia transacción. El archivo real son datos de negocio: nunca se commitea.
 
+### Asistente AI de Magazijn — "Invullen met AI" (MAG-15)
+
+**Función:** `POST /api/v1/magazijn/candidates/analyze` (1–3 fotos de la caja → `{fields: {description, brand, supplier_reference, unit, barcode}, provider, model}`; nada se guarda: la app sube las mismas fotos al candidato con la ruta de fotos existente) y la bandera `ai_assistant` de `GET /api/v1/magazijn/me`. Las fotos viajan al proveedor de AI. No hay comando artisan; nunca se prueba contra un proveedor real en tests (se usa el proveedor `fake` de Intelligence).
+
+**Configuración (apagado por defecto):**
+- `MAGAZIJN_AI_ENABLED=true` enciende el interruptor (`magazijn.ai.enabled`). Apagado: la API responde 503 `ai_disabled` y `/me` dice `ai_assistant: false` (la app oculta el botón). Apagar de emergencia: `MAGAZIJN_AI_ENABLED=false` + `php artisan config:cache`.
+- **Proveedor y modelo = tarea `product_photo_analysis` de Intelligence** (módulo Magazijn): `AI_PRODUCT_PHOTO_ANALYSIS_PROVIDER` (por defecto `anthropic`) y `AI_PRODUCT_PHOTO_ANALYSIS_MODEL` (por defecto `ANTHROPIC_VISION_MODEL`, hoy `claude-sonnet-5`), o desde el panel Claesen → AI providers (la tarea es editable). El modelo debe estar en `intelligence.ai.providers.<proveedor>.models`. Cambiar de proveedor = configuración, no código de Magazijn. Un proveedor nuevo (OpenAI…) = un driver de `TextGenerationProvider` que acepte `TextGenerationRequest::$images`, `'vision' => true` en su entrada de `intelligence.ai.providers` y su clave en `config/services.php`; hoy solo `anthropic` lee imágenes (el driver de Gemini rechaza las fotos).
+- `ANTHROPIC_API_KEY` **debe existir** en el entorno de producción (nunca leer ni copiar archivos `.env`; verificarlo con quien administra el servidor). Sin clave, `/me` da `ai_assistant: false`.
+- Límite: 10 llamadas/min por usuario (`throttle:10,1,magazijn-candidate-analyze`); 429 al superarlo. 502 `ai_failed` si el proveedor falla o responde algo que no es el JSON pedido.
+- Costes: cada llamada queda en `ai_usage_events` con feature `product_photo_analysis` y módulo `magazijn` (tokens, imágenes, coste) y se ve en las pantallas de uso y costes de Intelligence. Cuando la marca se reconoce hay una segunda llamada solo de texto (sin fotos) para escribir la descripción con ejemplos de esa marca.
+
 ### Escritura a CAFCA desde Magazijn (KNX-85)
 
 **Función:** El panel `bertels` → Magazijn → Voorraad ("Naar CAFCA", fila, página del producto y acción masiva) y la API `POST /api/v1/magazijn/products/{product}/cafca` escriben el stock contado a CAFCA como una toma de stock firmada con el login CAFCA del usuario (clase `CafcaWriteBack`). No hay comando artisan: **nunca** se prueba contra el SQL Server real salvo en el piloto de abajo.

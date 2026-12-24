@@ -111,6 +111,26 @@ class TextGenerationManager
         return $result['provider'] === 'gemini' ? $result['model'] : null;
     }
 
+    /**
+     * MAG-15: can the provider resolved for this task read photos right now? True only when the
+     * resolved provider supports images (config `vision`, or the fake one outside production) and
+     * its credentials are present. Never throws: an unknown provider or model is simply "no".
+     */
+    public function canReadImages(string $task): bool
+    {
+        try {
+            $provider = $this->resolve($task)['provider'];
+        } catch (TextGenerationException) {
+            return false;
+        }
+
+        return match ($provider) {
+            'fake' => true,
+            'anthropic' => config('intelligence.ai.providers.anthropic.vision') === true && filled(config('services.anthropic.key')),
+            default => config("intelligence.ai.providers.{$provider}.vision") === true,
+        };
+    }
+
     /** @throws TextGenerationException */
     public function generate(TextGenerationRequest $request): TextGenerationResult
     {

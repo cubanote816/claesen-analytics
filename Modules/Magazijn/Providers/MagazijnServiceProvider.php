@@ -6,6 +6,8 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
+use Modules\Magazijn\Ai\IntelligenceProductPhotoReader;
+use Modules\Magazijn\Ai\ProductPhotoReader;
 use Modules\Magazijn\Cafca\CafcaProductSource;
 use Modules\Magazijn\Cafca\SqlServerCafcaProductSource;
 use Modules\Magazijn\Console\ImportCandidates;
@@ -38,6 +40,9 @@ class MagazijnServiceProvider extends ServiceProvider
     {
         $this->registerConfig();
         $this->app->register(RouteServiceProvider::class);
+
+        // MAG-15 S3: the AI provider behind "Invullen met AI"; another provider = another implementation or Intelligence config
+        $this->app->bind(ProductPhotoReader::class, IntelligenceProductPhotoReader::class);
 
         $this->app->singleton(CafcaProductSource::class, function () {
             $connection = self::cafcaConnectionConfig();

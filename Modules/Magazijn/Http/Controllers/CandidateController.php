@@ -8,10 +8,12 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use Modules\Magazijn\Exceptions\CandidateNotPendingException;
+use Modules\Magazijn\Exceptions\ProductPhotoReadException;
 use Modules\Magazijn\Http\Resources\CandidateResource;
 use Modules\Magazijn\Models\Candidate;
 use Modules\Magazijn\Services\CandidateMatcher;
 use Modules\Magazijn\Services\CandidateRegistry;
+use Modules\Magazijn\Services\ProductPhotoAnalyzer;
 
 /** MAG-11: products that are not in CAFCA, reported and counted from the app. Nothing here touches CAFCA. */
 class CandidateController extends Controller
@@ -33,6 +35,28 @@ class CandidateController extends Controller
         return response()->json(['suggestions' => $matcher->suggest(
             $filled['barcode'] ?? null, $filled['description'] ?? null, $filled['reference'] ?? null, $filled['supplier_reference'] ?? null,
         )]);
+    }
+
+    /**
+     * MAG-15 S4: "Invullen met AI". 1–3 photos in, five fields out (null = not readable); nothing is stored,
+     * the app uploads the same photos to the candidate it creates.
+     */
+    public function analyze(Request $request, ProductPhotoAnalyzer $analyzer): JsonResponse
+    {
+        if (! ProductPhotoAnalyzer::enabled()) {
+            return response()->json(['error' => 'ai_disabled'], 503);
+        }
+
+        $request->validate([
+            'photos' => ['required', 'array', 'min:1', 'max:3'],
+            'photos.*' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        try {
+            return response()->json($analyzer->analyze($request->file('photos')));
+        } catch (ProductPhotoReadException) {
+            return response()->json(['error' => 'ai_failed'], 502);
+        }
     }
 
     public function index(Request $request): AnonymousResourceCollection

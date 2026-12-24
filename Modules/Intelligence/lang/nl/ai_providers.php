@@ -20,6 +20,7 @@ return [
         'fieldops' => 'Veldoperaties',
         'performance' => 'Prestaties',
         'opportunities' => 'Kansen',
+        'magazijn' => 'Magazijn',
         'website' => 'Website',
     ],
     'tasks' => [
@@ -37,6 +38,7 @@ return [
         'budget_simulation' => 'Budgetsimulatie',
         'gallery_metadata' => 'Galeriemetadata',
         'maintenance_intake' => 'Onderhoudsinname',
+        'product_photo_analysis' => 'Productfoto lezen',
         'material_brain' => 'Materiaalbrein',
     ],
     'fields' => [

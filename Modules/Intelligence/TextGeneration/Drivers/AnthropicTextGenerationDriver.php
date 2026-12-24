@@ -40,7 +40,7 @@ final class AnthropicTextGenerationDriver implements TextGenerationProvider
         $params = [
             'maxTokens' => $request->maxTokens ?? self::DEFAULT_MAX_TOKENS,
             'model' => $this->model,
-            'messages' => [['role' => 'user', 'content' => $request->prompt]],
+            'messages' => [['role' => 'user', 'content' => $this->content($request)]],
             'requestOptions' => ['timeout' => (float) $this->timeoutSeconds],
         ];
 
@@ -70,6 +70,7 @@ final class AnthropicTextGenerationDriver implements TextGenerationProvider
                 feature: $feature,
                 model: $this->model,
                 status: AiUsageRecorder::STATUS_ERROR,
+                inputImages: count($request->images),
                 latencyMs: self::elapsedMs($startedAt),
                 error: AiUsageRecorder::describe($e, self::failureReason($e)),
             );
@@ -92,6 +93,7 @@ final class AnthropicTextGenerationDriver implements TextGenerationProvider
             outputTokens: isset($usage->outputTokens) ? (int) $usage->outputTokens : null,
             cachedInputTokens: isset($usage->cacheReadInputTokens) ? (int) $usage->cacheReadInputTokens : null,
             cacheWriteTokens: isset($usage->cacheCreationInputTokens) ? (int) $usage->cacheCreationInputTokens : null,
+            inputImages: count($request->images),
             latencyMs: self::elapsedMs($startedAt),
         );
 
@@ -110,6 +112,25 @@ final class AnthropicTextGenerationDriver implements TextGenerationProvider
             outputTokens: $message->usage->outputTokens ?? null,
             durationMs: self::elapsedMs($startedAt),
         );
+    }
+
+    /**
+     * Plain text, or (MAG-15) one image block per photo followed by the prompt text.
+     *
+     * @return string|list<array<string, mixed>>
+     */
+    private function content(TextGenerationRequest $request): string|array
+    {
+        if ($request->images === []) {
+            return $request->prompt;
+        }
+
+        $blocks = array_map(static fn (array $image): array => [
+            'type' => 'image',
+            'source' => ['type' => 'base64', 'mediaType' => $image['media_type'], 'data' => $image['data']],
+        ], $request->images);
+
+        return [...$blocks, ['type' => 'text', 'text' => $request->prompt]];
     }
 
     /**

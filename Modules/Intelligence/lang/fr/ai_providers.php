@@ -20,6 +20,7 @@ return [
         'fieldops' => 'Opérations terrain',
         'performance' => 'Performance',
         'opportunities' => 'Opportunités',
+        'magazijn' => 'Magazijn',
         'website' => 'Site web',
     ],
     'tasks' => [
@@ -37,6 +38,7 @@ return [
         'budget_simulation' => 'Simulation budgétaire',
         'gallery_metadata' => 'Métadonnées de galerie',
         'maintenance_intake' => 'Prise en charge de maintenance',
+        'product_photo_analysis' => 'Lecture de photos de produit',
         'material_brain' => 'Cerveau matériel',
     ],
     'fields' => [

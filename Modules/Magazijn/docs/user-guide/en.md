@@ -125,6 +125,16 @@ When a scan or a search finds nothing in the app, the warehouse person can repor
 
 Before saving, the app asks whether it is one of the articles that look alike (see “Is it one of these?” below). If the person picks an existing article, that article is counted and no candidate is made.
 
+## Filling in with AI {#candidates-ai}
+
+When the office switches it on, the warehouse app shows a button “Invullen met AI” on the screen where a new product is reported. The person takes one to three photos of the box or label; the app first tries to read the barcode itself and then sends the photos to an AI provider, which proposes the description (in Dutch, in the style of the CAFCA descriptions, and of the same brand when the brand is recognised), the brand, the supplier reference, the unit and the barcode. The app only fills the fields that are still empty, never what the person typed, and marks the filled ones as filled in by AI.
+
+- **The person stays responsible.** The result is a proposal: read it and correct it before saving. A field the AI cannot read stays empty; the AI is told never to guess.
+- **The photos are sent to the AI provider** (today Anthropic, configurable) to be read, and are not kept by this step. When the product is saved, the app attaches the same photos to the new product, like any other photo.
+- **Checks on the answer.** A barcode is only accepted with a correct check digit; the brand is written like the brand in CAFCA when it matches; the unit is one that CAFCA uses.
+- **Switch and limits.** The button only appears when the AI assistant is switched on (`MAGAZIJN_AI_ENABLED`, off by default) and a provider is ready. It is limited to 10 uses per minute per user; if it fails, is off or the phone is offline, the form stays as it was and the product can be reported by hand. Guests of the app can use it too.
+- **Cost.** Every use is logged in the AI usage and cost screens of the Intelligence module, under the module Magazijn and the feature product photo reading. The provider and model are chosen there (AI providers screen) or in the configuration; no change in the warehouse app is needed to switch.
+
 ## Is it one of these? {#candidates-matching}
 
 The app and the screen look for existing articles (the CAFCA copy, live search included) and for other waiting candidates that look like the reported product:

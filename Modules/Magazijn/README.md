@@ -46,6 +46,14 @@ Un artículo sin posición en CAFCA (`magazijn_products.cafca_position` nulo; ho
 - **Flujo de oficina.** Filtro «Locatie uit de app» → escribir la posición en CAFCA → «Sync now».
 - `GET warehouses` devuelve los almacenes de los productos activos del espejo. `PUT`/`DELETE …/location` tienen su propio límite (`magazijn-location`, 60/min).
 
+## Asistente AI "Invullen met AI" (MAG-15)
+
+`POST /api/v1/magazijn/candidates/analyze` lee 1–3 fotos de una caja y propone `description` (neerlandés, estilo CAFCA), `brand`, `supplier_reference`, `unit` y `barcode` (solo con dígito de control EAN-8/UPC-A/EAN-13 válido). No guarda nada. Interruptor `MAGAZIJN_AI_ENABLED` (apagado por defecto); `GET /me` trae `ai_assistant`.
+
+- Magazijn solo conoce la interfaz `Ai\ProductPhotoReader` (enlazada en `MagazijnServiceProvider` a `Ai\IntelligenceProductPhotoReader`). Las reglas (prompt con el espejo, marca/unidad/código de barras) viven en `Services\ProductPhotoAnalyzer` y valen para cualquier proveedor.
+- **Cambiar de proveedor o modelo = configuración de Intelligence**, tarea `product_photo_analysis`: `AI_PRODUCT_PHOTO_ANALYSIS_PROVIDER` / `AI_PRODUCT_PHOTO_ANALYSIS_MODEL` o el panel AI providers. Un proveedor nuevo = un driver de Intelligence que acepte `TextGenerationRequest::$images` + `'vision' => true` en su config; sin cambios aquí.
+- Uso y coste: feature `product_photo_analysis`, módulo `magazijn`. Los tests usan el proveedor `fake` de Intelligence; jamás un proveedor real.
+
 ## Excel (KNX-78 S8)
 
 `Services/StockExport` genera el mismo archivo para la API y para el panel (`bertels-voorraad-<Y-m-d-Hi>.xlsx`).

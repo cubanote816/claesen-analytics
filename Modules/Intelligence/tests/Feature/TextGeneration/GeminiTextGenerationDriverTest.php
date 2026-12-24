@@ -212,4 +212,19 @@ final class GeminiTextGenerationDriverTest extends TestCase
             $this->assertSame('Gemini response had no answer text.', $e->getMessage());
         }
     }
+
+    // MAG-15 S3: the Gemini driver cannot read photos yet; it must refuse instead of silently ignoring them.
+    public function test_images_are_refused_instead_of_silently_dropped(): void
+    {
+        Http::fake();
+
+        try {
+            $this->driver()->generate(new TextGenerationRequest(task: 't', prompt: 'x', images: [['media_type' => 'image/png', 'data' => 'AAAA']]));
+            $this->fail('Expected TextGenerationException');
+        } catch (TextGenerationException $e) {
+            $this->assertStringContainsString('images', $e->getMessage());
+        }
+
+        Http::assertNothingSent();
+    }
 }
