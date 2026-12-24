@@ -9,7 +9,6 @@ use App\Filament\Bertels\Magazijn\Resources\CandidateResource;
 use App\Filament\Bertels\Magazijn\Resources\StockResource;
 use App\Filament\Bertels\Resources\KnxStaff\KnxStaffResource;
 use App\Filament\Bertels\Resources\Users\BertelsUserResource;
-use App\Filament\Clusters\Website\WebsiteNavigationGroups;
 use App\Filament\Guides\Ets6ProjectArchiveGuide;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Modules\Core\Filament\Auth\EmailAuthenticationWithBrand;
@@ -85,7 +84,12 @@ class BertelsPanelProvider extends PanelProvider
             ->requiresMultiFactorAuthentication()
             ->colors([
                 'primary' => Color::hex('#EE7203'), // Electro Bertels orange
-                'gray' => Color::hex('#121212'),    // Electro Bertels deep black
+                // KNX-87 A1: explicit scale. Color::hex('#121212') generated a washed mid-grey for cards.
+                'gray' => [
+                    50 => '#f7f6f5', 100 => '#eeedeb', 200 => '#e8e6e3', 300 => '#cfccc7',
+                    400 => '#a6a49f', 500 => '#6f6f74', 600 => '#55555a', 700 => '#3a3a3d',
+                    800 => '#262628', 900 => '#202022', 950 => '#18181a',
+                ],
                 'danger' => Color::Red,
                 'success' => Color::Green,
                 'warning' => Color::Amber,
@@ -107,26 +111,32 @@ class BertelsPanelProvider extends PanelProvider
             ->brandLogo(asset('img/bertels-favicon.jpg'))
             ->darkModeBrandLogo(asset('img/bertels-brand-logo-dark.png'))
             ->brandLogoHeight('3rem')
-            // Sidebar redesign (odd/tasks/bertels-sidebar.reference.html): four collapsible groups
-            // in the prototype's order. Only the COLOURS are Bertels' own: they live in one plain
-            // <style> (this panel has no Vite theme, so Tailwind utilities are not available here —
-            // see DESIGN.md) registered on this panel only. Dimensions and typography are the
-            // shared panel layout (same sidebar width, font and logo height as `admin`, which keeps
-            // Filament's default 20rem width), so switching panels causes no visual jump.
+            // Sidebar redesign (odd/tasks/bertels-sidebar.reference.html, KNX-87): collapsible on
+            // desktop like `admin` (20rem open, 4.5rem collapsed). Only the COLOURS and the collapsed
+            // details are Bertels' own: they live in plain <style> blocks (this panel has no Vite
+            // theme, so Tailwind utilities are not available here — see DESIGN.md) registered on
+            // this panel only. Dimensions and typography are the shared panel layout, so switching
+            // panels causes no visual jump.
+            ->sidebarCollapsibleOnDesktop()
+            ->collapsibleNavigationGroups()
+            // No NavigationGroup carries an icon on purpose: with a group icon Filament strips every
+            // item's icon when the sidebar is collapsible, and collapsed each page must show its own
+            // icon (with tooltip), like Claesen's Content & Website (CLA-808).
             ->navigationGroups([
-                ...WebsiteNavigationGroups::navigationGroups(),
-                // CLA-704 S10: same group and label as the Claesen panel. No group icon on
-                // purpose: Claesen's panel has a collapsible sidebar (group icon, item icon
-                // hidden) but this one does not, and Filament throws when a group AND its
-                // items both carry an icon outside that mode. The Users item keeps its icon.
+                // KNX-87 A4: one section, like Claesen (CLA-808): Publishing, Content, Site settings
+                // and Inbox are nested parents inside it (WebsiteCluster::getNavigationItems()).
+                NavigationGroup::make('Content & Website')
+                    ->label(fn () => __('navigation.groups.content_website')),
+                // CLA-704 S10: same group and label as the Claesen panel. The Users item keeps its icon.
                 NavigationGroup::make('User Management')
-                    ->label(fn () => __('navigation.groups.user_management')),
-                // KNX-78: the warehouse section (Modules/Magazijn). No group icon, same reason as above.
+                    ->label(fn () => __('navigation.groups.user_management'))
+                    ->collapsed(),
+                // KNX-78: the warehouse section (Modules/Magazijn).
                 NavigationGroup::make('Magazijn')
                     ->label(fn () => __('navigation.groups.magazijn')),
-                Ets6ProjectArchiveGuide::panelNavigationGroup(),
-                // CLA-720: in-app module guides, same group as the Claesen panel. No icon (see above).
-                \App\Filament\Documentation\ModuleDocumentationPage::panelNavigationGroup(),
+                Ets6ProjectArchiveGuide::panelNavigationGroup()->collapsed(),
+                // CLA-720: in-app module guides, same group as the Claesen panel.
+                \App\Filament\Documentation\ModuleDocumentationPage::panelNavigationGroup()->collapsed(),
             ])
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
@@ -136,6 +146,11 @@ class BertelsPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
                 fn (): string => view('filament.shared.sidebar-density')->render(),
+            )
+            // KNX-87 A2: palette tokens, tables, buttons and badges (dark mode is the approved one).
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): string => view('filament.bertels.content-theme')->render(),
             )
             // Page-header spacing the Claesen Vite theme gives the shared header override (bertels has no theme).
             ->renderHook(

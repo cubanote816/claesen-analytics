@@ -7,10 +7,12 @@ namespace Tests\Feature;
 use App\Filament\Clusters\Website\WebsiteCluster;
 use App\Filament\Clusters\Website\WebsiteNavigationGroups;
 use Filament\Facades\Filament;
+use Filament\Navigation\NavigationGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Core\Models\Organization;
 use Modules\Core\Models\Site;
 use Modules\Core\Models\User;
+use Modules\Website\Models\ConsultationRequest;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -55,31 +57,41 @@ final class BertelsSidebarTest extends TestCase
             ->get('/bertels/website/settings-general')
             ->assertSuccessful();
 
-        $groupMarkers = array_map(
-            fn (string $group): string => 'data-group-label="' . e(WebsiteNavigationGroups::label($group)) . '"',
-            WebsiteNavigationGroups::all(),
-        );
+        $groupMarker = fn (string $label): string => 'data-group-label="' . e($label) . '"';
 
-        $this->assertCount(4, $groupMarkers);
-
-        // Top-level items first (Dashboard, KNX), then the groups; panel switching moved to the topbar (CLA-644).
+        // Top-level items first (Dashboard, KNX), then the sections; panel switching moved to the topbar (CLA-644).
         $response->assertSeeInOrder([
             'fi-sidebar-nav',
             __('filament-panels::pages/dashboard.title'),
             __('navigation.knx'),
-            ...$groupMarkers,
+            $groupMarker(__('navigation.groups.content_website')),
+            $groupMarker(__('navigation.groups.user_management')),
+            $groupMarker(__('navigation.groups.magazijn')),
+            $groupMarker(__('navigation.groups.guides_procedures')),
+            $groupMarker(__('navigation.groups.documentation')),
         ], escape: false);
 
-        // Exactly one active item (General): the "Website" root is only active on its own route.
-        $this->assertSame(1, substr_count($response->getContent(), 'fi-sidebar-item fi-active'));
+        // KNX-87 A4: the four sub-groups are parents inside «Content & Website», in the reference order.
+        $response->assertSeeInOrder([
+            $groupMarker(__('navigation.groups.content_website')),
+            ...array_map(fn (string $group): string => e(WebsiteNavigationGroups::label($group)), WebsiteNavigationGroups::all()),
+            $groupMarker(__('navigation.groups.user_management')),
+        ], escape: false);
+
+        $html = $response->getContent();
+
+        // They are nested items (parents without URL), never top-level groups of their own.
+        foreach (WebsiteNavigationGroups::all() as $group) {
+            $this->assertStringNotContainsString($groupMarker(WebsiteNavigationGroups::label($group)), $html);
+        }
+
+        $this->assertStringContainsString('fi-sidebar-sub-group-items', $html);
+
+        // Exactly one active item (General): the sub-group parents are active only through their child.
+        $this->assertSame(1, substr_count($html, 'fi-sidebar-item fi-active'));
 
         // The groups are Filament's collapsible navigation groups, with their collapse button.
         $response->assertSee('fi-sidebar-group-collapse-btn', escape: false);
-
-        // No leftover "Content & Website" parent group or nested sub-group.
-        $response->assertDontSee('data-group-label="' . e(__('navigation.groups.content_website')) . '"', escape: false);
-        // Markup only: the shared sidebar-density <style> names the class in a selector (CLA-643).
-        $response->assertDontSee('class="fi-sidebar-sub-group-items"', escape: false);
     }
 
     public function test_the_bertels_sidebar_style_hook_is_present_and_the_width_is_the_admin_width(): void
@@ -279,37 +291,183 @@ final class BertelsSidebarTest extends TestCase
     }
 
     /**
-     * The cluster publishes flat items on the bertels panel (one per page, each in its own group,
-     * "Website" first in Content) and the four nested groups everywhere else.
+     * KNX-87 A4: the cluster nests its four sections on BOTH panels (no flat mode any more), with no
+     * «Website» root item, and Bertels only lists the pages its user can open.
      */
-    public function test_the_cluster_items_are_flat_on_bertels_and_nested_elsewhere(): void
+    public function test_the_cluster_items_are_nested_on_both_panels(): void
+    {
+        $this->actingAs($this->superAdmin());
+
+        foreach (['bertels', 'admin'] as $panelId) {
+            Filament::setCurrentPanel(Filament::getPanel($panelId));
+
+            $items = WebsiteCluster::getNavigationItems();
+
+            $this->assertSame(
+                array_map(fn (string $group): string => WebsiteNavigationGroups::label($group), WebsiteNavigationGroups::all()),
+                array_map(fn ($item): string => (string) $item->getLabel(), $items),
+                "{$panelId}: the four sections, in the reference order, with no «Website» root.",
+            );
+
+            foreach ($items as $group) {
+                $this->assertSame(__('navigation.groups.content_website'), $group->getGroup());
+                $this->assertNotEmpty($group->getChildItems(), "{$group->getLabel()} must nest its pages on {$panelId}.");
+            }
+        }
+
+        $this->assertSame(__('navigation.groups.content_website'), WebsiteCluster::getNavigationGroup());
+        $this->assertFalse(method_exists(WebsiteCluster::class, 'flatNavigationItems'));
+    }
+
+    public function test_the_claesen_only_content_pages_are_not_listed_on_bertels(): void
     {
         $this->actingAs($this->superAdmin());
 
         Filament::setCurrentPanel(Filament::getPanel('bertels'));
 
-        $flat = WebsiteCluster::getNavigationItems();
+        $components = WebsiteCluster::getClusteredComponents();
+        $forbidden = array_values(array_filter($components, fn (string $component): bool => ! ($component::shouldRegisterNavigation() && $component::canAccess())));
 
-        $this->assertNotEmpty($flat);
+        $this->assertNotEmpty($forbidden, 'The cluster is expected to hold pages Bertels cannot open.');
 
-        foreach ($flat as $item) {
-            $this->assertEmpty($item->getChildItems(), "{$item->getLabel()} must not nest children on bertels.");
+        $listed = collect(WebsiteCluster::getNavigationItems())
+            ->flatMap(fn ($group): array => $group->getChildItems())
+            ->map(fn ($item): string => (string) $item->getLabel())
+            ->all();
+
+        foreach ($forbidden as $component) {
+            foreach ($component::getNavigationItems() as $item) {
+                $this->assertNotContains((string) $item->getLabel(), $listed, "{$component} answers 403 on Bertels and must not be in its menu.");
+            }
         }
 
-        $contentLabel = WebsiteNavigationGroups::label(WebsiteNavigationGroups::CONTENT);
-        $content = collect($flat)->filter(fn ($item): bool => $item->getGroup() === $contentLabel)->sortBy(fn ($item): int => $item->getSort());
+        $allowed = array_filter($components, fn (string $component): bool => $component::shouldRegisterNavigation() && $component::canAccess());
+        $this->assertNotEmpty($allowed);
+        $this->assertNotEmpty($listed);
+    }
 
-        $this->assertSame(__('website.cluster_label'), $content->first()->getLabel(), 'Website is the first item of Content.');
+    public function test_the_bertels_panel_is_collapsible_on_desktop_and_no_group_has_an_icon(): void
+    {
+        $panel = Filament::getPanel('bertels');
 
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->assertTrue($panel->isSidebarCollapsibleOnDesktop());
+        $this->assertSame(Filament::getPanel('admin')->getSidebarWidth(), $panel->getSidebarWidth());
+        $this->assertSame(Filament::getPanel('admin')->getCollapsedSidebarWidth(), $panel->getCollapsedSidebarWidth());
 
-        $nested = WebsiteCluster::getNavigationItems();
+        $groups = $panel->getNavigationGroups();
+        $this->assertNotEmpty($groups);
 
-        // CLA-808: on Claesen the four groups are the top-level items, each nesting its pages.
-        $this->assertCount(4, $nested);
-
-        foreach ($nested as $group) {
-            $this->assertNotEmpty($group->getChildItems(), "{$group->getLabel()} must nest its pages on admin.");
+        foreach ($groups as $group) {
+            $this->assertInstanceOf(NavigationGroup::class, $group);
+            $this->assertNull($group->getIcon(), 'No Bertels group may carry an icon: collapsed, each page shows its own.');
         }
+    }
+
+    public function test_the_initial_open_state_of_the_bertels_groups(): void
+    {
+        $groups = collect(Filament::getPanel('bertels')->getNavigationGroups())
+            ->mapWithKeys(fn (NavigationGroup $group): array => [(string) $group->getLabel() => $group->isCollapsed()]);
+
+        $this->assertTrue($groups->get(__('navigation.groups.user_management')));
+        $this->assertTrue($groups->get(__('navigation.groups.guides_procedures')));
+        $this->assertTrue($groups->get(__('navigation.groups.documentation')));
+        $this->assertFalse($groups->get(__('navigation.groups.content_website')));
+        $this->assertFalse($groups->get(__('navigation.groups.magazijn')));
+    }
+
+    public function test_every_bertels_sidebar_item_has_an_icon(): void
+    {
+        $html = $this->actingAs($this->superAdmin())
+            ->get('/bertels/website/settings-general')
+            ->assertSuccessful()
+            ->getContent();
+
+        $count = preg_match_all('/<a\b[^>]*class="fi-sidebar-item-btn"[^>]*>(.*?)<\/a>/s', $html, $matches);
+
+        $this->assertGreaterThan(10, $count);
+
+        foreach ($matches[1] as $inner) {
+            $this->assertStringContainsString('fi-sidebar-item-icon', $inner, 'A sidebar item has no icon: ' . trim(strip_tags($inner)));
+        }
+    }
+
+    public function test_the_collapsed_pending_dot_exists_on_bertels_only(): void
+    {
+        ConsultationRequest::factory()->create(['site_id' => Site::query()->where('key', 'electro-bertels')->value('id')]);
+
+        $user = $this->superAdmin();
+
+        $bertels = $this->actingAs($user)->get('/bertels/website/settings-general')->assertSuccessful()->getContent();
+
+        $this->assertStringContainsString('class="fi-sidebar-item-badge-ctn"', $bertels, 'The fixture must render a badge.');
+        $this->assertMatchesRegularExpression('/<span[^>]*class="bertels-sidebar-badge-dot"[^>]*>/', $bertels);
+        $this->assertMatchesRegularExpression('/<span[^>]*x-show="! \$store\.sidebar\.isOpen"[^>]*class="bertels-sidebar-badge-dot"|<span[^>]*class="bertels-sidebar-badge-dot"[^>]*x-show="! \$store\.sidebar\.isOpen"/', $bertels);
+        $this->assertMatchesRegularExpression('/<span[^>]*aria-hidden="true"[^>]*class="bertels-sidebar-badge-dot"|<span[^>]*class="bertels-sidebar-badge-dot"[^>]*aria-hidden="true"/', $bertels);
+        // The collapsed link announces the number.
+        $this->assertMatchesRegularExpression('/x-bind:aria-label="\$store\.sidebar\.isOpen \? null : \'[^\']*\(1\)\'"/', $bertels);
+    }
+
+    public function test_the_claesen_sidebar_has_no_pending_dot(): void
+    {
+        ConsultationRequest::factory()->create();
+
+        $admin = $this->actingAs($this->superAdmin())->get('/')->assertSuccessful()->getContent();
+
+        $this->assertStringContainsString('class="fi-sidebar-item-badge-ctn"', $admin, 'The fixture must render a badge.');
+        $this->assertStringNotContainsString('class="bertels-sidebar-badge-dot"', $admin);
+    }
+
+    /**
+     * KNX-87 A2: the content theme (palette tokens, tables, buttons, badges) is a second plain
+     * <style> on this panel only, and every selector of it hangs off the Bertels body class.
+     */
+    public function test_the_bertels_content_theme_is_rendered_on_bertels_only_and_fully_scoped(): void
+    {
+        $html = $this->actingAs($this->superAdmin())->get('/bertels')->assertSuccessful()->getContent();
+
+        $this->assertSame(1, preg_match_all('/<style id="bertels-content-theme">/', $html));
+        $this->assertSame(1, preg_match('/<style id="bertels-content-theme">(.*?)<\/style>/s', $html, $match));
+
+        $css = (string) preg_replace('/\/\*.*?\*\//s', '', $match[1]);
+
+        $this->assertStringContainsString('body.fi-panel-bertels:where(.dark *)', $css);
+        $this->assertStringNotContainsString(':root', $css);
+
+        preg_match_all('/([^{}]+)\{/', (string) preg_replace('/@media[^{]*\{/', '', $css), $rules);
+        $selectors = collect($rules[1])
+            ->flatMap(fn (string $list): array => explode(',', $list))
+            ->map(fn (string $selector): string => trim($selector))
+            ->filter();
+
+        $this->assertNotEmpty($selectors);
+
+        foreach ($selectors as $selector) {
+            $this->assertStringStartsWith('body.fi-panel-bertels', $selector, "Unscoped selector in the bertels content theme: {$selector}");
+        }
+
+        // Page-wide dark tokens of the approved palette.
+        foreach (['#18181a', '#202022', '#333336', '#f07a2a', '#ee7203', '#16301f', '#372c12', '#3b1d1d', '#2b1e15'] as $token) {
+            $this->assertStringContainsString($token, $css, "Palette token {$token} is missing.");
+        }
+    }
+
+    public function test_the_claesen_admin_panel_does_not_get_the_bertels_content_theme(): void
+    {
+        $this->actingAs($this->superAdmin())
+            ->get('/')
+            ->assertSuccessful()
+            ->assertDontSee('bertels-content-theme', escape: false)
+            ->assertDontSee('bertels-sidebar-badge-dot', escape: false);
+    }
+
+    public function test_the_bertels_gray_scale_is_the_explicit_palette(): void
+    {
+        $gray = Filament::getPanel('bertels')->getColors()['gray'];
+
+        $this->assertIsArray($gray);
+        $this->assertSame('#202022', $gray[900] ?? null);
+        $this->assertSame('#18181a', $gray[950] ?? null);
+        $this->assertSame('#f7f6f5', $gray[50] ?? null);
+        $this->assertSame('#6f6f74', $gray[500] ?? null);
     }
 }
