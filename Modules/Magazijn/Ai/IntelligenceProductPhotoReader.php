@@ -33,7 +33,9 @@ final class IntelligenceProductPhotoReader implements ProductPhotoReader
                 system: $system,
                 jsonSchema: $schema,
                 maxTokens: 1024,
-                temperature: 0.0,
+                // No temperature: current models refuse it ("`temperature` is deprecated for this
+                // model", HTTP 400 from claude-sonnet-5-5 in production); the JSON schema already
+                // keeps the answer deterministic enough.
                 images: $images,
             ));
         } catch (TextGenerationException $e) {
