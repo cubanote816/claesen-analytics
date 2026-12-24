@@ -125,6 +125,20 @@ class CandidateAnalyzeTest extends TestCase
     }
 
     // S4 — happy path
+    // Production (2026-12-24): Anthropic answered 400 "`temperature` is deprecated for this model."
+    // for claude-sonnet-5-5 — no request of this feature may carry a temperature, on either pass.
+    public function test_no_request_carries_a_temperature_because_current_models_refuse_it(): void
+    {
+        $this->product('ARM-LED-400')->update(['brand' => 'Philips', 'name' => 'Wandlamp buiten antraciet IP54']);
+        $this->ai->queueJson($this->read(['description' => 'wandlamp', 'brand' => 'philips', 'supplier_reference' => null, 'unit' => null, 'barcode' => null]));
+        $this->ai->queueJson(['description' => 'Wandlamp buiten antraciet']);
+
+        $this->analyze()->assertOk();
+
+        $this->assertCount(2, $this->ai->requests);
+        $this->assertSame([null, null], array_map(fn ($request) => $request->temperature, $this->ai->requests));
+    }
+
     public function test_the_fields_are_mapped_and_the_provider_and_model_are_reported(): void
     {
         $this->ai->queueJson($this->read([
