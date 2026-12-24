@@ -77,6 +77,38 @@ class CandidateImportTest extends TestCase
         $this->assertSame($before, $this->state());
     }
 
+    // L5 — "solo nos interesa los del 2026": --sheet=2026 reads only that sheet, for the articles and the counts
+    public function test_sheet_2026_only_loads_the_articles_and_quantities_of_that_sheet(): void
+    {
+        $this->run_(['--sheet' => '2026', '--dry-run' => true])
+            ->expectsOutputToContain('Sheets read: 2026 (7 rows).')
+            ->expectsOutputToContain('Articles not in CAFCA: 2 (2 with a quantity).')
+            ->expectsOutputToContain('Candidates: 2 to create, 0 already imported.')
+            ->expectsOutputToContain('Counts: 2 to record (2 from 2026, 0 from 2025).')
+            ->assertExitCode(0);
+        $this->assertSame(0, Candidate::count());
+
+        $this->run_(['--sheet' => '2026'])->expectsOutputToContain('Imported. Candidates created: 2. Counts recorded: 2.')->assertExitCode(0);
+
+        $this->assertEqualsCanonicalizing(['out-1', 'nope-1'], Candidate::pluck('import_key')->all());
+        $this->assertSame(['inventaris_2026'], Candidate::distinct()->pluck('source')->all());
+        $this->assertSame(0, CandidateCount::whereNotNull('note')->count(), 'no 2025 quantity is used');
+        $this->assertSame(['inventaris_2026', 264, 'Magazijn', '14'], [$this->candidate('nope-1')->source, $this->candidate('nope-1')->source_row, $this->candidate('nope-1')->warehouse, $this->candidate('nope-1')->position]);
+        $this->assertSame('1.000', $this->candidate('out-1')->counts->sole()->quantity);
+    }
+
+    public function test_sheet_2026_does_not_need_the_2025_sheet_and_refuses_an_unknown_sheet(): void
+    {
+        $reader = $this->mock(InventoryWorkbookReader::class);
+        $reader->shouldReceive('sheetNames')->andReturn(['2026']);
+        $reader->shouldReceive('rows')->with($this->file, '2026')->andReturn([new InventoryRow(2, 'outside', null, null, 'X-1', 'Iets', null, 4.0, null)]);
+        $reader->shouldNotReceive('rows')->with($this->file, '2025');
+
+        $this->run_(['--sheet' => '2026'])->expectsOutputToContain('Imported. Candidates created: 1. Counts recorded: 1.')->assertExitCode(0);
+        $this->run_(['--sheet' => '2024'])->expectsOutputToContain('The --sheet option must be 2025 or 2026.')->assertExitCode(1);
+        $this->assertSame(1, Candidate::count());
+    }
+
     // S6 — what becomes a candidate
     public function test_articles_outside_cafca_become_candidates_with_source_row_location_and_count(): void
     {

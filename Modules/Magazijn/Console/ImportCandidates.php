@@ -17,12 +17,14 @@ use Ramsey\Uuid\Uuid;
  * MAG-11 S6: the initial load of the candidates — the articles of the office's Inventaris.xlsx (sheets 2025
  * and 2026) that CAFCA does not know. One candidate per distinct article (artikelnummer, else description),
  * idempotent: an article that was already imported is never touched again. Only writes our own MySQL tables.
+ * `--sheet=2026` reads only that sheet: its articles, its locations and its quantities (no fallback to 2025).
  */
 class ImportCandidates extends Command
 {
     protected $signature = 'magazijn:import-candidates
         {path : Path of the Inventaris.xlsx on this machine}
         {--user= : Email of the active user the candidates are reported under}
+        {--sheet= : Read only this sheet (2025 or 2026); default both}
         {--dry-run : Read and report only; write nothing}';
 
     protected $description = 'Load the articles of Inventaris.xlsx that are not in CAFCA as candidates (--dry-run first)';
@@ -36,6 +38,12 @@ class ImportCandidates extends Command
             return $this->abort("File not found: $path");
         }
 
+        $only = $this->option('sheet');
+        if ($only !== null && ! in_array((int) $only, self::SHEETS, true)) {
+            return $this->abort('The --sheet option must be 2025 or 2026.');
+        }
+        $years = $only === null ? self::SHEETS : [(int) $only];
+
         $email = trim((string) $this->option('user'));
         if ($email === '') {
             return $this->abort('The --user option is required: the email of the person the candidates are reported under.');
@@ -48,12 +56,15 @@ class ImportCandidates extends Command
 
         try {
             $sheets = $reader->sheetNames($path);
-            foreach (self::SHEETS as $year) {
+            foreach ($years as $year) {
                 if (! in_array((string) $year, $sheets, true)) {
                     return $this->abort("Sheet [$year] not found. Sheets in the file: ".implode(', ', $sheets).'.');
                 }
             }
-            $rows = [2025 => $reader->rows($path, '2025'), 2026 => $reader->rows($path, '2026')];
+            $rows = [2025 => [], 2026 => []];
+            foreach ($years as $year) {
+                $rows[$year] = $reader->rows($path, (string) $year);
+            }
         } catch (\Throwable $e) {
             return $this->abort('Cannot read the file: '.$e->getMessage());
         }
@@ -61,8 +72,13 @@ class ImportCandidates extends Command
         $articles = $this->articles($rows);
         $plan = $this->plan($articles);
 
-        $this->line(sprintf('Sheets read: 2025 (%d rows), 2026 (%d rows).', count($rows[2025]), count($rows[2026])));
-        $this->line(sprintf('Articles not in CAFCA: %d (%d counted in 2026, %d only in 2025).', count($articles), count(array_filter($articles, fn (array $a) => $a['2026'] !== null)), count(array_filter($articles, fn (array $a) => $a['2026'] === null))));
+        if ($only === null) {
+            $this->line(sprintf('Sheets read: 2025 (%d rows), 2026 (%d rows).', count($rows[2025]), count($rows[2026])));
+            $this->line(sprintf('Articles not in CAFCA: %d (%d counted in 2026, %d only in 2025).', count($articles), count(array_filter($articles, fn (array $a) => $a['2026'] !== null)), count(array_filter($articles, fn (array $a) => $a['2026'] === null))));
+        } else {
+            $this->line(sprintf('Sheets read: %d (%d rows).', $years[0], count($rows[$years[0]])));
+            $this->line(sprintf('Articles not in CAFCA: %d (%d with a quantity).', count($articles), count(array_filter($articles, fn (array $a) => ($a[$years[0]]['quantity'] ?? null) !== null))));
+        }
         $this->line(sprintf('Candidates: %d to create, %d already imported.', count($plan['create']), count($articles) - count($plan['create'])));
         $counted = static fn (?int $year): int => count(array_filter($plan['create'], static fn (array $a) => $a['count'] !== null && ($year === null || $a['count']['year'] === $year)));
         $this->line(sprintf('Counts: %d to record (%d from 2026, %d from 2025).', $counted(null), $counted(2026), $counted(2025)));
