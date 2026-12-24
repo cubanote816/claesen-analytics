@@ -342,7 +342,7 @@ class CandidateApiTest extends TestCase
         $this->actingAs($this->user)->getJson('/api/v1/magazijn/products/lookup?barcode=999')
             ->assertOk()->assertExactJson(['products' => [], 'cafca_available' => true]);
         $this->assertSame(
-            ['id', 'cafca_id', 'reference', 'barcode', 'name', 'brand', 'unit', 'warehouse', 'location', 'other_locations', 'location_source', 'app_location', 'stock'],
+            ['id', 'cafca_id', 'reference', 'barcode', 'name', 'brand', 'unit', 'warehouse', 'location', 'other_locations', 'location_source', 'app_location', 'cafca_quantity', 'stock'],
             array_keys($this->actingAs($this->user)->getJson('/api/v1/magazijn/products/lookup?barcode=2900000001015')->json('products.0')),
         );
     }
