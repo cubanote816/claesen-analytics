@@ -29,8 +29,8 @@ class ArchiveResource extends Resource
 
     protected static ?string $slug = 'magazijn-archief';
 
-    // Warehouse order: Stock 1, CAFCA sync 2, New products 3, Archive 4 (distinct, so it never depends on registration order).
-    protected static ?int $navigationSort = 4;
+    // Warehouse order: Stock 1, CAFCA sync 2, New products 3, Missing data 4, Archive 5 (distinct, so it never depends on registration order).
+    protected static ?int $navigationSort = 5;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBoxArrowDown;
 

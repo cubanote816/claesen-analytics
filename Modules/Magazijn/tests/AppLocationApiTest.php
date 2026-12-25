@@ -66,6 +66,8 @@ class AppLocationApiTest extends TestCase
                 'app_location' => ['warehouse' => 'Magazijn', 'position' => 'B-12', 'by' => 'Jan', 'at' => now()->toIso8601String()],
                 'cafca_quantity' => null,
                 'stock' => null,
+                'photo_url' => null,
+                'pending_suggestions' => [],
             ]);
 
         $fresh = $this->free->fresh();

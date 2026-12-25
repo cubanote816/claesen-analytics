@@ -94,6 +94,25 @@ final class BertelsSidebarTest extends TestCase
         $response->assertSee('fi-sidebar-group-collapse-btn', escape: false);
     }
 
+    /** MAG-21: «Missing data» (Aanvullingen) sits between New products and Archive. */
+    public function test_the_warehouse_menu_lists_stock_sync_new_products_missing_data_and_archive_in_that_order(): void
+    {
+        $response = $this->actingAs($this->superAdmin())
+            ->get('/bertels/website/settings-general')
+            ->assertSuccessful();
+
+        $response->assertSeeInOrder([
+            'data-group-label="' . e(__('navigation.groups.magazijn')) . '"',
+            e(__('magazijn.stock.navigation_label')),
+            e(__('magazijn.sync.navigation_label')),
+            e(__('magazijn.candidates.navigation_label')),
+            e(__('magazijn.suggestions.navigation_label')),
+            e(__('magazijn.archive.navigation_label')),
+            'data-group-label="' . e(__('navigation.groups.guides_procedures')) . '"',
+        ], escape: false);
+        $response->assertSee('/bertels/magazijn-aanvullingen', escape: false);
+    }
+
     public function test_the_bertels_sidebar_style_hook_is_present_and_the_width_is_the_admin_width(): void
     {
         $this->actingAs($this->superAdmin())

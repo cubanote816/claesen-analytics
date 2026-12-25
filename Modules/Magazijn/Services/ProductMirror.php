@@ -128,7 +128,7 @@ class ProductMirror
 
         $this->upsert($found);
         $order = array_flip(array_map(static fn (CafcaProduct $p) => $p->cafcaId, $found));
-        $products = Product::with(['stock.user', 'appLocationBy'])->whereIn('cafca_id', array_map('strval', array_keys($order)))->get()
+        $products = Product::with(Product::PAYLOAD)->whereIn('cafca_id', array_map('strval', array_keys($order)))->get()
             ->sortBy(static fn (Product $p) => $order[$p->cafca_id])->values();
 
         return ['products' => $products, 'cafca_available' => true];
@@ -138,7 +138,7 @@ class ProductMirror
     {
         $like = addcslashes($term, '%_\\');
 
-        return Product::with(['stock.user', 'appLocationBy'])->where('is_active', true)
+        return Product::with(Product::PAYLOAD)->where('is_active', true)
             ->where(fn ($q) => $q->whereLike('cafca_id', "$like%")->orWhereLike('reference', "%$like%")
                 ->orWhere(function ($q) use ($term) {
                     foreach (preg_split('/\s+/', $term) as $word) {
@@ -152,7 +152,7 @@ class ProductMirror
     /** @param list<string> $codes */
     private function active(array $codes): Collection
     {
-        return Product::with(['stock.user', 'appLocationBy'])->where('is_active', true)->whereIn('barcode', $codes)->orderBy('reference')->get();
+        return Product::with(Product::PAYLOAD)->where('is_active', true)->whereIn('barcode', $codes)->orderBy('reference')->get();
     }
 
     /** @param iterable<CafcaProduct> $products */
@@ -170,6 +170,8 @@ class ProductMirror
         DB::transaction(function () use ($rows, $runId) {
             $this->cafcaTakesOver($rows);
             Product::upsert($rows, ['cafca_id'], $runId ? [...self::UPDATABLE, 'last_sync_run_id'] : self::UPDATABLE);
+            // MAG-21 S8: a barcode or brand that CAFCA now has closes the pending suggestion for it
+            app(ProductSuggestions::class)->closeFilledBySync($rows);
         });
     }
 

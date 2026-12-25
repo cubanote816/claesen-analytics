@@ -7,6 +7,7 @@ use App\Filament\Bertels\Magazijn\Resources\ArchiveResource;
 use App\Filament\Bertels\Magazijn\Resources\ArchiveResource\Pages\ListArchive;
 use App\Filament\Bertels\Magazijn\Resources\CandidateResource;
 use App\Filament\Bertels\Magazijn\Resources\CandidateResource\Pages\ListCandidates;
+use App\Filament\Bertels\Magazijn\Resources\ProductSuggestionResource;
 use App\Filament\Bertels\Magazijn\Resources\StockResource;
 use App\Filament\Bertels\Magazijn\Resources\StockResource\Pages\ListStock;
 use App\Filament\Bertels\Magazijn\Support\BertelsTablePage;
@@ -52,18 +53,19 @@ class BertelsTablePatternTest extends TestCase
         return Livewire::test($page)->instance()->getTable();
     }
 
-    // ---- Warehouse order: Stock, CAFCA sync, New products, Archive never depend on registration order
+    // ---- Warehouse order: Stock, CAFCA sync, New products, Missing data, Archive never depend on registration order
     public function test_the_warehouse_pages_have_distinct_navigation_sorts_in_the_reference_order(): void
     {
         $sorts = [
             'stock' => StockResource::getNavigationSort(),
             'sync' => CafcaSyncPage::getNavigationSort(),
             'products' => CandidateResource::getNavigationSort(),
+            'suggestions' => ProductSuggestionResource::getNavigationSort(),
             'archive' => ArchiveResource::getNavigationSort(),
         ];
 
-        $this->assertSame(['stock', 'sync', 'products', 'archive'], array_keys($sorts));
-        $this->assertCount(4, array_unique($sorts), 'every warehouse page has its own sort value');
+        $this->assertSame(['stock', 'sync', 'products', 'suggestions', 'archive'], array_keys($sorts));
+        $this->assertCount(5, array_unique($sorts), 'every warehouse page has its own sort value');
         $this->assertSame($sorts, collect($sorts)->sort()->all(), 'ascending in the reference order');
     }
 

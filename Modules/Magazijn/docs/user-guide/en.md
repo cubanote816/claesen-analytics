@@ -173,6 +173,38 @@ Select the candidates you are going to create in CAFCA and use the action in the
 
 Looks again for existing articles that look like each waiting candidate. Run it after the CAFCA copy brought new articles, for example after you created products in CAFCA. It only reads.
 
+## Missing data (Aanvullingen) {#suggestions}
+
+After a count the warehouse often sees that a product has no barcode, no brand or no position in CAFCA. Instead of blocking the count, the app can ask for this data afterwards, and the answers arrive here: [[nav:navigation.groups.magazijn > magazijn.suggestions.navigation_label]] lists what the warehouse found, for the office to enter in CAFCA by hand. Nothing here writes to CAFCA, and nothing changes the product: when CAFCA itself has the value after the next copy, the product shows it.
+
+Everyone who can use the warehouse screens can open it. Suggestions cannot be created, edited or deleted by hand here; the office only closes them.
+
+## How the app collects them {#suggestions-app}
+
+The backend already accepts these suggestions and photos; the screens in the warehouse app follow in a later release of the app.
+
+After a count of a product that has no barcode, no brand or no position, the app shows a card that never blocks: the person can skip it and goes on to the next product. Or the person takes one photo of the product. The app reads the barcode on the phone and, when the AI assistant is switched on, lets the AI read the brand (and the barcode when the phone could not); the person checks the proposal and saves it. A position is added with the existing location form (see “Locations assigned from the app”).
+
+- **Barcode.** Only an EAN-8, UPC-A or EAN-13 with a correct check digit is accepted. A barcode that already belongs to another product of the CAFCA copy is refused, and the app says which product has it.
+- **Brand.** It is written like the brand already used in the copy (capitals and spaces do not matter); an unknown brand is kept as typed.
+- **One suggestion waits per product and field.** A newer barcode or brand replaces the waiting one; one that the office already handled is never changed, a later one becomes a new row.
+- **The photo is the photo of the product.** It shows in the list below and as a thumbnail in [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]].
+- **Guests** can suggest too; the suggestion then says “Guest of NAME (LOGIN)” like their counts.
+
+## The suggestions list {#suggestions-list}
+
+[[nav:navigation.groups.magazijn > magazijn.suggestions.navigation_label]] shows the [[label:magazijn.suggestions.fields.photo]] of the product, its [[label:magazijn.suggestions.fields.reference]] and [[label:magazijn.fields.name]], the [[label:magazijn.suggestions.fields.field]] (barcode or brand), what CAFCA has now ([[label:magazijn.suggestions.fields.cafca_value]]), the [[label:magazijn.suggestions.fields.value]], the [[label:magazijn.suggestions.fields.source]] ([[label:magazijn.suggestions.sources.scan]], [[label:magazijn.suggestions.sources.ai]] or [[label:magazijn.suggestions.sources.manual]]), who suggested it, when and the [[label:magazijn.suggestions.fields.status]].
+
+The tabs above the table are the statuses — [[label:magazijn.suggestions.statuses.pending]] (the default), [[label:magazijn.suggestions.statuses.entered]], [[label:magazijn.suggestions.statuses.rejected]] and [[label:magazijn.suggestions.statuses.filled_by_sync]] — and [[label:magazijn.table.all]]. [[label:magazijn.suggestions.statuses.filled_by_sync]] is set by the system: when the copy from CAFCA brings a barcode or brand for the product, the waiting suggestion for that field closes by itself, whatever its value. Next to the search are the filters [[label:magazijn.suggestions.fields.field]] and [[label:magazijn.suggestions.fields.source]]. Every column sorts in both directions and the empty values always come last; the list starts with the newest suggestions. The row actions are icons in the column [[label:magazijn.suggestions.fields.resolve]]: [[action:magazijn.suggestions.actions.mark_entered]] and [[action:magazijn.suggestions.actions.reject]]. Search looks in the reference, the description and the suggested value.
+
+### [[action:magazijn.suggestions.actions.mark_entered]] {#action-product-suggestion-mark_entered}
+
+Use it after you typed the barcode or brand in CAFCA by hand and confirm. The suggestion gets the status [[label:magazijn.suggestions.statuses.entered]] with your name and the time. Nothing is written to CAFCA; the product shows the value after the next copy. Only waiting suggestions can be handled.
+
+### [[action:magazijn.suggestions.actions.reject]] {#action-product-suggestion-reject}
+
+Use it when the value must not be used (a wrong barcode, another article). Enter the [[label:magazijn.suggestions.fields.reason]] (up to 500 characters); the suggestion gets the status [[label:magazijn.suggestions.statuses.rejected]] and the reason stays on it, under the status.
+
 ## Initial load of the products outside CAFCA {#candidates-initial-load}
 
 The articles of the office's `Inventaris.xlsx` that CAFCA does not know (sheets 2025 and 2026) are loaded once by IT as candidates with source [[label:magazijn.candidates.sources.inventaris_2025]] or [[label:magazijn.candidates.sources.inventaris_2026]]: one per article, with the location from 2025 when it has one and a count with the 2026 quantity (or the 2025 quantity, noted as such). Running the load again never duplicates a candidate.

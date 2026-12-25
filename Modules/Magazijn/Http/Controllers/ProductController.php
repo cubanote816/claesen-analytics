@@ -6,9 +6,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Routing\Controller;
+use Illuminate\Validation\Rule;
 use Modules\Magazijn\Http\Requests\StoreCountRequest;
 use Modules\Magazijn\Http\Resources\ProductResource;
 use Modules\Magazijn\Models\Product;
+use Modules\Magazijn\Models\ProductSuggestion;
 use Modules\Magazijn\Models\StockLevel;
 use Modules\Magazijn\Models\SyncRun;
 use Modules\Magazijn\Services\AppLocation;
@@ -16,6 +18,7 @@ use Modules\Magazijn\Services\Barcode;
 use Modules\Magazijn\Services\CafcaWriteBack;
 use Modules\Magazijn\Services\GuestMode;
 use Modules\Magazijn\Services\ProductMirror;
+use Modules\Magazijn\Services\ProductSuggestions;
 use Modules\Magazijn\Services\StockCounter;
 use Modules\Magazijn\Support\MagazijnAccess;
 
@@ -55,7 +58,7 @@ class ProductController extends Controller
         $search = addcslashes($data['search'] ?? '', '%_\\');
 
         return ProductResource::collection(
-            Product::with(['stock.user', 'appLocationBy'])
+            Product::with(Product::PAYLOAD)
                 ->where('is_active', true)
                 ->when($search !== '', fn ($q) => $q->whereAny(['cafca_id', 'reference', 'barcode', 'name', 'location', 'other_locations', 'app_position', 'app_warehouse'], 'like', "%$search%"))
                 ->when($filter === 'counted', fn ($q) => $q->whereHas('stock'))
@@ -76,7 +79,7 @@ class ProductController extends Controller
         // CAFCA with the MAG-9 write-back (same switch, allowlist and audit); the count stays saved whatever happens
         $cafca = $guest->isGuestAccount($user) ? $writer->send($product, $user)->only() : null;
 
-        $body = (new ProductResource($product->fresh(['stock.user', 'appLocationBy'])))->resolve($request);
+        $body = (new ProductResource($product->fresh(Product::PAYLOAD)))->resolve($request);
 
         return response()->json($cafca === null ? $body : $body + ['cafca' => $cafca], $count->wasRecentlyCreated ? 201 : 200);
     }
@@ -90,12 +93,12 @@ class ProductController extends Controller
     /** KNX-83: 422 when the product has a CAFCA position, the warehouse is not a CAFCA one or the position is empty or too long. */
     public function setLocation(Request $request, Product $product, AppLocation $locations): ProductResource
     {
-        return new ProductResource($locations->assign($product, $request->user(), $request->input('warehouse'), $request->input('position'))->load('stock.user', 'appLocationBy'));
+        return new ProductResource($locations->assign($product, $request->user(), $request->input('warehouse'), $request->input('position'))->load(Product::PAYLOAD));
     }
 
     public function removeLocation(Request $request, Product $product, AppLocation $locations): ProductResource
     {
-        return new ProductResource($locations->remove($product, $request->user())->load('stock.user', 'appLocationBy'));
+        return new ProductResource($locations->remove($product, $request->user())->load(Product::PAYLOAD));
     }
 
     /**
@@ -122,7 +125,7 @@ class ProductController extends Controller
 
         $body = ['preview' => $preview] + $outcome->toArray();
         if ($outcome->wasSent()) {
-            $body['product'] = new ProductResource($product->fresh(['stock.user', 'appLocationBy']));
+            $body['product'] = new ProductResource($product->fresh(Product::PAYLOAD));
         }
 
         return response()->json($body, $preview ? 200 : match ($outcome->status) {
@@ -132,6 +135,42 @@ class ProductController extends Controller
             'disabled' => 403,
             default => 422,
         });
+    }
+
+    /**
+     * MAG-21 S6: the barcode and/or brand the warehouse found while counting. Nothing is written to CAFCA or to
+     * the product: the office enters it in CAFCA by hand. 201 made now, 200 the retry of a request that already
+     * made it, 409 the uuid belongs to somebody else or `barcode_taken` (with the other product), 422 invalid.
+     */
+    public function storeSuggestions(Request $request, Product $product, ProductSuggestions $suggestions): JsonResponse
+    {
+        $data = $request->validate([
+            'client_uuid' => ['required', 'uuid'],
+            'barcode' => ['nullable', 'string', 'max:64'],
+            'brand' => ['nullable', 'string', 'max:100'],
+            'source' => ['required', Rule::in(ProductSuggestion::SOURCES)],
+        ]);
+
+        [$rows, $created] = $suggestions->suggest($product, $request->user(), $data);
+
+        return response()->json(['suggestions' => $rows->map(fn (ProductSuggestion $row) => [
+            'id' => $row->id,
+            'field' => $row->field,
+            'value' => $row->value,
+            'source' => $row->source,
+            'status' => $row->status,
+            'suggested_at' => $row->suggested_at->toIso8601String(),
+        ])->values()->all()], $created ? 201 : 200);
+    }
+
+    /** MAG-21 S6: the photo of the article itself (multipart `photo`, an image up to 5 MB); answers with the product payload. */
+    public function storePhoto(Request $request, Product $product): JsonResponse
+    {
+        $request->validate(['photo' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']]);
+
+        $product->addMediaFromRequest('photo')->withCustomProperties(['uploaded_by' => $request->user()->getAuthIdentifier()])->toMediaCollection('photos');
+
+        return response()->json((new ProductResource($product->fresh(Product::PAYLOAD)))->resolve($request), 201);
     }
 
     public function summary(): JsonResponse

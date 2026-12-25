@@ -6,6 +6,7 @@ use App\Filament\Bertels\Magazijn\Pages\CafcaSyncPage;
 use App\Filament\Bertels\Magazijn\Pages\MagazijnDocumentation;
 use App\Filament\Bertels\Magazijn\Resources\ArchiveResource;
 use App\Filament\Bertels\Magazijn\Resources\CandidateResource;
+use App\Filament\Bertels\Magazijn\Resources\ProductSuggestionResource;
 use App\Filament\Bertels\Magazijn\Resources\StockResource;
 use App\Filament\Bertels\Resources\KnxStaff\KnxStaffResource;
 use App\Filament\Bertels\Resources\Users\BertelsUserResource;
@@ -180,6 +181,7 @@ class BertelsPanelProvider extends PanelProvider
                 ArchiveResource::class,
                 // MAG-11: products that are not in CAFCA yet (Modules/Magazijn): list, close, export.
                 CandidateResource::class,
+                ProductSuggestionResource::class,
             ])
             ->pages([
                 Dashboard::class,

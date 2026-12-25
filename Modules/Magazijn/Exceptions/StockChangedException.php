@@ -23,7 +23,7 @@ class StockChangedException extends \RuntimeException
     {
         return response()->json([
             'error' => 'stock_changed',
-            'product' => new ProductResource($this->product->fresh('stock.user')),
+            'product' => new ProductResource($this->product->fresh(Product::PAYLOAD)),
         ], 409);
     }
 }
