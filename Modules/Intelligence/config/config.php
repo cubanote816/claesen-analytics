@@ -106,6 +106,9 @@ return [
                 // MAG-15: the driver can send photos. A new driver sets this once it supports images.
                 'vision' => true,
                 'models' => ['claude-sonnet-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-5-5'],
+                // CLA-871: models that answer HTTP 400 "`temperature` is deprecated for this model." The
+                // driver drops a task's temperature for them, so switching a task's model never breaks it.
+                'models_without_temperature' => ['claude-sonnet-5-5'],
             ],
         ],
     ],

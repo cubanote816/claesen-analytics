@@ -48,7 +48,8 @@ final class AnthropicTextGenerationDriver implements TextGenerationProvider
             $params['system'] = $request->system;
         }
 
-        if ($request->temperature !== null) {
+        // CLA-871: some models refuse a temperature (HTTP 400); for them the task's value is dropped.
+        if ($request->temperature !== null && ! in_array($this->model, (array) config('intelligence.ai.providers.anthropic.models_without_temperature', []), true)) {
             $params['temperature'] = $request->temperature;
         }
 
