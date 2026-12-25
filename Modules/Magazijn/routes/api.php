@@ -5,6 +5,7 @@ use Modules\Magazijn\Http\Controllers\CandidateController;
 use Modules\Magazijn\Http\Controllers\ExportController;
 use Modules\Magazijn\Http\Controllers\MeController;
 use Modules\Magazijn\Http\Controllers\ProductController;
+use Modules\Magazijn\Http\Controllers\ZoneController;
 
 // Cada límite lleva su nombre: sin él, Laravel suma todas las rutas en un solo contador por usuario
 // Prefijo api/v1/magazijn y acceso (config('magazijn.middleware')): RouteServiceProvider
@@ -24,6 +25,11 @@ Route::put('products/{product}/location', [ProductController::class, 'setLocatio
 Route::delete('products/{product}/location', [ProductController::class, 'removeLocation'])->whereNumber('product')->middleware('throttle:60,1,magazijn-location')->name('products.location.remove');
 // KNX-85: write the count of an article to CAFCA (kill switch + permission; preview or send)
 Route::post('products/{product}/cafca', [ProductController::class, 'sendToCafca'])->whereNumber('product')->middleware('throttle:20,1,magazijn-cafca')->name('products.cafca');
+// MAG-24: several people counting — zones (CAFCA warehouses + own ones) with their progress, the soft claim «Ik tel: <zone>», my counts
+Route::get('zones', [ZoneController::class, 'index'])->middleware('throttle:120,1,magazijn-zones')->name('zones.index');
+Route::post('zones/{name}/claim', [ZoneController::class, 'claim'])->where('name', '.+')->middleware('throttle:60,1,magazijn-zone-claim')->name('zones.claim');
+Route::delete('zones/{name}/claim', [ZoneController::class, 'release'])->where('name', '.+')->middleware('throttle:60,1,magazijn-zone-claim')->name('zones.release');
+Route::get('my-counts', [ZoneController::class, 'myCounts'])->middleware('throttle:120,1,magazijn-my-counts')->name('my-counts');
 Route::get('export', ExportController::class)->middleware('throttle:10,1,magazijn-export')->name('export');
 // MAG-11: products that are not in CAFCA — suggestions ("is het een van deze?"), report, list, count while pending, optional photos
 Route::post('candidates/suggest', [CandidateController::class, 'suggest'])->middleware('throttle:60,1,magazijn-candidate-suggest')->name('candidates.suggest');

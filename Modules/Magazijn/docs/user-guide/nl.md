@@ -215,6 +215,43 @@ Gebruik het wanneer de waarde niet mag worden gebruikt (een foute barcode, een a
 
 De artikelen van het `Inventaris.xlsx` van het kantoor die CAFCA niet kent (bladen 2025 en 2026) worden eenmalig door IT als kandidaten ingeladen met bron [[label:magazijn.candidates.sources.inventaris_2025]] of [[label:magazijn.candidates.sources.inventaris_2026]]: één per artikel, met de locatie uit 2025 wanneer die er is en een telling met het aantal van 2026 (of dat van 2025, zo vermeld). De inlading opnieuw uitvoeren dupliceert nooit een kandidaat.
 
+## Met meerdere mensen tellen: zones {#zones}
+
+De inventaris wordt door meerdere mensen op verschillende momenten gedaan, en niemand mag tellen wat een ander al geteld heeft. Een **zone** is een plaats in het magazijn, herkend aan haar naam. Er zijn twee soorten: de **CAFCA-zones** (de magazijnen die CAFCA kent, dezelfde lijst die de app aanbiedt bij “Locaties toegewezen vanuit de app”) en de **eigen zones** van het kantoor, voor plaatsen die wel in het magazijn bestaan maar niet in CAFCA. Een product hoort bij de zone die zijn getoonde magazijn is: dat van CAFCA, of het magazijn van zijn vanuit de app toegewezen locatie. Over zones wordt nooit iets naar CAFCA geschreven.
+
+Een eigen zone kan, zolang ze actief is, ook gekozen worden als magazijn van een vanuit de app toegewezen locatie. Haar naam is uniek (hoofdletters tellen niet) en kan nooit de naam van een CAFCA-magazijn zijn.
+
+## “Ik tel: zone” en de claim {#zones-claims}
+
+In de app kiest wie een zone gaat tellen die zone (“Ik tel: zone”). Dat legt een zachte **claim** op de zone: anderen zien “bezet door NAAM sinds HH:MM” voor ze kiezen. Het is alleen een waarschuwing, nooit een slot:
+
+- Een zone heeft één claim. Wie een zone kiest die een ander bezet houdt, krijgt eerst een vraag en kan ze toch overnemen.
+- Een claim eindigt vanzelf 30 minuten na de laatste activiteit — elke telling die de houder op een product van de zone bewaart is activiteit — of wanneer de houder de zone loslaat. De tijd staat in `MAGAZIJN_ZONE_CLAIM_MINUTES` (standaard 30).
+- De houder is de aangemelde persoon; bij een gast is het de CAFCA-gebruiker die de gast koos, zodat twee gasten twee verschillende houders zijn.
+- Zolang een zone gekozen is, toont de app alleen haar producten (de nog niet getelde eerst).
+
+## “Al geteld” en “Mijn tellingen” {#zones-warning}
+
+Opent iemand een product dat sinds de datum van “Geteld sinds” (vandaag als er geen datum is) al door een ander geteld is, dan toont de app een kaart die nooit blokkeert: “Al geteld door NAAM, wanneer: aantal”, met “Volgende” en “Opnieuw tellen”. Dezelfde kaart, met dezelfde regel, verschijnt voor een telling die in CAFCA zelf gebeurde.
+
+Het tabblad Account van de app toont “Mijn tellingen vandaag”: de tellingen van de aangemelde persoon (bij een gast: van de gekozen CAFCA-gebruiker), nieuwste eerst.
+
+## De zonespagina {#zones-page}
+
+[[nav:navigation.groups.magazijn > magazijn.zones.navigation_label]] toont de voortgang van ALLE zones: de [[label:magazijn.zones.fields.name]] (met de omschrijving van een eigen zone), het [[label:magazijn.zones.fields.type]] ([[label:magazijn.zones.types.cafca]] of [[label:magazijn.zones.types.own]]), de status, het aantal [[label:magazijn.zones.fields.total]] (actieve producten), hoeveel er [[label:magazijn.zones.fields.counted]] zijn en het percentage, wie de zone bezet houdt en sinds wanneer ([[label:magazijn.zones.fields.claimed_by]], [[label:magazijn.zones.fields.claimed_since]]) en wanneer en door wie ze laatst geteld werd. Het filter [[label:magazijn.filters.counted_since]] is dezelfde datum als in de voorraadlijst: daarmee betekent “geteld” geteld op of na die dag. Het filter [[label:magazijn.zones.fields.type]] en de zoekbalk vernauwen de lijst. Elke kolom sorteert in beide richtingen en lege waarden komen altijd laatst. Inactieve eigen zones staan ook in de lijst, zodat ze opnieuw aangezet kunnen worden; de app biedt ze niet aan.
+
+### [[action:magazijn.zones.actions.create]] {#action-zones-page-create_zone}
+
+Voegt een eigen zone toe: [[label:magazijn.zones.fields.name]] (verplicht, uniek, nooit de naam van een CAFCA-magazijn), een optionele [[label:magazijn.zones.fields.description]] en [[label:magazijn.zones.fields.active]]. Een naam die al bestaat of van CAFCA is, wordt met een melding geweigerd.
+
+### [[action:magazijn.zones.actions.edit]] {#action-zones-page-edit_zone}
+
+Wijzigt de naam, omschrijving of actief-vlag van een eigen zone (CAFCA-zones kunnen niet bewerkt worden: ze komen van CAFCA). Een hernoemde zone behoudt haar claim. Producten die vanuit de app in de zone werden gezet, behouden de oude naam als magazijn: hernoem dus met zorg.
+
+### [[action:magazijn.zones.actions.delete]] {#action-zones-page-delete_zone}
+
+Verwijdert na bevestiging een eigen zone en haar claim. Producten die vanuit de app in de zone werden gezet, behouden de naam als magazijn. Zet [[label:magazijn.zones.fields.active]] liever uit als de zone terug kan komen.
+
 ## CAFCA-synchronisatie {#cafca-sync}
 
 [[nav:navigation.groups.magazijn > magazijn.sync.navigation_label]] begint met een overzicht van drie vakken — [[label:magazijn.sync.summary.last_sync]] (wanneer de laatst afgeronde uitvoering eindigde en hoe ze verliep), [[label:magazijn.sync.summary.products_read]] (in de laatste uitvoering die zonder fouten eindigde) en [[label:magazijn.sync.summary.next_sync]] (het volgende uur waarop de kopie echt loopt: elk uur van 6:00 tot 18:00, dus na 18:00 staat er morgen om 6:00) — en daaronder de tabel met de laatste 20 uitvoeringen van de kopie: de status ([[label:magazijn.sync.status.running]], [[label:magazijn.sync.status.ok]], [[label:magazijn.sync.status.partial]] of [[label:magazijn.sync.status.failed]]), wanneer ze startte en klaar was, hoeveel producten ze las en deactiveerde, en de fout als ze mislukte. Onder de gelezen producten staat +3 of −3: het verschil met de vorige uitvoering die zonder fouten eindigde (mislukte uitvoeringen ertussen tellen niet mee). Elke kolom sorteert in beide richtingen (lege waarden komen laatst) en het filter [[label:magazijn.sync.columns.status]] beperkt de lijst; er worden nooit meer dan de laatste 20 uitvoeringen getoond. Bij een uitvoering met status [[label:magazijn.sync.status.partial]] las ze verdacht weinig producten en deactiveerde ze er daarom geen.

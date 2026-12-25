@@ -294,6 +294,13 @@ php artisan test --testsuite=Modules --filter=Mailing
 - [ ] Rollback = nueva toma de stock con la cantidad anterior (auditoría `magazijn_cafca_writes.quantity_before`); apagar el interruptor + `config:cache`.
 - [ ] Pendiente T0 (proveedor/DBA): login SQL de solo lectura y `magazijn_writer` con permisos mínimos; mientras tanto la seguridad es la lista cerrada de sentencias del código.
 
+### Zonas compartidas (MAG-24)
+
+- [ ] `php artisan migrate`: añade `magazijn_zones` y `magazijn_zone_claims`. Aditiva; no cambia tablas existentes ni toca CAFCA.
+- [ ] `MAGAZIJN_ZONE_CLAIM_MINUTES` ausente (por defecto 30 minutos de inactividad); si se cambia: `config:cache` y reiniciar workers.
+- [ ] Panel Bertels → Magazijn → Zones: el nombre de una zona propia es único (sin distinguir mayúsculas) y nunca el de un almacén de CAFCA; `GET /api/v1/magazijn/warehouses` y «Locatie toewijzen» también ofrecen las zonas propias activas.
+- [ ] Las rutas nuevas (`zones`, `zones/{name}/claim`, `my-counts`) usan el mismo acceso Magazijn y nunca escriben en CAFCA. Rollback: ignorar las tablas (el claim es solo un aviso); la app anterior no las usa.
+
 ### Asistente AI "Invullen met AI" (MAG-15)
 
 **Apagado por defecto** (`MAGAZIJN_AI_ENABLED` ausente o `false`): `POST /api/v1/magazijn/candidates/analyze` responde 503 `ai_disabled` y `/me` da `ai_assistant: false`. Las fotos de la caja se envían al proveedor de AI (hoy Anthropic); el endpoint no las guarda. Todos los usuarios de la app (invitados incluidos) pueden usarlo: límite 10/min por usuario.

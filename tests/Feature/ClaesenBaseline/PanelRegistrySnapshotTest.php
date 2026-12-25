@@ -160,6 +160,7 @@ final class PanelRegistrySnapshotTest extends TestCase
                 \App\Filament\Bertels\Pages\BertelsUsersDocumentation::class,
                 \App\Filament\Bertels\Magazijn\Pages\CafcaSyncPage::class,
                 \App\Filament\Bertels\Magazijn\Pages\MagazijnDocumentation::class,
+                \App\Filament\Bertels\Magazijn\Pages\ZonesPage::class, // MAG-24
             ]),
             $this->sorted($panel->getPages()),
         );

@@ -215,6 +215,43 @@ Use it when the value must not be used (a wrong barcode, another article). Enter
 
 The articles of the office's `Inventaris.xlsx` that CAFCA does not know (sheets 2025 and 2026) are loaded once by IT as candidates with source [[label:magazijn.candidates.sources.inventaris_2025]] or [[label:magazijn.candidates.sources.inventaris_2026]]: one per article, with the location from 2025 when it has one and a count with the 2026 quantity (or the 2025 quantity, noted as such). Running the load again never duplicates a candidate.
 
+## Several people counting: zones {#zones}
+
+The inventory is done by several people at different moments, and they must not count what somebody else already counted. A **zone** is a place of the warehouse, identified by its name. There are two kinds: the **CAFCA zones** (the warehouses CAFCA knows, the same list the app offers for “Locations assigned from the app”) and the **own zones** of the office, for places that exist in the warehouse but not in CAFCA. A product belongs to the zone that is its shown warehouse: the CAFCA one, or the warehouse of its location assigned from the app. Nothing about zones is ever written to CAFCA.
+
+An own zone can also be chosen as the warehouse of a location assigned from the app, as long as it is active. Its name is unique (capitals do not matter) and can never be the name of a CAFCA warehouse.
+
+## “I count: zone” and the claim {#zones-claims}
+
+In the app, the person who starts counting a zone picks it (“Ik tel: zone”). That puts a soft **claim** on the zone: others see “held by NAME since HH:MM” before they pick it. It is only a warning, never a lock:
+
+- One zone has one claim. Whoever picks a zone held by somebody else is asked first, and can take it over anyway.
+- A claim ends by itself 30 minutes after its last activity — every count the holder saves on a product of the zone is activity — or when the holder lets go of the zone. The time is set by `MAGAZIJN_ZONE_CLAIM_MINUTES` (default 30).
+- The holder is the signed-in person; for a guest it is the CAFCA user the guest chose, so two guests are two different holders.
+- While a zone is picked, the app shows only its products (the not yet counted first).
+
+## “Already counted” and “My counts” {#zones-warning}
+
+When a person opens a product that was already counted since the date of “Counted since” (today when no date is set) by somebody else, the app shows a card that never blocks: “Already counted by NAME, when: quantity”, with “Next” and “Count again”. The same card, with the same rule, appears for a count made in CAFCA itself.
+
+The Account tab of the app lists “My counts today”: the counts of the signed-in person (for a guest: of the chosen CAFCA user), newest first.
+
+## The zones page {#zones-page}
+
+[[nav:navigation.groups.magazijn > magazijn.zones.navigation_label]] shows the progress of ALL zones: the [[label:magazijn.zones.fields.name]] (with the description of an own zone), the [[label:magazijn.zones.fields.type]] ([[label:magazijn.zones.types.cafca]] or [[label:magazijn.zones.types.own]]), the status, the number of [[label:magazijn.zones.fields.total]] (active products), how many are [[label:magazijn.zones.fields.counted]] and the percentage, who holds the zone and since when ([[label:magazijn.zones.fields.claimed_by]], [[label:magazijn.zones.fields.claimed_since]]) and when and by whom it was last counted. The filter [[label:magazijn.filters.counted_since]] is the same date as in the stock list: with it, “counted” means counted on or after that day. The filter [[label:magazijn.zones.fields.type]] and the search narrow the list. Every column sorts in both directions and the empty values always come last. Inactive own zones are listed too, so they can be switched on again; the app does not offer them.
+
+### [[action:magazijn.zones.actions.create]] {#action-zones-page-create_zone}
+
+Adds an own zone: [[label:magazijn.zones.fields.name]] (required, unique, never the name of a CAFCA warehouse), an optional [[label:magazijn.zones.fields.description]] and [[label:magazijn.zones.fields.active]]. A name that is taken or belongs to CAFCA is refused with a message.
+
+### [[action:magazijn.zones.actions.edit]] {#action-zones-page-edit_zone}
+
+Changes the name, description or active flag of an own zone (CAFCA zones cannot be edited: they come from CAFCA). A renamed zone keeps its claim. Products that were put in the zone from the app keep the old name as their warehouse, so rename with care.
+
+### [[action:magazijn.zones.actions.delete]] {#action-zones-page-delete_zone}
+
+Deletes an own zone and its claim after you confirm. Products that were put in it from the app keep the name as their warehouse. Use [[label:magazijn.zones.fields.active]] off instead when the zone may come back.
+
 ## CAFCA sync {#cafca-sync}
 
 [[nav:navigation.groups.magazijn > magazijn.sync.navigation_label]] starts with a summary of three cells — [[label:magazijn.sync.summary.last_sync]] (when the last finished run ended and how it went), [[label:magazijn.sync.summary.products_read]] (in the last run that finished without errors) and [[label:magazijn.sync.summary.next_sync]] (the next hour the copy really runs: every hour from 6:00 to 18:00, so after 18:00 it says tomorrow at 6:00) — and then the table with the latest 20 runs of the copy: the status ([[label:magazijn.sync.status.running]], [[label:magazijn.sync.status.ok]], [[label:magazijn.sync.status.partial]] or [[label:magazijn.sync.status.failed]]), when it started and finished, how many products it read and deactivated, and the error if it failed. Under the products read, +3 or −3 is the difference with the previous run that finished without errors (failed runs in between do not count). Every column sorts both ways (empty values come last) and the [[label:magazijn.sync.columns.status]] filter narrows the list; only the latest 20 runs are ever listed. A [[label:magazijn.sync.status.partial]] run read suspiciously few products, so it deactivated none.

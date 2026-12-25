@@ -466,6 +466,11 @@
         min-width: 1110px;
     }
 
+    /* MAG-24: Zones (nine columns of the progress table). */
+    body.fi-panel-bertels .bertels-table-zones .fi-ta-table {
+        min-width: 1110px;
+    }
+
     body.fi-panel-bertels .bertels-table .fi-ta-header-cell {
         height: 2.75rem;
         padding: 0;

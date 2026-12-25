@@ -161,6 +161,13 @@ paths:
             `counted` = `last_counted.at` on or after that day and `pending` = the rest.
           schema: { type: string, enum: [all, counted, pending], default: all }
         - $ref: "#/components/parameters/CountedSince"
+        - name: zone
+          in: query
+          description: >-
+            MAG-24: only the products of this zone (the name of a CAFCA warehouse or of an own zone, any case; see `GET /zones`).
+            A product belongs to the zone equal to its shown `warehouse`. Combines with `search`, `filter` and `counted_since`.
+            An unknown zone gives an empty list.
+          schema: { type: string, maxLength: 100 }
         - name: page
           in: query
           schema: { type: integer, minimum: 1, default: 1 }
@@ -290,12 +297,175 @@ paths:
                   - $ref: "#/components/schemas/Message"
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /zones:
+    get:
+      summary: The zones with their progress, claim and last count (rate limit 120/min)
+      description: >-
+        MAG-24: a zone is identified by its `name`. `type` `cafca` = a warehouse of the CAFCA mirror (the list `GET /warehouses`
+        returns); `own` = a zone the office made in the panel (only the active ones; never the name of a CAFCA warehouse).
+        A product belongs to the zone equal to its shown `warehouse` (CAFCA's, or the one of its app location). `total` = the
+        active products of the zone; `counted` = how many have a `last_counted` (from `counted_since` on when it is given).
+        `claim` = who holds the zone ("Ik tel") while the claim is active, else null; `mine` is true for the current holder
+        (a guest: the CAFCA user the session chose). `last_counted` = the most recent count of any product of the zone, else null.
+        Sorted by name (natural order). Nothing here is written to CAFCA.
+      parameters:
+        - $ref: "#/components/parameters/CountedSince"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Zone" }
+              example:
+                data:
+                  - name: Hal 3
+                    type: own
+                    total: 12
+                    counted: 4
+                    claim: { by: "Jan", since: "2026-12-24T10:00:00+01:00", mine: false }
+                    last_counted: { at: "2026-12-24T10:12:00+01:00", by: "Jan" }
+                  - name: Magazijn
+                    type: cafca
+                    total: 310
+                    counted: 0
+                    claim: null
+                    last_counted: null
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /zones/{name}/claim:
+    post:
+      summary: Take a zone ("Ik tel", rate limit 60/min)
+      description: >-
+        MAG-24: puts the soft claim of the zone on the current user (a guest: on the chosen CAFCA user, so two guests are two
+        holders). A claim ends `claim_minutes` (`MAGAZIJN_ZONE_CLAIM_MINUTES`, default 30) minutes after its last activity; every
+        count the holder saves on a product of the zone is activity. The holder claiming again keeps `since` and restarts the
+        time. A zone held by somebody else answers 409 `zone_claimed` with who and since, unless `force` is true (the app asks
+        first, "Toch overnemen"). `name` is the zone name in any case (URL-encoded); an unknown or inactive zone is 404.
+        Needs the X-XSRF-TOKEN header.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                force: { type: boolean, default: false, description: Take the zone over although somebody else holds it. }
+            example: { force: true }
+      responses:
+        "200":
+          description: The zone is held by the current user now.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [claim]
+                properties:
+                  claim: { $ref: "#/components/schemas/ZoneClaim" }
+              example: { claim: { by: "Jan", since: "2026-12-24T10:00:00+01:00", mine: true } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown (or inactive) zone.
+        "409":
+          description: Somebody else holds the zone and `force` was not true. The claim stays as it was.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, claim]
+                properties:
+                  error: { type: string, enum: [zone_claimed] }
+                  claim:
+                    type: object
+                    required: [by, since]
+                    properties:
+                      by: { type: string, nullable: true }
+                      since: { type: string, format: date-time }
+              example: { error: zone_claimed, claim: { by: "Jan", since: "2026-12-24T10:00:00+01:00" } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+    delete:
+      summary: Let go of a zone ("Zone loslaten", rate limit 60/min)
+      description: >-
+        MAG-24: only the holder can. 204 also when nobody holds the zone (or the claim already expired): there is nothing to
+        release. 403 when somebody else holds it (the claim stays); 404 unknown zone. Needs the X-XSRF-TOKEN header.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Released, or nothing to release.
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown (or inactive) zone.
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /my-counts:
+    get:
+      summary: 'Mijn tellingen: the counts of the current user on a day (rate limit 120/min)'
+      description: >-
+        MAG-24: every count the current user saved on the given day (default today) in the warehouse's time (Europe/Brussels),
+        newest first. For a guest session: the counts of the chosen CAFCA user (guest attribution). A product counted twice
+        appears twice.
+      parameters:
+        - name: date
+          in: query
+          description: A day, `YYYY-MM-DD` (warehouse time); 422 when it is not a real date. Default today.
+          schema: { type: string, format: date, example: "2026-12-24" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [product, quantity, counted_at]
+                      properties:
+                        product:
+                          type: object
+                          required: [id, reference, name, unit]
+                          properties:
+                            id: { type: integer }
+                            reference: { type: string, nullable: true }
+                            name: { type: string }
+                            unit: { type: string, nullable: true }
+                        quantity: { type: number }
+                        counted_at: { type: string, format: date-time }
+              example:
+                data:
+                  - { product: { id: 7, reference: "ARM-LED-400", name: "Led-armatuur sportveld 400 W", unit: "st" }, quantity: 12, counted_at: "2026-12-24T10:12:00+01:00" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /warehouses:
     get:
-      summary: The CAFCA warehouses an app location can be put in
+      summary: The warehouses an app location can be put in
       description: >-
         The distinct warehouse names of the active products of the mirror (the CAFCA
-        `location` names), sorted naturally ("Magazijn 2" before "Magazijn 10").
+        `location` names) plus, since MAG-24, the active own zones of the office (a zone CAFCA does not have),
+        sorted naturally ("Magazijn 2" before "Magazijn 10"). `PUT /products/{product}/location` accepts exactly these names.
       responses:
         "200":
           description: OK
@@ -980,7 +1150,7 @@ components:
         counted_by: { type: string, nullable: true }
     LastCounted:
       type: object
-      required: [at, by, source]
+      required: [at, by, source, mine]
       properties:
         at: { type: string, format: date-time }
         by:
@@ -990,6 +1160,40 @@ components:
             `source` `app`: the user's name, or "Guest of NAME (LOGIN)" for a guest count (MAG-12).
             `source` `cafca`: the CAFCA login of the stock-take row (`user`, else `user_crea`).
         source: { type: string, enum: [app, cafca] }
+        mine:
+          type: boolean
+          description: >-
+            MAG-24: true when the last count is an app count made by the current user, or, for a guest session, by the same
+            CAFCA user the guest chose (guest attribution). Always false for `source` `cafca`. The app uses it for the
+            "Already counted by ..." card instead of comparing the translated `by` text.
+    ZoneClaim:
+      type: object
+      required: [by, since, mine]
+      properties:
+        by: { type: string, nullable: true, description: 'The user''s name, or "Guest of NAME (LOGIN)" for a guest.' }
+        since: { type: string, format: date-time, description: When the current holder took the zone. }
+        mine: { type: boolean }
+    Zone:
+      type: object
+      required: [name, type, total, counted, claim, last_counted]
+      properties:
+        name: { type: string }
+        type: { type: string, enum: [cafca, own] }
+        total: { type: integer, description: Active products of the zone. }
+        counted: { type: integer, description: Products of the zone with a `last_counted` (on or after `counted_since` when given). }
+        claim:
+          nullable: true
+          description: The active claim; null when nobody holds the zone (or it expired).
+          allOf:
+            - $ref: "#/components/schemas/ZoneClaim"
+        last_counted:
+          type: object
+          nullable: true
+          description: The most recent count of any product of the zone.
+          required: [at, by]
+          properties:
+            at: { type: string, format: date-time }
+            by: { type: string, nullable: true }
     Product:
       type: object
       required: [id, cafca_id, reference, barcode, name, brand, unit, warehouse, location, other_locations, location_source, app_location, cafca_quantity, last_counted, last_movement_at, stock, photo_url, pending_suggestions]

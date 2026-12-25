@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Bertels\Magazijn\Pages\CafcaSyncPage;
 use App\Filament\Bertels\Magazijn\Pages\MagazijnDocumentation;
+use App\Filament\Bertels\Magazijn\Pages\ZonesPage;
 use App\Filament\Bertels\Magazijn\Resources\ArchiveResource;
 use App\Filament\Bertels\Magazijn\Resources\CandidateResource;
 use App\Filament\Bertels\Magazijn\Resources\ProductSuggestionResource;
@@ -195,6 +196,8 @@ class BertelsPanelProvider extends PanelProvider
                 // KNX-78: the CAFCA sync status page and the Magazijn guide (classes live in app/Filament/Bertels/Magazijn).
                 CafcaSyncPage::class,
                 MagazijnDocumentation::class,
+                // MAG-24: the zones of the warehouse (CAFCA + own), their claims and progress.
+                ZonesPage::class,
             ])
             ->widgets([])
             // F1/P4+P6 (CLA-460 cont.): the same audited switch back to
