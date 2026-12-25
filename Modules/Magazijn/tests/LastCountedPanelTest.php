@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Modules\Magazijn\Services\LastCounted;
 use Modules\Core\Models\User;
 use Modules\Magazijn\Models\CafcaActivity;
 use Modules\Magazijn\Models\CafcaWrite;
@@ -92,6 +93,29 @@ class LastCountedPanelTest extends TestCase
             ->assertCanNotSeeTableRecords([$cafcaOnly])
             ->filterTable('counted_since', ['counted_since' => '2026-12-11'])
             ->assertCanNotSeeTableRecords([$cafcaOnly, $appOnly]);
+    }
+
+    // Production (2026-12-26): Filament's date picker sends "2026-12-02 00:00:00" (see the URL), which threw
+    // "Trailing data" and broke the page; a datetime counts as its day, and garbage is ignored, never a 500.
+    public function test_the_counted_since_filter_accepts_the_date_pickers_datetime_and_ignores_garbage(): void
+    {
+        $cafcaOnly = $this->product('ARM-LED-400');
+        $appOnly = $this->product('KAB-XVB-3G25');
+        $this->appCount($appOnly, '2026-12-10 10:00:00');
+
+        Livewire::test(ListStock::class)
+            ->filterTable('counted_since', ['counted_since' => '2026-12-02 00:00:00'])
+            ->assertSuccessful()
+            ->assertCanSeeTableRecords([$appOnly])
+            ->assertCanNotSeeTableRecords([$cafcaOnly])
+            ->filterTable('counted_since', ['counted_since' => 'not a date'])
+            ->assertSuccessful()
+            ->assertCanSeeTableRecords([$cafcaOnly, $appOnly]);
+
+        $this->assertSame('2026-12-02', LastCounted::date('2026-12-02 00:00:00'));
+        $this->assertSame('2026-12-02', LastCounted::date('2026-12-02T00:00:00'));
+        $this->assertNull(LastCounted::date('2026-02-30'));
+        $this->assertNull(LastCounted::date('02/12/2026'));
     }
 
     public function test_the_tabs_follow_the_counted_since_date(): void
