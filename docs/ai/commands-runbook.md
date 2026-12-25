@@ -503,6 +503,8 @@ php artisan magazijn:sync
 - Las consultas, siempre sobre la conexión de solo lectura `magazijn_cafca`: `select max(id) from stock_history`; `select art_id, art_type, max([date]) as last_at, count(*) as n from stock_history where id > ? and id <= ? group by art_id, art_type`; `select id, art_id, art_type, [date] as counted_date, [user] as login, user_crea from stock_history where id > ? and id <= ? and source = 11 order by id`.
 - Una fila de inventario que escribió el propio write-back (su id está en `magazijn_cafca_writes.cafca_history_id`) NO es un conteo de CAFCA: cuenta como conteo de la app.
 
+**Zonas y claims («Ik tel: zona», MAG-24).** Varias personas cuentan en momentos distintos; el backend ofrece zonas (los almacenes de CAFCA + las zonas propias de la oficina, tabla `magazijn_zones`), un claim blando por zona (`magazijn_zone_claims`: una fila por zona, titular = el usuario o, para un invitado, el usuario CAFCA elegido) y «Mijn tellingen». Un claim **caduca `MAGAZIJN_ZONE_CLAIM_MINUTES` minutos (por defecto 30) después de su última actividad**; cada conteo que guarda el titular en un producto de la zona la renueva (`StockCounter`). No hay comando ni tarea programada: la caducidad se evalúa al leer (una fila vencida se ignora y la reemplaza el siguiente claim). Cambiar el valor requiere `config:cache` y reiniciar workers. Es solo una advertencia: nunca bloquea un conteo y **nada se escribe en CAFCA**. Migración aditiva `2026_12_29_100000_create_magazijn_zones`.
+
 ---
 
 ### `magazijn:import-candidates` (MAG-11)

@@ -64,14 +64,14 @@ class LastCountedTest extends TestCase
     {
         $this->countAt('ARM-LED-400', '2026-11-30 10:00:00');
 
-        $this->assertSame(['at' => '2026-12-01T09:00:00+01:00', 'by' => 'HG', 'source' => 'cafca'], $this->payload('ARM-LED-400')['last_counted']);
+        $this->assertSame(['at' => '2026-12-01T09:00:00+01:00', 'by' => 'HG', 'source' => 'cafca', 'mine' => false], $this->payload('ARM-LED-400')['last_counted']);
     }
 
     public function test_our_count_newer_than_the_cafca_one_is_the_last_count_with_the_user_name(): void
     {
         $this->countAt('ARM-LED-400', '2026-12-10 10:00:00');
 
-        $this->assertSame(['at' => '2026-12-10T10:00:00+01:00', 'by' => 'Jan', 'source' => 'app'], $this->payload('ARM-LED-400')['last_counted']);
+        $this->assertSame(['at' => '2026-12-10T10:00:00+01:00', 'by' => 'Jan', 'source' => 'app', 'mine' => true], $this->payload('ARM-LED-400')['last_counted']);
     }
 
     public function test_a_product_only_in_our_base_counts_from_here_and_an_untouched_one_has_nothing(): void
@@ -80,7 +80,7 @@ class LastCountedTest extends TestCase
         $this->at('2026-12-12 08:30:00');
         app(StockCounter::class)->record($new, $this->user, '4', 0, (string) Str::uuid());
 
-        $this->assertSame(['at' => '2026-12-12T08:30:00+01:00', 'by' => 'Jan', 'source' => 'app'], $this->payload('NEW-1')['last_counted']);
+        $this->assertSame(['at' => '2026-12-12T08:30:00+01:00', 'by' => 'Jan', 'source' => 'app', 'mine' => true], $this->payload('NEW-1')['last_counted']);
         $untouched = $this->payload('KAB-XVB-3G25');
         $this->assertNull($untouched['last_counted']);
         $this->assertNull($untouched['last_movement_at']);
@@ -101,7 +101,7 @@ class LastCountedTest extends TestCase
         app(ProductMirror::class)->sync();
 
         $last = $this->payload('ARM-LED-400');
-        $this->assertSame(['at' => '2026-12-24T09:00:00+01:00', 'by' => 'Lien Smet', 'source' => 'app'], $last['last_counted']);
+        $this->assertSame(['at' => '2026-12-24T09:00:00+01:00', 'by' => 'Lien Smet', 'source' => 'app', 'mine' => false], $last['last_counted']);
         $this->assertSame('2026-12-24T10:05:00+01:00', $last['last_movement_at'], 'the write is still a movement of the article');
     }
 
@@ -117,7 +117,59 @@ class LastCountedTest extends TestCase
 
         $last = $this->payload('KAB-XVB-3G25')['last_counted'];
 
-        $this->assertSame(['at' => '2026-12-15T11:00:00+01:00', 'by' => __('magazijn.guest.label', ['name' => 'Jan Peeters', 'login' => 'JP']), 'source' => 'app'], $last);
+        $this->assertSame(['at' => '2026-12-15T11:00:00+01:00', 'by' => __('magazijn.guest.label', ['name' => 'Jan Peeters', 'login' => 'JP']), 'source' => 'app', 'mine' => false], $last);
+    }
+
+    // MAG-24 S6b: `mine` = the last count is an app count made by the current user (a guest: by the same chosen CAFCA user)
+    public function test_mine_is_true_for_my_own_count_and_false_for_another_users(): void
+    {
+        $this->countAt('ARM-LED-400', '2026-12-10 10:00:00');
+        $eva = $this->officeUser(['name' => 'Eva', 'email' => 'eva@bertels.test']);
+
+        $this->assertTrue($this->payload('ARM-LED-400')['last_counted']['mine']);
+        $this->actingAs($eva);
+        $other = collect($this->getJson(self::BASE.'/products?search=ARM-LED-400')->assertOk()->json('data'))->firstWhere('reference', 'ARM-LED-400');
+        $this->assertSame(['at' => '2026-12-10T10:00:00+01:00', 'by' => 'Jan', 'source' => 'app', 'mine' => false], $other['last_counted']);
+    }
+
+    public function test_mine_is_never_true_for_a_cafca_count(): void
+    {
+        $this->assertSame('cafca', $this->payload('ARM-LED-400')['last_counted']['source']);
+        $this->assertFalse($this->payload('ARM-LED-400')['last_counted']['mine']);
+    }
+
+    public function test_mine_follows_the_chosen_cafca_user_of_a_guest_session_not_the_label_text(): void
+    {
+        $this->mirrorCafcaUsers();
+        config(['magazijn.guest.enabled' => true]);
+        $spa = fn () => $this->withHeaders(['Origin' => 'http://localhost']);
+        $product = $this->product('KAB-XVB-3G25');
+        $mine = fn () => collect($spa()->getJson(self::BASE.'/products?search=KAB-XVB-3G25')->assertOk()->json('data'))->firstWhere('reference', 'KAB-XVB-3G25')['last_counted']['mine'];
+
+        $spa()->postJson(self::BASE.'/guest/login', ['cafca_user_id' => 1])->assertOk();
+        $spa()->postJson(self::BASE."/products/{$product->id}/counts", ['quantity' => 2, 'expected_version' => 0, 'client_uuid' => (string) Str::uuid()])->assertCreated();
+        $this->assertTrue($mine(), 'the same guest');
+
+        $spa()->postJson(self::BASE.'/guest/logout')->assertNoContent();
+        $spa()->postJson(self::BASE.'/guest/login', ['cafca_user_id' => 6])->assertOk();
+        $this->assertFalse($mine(), 'another guest');
+
+        $spa()->postJson(self::BASE.'/guest/logout')->assertNoContent();
+        $spa()->postJson(self::BASE.'/guest/login', ['cafca_user_id' => 1])->assertOk();
+        $this->assertTrue($mine(), 'the first guest again');
+    }
+
+    public function test_a_guest_does_not_own_the_count_of_a_user(): void
+    {
+        $this->mirrorCafcaUsers();
+        config(['magazijn.guest.enabled' => true]);
+        $this->countAt('ARM-LED-400', '2026-12-10 10:00:00');
+        $spa = fn () => $this->withHeaders(['Origin' => 'http://localhost']);
+
+        $spa()->postJson(self::BASE.'/guest/login', ['cafca_user_id' => 1])->assertOk();
+        $row = collect($spa()->getJson(self::BASE.'/products?search=ARM-LED-400')->assertOk()->json('data'))->firstWhere('reference', 'ARM-LED-400');
+        $this->assertSame('app', $row['last_counted']['source']);
+        $this->assertFalse($row['last_counted']['mine']);
     }
 
     // S4

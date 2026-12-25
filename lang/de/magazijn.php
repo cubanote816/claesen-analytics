@@ -376,4 +376,51 @@ return [
             'rejected_title' => 'Abgelehnt',
         ],
     ],
+    // MAG-24: zones (CAFCA warehouses + own zones of the office), their soft claim and progress.
+    'zones' => [
+        'navigation_label' => 'Zonen',
+        'title' => 'Zonen',
+        'description' => 'Die Zonen des Lagers: die CAFCA-Lager und die eigenen Zonen des Büros (Orte, die CAFCA nicht kennt). Solange jemand in der App eine Zone zählt («Ich zähle: Zone»), gilt sie bis :minutes Minuten nach der letzten Aktivität als belegt. Hier wird nichts nach CAFCA geschrieben.',
+        'model_label' => 'Zone',
+        'plural_model_label' => 'Zonen',
+        'name_taken' => 'Es gibt bereits eine Zone mit diesem Namen.',
+        'name_is_cafca' => 'Das ist der Name eines CAFCA-Lagers: diese Zone gibt es schon.',
+        'progress' => ':percent% gezählt',
+        'fields' => [
+            'name' => 'Name',
+            'description' => 'Beschreibung',
+            'type' => 'Typ',
+            'active' => 'Aktiv',
+            'active_help' => 'Eine inaktive Zone wird in der App nicht angeboten und kann nicht als Lager für einen Standort gewählt werden.',
+            'status' => 'Status',
+            'total' => 'Produkte',
+            'counted' => 'Gezählt',
+            'claimed_by' => 'Belegt von',
+            'claimed_since' => 'Belegt seit',
+            'last_counted_at' => 'Zuletzt gezählt',
+            'last_counted_by' => 'Zuletzt gezählt von',
+        ],
+        'types' => [
+            'cafca' => 'CAFCA',
+            'own' => 'Eigene Zone',
+        ],
+        'statuses' => [
+            'active' => 'Aktiv',
+            'inactive' => 'Inaktiv',
+        ],
+        'actions' => [
+            'create' => 'Neue Zone',
+            'edit' => 'Zone bearbeiten',
+            'delete' => 'Zone löschen',
+            'save' => 'Speichern',
+        ],
+        'modal' => [
+            'delete_description' => 'Die Zone wird samt Belegung gelöscht. Produkte, die von der App aus in diese Zone gelegt wurden, behalten den Namen als Lager.',
+        ],
+        'notifications' => [
+            'created_title' => 'Zone angelegt',
+            'updated_title' => 'Zone gespeichert',
+            'deleted_title' => 'Zone gelöscht',
+        ],
+    ],
 ];

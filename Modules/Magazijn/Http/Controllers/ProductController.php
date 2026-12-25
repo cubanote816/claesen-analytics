@@ -21,6 +21,7 @@ use Modules\Magazijn\Services\LastCounted;
 use Modules\Magazijn\Services\ProductMirror;
 use Modules\Magazijn\Services\ProductSuggestions;
 use Modules\Magazijn\Services\StockCounter;
+use Modules\Magazijn\Services\Zones;
 use Modules\Magazijn\Support\MagazijnAccess;
 
 class ProductController extends Controller
@@ -56,7 +57,10 @@ class ProductController extends Controller
             'filter' => ['nullable', 'in:all,counted,pending'],
             // MAG-23 S6: «counted» means a combined last count (app or CAFCA) at or after this day
             'counted_since' => ['nullable', 'date_format:Y-m-d'],
+            // MAG-24: only the products of this zone (the name of a CAFCA warehouse or of an own zone)
+            'zone' => ['nullable', 'string', 'max:'.Zones::MAX_NAME],
         ]);
+        $zone = trim((string) ($data['zone'] ?? ''));
         $filter = $data['filter'] ?? 'all';
         $search = addcslashes($data['search'] ?? '', '%_\\');
         $since = $data['counted_since'] ?? null;
@@ -65,6 +69,7 @@ class ProductController extends Controller
             Product::with(Product::PAYLOAD)
                 ->where('is_active', true)
                 ->when($search !== '', fn ($q) => $q->whereAny(['cafca_id', 'reference', 'barcode', 'name', 'location', 'other_locations', 'app_position', 'app_warehouse'], 'like', "%$search%"))
+                ->when($zone !== '', fn ($q) => $q->whereRaw(Zones::zoneSql().' = ?', [$zone]))
                 ->when($filter === 'counted', fn ($q) => LastCounted::scope($q, 'counted', $since))
                 ->when($filter === 'pending', fn ($q) => LastCounted::scope($q, 'pending', $since))
                 // The location shown: the one from the app when CAFCA has no position (KNX-83)

@@ -19,9 +19,10 @@ Backend (claesen-analytics, branch `feat/mag-24-shared-inventory` from `main`) +
 
 ## Tasks
 
-- T1 — Backend S2–S5, S7. Route: worker. Commit: pending.
-- T2 — App S6 (+ app docs). Route: worker (parallel; contract S4). Commit: pending.
+- T1 — Backend S2–S5, S7. Route: worker. Commit: MAG-24 backend commit (see git log). Evidence: ZonesApiTest RED 29 → 29 passed; `mine` RED 9 → LastCountedTest 14 passed; ZonesPanelTest 19 passed; closing set 766 passed; route snapshots +5.
+- T2 — App S6 (+ app docs). Route: worker (parallel; contract S4). Commit: app 839081d (+ uses last_counted.mine) and a8ebfe0 (list badge follows the counted rule incl. CAFCA counts — user report on HG's December counts); vitest 184, e2e 49, build OK.
 
 ## Log
 
 - L1 — Brainstorm, zone decision and GO (2026-12-25), S1. MAG-23 in production (backend c0e2e21f, app 776c0c3d; stock_history has ~64k rows, read in one run).
+- L2 — Parent asked the backend for `last_counted.mine` (guest labels are locale-dependent: "Guest of …" vs "Gast van …"). Zones panel is a standalone page (CAFCA zones are not rows); no sort column; claiming a zone does not release the holder's other claims (the app releases the old one).

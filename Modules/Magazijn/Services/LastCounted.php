@@ -3,6 +3,7 @@
 namespace Modules\Magazijn\Services;
 
 use Carbon\CarbonInterface;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Modules\Magazijn\Models\Product;
@@ -35,6 +36,28 @@ final class LastCounted
         }
 
         return $cafca === null ? null : ['at' => $cafca, 'by' => $activity->counted_by, 'source' => self::CAFCA];
+    }
+
+    /**
+     * MAG-24 S6b: the last count is an app count made by `$user`; for the guest account, by the same CAFCA user the guest session
+     * chose (the app must not compare the translated `by` text). Always false for a CAFCA stock-take.
+     */
+    public static function mine(Product $product, ?Authenticatable $user): bool
+    {
+        $last = self::for($product);
+
+        if ($user === null || $last === null || $last['source'] !== self::APP || (int) $product->stock?->counted_by !== (int) $user->getAuthIdentifier()) {
+            return false;
+        }
+
+        $guest = app(GuestMode::class);
+        if (! $guest->isGuestAccount($user)) {
+            return true;
+        }
+
+        $chosen = $guest->selectedId();
+
+        return $chosen !== null && $product->counts()->latest('id')->first()?->guest_cafca_user_id === $chosen;
     }
 
     /** Who of our side counted last: the user's name, "Gast van X (LOGIN)" for a guest (MAG-12). */

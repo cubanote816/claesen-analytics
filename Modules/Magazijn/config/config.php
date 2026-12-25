@@ -50,6 +50,12 @@ return [
         'cap' => (int) env('MAGAZIJN_HISTORY_CAP', 500000),
     ],
 
+    // MAG-24 S3: «Ik tel: <zone>», the soft claim of a zone while somebody counts it.
+    'zones' => [
+        // The claim expires this many minutes after its last activity (a count of the holder in the zone is activity).
+        'claim_minutes' => (int) env('MAGAZIJN_ZONE_CLAIM_MINUTES', 30),
+    ],
+
     // KNX-85: writing the counted stock back to CAFCA (one stock-take per article, signed by the user).
     'cafca_writeback' => [
         // Kill switch, OFF by default: while false nothing can reach CAFCA and the UI hides the actions.

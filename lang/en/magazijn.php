@@ -376,4 +376,51 @@ return [
             'rejected_title' => 'Rejected',
         ],
     ],
+    // MAG-24: zones (CAFCA warehouses + own zones of the office), their soft claim and progress.
+    'zones' => [
+        'navigation_label' => 'Zones',
+        'title' => 'Zones',
+        'description' => 'The zones of the warehouse: the CAFCA warehouses and the own zones of the office (places CAFCA does not know). While somebody counts a zone in the app («I count: zone») it shows as held until :minutes minutes after the last activity. Nothing here is written to CAFCA.',
+        'model_label' => 'zone',
+        'plural_model_label' => 'Zones',
+        'name_taken' => 'There is already a zone with this name.',
+        'name_is_cafca' => 'This is the name of a CAFCA warehouse: that zone already exists.',
+        'progress' => ':percent% counted',
+        'fields' => [
+            'name' => 'Name',
+            'description' => 'Description',
+            'type' => 'Type',
+            'active' => 'Active',
+            'active_help' => 'An inactive zone is not offered in the app and cannot be chosen as a warehouse for a location.',
+            'status' => 'Status',
+            'total' => 'Products',
+            'counted' => 'Counted',
+            'claimed_by' => 'Held by',
+            'claimed_since' => 'Held since',
+            'last_counted_at' => 'Last counted',
+            'last_counted_by' => 'Last counted by',
+        ],
+        'types' => [
+            'cafca' => 'CAFCA',
+            'own' => 'Own zone',
+        ],
+        'statuses' => [
+            'active' => 'Active',
+            'inactive' => 'Inactive',
+        ],
+        'actions' => [
+            'create' => 'New zone',
+            'edit' => 'Edit zone',
+            'delete' => 'Delete zone',
+            'save' => 'Save',
+        ],
+        'modal' => [
+            'delete_description' => 'The zone is deleted with its claim. Products that were put in it from the app keep the name as their warehouse.',
+        ],
+        'notifications' => [
+            'created_title' => 'Zone created',
+            'updated_title' => 'Zone saved',
+            'deleted_title' => 'Zone deleted',
+        ],
+    ],
 ];

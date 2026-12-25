@@ -376,4 +376,51 @@ return [
             'rejected_title' => 'Refusé',
         ],
     ],
+    // MAG-24: zones (CAFCA warehouses + own zones of the office), their soft claim and progress.
+    'zones' => [
+        'navigation_label' => 'Zones',
+        'title' => 'Zones',
+        'description' => 'Les zones de l\'entrepôt : les magasins CAFCA et les zones propres du bureau (endroits que CAFCA ne connaît pas). Tant que quelqu\'un compte une zone dans l\'app («Je compte : zone»), elle est occupée jusqu\'à :minutes minutes après la dernière activité. Rien n\'est écrit dans CAFCA.',
+        'model_label' => 'zone',
+        'plural_model_label' => 'Zones',
+        'name_taken' => 'Une zone porte déjà ce nom.',
+        'name_is_cafca' => 'C\'est le nom d\'un magasin CAFCA : cette zone existe déjà.',
+        'progress' => ':percent% comptés',
+        'fields' => [
+            'name' => 'Nom',
+            'description' => 'Description',
+            'type' => 'Type',
+            'active' => 'Active',
+            'active_help' => 'Une zone inactive n\'est pas proposée dans l\'app et ne peut pas être choisie comme magasin pour un emplacement.',
+            'status' => 'Statut',
+            'total' => 'Produits',
+            'counted' => 'Comptés',
+            'claimed_by' => 'Occupée par',
+            'claimed_since' => 'Occupée depuis',
+            'last_counted_at' => 'Dernier comptage',
+            'last_counted_by' => 'Dernier comptage par',
+        ],
+        'types' => [
+            'cafca' => 'CAFCA',
+            'own' => 'Zone propre',
+        ],
+        'statuses' => [
+            'active' => 'Active',
+            'inactive' => 'Inactive',
+        ],
+        'actions' => [
+            'create' => 'Nouvelle zone',
+            'edit' => 'Modifier la zone',
+            'delete' => 'Supprimer la zone',
+            'save' => 'Enregistrer',
+        ],
+        'modal' => [
+            'delete_description' => 'La zone est supprimée avec son occupation. Les produits placés dans cette zone depuis l\'app gardent le nom comme magasin.',
+        ],
+        'notifications' => [
+            'created_title' => 'Zone créée',
+            'updated_title' => 'Zone enregistrée',
+            'deleted_title' => 'Zone supprimée',
+        ],
+    ],
 ];

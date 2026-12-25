@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Bertels\Magazijn\Actions;
+
+use Filament\Actions\Action;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Component;
+use Modules\Magazijn\Models\Zone;
+use Modules\Magazijn\Services\Zones;
+use Modules\Magazijn\Support\MagazijnAccess;
+
+/**
+ * MAG-24 S5: the office manages its own zones (the ones CAFCA does not have): create, edit, delete. The rules (name unique
+ * case-insensitively, never a CAFCA warehouse name) live in Zones, the same code the API's zone list reads.
+ */
+final class ZoneActions
+{
+    public static function create(): Action
+    {
+        return Action::make('create_zone')
+            ->label(fn (): string => __('magazijn.zones.actions.create'))
+            ->icon('heroicon-o-plus')
+            ->color('primary')
+            ->visible(fn (): bool => MagazijnAccess::allows())
+            ->modalHeading(fn (): string => __('magazijn.zones.actions.create'))
+            ->modalSubmitActionLabel(fn (): string => __('magazijn.zones.actions.save'))
+            ->fillForm(['is_active' => true])
+            ->schema(fn (): array => self::fields(null))
+            ->action(function (array $data): void {
+                abort_unless(MagazijnAccess::allows(), 403);
+
+                app(Zones::class)->saveOwn(null, $data);
+                self::saved('created_title');
+            });
+    }
+
+    public static function edit(): Action
+    {
+        return Action::make('edit_zone')
+            ->label(fn (): string => __('magazijn.zones.actions.edit'))
+            ->icon('heroicon-o-pencil-square')
+            ->visible(fn ($record): bool => MagazijnAccess::allows() && self::isOwn($record))
+            ->modalHeading(fn ($record): string => __('magazijn.zones.actions.edit').' — '.($record['name'] ?? ''))
+            ->modalSubmitActionLabel(fn (): string => __('magazijn.zones.actions.save'))
+            ->fillForm(fn ($record): array => ['name' => $record['name'], 'description' => $record['description'], 'is_active' => $record['active']])
+            ->schema(fn ($record): array => self::fields((int) $record['id']))
+            ->action(function (array $data, $record): void {
+                abort_unless(MagazijnAccess::allows() && self::isOwn($record), 403);
+
+                app(Zones::class)->saveOwn(Zone::query()->findOrFail($record['id']), $data);
+                self::saved('updated_title');
+            });
+    }
+
+    public static function delete(): Action
+    {
+        return Action::make('delete_zone')
+            ->label(fn (): string => __('magazijn.zones.actions.delete'))
+            ->icon('heroicon-o-trash')
+            ->visible(fn ($record): bool => MagazijnAccess::allows() && self::isOwn($record))
+            ->requiresConfirmation()
+            ->modalHeading(fn ($record): string => __('magazijn.zones.actions.delete').' — '.($record['name'] ?? ''))
+            ->modalDescription(fn (): string => __('magazijn.zones.modal.delete_description'))
+            ->modalSubmitActionLabel(fn (): string => __('magazijn.zones.actions.delete'))
+            ->action(function ($record): void {
+                abort_unless(MagazijnAccess::allows() && self::isOwn($record), 403);
+
+                app(Zones::class)->deleteOwn(Zone::query()->findOrFail($record['id']));
+                self::saved('deleted_title');
+            });
+    }
+
+    /** @param array<string, mixed>|mixed $record a row of the zones table */
+    private static function isOwn(mixed $record): bool
+    {
+        return is_array($record) && ($record['type'] ?? null) === Zones::OWN && isset($record['id']);
+    }
+
+    private static function saved(string $title): void
+    {
+        Notification::make()->title(__("magazijn.zones.notifications.$title"))->success()->send();
+    }
+
+    /** @return list<Component> */
+    private static function fields(?int $ignoreId): array
+    {
+        return [
+            TextInput::make('name')
+                ->label(fn (): string => __('magazijn.zones.fields.name'))
+                ->required()
+                ->maxLength(Zones::MAX_NAME)
+                ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($ignoreId): void {
+                    if (($error = app(Zones::class)->nameError((string) $value, $ignoreId)) !== null) {
+                        $fail($error);
+                    }
+                }),
+            Textarea::make('description')
+                ->label(fn (): string => __('magazijn.zones.fields.description'))
+                ->maxLength(255)
+                ->rows(2),
+            Toggle::make('is_active')
+                ->label(fn (): string => __('magazijn.zones.fields.active'))
+                ->helperText(fn (): string => __('magazijn.zones.fields.active_help'))
+                ->default(true),
+        ];
+    }
+}

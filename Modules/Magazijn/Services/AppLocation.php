@@ -25,13 +25,24 @@ class AppLocation
      *
      * @return list<string>
      */
-    public function warehouses(): array
+    public function cafcaWarehouses(): array
     {
         $names = Product::query()->where('is_active', true)->whereNotNull('warehouse')->where('warehouse', '<>', '')
             ->distinct()->pluck('warehouse')->map(fn (string $name) => trim($name))->unique()->all();
         usort($names, 'strnatcasecmp');
 
         return array_values($names);
+    }
+
+    /**
+     * The warehouses an app location can be put in: CAFCA's and (MAG-24) the active own zones of the office, in natural
+     * order. An own zone never has the name of a CAFCA warehouse (Zones).
+     *
+     * @return list<string>
+     */
+    public function warehouses(): array
+    {
+        return array_column(app(Zones::class)->definitions(), 'name');
     }
 
     /** An active article that has no position in CAFCA. */

@@ -18,7 +18,7 @@ class StockCounter
      */
     public function record(Product $product, Authenticatable $user, string $quantity, int $expectedVersion, string $clientUuid): StockCount
     {
-        return DB::transaction(function () use ($product, $user, $quantity, $expectedVersion, $clientUuid) {
+        $count = DB::transaction(function () use ($product, $user, $quantity, $expectedVersion, $clientUuid) {
             // Bloquear el producto serializa también el primer conteo, cuando aún no hay fila de stock
             Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
 
@@ -52,5 +52,10 @@ class StockCounter
 
             return $count;
         }, attempts: 3);
+
+        // MAG-24 S3: a count of the holder in the zone keeps its claim alive. The count is already saved: a failure here only reports.
+        rescue(fn () => app(Zones::class)->touch($product, $user));
+
+        return $count;
     }
 }

@@ -376,4 +376,51 @@ return [
             'rejected_title' => 'Afgewezen',
         ],
     ],
+    // MAG-24: zones (CAFCA warehouses + own zones of the office), their soft claim and progress.
+    'zones' => [
+        'navigation_label' => 'Zones',
+        'title' => 'Zones',
+        'description' => 'De zones van het magazijn: de CAFCA-magazijnen en de eigen zones van het kantoor (plaatsen die CAFCA niet kent). Zolang iemand in de app een zone telt («Ik tel: zone») staat ze als bezet tot :minutes minuten na de laatste activiteit. Hier wordt niets naar CAFCA geschreven.',
+        'model_label' => 'zone',
+        'plural_model_label' => 'Zones',
+        'name_taken' => 'Er bestaat al een zone met deze naam.',
+        'name_is_cafca' => 'Dit is de naam van een CAFCA-magazijn: die zone bestaat al.',
+        'progress' => ':percent% geteld',
+        'fields' => [
+            'name' => 'Naam',
+            'description' => 'Omschrijving',
+            'type' => 'Type',
+            'active' => 'Actief',
+            'active_help' => 'Een inactieve zone wordt in de app niet aangeboden en kan niet als magazijn voor een locatie gekozen worden.',
+            'status' => 'Status',
+            'total' => 'Producten',
+            'counted' => 'Geteld',
+            'claimed_by' => 'Bezet door',
+            'claimed_since' => 'Bezet sinds',
+            'last_counted_at' => 'Laatst geteld',
+            'last_counted_by' => 'Laatst geteld door',
+        ],
+        'types' => [
+            'cafca' => 'CAFCA',
+            'own' => 'Eigen zone',
+        ],
+        'statuses' => [
+            'active' => 'Actief',
+            'inactive' => 'Inactief',
+        ],
+        'actions' => [
+            'create' => 'Nieuwe zone',
+            'edit' => 'Zone bewerken',
+            'delete' => 'Zone verwijderen',
+            'save' => 'Opslaan',
+        ],
+        'modal' => [
+            'delete_description' => 'De zone wordt samen met haar claim verwijderd. Producten die vanuit de app in deze zone zijn gezet, behouden de naam als magazijn.',
+        ],
+        'notifications' => [
+            'created_title' => 'Zone aangemaakt',
+            'updated_title' => 'Zone opgeslagen',
+            'deleted_title' => 'Zone verwijderd',
+        ],
+    ],
 ];
