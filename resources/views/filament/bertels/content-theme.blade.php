@@ -457,8 +457,9 @@
         min-width: 1110px;
     }
 
+    /* MAG-23: Last counted + Last movement. Content width at 1500 px with the sidebar is about 1116 px: no horizontal scroll. */
     body.fi-panel-bertels .bertels-table-stock .fi-ta-table {
-        min-width: 1040px;
+        min-width: 1110px;
     }
 
     body.fi-panel-bertels .bertels-table-archive .fi-ta-table {
@@ -537,6 +538,24 @@
     body.fi-panel-bertels .bertels-photo-cell {
         display: flex;
         align-items: center;
+    }
+
+    /* MAG-23: «Last counted» cell of Stock: the date and the origin badge (App | CAFCA) on one line. */
+    body.fi-panel-bertels .bertels-last-counted {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        white-space: nowrap;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+    }
+
+    body.fi-panel-bertels .bertels-last-counted .fi-badge {
+        flex: none;
+    }
+
+    body.fi-panel-bertels .bertels-last-counted-empty {
+        color: #85858b;
     }
 
     body.fi-panel-bertels .bertels-photo {

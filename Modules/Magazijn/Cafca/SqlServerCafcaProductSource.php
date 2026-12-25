@@ -4,13 +4,15 @@ namespace Modules\Magazijn\Cafca;
 
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Modules\Magazijn\Services\CafcaWriteBack;
 
 /**
  * Lee las tablas reales de CAFCA: stock, vendor, stock_location y location.
  * No necesita vistas ni permisos nuevos: solo SELECT.
  */
-final class SqlServerCafcaProductSource implements CafcaProductSource
+final class SqlServerCafcaProductSource implements CafcaHistorySource, CafcaProductSource
 {
     public function __construct(
         private readonly Connection $connection,
@@ -82,6 +84,41 @@ final class SqlServerCafcaProductSource implements CafcaProductSource
             ->orderBy('s.descr_l1')
             ->limit($limit)
             ->get());
+    }
+
+    public function maxHistoryId(): int
+    {
+        return (int) $this->connection->scalar('select max(id) from stock_history');
+    }
+
+    /**
+     * MAG-23 S5: two SELECTs over one id range (the primary key, so a range scan, never a scan of the whole table):
+     * the last movement date per article, and the stock-take rows themselves (few). Nothing else is read.
+     */
+    public function historyChunk(int $afterId, int $untilId): HistoryChunk
+    {
+        $range = [$afterId, $untilId];
+        $stamp = static fn (mixed $date): ?string => $date === null || trim((string) $date) === '' ? null : Carbon::parse((string) $date)->format('Y-m-d H:i:s');
+
+        $rows = 0;
+        $movements = [];
+        foreach ($this->connection->select('select art_id, art_type, max([date]) as last_at, count(*) as n from stock_history where id > ? and id <= ? group by art_id, art_type', $range) as $row) {
+            $rows += (int) $row->n;
+            if (($at = $stamp($row->last_at)) !== null) {
+                $movements[$row->art_id.'-'.$row->art_type] = $at;
+            }
+        }
+
+        $counts = [];
+        foreach ($this->connection->select('select id, art_id, art_type, [date] as counted_date, [user] as login, user_crea from stock_history where id > ? and id <= ? and source = '.CafcaWriteBack::SOURCE_STOCK_TAKE.' order by id', $range) as $row) {
+            if (($at = $stamp($row->counted_date)) === null) {
+                continue;
+            }
+            $login = trim((string) ($row->login ?? '')) ?: trim((string) ($row->user_crea ?? ''));
+            $counts[] = ['cafcaId' => $row->art_id.'-'.$row->art_type, 'id' => (int) $row->id, 'at' => $at, 'by' => $login === '' ? null : mb_substr($login, 0, 50)];
+        }
+
+        return new HistoryChunk($rows, $movements, $counts);
     }
 
     private function query(): Builder

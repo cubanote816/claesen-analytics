@@ -65,6 +65,8 @@ class AppLocationApiTest extends TestCase
                 'location_source' => 'app',
                 'app_location' => ['warehouse' => 'Magazijn', 'position' => 'B-12', 'by' => 'Jan', 'at' => now()->toIso8601String()],
                 'cafca_quantity' => null,
+                'last_counted' => null,
+                'last_movement_at' => null,
                 'stock' => null,
                 'photo_url' => null,
                 'pending_suggestions' => [],

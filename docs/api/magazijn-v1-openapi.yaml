@@ -135,6 +135,8 @@ paths:
   /summary:
     get:
       summary: Counting progress totals
+      parameters:
+        - $ref: "#/components/parameters/CountedSince"
       responses:
         "200":
           description: OK
@@ -154,7 +156,11 @@ paths:
           schema: { type: string, maxLength: 100 }
         - name: filter
           in: query
+          description: >-
+            MAG-23: `counted` = the product has a `last_counted` (app or CAFCA), `pending` = it has none; with `counted_since`,
+            `counted` = `last_counted.at` on or after that day and `pending` = the rest.
           schema: { type: string, enum: [all, counted, pending], default: all }
+        - $ref: "#/components/parameters/CountedSince"
         - name: page
           in: query
           schema: { type: integer, minimum: 1, default: 1 }
@@ -856,6 +862,14 @@ components:
       in: cookie
       name: laravel_session
       description: Sanctum SPA session cookie; POST also needs X-XSRF-TOKEN.
+  parameters:
+    CountedSince:
+      name: counted_since
+      in: query
+      description: >-
+        MAG-23: a day, `YYYY-MM-DD` (warehouse time). With it, "counted" means `last_counted.at` on or after that day
+        (our count or a CAFCA stock-take); without it, "counted" means any `last_counted`. 422 when it is not a real date.
+      schema: { type: string, format: date, example: "2026-12-01" }
   responses:
     Unauthenticated:
       description: No session (expired).
@@ -949,7 +963,11 @@ components:
       required: [total, counted, counted_today, last_sync]
       properties:
         total: { type: integer, description: Active products. }
-        counted: { type: integer }
+        counted:
+          type: integer
+          description: >-
+            MAG-23: active products with a combined `last_counted` (our count or a CAFCA stock-take); with `counted_since`,
+            those whose `last_counted.at` is on or after that day.
         counted_today: { type: integer }
         last_sync: { type: string, format: date-time, nullable: true }
     Stock:
@@ -960,9 +978,21 @@ components:
         version: { type: integer }
         counted_at: { type: string, format: date-time }
         counted_by: { type: string, nullable: true }
+    LastCounted:
+      type: object
+      required: [at, by, source]
+      properties:
+        at: { type: string, format: date-time }
+        by:
+          type: string
+          nullable: true
+          description: >-
+            `source` `app`: the user's name, or "Guest of NAME (LOGIN)" for a guest count (MAG-12).
+            `source` `cafca`: the CAFCA login of the stock-take row (`user`, else `user_crea`).
+        source: { type: string, enum: [app, cafca] }
     Product:
       type: object
-      required: [id, cafca_id, reference, barcode, name, brand, unit, warehouse, location, other_locations, location_source, app_location, stock, photo_url, pending_suggestions]
+      required: [id, cafca_id, reference, barcode, name, brand, unit, warehouse, location, other_locations, location_source, app_location, cafca_quantity, last_counted, last_movement_at, stock, photo_url, pending_suggestions]
       properties:
         id: { type: integer }
         cafca_id: { type: string, description: 'art_id-art_type, for example "10100-1".' }
@@ -1003,6 +1033,22 @@ components:
           description: null unless `location_source` is `app`.
           allOf:
             - $ref: "#/components/schemas/AppLocation"
+        last_counted:
+          nullable: true
+          description: >-
+            MAG-23: the most recent of our last count (app, panel or guest) and the last CAFCA stock-take (`stock_history`,
+            source 11), with where it came from. A CAFCA stock-take row that our own write-back made is the app count, never
+            a CAFCA one. A tie goes to the app. null = never counted, here or in CAFCA. Unlike `stock`, it can be a CAFCA
+            count of a product that was never counted in the app.
+          allOf:
+            - $ref: "#/components/schemas/LastCounted"
+        last_movement_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            MAG-23: the date of the last `stock_history` row of the article, of any type (in, out, count...), as of the last
+            incremental read during the mirror sync. null = CAFCA has no movement for it (or it was not read yet).
         stock:
           nullable: true
           description: null until the product has been counted.

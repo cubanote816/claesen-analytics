@@ -5,6 +5,7 @@ namespace Modules\Magazijn\Services;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Modules\Magazijn\Cafca\CafcaHistorySource;
 use Modules\Magazijn\Cafca\CafcaProduct;
 use Modules\Magazijn\Cafca\CafcaProductSource;
 use Modules\Magazijn\Models\LocationChange;
@@ -52,12 +53,21 @@ class ProductMirror
                     ->update(['is_active' => false])
                 : 0;
 
+            // MAG-23 S5: the incremental, capped read of stock_history. A failure there never fails the product copy.
+            $history = config('magazijn.history.enabled') && $this->cafca instanceof CafcaHistorySource ? app(StockHistorySync::class, ['source' => $this->cafca])->run() : null;
+
             $run->update([
                 'finished_at' => now(),
                 'status' => $complete ? 'ok' : 'partial',
                 'products_read' => $read,
                 'products_deactivated' => $deactivated,
-            ]);
+            ] + ($history === null ? [] : [
+                'history_from_id' => $history['from'],
+                'history_to_id' => $history['to'],
+                'history_max_id' => $history['max'],
+                'history_rows' => $history['rows'],
+                'error' => $history['error'] === null ? null : 'Historial: '.$history['error'],
+            ]));
         } catch (Throwable $e) {
             $run->update(['finished_at' => now(), 'status' => 'failed', 'error' => mb_substr($e->getMessage(), 0, 1000)]);
             throw $e;

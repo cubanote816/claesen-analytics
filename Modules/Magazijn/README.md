@@ -92,3 +92,9 @@ Si el código sale en `ref`, no hay que cambiar nada. Si sale en otra columna, p
 ## Tests
 
 `bin/wt-test Modules/Magazijn/tests`. Usan un CAFCA simulado en SQLite (`tests/FakeCafca.php`). Falta probarlo contra un SQL Server real.
+
+## Último conteo y último movimiento (MAG-23)
+
+- **Origen.** `last_counted` = lo más reciente entre nuestro último conteo (`magazijn_stock_levels`: app, panel, invitado) y el último inventario de CAFCA (`stock_history.source = 11`), con `source` `app`|`cafca`. Una fila de inventario creada por nuestro write-back (su id está en `magazijn_cafca_writes.cafca_history_id`) cuenta como conteo de la app, nunca como de CAFCA. Empate = app. Regla única en `Services/LastCounted` (PHP para un producto, SQL para listas, filtros y orden del API y del panel).
+- **Lectura incremental** (`Services/StockHistorySync`, dentro de `magazijn:sync`): solo `SELECT` por rangos de `id` (`magazijn.history.chunk` 25 000 ids por consulta, `magazijn.history.cap` 500 000 ids por corrida), cursor en `magazijn_cafca_history_state`, agregados por artículo en `magazijn_cafca_activity`. `magazijn:sync --dry-run` solo informa. Detalle y consultas: `docs/ai/commands-runbook.md`.
+- **API.** `products` y `summary` aceptan `counted_since=YYYY-MM-DD`; el producto lleva `last_counted` y `last_movement_at`.

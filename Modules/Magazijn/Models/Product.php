@@ -19,7 +19,7 @@ class Product extends Model implements HasMedia
     use InteractsWithMedia;
 
     /** MAG-21: everything the app payload (ProductResource) reads, loaded in one go. */
-    public const PAYLOAD = ['stock.user', 'appLocationBy', 'media', 'pendingSuggestions'];
+    public const PAYLOAD = ['stock.user', 'appLocationBy', 'media', 'pendingSuggestions', 'cafcaActivity.ownWrite'];
 
     protected $table = 'magazijn_products';
 
@@ -55,6 +55,12 @@ class Product extends Model implements HasMedia
     public function stock(): HasOne
     {
         return $this->hasOne(StockLevel::class);
+    }
+
+    /** MAG-23: what the incremental stock_history read kept for this article (keyed by the CAFCA id). */
+    public function cafcaActivity(): HasOne
+    {
+        return $this->hasOne(CafcaActivity::class, 'cafca_id', 'cafca_id');
     }
 
     public function counts(): HasMany

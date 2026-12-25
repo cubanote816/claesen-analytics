@@ -304,6 +304,16 @@ php artisan test --testsuite=Modules --filter=Mailing
 - [ ] Probar con una caja real tras encenderlo; revisar la descripción, la marca y que un código de barras ilegible quede vacío. Apagar de emergencia: `MAGAZIJN_AI_ENABLED=false` + `config:cache`.
 - [ ] Aviso a la dirección: las fotos de producto salen hacia el proveedor de AI; el usuario revisa siempre el resultado antes de guardar.
 
+### Último conteo, «Geteld sinds» y último movimiento (MAG-23)
+
+Sin interruptor: es lectura. CAFCA solo recibe `SELECT` (la guardia de `magazijn_cafca` sigue bloqueando todo lo demás); no cambia nada del write-back.
+
+- [ ] `php artisan migrate`: crea `magazijn_cafca_activity` y `magazijn_cafca_history_state`, añade 4 columnas nulas `history_*` a `magazijn_sync_runs` y un índice en `magazijn_cafca_writes.cafca_history_id`. Aditiva.
+- [ ] **Antes del primer sync en producción**: `php artisan magazijn:sync --dry-run` (un solo `SELECT max(id)`); revisar `ids 0–500000 de N` y las ejecuciones que faltan. Confirmar con el DBA que `stock_history` tiene índice por `id` (clave primaria) y que las columnas `[date]`, `[user]`, `user_crea`, `source` existen en el CAFCA de Bertels.
+- [ ] Carga sobre CAFCA: cada corrida horaria hace como mucho `MAGAZIJN_HISTORY_CAP` / `MAGAZIJN_HISTORY_CHUNK` (500 000 / 25 000 = 20) pares de consultas de rango por clave primaria, y solo hasta que se pone al día (~22 corridas); luego solo las filas nuevas. Si el DBA ve carga, bajar `MAGAZIJN_HISTORY_CAP`/`_CHUNK` y `config:cache`; no hace falta código.
+- [ ] Mientras se pone al día, «Laatst geteld» (origen CAFCA) y «Laatste beweging» pueden estar vacíos; «Laatst geteld» de la app funciona desde el primer momento.
+- [ ] Contrato nuevo para la app: `last_counted`, `last_movement_at` y `counted_since` (ver `docs/api/magazijn-v1-openapi.yaml`). Los campos añadidos no rompen la app actual.
+
 ### Modo invitado (MAG-12)
 
 **Apagado por defecto** (`MAGAZIJN_GUEST_ENABLED` ausente o `false`). Riesgo aceptado por el usuario (S2): sin PIN ni código, cualquiera en la red privada del almacén puede contar y escribir a CAFCA con el login de cualquier usuario CAFCA activo. Sin allowlist de IP (la app solo corre en la red privada).
@@ -600,3 +610,5 @@ php artisan migrate:status
 ```
 
 **Importante:** el rollback no restaura datos eliminados por la migración. El backup previo es la única garantía real.
+
+- [ ] MAG-23: antes de `MAGAZIJN_HISTORY_ENABLED=true`, confirmar en CAFCA que `stock_history` tiene índice por `id` (`SELECT name FROM sys.indexes WHERE object_id = OBJECT_ID('stock_history')`), correr `php artisan magazijn:sync --dry-run` y, tras encenderlo, `php artisan config:cache`. Si el DBA ve carga, bajar `MAGAZIJN_HISTORY_CAP` / `MAGAZIJN_HISTORY_CHUNK`.

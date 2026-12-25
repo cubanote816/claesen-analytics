@@ -16,6 +16,7 @@ use App\Filament\Bertels\Magazijn\Resources\StockResource\RelationManagers\Locat
 use App\Filament\Bertels\Magazijn\Support\BertelsTable;
 use App\Filament\Bertels\Magazijn\Support\TableSort;
 use BackedEnum;
+use Filament\Forms\Components\DatePicker;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -23,6 +24,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -32,6 +35,7 @@ use Illuminate\Database\Query\Expression;
 use Modules\Magazijn\Models\Product;
 use Modules\Magazijn\Models\StockLevel;
 use Modules\Magazijn\Services\GuestMode;
+use Modules\Magazijn\Services\LastCounted;
 use Modules\Magazijn\Support\MagazijnAccess;
 
 /**
@@ -86,7 +90,7 @@ class StockResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->where('magazijn_products.is_active', true)->with(['stock.user', 'appLocationBy', 'media']);
+        return parent::getEloquentQuery()->where('magazijn_products.is_active', true)->with(['stock.user', 'appLocationBy', 'media', 'cafcaActivity.ownWrite']);
     }
 
     public static function getNavigationGroup(): ?string
@@ -156,24 +160,24 @@ class StockResource extends Resource
                 ViewColumn::make('photo')
                     ->label(__('magazijn.suggestions.fields.photo'))
                     ->view('filament.bertels.columns.product-photo')
-                    ->width('64px')
+                    ->width('60px')
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw(
                         "exists (select 1 from `$media` where `$media`.model_type = ? and `$media`.model_id = magazijn_products.id and `$media`.collection_name = 'photos') ".TableSort::direction($direction),
                         [(new Product)->getMorphClass()],
                     )),
                 TextColumn::make('barcode')
                     ->label(__('magazijn.fields.barcode'))
-                    ->width('134px')
+                    ->width('124px')
                     ->searchable()
                     ->copyable()
                     ->placeholder('—')
                     ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::nullsLast($query, 'magazijn_products.barcode', $direction)),
-                TextColumn::make('reference')->label(__('magazijn.fields.reference'))->width('108px')->searchable()->sortable(),
+                TextColumn::make('reference')->label(__('magazijn.fields.reference'))->width('96px')->searchable()->sortable(),
                 TextColumn::make('name')->label(__('magazijn.fields.name'))->weight('medium')->searchable()->sortable()->wrap(),
                 // KNX-83 S6: the shown location; an amber badge when it comes from the app, not from CAFCA
                 TextColumn::make('location')
                     ->label(__('magazijn.fields.location'))
-                    ->width('100px')
+                    ->width('92px')
                     ->getStateUsing(fn (Product $record): ?string => $record->effectiveLocation())
                     ->badge(fn (Product $record): bool => $record->hasAppLocation())
                     ->color(fn (Product $record): ?string => $record->hasAppLocation() ? 'warning' : null)
@@ -184,7 +188,7 @@ class StockResource extends Resource
                     ->placeholder('—'),
                 TextColumn::make('stock.quantity')
                     ->label(__('magazijn.fields.quantity'))
-                    ->width('100px')
+                    ->width('80px')
                     ->formatStateUsing(fn ($state): ?string => static::formatQuantity($state))
                     ->placeholder(__('magazijn.stock.not_counted'))
                     ->alignEnd()
@@ -196,7 +200,7 @@ class StockResource extends Resource
                     )),
                 TextColumn::make('stock.user.name')
                     ->label(__('magazijn.fields.counted_by'))
-                    ->width('116px')
+                    ->width('104px')
                     ->formatStateUsing(fn ($state, Product $record): ?string => static::countedBy($record, $state))
                     ->placeholder('—')
                     // users by name, guest counts after them by the login of their last count, not counted last
@@ -208,13 +212,21 @@ class StockResource extends Resource
                         [GuestMode::EMAIL],
                         [GuestMode::EMAIL],
                     )),
-                TextColumn::make('stock.counted_at')
-                    ->label(__('magazijn.fields.counted_at'))
-                    ->width('112px')
+                // MAG-23 S7: the most recent of our last count and the last CAFCA stock-take, with its origin; empty ones stay last
+                ViewColumn::make('last_counted')
+                    ->label(__('magazijn.fields.last_counted'))
+                    ->width('136px')
+                    ->view('filament.bertels.columns.last-counted')
+                    ->getStateUsing(fn (Product $record): ?array => LastCounted::for($record))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::nullsLast($query, new Expression(LastCounted::atSql()), $direction)),
+                // MAG-23 S4/S7: the date of the last stock_history row of any type (read incrementally from CAFCA)
+                TextColumn::make('last_movement')
+                    ->label(__('magazijn.fields.last_movement'))
+                    ->width('96px')
+                    ->getStateUsing(fn (Product $record): mixed => $record->cafcaActivity?->last_movement_at)
                     ->dateTime('d/m/Y')
-                    ->description(fn (Product $record): ?string => $record->stock?->counted_at?->format('H:i'))
                     ->placeholder('—')
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::nullsLast($query, StockLevel::query()->select('counted_at')->whereColumn('magazijn_stock_levels.product_id', 'magazijn_products.id'), $direction)),
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::nullsLast($query, new Expression(LastCounted::movementAtSql()), $direction)),
             ])
             ->filters([
                 SelectFilter::make('warehouse')
@@ -227,6 +239,22 @@ class StockResource extends Resource
                         ->orderBy('warehouse')
                         ->pluck('warehouse', 'warehouse')
                         ->all()),
+                // MAG-23 S7: «Counted since» (a date). The Counted / Not counted yet tabs apply the date themselves.
+                Filter::make('counted_since')
+                    ->label(__('magazijn.filters.counted_since'))
+                    ->schema([
+                        DatePicker::make('counted_since')->label(__('magazijn.filters.counted_since'))->native(false)->displayFormat('d/m/Y'),
+                    ])
+                    ->query(function (Builder $query, array $data, HasTable $livewire): Builder {
+                        $since = LastCounted::date($data['counted_since'] ?? null);
+
+                        return $since === null || in_array($livewire->activeTab ?? 'all', ['counted', 'pending'], true)
+                            ? $query
+                            : LastCounted::scope($query, 'counted', $since);
+                    })
+                    ->indicateUsing(fn (array $data): ?string => ($since = LastCounted::date($data['counted_since'] ?? null)) === null
+                        ? null
+                        : __('magazijn.filters.counted_since').': '.LastCounted::startOf($since)->format('d/m/Y')),
                 TernaryFilter::make('app_location')
                     ->label(__('magazijn.filters.app_location'))
                     ->placeholder(__('magazijn.table.all'))

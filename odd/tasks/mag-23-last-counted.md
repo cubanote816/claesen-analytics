@@ -16,9 +16,11 @@ Backend (claesen-analytics, branch `feat/mag-23-last-counted` from `main`) + app
 
 ## Tasks
 
-- T1 — Backend S3–S7, S9. Route: worker. Commit: pending.
-- T2 — App S8 (+ app docs). Route: worker (parallel; contract S6). Commit: pending.
+- T1 — Backend S3–S7, S9. Route: worker. Commit: MAG-23 backend commit (see git log). Evidence: RED CafcaHistorySyncTest 9, LastCountedTest 10, LastCountedPanelTest 9 failed → combined 711 passed (+ OpenAPI fix 3 passed); history switch RED → GREEN.
+- T2 — App S8 (+ app docs). Route: worker (parallel; contract S6). Commit: app 1a71bb0 + 4708a78 (quantity in the line, user: "si agregalo antes de publicar"); vitest 150, e2e 43, build OK.
 
 ## Log
 
 - L1 — Requests and decisions (2026-12-25), S1–S2; recorded on MAG-23 in Linear. Starts right after MAG-21 (deployed: backend a16399f4, app 13b8c979).
+- L2 — T1 built (2026-12-25): combined last count (`Services/LastCounted`, PHP + SQL; own write-back rows count as app), incremental capped stock_history read (`Services/StockHistorySync`, chunk 25 000 ids, cap 500 000 ids per run, `magazijn:sync --dry-run`), API `last_counted` / `last_movement_at` / `counted_since`, Voorraad tabs + «Geteld sinds» + columns «Laatst geteld» / «Laatste beweging». The column «Counted on» was replaced by «Last counted»; «Counted by» stays (our last count only).
+- L3 — CAFCA unreachable from dev at review time (index on stock_history.id and real column names unverified) → parent added the switch MAGAZIJN_HISTORY_ENABLED (default off); IT switches it on after the index check and a dry-run.

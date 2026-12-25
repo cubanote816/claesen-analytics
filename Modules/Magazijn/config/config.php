@@ -40,6 +40,16 @@ return [
     // Si una lectura trae menos de esta parte de los productos activos, no se desactiva nada
     'min_expected_ratio' => 0.5,
 
+    // MAG-23 S5: the incremental read of CAFCA's stock_history (about 11 million rows) during the sync. SELECTs only, by id
+    // range: `chunk` ids per query, at most `cap` ids per run (the first runs resume where the last one stopped).
+    'history' => [
+        // Off by default: switch on (MAGAZIJN_HISTORY_ENABLED=true) only after IT confirmed stock_history has an
+        // index on id and ran `magazijn:sync --dry-run`; while off, the sync never touches stock_history.
+        'enabled' => (bool) env('MAGAZIJN_HISTORY_ENABLED', false),
+        'chunk' => (int) env('MAGAZIJN_HISTORY_CHUNK', 25000),
+        'cap' => (int) env('MAGAZIJN_HISTORY_CAP', 500000),
+    ],
+
     // KNX-85: writing the counted stock back to CAFCA (one stock-take per article, signed by the user).
     'cafca_writeback' => [
         // Kill switch, OFF by default: while false nothing can reach CAFCA and the UI hides the actions.
