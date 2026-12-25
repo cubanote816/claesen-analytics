@@ -259,7 +259,7 @@ class FieldOpsBreadcrumbs
 
     /**
      * Maintenance work orders aren't part of the Complex→Terrain→Structure→Frame
-     * hierarchy — they hang off a Luminaire or an ElectricalBoard directly (see
+     * hierarchy — they hang off a Luminaire, an ElectricalBoard, a Structure or a Terrain directly (see
      * MaintenanceEquipmentContextService).
      *
      * @return array<string, string>
@@ -278,6 +278,12 @@ class FieldOpsBreadcrumbs
                     $viaComplexId ? Complex::find($viaComplexId) : null,
                     $viaTerrainId,
                 )
+                : [],
+            Structure::class => ($structure = Structure::find($maintainableId))
+                ? static::structureTrail($structure, $viaTerrainId)
+                : [],
+            Terrain::class => ($terrain = Terrain::find($maintainableId))
+                ? static::terrainTrail($terrain)
                 : [],
             default => [],
         };

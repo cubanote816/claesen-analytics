@@ -84,6 +84,7 @@ Prefijo: `/api/v1/fieldops`. Respuestas `{ success, data }`. Lo nuevo es **aditi
 | `GET /maintenance-work-orders` | Lista con filtros `status`, `complex_id`, `assigned_employee_id`, paginada con `meta` |
 | `PATCH /maintenance-work-orders/{id}/planning` | Asignar técnico, fecha y prioridad |
 | `GET /assignable-employees` | Empleados que pueden recibir una orden: `id, name` |
+| `POST /maintenance-work-orders/{id}/notify-client` | Aviso manual de la visita a los contactos del cliente (admin o project manager en su alcance), con `message` opcional (máx. 1000); respuesta `{sent_at, scheduled_for, recipients_count}`; 422 si la orden no está abierta, la fecha no es futura o el cliente no tiene contactos (L61) |
 | `POST /structures/{id}/maintenance-work-orders` · `POST /terrains/{id}/maintenance-work-orders` | Orden sobre un poste o un terreno entero |
 
 Los listados paginados actuales añaden `meta` (`current_page, last_page, per_page, total`) sin cambiar `data`.
@@ -103,7 +104,7 @@ Los listados paginados actuales añaden `meta` (`current_page, last_page, per_pa
 ### 1.5 Decisiones del propietario incluidas en el contrato
 
 1. **Confirmada:** el técnico ve **solo las instalaciones de los clientes que se le asignen**, además de los equipos de sus órdenes abiertas. La asignación la hace un administrador en el backoffice.
-2. **Confirmada:** el project manager **acepta averías, planifica, devuelve y valida desde la app**, igual que el administrador. Hoy el API le impide casi todo eso; lo resuelve B8.
+2. **Confirmada:** el project manager **acepta averías, planifica, devuelve y valida desde la app**, igual que el administrador. Hoy el API le impide casi todo eso; **lo resuelve B8 (CLA-866, implementado, PR pendiente)** dentro de su alcance de clientes.
 
 ### 1.6 Añadidos aprobados después del contrato (CLA-812, 2026-12-10)
 
@@ -135,7 +136,7 @@ Cambios aprobados por el propietario en el GO de B0. **El prompt del frontend de
 | D2 | `height_cm` es el dato oficial. La altura pasa de B1 a B3. Relleno por rangos: 1–60 son metros (×100); 300–8000 ya son cm; el resto queda en `null` y se lista. El servidor mantiene sincronizadas `height` (metros) y `height_cm` | B3 |
 | D3 | El `PUT` de instalaciones de Sport sigue aceptando nombre y dirección, pero se ignoran sin error | B6 |
 | D4 | LightAtlas sustituirá a Sport cuando iguale sus funciones y pase un piloto real; hasta entonces Sport sigue en producción. **Reemplaza a FO-006**: la app desplegada no tiene ejecución sin conexión. Condición para retirar Sport: el piloto debe comprobar que un corte de señal no pierde ni duplica lo que escribe el técnico (2026-12-11) | Retirada de Sport, B7 |
-| D5 | El project manager acepta averías, planifica, devuelve y valida **solo por el API** (no tiene panel Filament, CLA-205) | B8 |
+| D5 | El project manager acepta averías, planifica, devuelve y valida **solo por el API** (no tiene panel Filament, CLA-205). **Cerrada en B8 (CLA-866, 2026-12-25)** | B8 |
 | D6 | `country_code` queda en `null` mientras no se conozca; no bloquea nada | B6 |
 | D7 | Nuevo campo `complexes.location_confirmed_at` (§1.6) | B6 |
 
@@ -192,8 +193,8 @@ Cambios aprobados por el propietario en el GO de B0. **El prompt del frontend de
 |---|---|---|
 | Registro de decisiones: máximo 2 frames por poste («límite físico real») | B4 | Revocada (D1) |
 | `CLAUDE.md` FO-006: «Sport NO se deprecia, se reposiciona» | LightAtlas sustituirá a Sport | D4 reemplaza a FO-006 (2026-12-11) |
-| `CLAUDE.md`: «el backoffice valida y cierra» | El PM valida desde la app | Confirmado por el propietario, solo por API (D5). Actualizar la regla en B8 |
-| Órdenes solo sobre luminaria o cuadro; `FoMaintenanceRecord` polimórfico luminaria/cuadro | B8 añade poste y terreno | Actualizar la regla en B8; el poste debe resolver exactamente un cliente |
+| `CLAUDE.md`: «el backoffice valida y cierra» | El PM valida desde la app | Confirmado por el propietario, solo por API (D5). **Hecho en B8 (CLA-866):** la regla de `CLAUDE.md`, `docs/ai/module-contracts.md` y `docs/FieldOps/fieldops-sprint-handoff.md` dice que validar, devolver y planificar se hace desde el backoffice o, el project manager dentro de sus clientes, por el API |
+| Órdenes solo sobre luminaria o cuadro; `FoMaintenanceRecord` polimórfico luminaria/cuadro | B8 añade poste y terreno | **Hecho en B8 (CLA-866):** reglas actualizadas; el poste resuelve exactamente un cliente; un terreno archivado no recibe averías ni órdenes (422) |
 | La propiedad de un poste se calcula por sus terrenos | B3 la pasa a `complex_id` | Previsto en B3, con los terrenos como respaldo si `complex_id` es `null` |
 | Altura sin unidad documentada | `height_cm` oficial | D2 |
 
@@ -378,7 +379,7 @@ No usa: `POST /luminaires/{id}/replacement`, `DELETE /media/{id}`, `return`/`val
 | `GET /clients`; `GET/PATCH /clients/{id}/contacts[/{user}]`; `POST …/contacts/invitations` | B2 | Un técnico asignado no aparece como contacto ni recibe avisos del cliente (comparten `fo_client_user`) |
 | `GET/POST /maintenance-requests`, `intake/suggest`, `/{id}`, `messages`, `attachments`, `confirm`, `reopen`, `cancel` | B8 | Envía y lee `maintainable_type` con el **nombre de clase completo**. La salida sigue con nombres de clase; los alias solo se aceptan en la entrada |
 | `GET /luminaires/{id}/maintenance-records`, `/electrical-boards/{id}/maintenance-records` | — | Sin cambios |
-| Notificaciones | B8 | Avisos de planificación de visita, si se añaden, por el canal actual |
+| Notificaciones | B8 | **Hecho (CLA-866, L61):** el aviso de visita **no es automático**: `POST /maintenance-work-orders/{id}/notify-client` (admin o project manager en su alcance, mensaje propio opcional de hasta 1000 caracteres) avisa a los contactos del cliente por el canal actual (base de datos y correo), solo órdenes abiertas con fecha futura; `planned` la primera vez, `rescheduled` si cambió la fecha desde el último aviso, `planned` de nuevo como recordatorio si no cambió; queda como evento `client_notified` y `client_notice` en la orden |
 
 ### 5.3 Fallos de B1 confirmados en el código
 
@@ -389,7 +390,7 @@ No usa: `POST /luminaires/{id}/replacement`, `DELETE /media/{id}`, `return`/`val
 - `DELETE /media/{media}` solo comprueba que se vea el activo; no exige `fieldops.media` (B1b).
 - `LuminaireController::resolveEditorSource` deduce «campo» del token Bearer; Sport usa sesión, así que todo queda como «backoffice» (B1c).
 - `POST /luminaire-frame-types/custom` no exige ningún permiso `fieldops.*` (B1f).
-- `return` es solo admin; `validate`/`override` admiten PM; `start`/`submit`/`show` solo admin o el asignado (B8).
+- `return` es solo admin; `validate`/`override` admiten PM; `start`/`submit`/`show` solo admin o el asignado (B8). **Resuelto en B8 (CLA-866):** `return`, `convert`, `respond`, `planning` y el detalle/listado admiten al PM dentro de sus clientes.
 - Las rutas nuevas literales bajo `/complexes` deben registrarse antes de `complexes/{complex}` (B6).
 
 ---
@@ -406,4 +407,4 @@ No usa: `POST /luminaires/{id}/replacement`, `DELETE /media/{id}`, `return`/`val
 | B5 Contornos y archivo | **Implementado y desplegado (CLA-855, PR #198, `b46f526d`, 2026-12-17):** tabla `fo_terrain_outlines` con versiones (`lockForUpdate`, `geojson` nullable, sincroniza `terrain.lat/lng` sin mover postes, `base_version` opcional C15 → 409); `fo_terrains.archived_at` (rutas `POST /archive` y `/restore` con `fieldops.update`, `include_archived=1` en listados/conteos, exclusión en `ComplexCountsService`, portal y Filament manteniendo historia y `GET /terrains/{id}`); `fo_terrain_types.default_length_m`/`default_width_m` sembrados y editables en Filament; OpenAPI, guías en/nl y lang nl/en/fr/de al día. |
 | B6 Mapa e instalaciones | **Implementado y desplegado (CLA-860, PR #202, `9fecde6e`, 2026-12-17):** migración aditiva/reversible `041` (`fo_complexes.country_code` D6 y `location_confirmed_at` D7); `GET /complexes/map` (antes de `/{complex}`) y `GET /complexes/{complex}/map` en `ComplexMapService` con presupuesto fijo O(1) de consultas (sin N+1, `photos_count` y `open_requests` agrupados, terrenos archivados excluidos); `PUT`/`PATCH /complexes/{id}` aceptan e ignoran nombre/dirección (D3) y gestionan `location_confirmed_at` (`PATCH` siempre con `lat`/`lng`, `PUT` solo si cambian, `EditComplex` en Filament al guardar coordenadas); `ComplexRelationDeliverySyncService` pasa `country_code` y preserva `zoom` y `location_confirmed_at`; `meta` (`FieldOpsPagination`) añadido a los 7 listados paginados; snapshots de rutas (+2), OpenAPI, lang `nl/en/fr/de` y guías `en`/`nl` al día. |
 | B7 Reintentos | **Implementado (CLA-861, 2026-12-18):** migración aditiva/reversible `042` (`client_uuid` único en `fo_terrains`, `fo_structures`, `fo_luminaire_frames`, `fo_luminaires` y `media`; `uploaded_by_user_id` en `media`; `version` con default `1` en las 6 tablas de infraestructura). Reintentos idempotentes en `POST /terrains`, `/structures`, `/luminaire-frames`, `/luminaires` y `/{modelType}/{modelId}/media` (200 con registro existente si mismo usuario y activo/mismo destino; 409 si otro usuario, borrado o distinto destino; captura de race `UniqueConstraintViolationException` + limpieza de archivo huérfano en media). Concurrencia optimista **C15** (`HasOptimisticVersion` + `lockForUpdate`): `version` en las 6 entidades y en los endpoints de mapa; `expected_version` opcional en `PUT`/`PATCH` → `409` `{success: false, message, current_version, data}` sin escribir (independiente de `position_version` en luminarias; Filament y pivotes/contornos suben `version`; CAFCA no-op y traducciones IA no disparan 409). EXIF opcional (`taken_at`, `lat`, `lng`, `accuracy_m`) persistido en `media.custom_properties` y expuesto en `MediaUploaded`/`MediaPhoto`. OpenAPI (0 `x-ticket: B7`) y lang `nl/en/fr/de` al día. |
-| B8 Servicio | PM solo por API (D5); actualizar las reglas de `CLAUDE.md` sobre validación y tipos de equipo |
+| B8 Servicio | **Implementado, PR pendiente (CLA-866, 2026-12-25, rama `cubanote816/cla-866-fo-lightatlas-b8-servicio-averias-y`):** averías y órdenes aceptan luminaria, cuadro, poste y terreno (alias `luminaire`/`electrical_board`/`structure`/`terrain` o nombre de clase en la entrada; salida con nombre de clase), con `POST /structures/{id}/maintenance-work-orders` y `POST /terrains/{id}/maintenance-work-orders`; un terreno archivado devuelve 422 en `maintainable_id`. El PM (solo por API, D5 cerrada) ve y planifica las órdenes de sus clientes (`GET /maintenance-work-orders`, detalle, `assigned`, historial, estadísticas y exportación con la misma regla; `PATCH /maintenance-work-orders/{id}/planning` con solo los campos enviados; `convert`, `respond` y `return` dentro de su alcance); `GET /assignable-employees` (`{id, name}`, empleados activos con usuario activo); aviso de visita **manual** a los contactos del cliente (`POST /maintenance-work-orders/{id}/notify-client`, admin o project manager en su alcance, mensaje opcional; solo órdenes abiertas con fecha futura; sin avisos automáticos, L61; un terreno restaurado produce una orden vencida). OpenAPI (0 `x-ticket: B8`), snapshots de rutas (+6), lang `nl/en/fr/de`, guías FieldOps `en`/`nl` y reglas de `CLAUDE.md` al día. **Aparte, en Backlog:** CLA-875 (el generador crea por adelantado la orden del ciclo siguiente; alcance reducido por L61, plan y GO primero), CLA-874 (C4: `client_uuid` opcional en `POST /luminaires/{id}/replacement`; mismo usuario → 200 con el resultado original, uuid ajeno → 409, los 422 actuales no cambian) y CLA-865 (filtro `is_current` inexistente en `FrameTerrainService`, después de B8). Detalle: `docs/ai/fieldops-decisions-log.md` (CLA-866). |

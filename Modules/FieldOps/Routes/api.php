@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Core\Http\Middleware\SetLocaleFromHeader;
+use Modules\FieldOps\Http\Controllers\AssignableEmployeeController;
 use Modules\FieldOps\Http\Controllers\CatalogController;
 use Modules\FieldOps\Http\Controllers\ClientContactController;
 use Modules\FieldOps\Http\Controllers\ClientPortalInfrastructureController;
@@ -139,10 +140,16 @@ Route::middleware(['auth:sanctum', SetLocaleFromHeader::class, EnforceFieldOpsTe
         // completed maintenance records are produced only after backoffice validation.
         Route::post('/luminaires/{luminaire}/maintenance-work-orders', [MaintenanceWorkOrderController::class, 'storeForLuminaire']);
         Route::post('/electrical-boards/{electricalBoard}/maintenance-work-orders', [MaintenanceWorkOrderController::class, 'storeForElectricalBoard']);
+        Route::post('/structures/{structure}/maintenance-work-orders', [MaintenanceWorkOrderController::class, 'storeForStructure']);
+        Route::post('/terrains/{terrain}/maintenance-work-orders', [MaintenanceWorkOrderController::class, 'storeForTerrain']);
         // Self-service: create a work order already executed by whoever creates it (self-assigned,
         // closed in the same transaction) — no separate start/submit/validate actors.
         Route::post('/luminaires/{luminaire}/maintenance-work-orders/execute', [MaintenanceWorkOrderController::class, 'executeForLuminaire']);
         Route::post('/electrical-boards/{electricalBoard}/maintenance-work-orders/execute', [MaintenanceWorkOrderController::class, 'executeForElectricalBoard']);
+        // Employees a planner can assign work to (CLA-866): same rule as the assignment check.
+        Route::get('/assignable-employees', [AssignableEmployeeController::class, 'index']);
+        // The paginated list and every literal below must stay registered before the {workOrder} wildcard.
+        Route::get('/maintenance-work-orders', [MaintenanceWorkOrderController::class, 'index']);
         Route::get('/maintenance-work-orders/assigned', [MaintenanceWorkOrderController::class, 'assigned']);
         // Must stay registered before the {workOrder} wildcard below — a literal path
         // registered after a wildcard is never reached (CLA-405: this route was missing
@@ -153,6 +160,10 @@ Route::middleware(['auth:sanctum', SetLocaleFromHeader::class, EnforceFieldOpsTe
         Route::get('/maintenance-work-orders/stats', [MaintenanceWorkOrderController::class, 'stats']);
         Route::get('/maintenance-work-orders/export', [MaintenanceWorkOrderController::class, 'export']);
         Route::get('/maintenance-work-orders/{workOrder}', [MaintenanceWorkOrderController::class, 'show']);
+        Route::patch('/maintenance-work-orders/{workOrder}/planning', [MaintenanceWorkOrderController::class, 'updatePlanning']);
+        // Manual client visit notice (CLA-866, L61): admin or project manager in scope, never automatic.
+        Route::post('/maintenance-work-orders/{workOrder}/notify-client', [MaintenanceWorkOrderController::class, 'notifyClient'])
+            ->name('fieldops.work-orders.notify-client');
         Route::post('/maintenance-work-orders/{workOrder}/start', [MaintenanceWorkOrderController::class, 'start']);
         Route::post('/maintenance-work-orders/{workOrder}/submit', [MaintenanceWorkOrderController::class, 'submit']);
         Route::post('/maintenance-work-orders/{workOrder}/return', [MaintenanceWorkOrderController::class, 'returnForCorrection'])

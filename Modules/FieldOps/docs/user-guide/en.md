@@ -18,6 +18,7 @@ The short version: a client [reports a problem](#service-requests), you [create 
 - Admins and super admins use every FieldOps screen except the catalogs.
 - Only a super admin sees the [catalogs](#catalogs).
 - Technicians only see [[label:fieldops::resource.work_orders.my_work_orders.navigation]] and this guide. Admins do not see that screen unless they also have the technician role. In the field app a technician sees only the installations of the clients assigned to them (plus the equipment of their own open work orders), reads their requests and history without changing them, and sees only their own work orders. An administrator assigns the clients in the user form: see «Assigning clients to a technician» in the Users and access guide.
+- Project managers do not use the admin panel: they work in the field app. They see the work orders of the clients assigned to them (of every client when they have access to all clients) and their own, and for those clients they accept and answer service requests, plan work orders and return submitted work. See [work orders in the field app](#project-manager-field-app).
 - Clients do not use the admin panel: they will report and follow their requests in the client portal once it is live.
 
 ## How the installations are organised {#hierarchy}
@@ -26,7 +27,7 @@ FieldOps describes every installation from the top down:
 
 - a **complex** (a sports park, for example) belongs to one client and has one or more **terrains**;
 - a **structure** (a mast or a roof mount) stands on one or more terrains of a complex;
-- a structure carries at most two **luminaire frames**;
+- a structure carries any number of **luminaire frames**;
 - a luminaire frame holds the **luminaires**, each on a numbered position;
 - **electrical boards** can be linked to a complex, a terrain or a structure.
 
@@ -96,7 +97,7 @@ In the electrical boards tab: removes the link. The board itself stays.
 
 ## Terrains {#terrains}
 
-A terrain belongs to one complex. Its page has a map and the tabs [[label:fieldops::resource.structures.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]]. Terrains that are no longer in use can be archived (keeping their outline versions, linked structures and history) instead of deleted; the list shows active terrains by default and includes the [[label:fieldops::resource.terrains.filters.archived]] filter.
+A terrain belongs to one complex. Its page has a map and the tabs [[label:fieldops::resource.structures.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]]. Terrains that are no longer in use can be archived (keeping their outline versions, linked structures and history) instead of deleted; the list shows active terrains by default and includes the [[label:fieldops::resource.terrains.filters.archived]] filter. An archived terrain no longer accepts new service requests or work orders: they are refused, while the ones it already has stay as they are. Its [maintenance plans](#maintenance-plans) create nothing until you restore it.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.terrains.model_label]] {#action-terrain-create}
 
@@ -116,7 +117,7 @@ Marks an active terrain as archived after you confirm. It is hidden from default
 
 ### [[action:fieldops::resource.terrains.actions.restore_archive]] {#action-terrain-restoreArchive}
 
-Brings an archived terrain back to active status after you confirm.
+Brings an archived terrain back to active status after you confirm. A maintenance plan on it that came due while it was archived creates one work order, already overdue, the next time due plans are run.
 
 ### [[action:filament-actions::delete.single.label]] {#action-terrain-delete}
 
@@ -292,7 +293,7 @@ Opens the luminaire's frame with this luminaire highlighted.
 
 ### [[action:fieldops::resource.luminaires.actions.schedule_maintenance]] {#action-luminaire-scheduleMaintenance}
 
-For a current luminaire: opens a new [work order](#work-orders) for it.
+For a current luminaire: opens a new [work order](#work-orders) for it. The client is not told by itself; you can send the [visit notice](#visit-notice) yourself once the work order has a date in the future.
 
 ### [[action:fieldops::resource.luminaires.actions.replace]] {#action-luminaire-replaceLuminaire}
 
@@ -332,11 +333,11 @@ Brings back the selected deleted boards.
 
 ### [[action:fieldops::resource.electrical_boards.actions.schedule_maintenance]] {#action-electrical-board-scheduleMaintenance}
 
-Opens a new [work order](#work-orders) for this board.
+Opens a new [work order](#work-orders) for this board. The client is not told by itself; you can send the [visit notice](#visit-notice) yourself once the work order has a date in the future.
 
 ## Service requests {#service-requests}
 
-Clients report a problem with a luminaire or an electrical board through the client portal. The portal is not live yet, so requests only appear here once it is. Every report becomes a service request with the status [[label:fieldops::resource.maintenance_requests.status.received]], and all active admins and super admins get a notice by email and in the panel.
+Clients report a problem with a luminaire, an electrical board, a structure or a terrain through the client portal. A terrain that is archived cannot be reported. The portal is not live yet, so requests only appear here once it is. Every report becomes a service request with the status [[label:fieldops::resource.maintenance_requests.status.received]], and all active admins and super admins get a notice by email and in the panel.
 
 You find them in [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_requests.navigation_label]], newest first. The figures above the list cover the last 30 days: requests received, the average time to a first response, to an assigned work order, to resolution and to the client's confirmation, and the share of requests that were reopened. [[label:fieldops::resource.maintenance_requests.widget.open_alerts]] counts every open alert, whatever its age.
 
@@ -360,7 +361,7 @@ Answer the client, leave a note for colleagues, or change the status. The first 
 
 Turns the request into a work order on the same equipment, after you confirm. It works for requests that are [[label:fieldops::resource.maintenance_requests.status.received]], [[label:fieldops::resource.maintenance_requests.status.in_review]] or [[label:fieldops::resource.maintenance_requests.status.reopened]]; for other statuses it is refused.
 
-The work order is an emergency with high priority when the client reported an emergency impact, otherwise corrective with medium priority, and it takes the client's description. The request becomes [[label:fieldops::resource.maintenance_requests.status.planned]] and a system message in the public conversation tells the client a work order was created. You land on the work order's edit page to [assign a technician and the dates](#action-fo-maintenance-work-order-edit).
+The work order is an emergency with high priority when the client reported an emergency impact, otherwise corrective with medium priority, and it takes the client's description. The request becomes [[label:fieldops::resource.maintenance_requests.status.planned]] and a system message in the public conversation tells the client a work order was created. You land on the work order's edit page to [assign a technician and the dates](#action-fo-maintenance-work-order-edit). The conversion is refused when the terrain of the request was archived in the meantime. The client is not told about the visit by itself: once the work order has a date in the future you can [notify the client](#action-fo-maintenance-work-order-notifyClient).
 
 ### [[action:fieldops::resource.maintenance_requests.actions.open_work_order]] {#action-fo-maintenance-request-openWorkOrder}
 
@@ -372,7 +373,7 @@ For requests that are [[label:fieldops::resource.maintenance_requests.status.rec
 
 ## Work orders {#work-orders}
 
-A work order is a job on one luminaire or electrical board. You find them in [[nav:navigation.groups.field_operations > fieldops::resource.work_orders.navigation]]. The list has no create button: a work order starts from a request ([[action:fieldops::resource.maintenance_requests.actions.convert]]) or from the equipment ([schedule maintenance on a luminaire](#action-luminaire-scheduleMaintenance) or [on an electrical board](#action-electrical-board-scheduleMaintenance)). When you create one you can make it recurring; that creates a [maintenance plan](#maintenance-plans).
+A work order is a job on one luminaire, electrical board, structure or terrain. You find them in [[nav:navigation.groups.field_operations > fieldops::resource.work_orders.navigation]]. The list has no create button: a work order starts from a request ([[action:fieldops::resource.maintenance_requests.actions.convert]]) or from the equipment ([schedule maintenance on a luminaire](#action-luminaire-scheduleMaintenance) or [on an electrical board](#action-electrical-board-scheduleMaintenance)). When you create one you can make it recurring; that creates a [maintenance plan](#maintenance-plans). Work orders on a structure or on a whole terrain are created in the field app, not in this panel; they appear in this list like the others.
 
 A work order goes through these statuses: [[label:fieldops::resource.work_orders.status.planned]] → [[label:fieldops::resource.work_orders.status.assigned]] → [[label:fieldops::resource.work_orders.status.in_progress]] → [[label:fieldops::resource.work_orders.status.awaiting_validation]] → [[label:fieldops::resource.work_orders.status.completed]], or [[label:fieldops::resource.work_orders.status.cancelled]]. The technician starts and submits it in [My work orders](#my-work-orders); the office checks the result and closes it. If the work order came from a client request, the request follows: it becomes [[label:fieldops::resource.maintenance_requests.status.in_progress]] when the technician starts.
 
@@ -384,16 +385,20 @@ Opens the work order: its context, planning, the technician's report and the tim
 
 Available while the work order is [[label:fieldops::resource.work_orders.status.planned]], [[label:fieldops::resource.work_orders.status.assigned]] or [[label:fieldops::resource.work_orders.status.awaiting_validation]].
 
-- While it is planned or assigned you edit the planning: type, priority, [[label:fieldops::resource.work_orders.fields.assignee]], [[label:fieldops::resource.work_orders.fields.scheduled_for]], [[label:fieldops::resource.work_orders.fields.due_at]], the problem and the [[label:fieldops::resource.work_orders.fields.instructions]]. With a technician it becomes [[label:fieldops::resource.work_orders.status.assigned]], without one [[label:fieldops::resource.work_orders.status.planned]]. When you assign or change the technician, the new technician is notified, and so is the previous one.
+- While it is planned or assigned you edit the planning: type, priority, [[label:fieldops::resource.work_orders.fields.assignee]], [[label:fieldops::resource.work_orders.fields.scheduled_for]], [[label:fieldops::resource.work_orders.fields.due_at]], the problem and the [[label:fieldops::resource.work_orders.fields.instructions]]. With a technician it becomes [[label:fieldops::resource.work_orders.status.assigned]], without one [[label:fieldops::resource.work_orders.status.planned]]. When you assign or change the technician, the new technician is notified, and so is the previous one. Changing the date does not tell the client; send a [visit notice](#visit-notice) yourself when you want to.
 - While it awaits validation the planning is locked and you can correct the technician's report (root cause, solution applied, notes and tasks) before you close it.
 
 ### [[action:fieldops::resource.work_orders.actions.open_equipment]] {#action-fo-maintenance-work-order-openEquipment}
 
-Opens the luminaire or electrical board the work order is about.
+Opens the luminaire, electrical board, structure or terrain the work order is about.
 
 ### [[action:fieldops::resource.work_orders.actions.view_record]] {#action-fo-maintenance-work-order-viewMaintenanceRecord}
 
 Shown once the work order is closed: opens the [maintenance record](#maintenance-records) it produced.
+
+### [[action:fieldops::resource.work_orders.actions.notify_client]] {#action-fo-maintenance-work-order-notifyClient}
+
+Sends the client's contacts a [visit notice](#visit-notice) with the date of the visit. You can add a [[label:fieldops::resource.work_orders.fields.notice_message]] of your own. Admins use it in this panel; project managers of the client use it in the field app. It is shown only while the work order is [[label:fieldops::resource.work_orders.status.planned]], [[label:fieldops::resource.work_orders.status.assigned]] or [[label:fieldops::resource.work_orders.status.in_progress]] and its date is in the future. A message appears afterwards: how many contacts were told, or why nobody could be.
 
 ### [[action:fieldops::resource.work_orders.actions.validate]] {#action-fo-maintenance-work-order-validateAndClose}
 
@@ -410,6 +415,35 @@ For exceptional cases only: closes a work order that is [[label:fieldops::resour
 ### [[action:fieldops::resource.work_orders.actions.cancel]] {#action-fo-maintenance-work-order-cancel}
 
 For any work order that is not completed or already cancelled. A [[label:fieldops::resource.work_orders.fields.cancellation_reason]] is required; the person who assigned the work order is notified. Careful with requests: a linked client request becomes [[label:fieldops::resource.maintenance_requests.status.rejected]], your reason is shown to the client as the answer, and the client is notified.
+
+## Work orders in the field app {#project-manager-field-app}
+
+The field app (LightAtlas) works with the same work orders as this panel, through the API. What a person sees depends on the role:
+
+- Admins and super admins see every work order.
+- Project managers see the work orders of the clients assigned to them, or of every client when they have access to all clients, plus the ones assigned to them. A work order of another client is not shown and its page is refused. The same rule applies to the lists, the reports and the CSV export.
+- Technicians and every other role (viewer, financial manager, HR manager) see only the work orders assigned to them.
+- Clients never see work orders.
+
+For the work orders of their clients, a project manager can:
+
+- accept a service request, which turns it into a work order, and answer it;
+- create a work order on a luminaire, an electrical board, a structure or a terrain of those clients;
+- plan a work order that is [[label:fieldops::resource.work_orders.status.planned]] or [[label:fieldops::resource.work_orders.status.assigned]]: change the technician, the date, the due date, the priority, the type and the texts. What they leave out stays as it is, and sending an empty technician removes the technician. Only employees that are active and have an active user can be chosen;
+- return work that is [[label:fieldops::resource.work_orders.status.awaiting_validation]] for correction, as with [[action:fieldops::resource.work_orders.actions.return_for_correction]], and validate or close it;
+- tell the client about the visit with [[action:fieldops::resource.work_orders.actions.notify_client]], see the [visit notice](#visit-notice).
+
+A project manager who is only the assignee of another client's work order can see it and carry it out, but cannot plan or return it. Dates are Brussels time.
+
+## Visit notice for the client {#visit-notice}
+
+The system never tells the client about a visit by itself: not when a work order is created, converted from a request or generated by a plan, and not when its date changes. An admin or a project manager sends the notice by hand, with [[action:fieldops::resource.work_orders.actions.notify_client]] on the work order, in this panel (admins) or in the field app (admins and project managers of the client), and can add a message of their own, up to 1000 characters.
+
+- Who is told: the contacts of the client. A contact is a user linked to the client with access to view it, active, with the client role; technicians assigned to the client are not contacts. They receive a notification and an email, in their own language, according to their notification preferences. A client without any active contact cannot be notified, and nothing is sent.
+- What the notice shows: the site, the equipment, the date and your message, if you wrote one. It never shows the technician, the instructions or the problem description.
+- The first notice announces the visit as planned. If the date changed since the last notice, the next one says the visit was moved and shows the previous and the new date. Sending it again for the same date repeats the planned notice, as a reminder.
+- Only a work order that is planned, assigned or in progress, with a date in the future, can be announced. A visit whose date has already passed, and a work order that awaits validation, is completed or is cancelled, cannot.
+- Every notice is kept in the timeline of the work order (who sent it and when), and the field app shows the latest one on the work order.
 
 ## Maintenance records {#maintenance-records}
 
@@ -429,7 +463,7 @@ When you opened the list of records from a luminaire, this button takes you back
 
 ## Maintenance plans {#maintenance-plans}
 
-A maintenance plan repeats a work order on a schedule. Plans are made when you create a work order and choose a recurrence; when a plan is due, the next work order is created for you. You find them in [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_plans.navigation]]; there is no create button.
+A maintenance plan repeats a work order on a schedule. Plans are made when you create a work order and choose a recurrence; when a plan is due, the next work order is created for you. You find them in [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_plans.navigation]]; there is no create button. A plan on an archived terrain is skipped until the terrain is restored.
 
 ### [[action:filament-actions::edit.single.label]] {#action-fo-maintenance-plan-edit}
 

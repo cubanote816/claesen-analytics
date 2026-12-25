@@ -10,13 +10,21 @@ info:
   description: |-
     Single source for generating TypeScript types (openapi-typescript). Linear CLA-812 (B0). Plan: docs/FieldOps/lightatlas-backend-plan.md.
 
-    **Status markers.** Every operation carries `x-status: implemented | planned`; planned ones also carry `x-ticket: B1..B8`. Planned fields on implemented schemas carry the same two keys on the property. `x-planned-changes` documents a behaviour change of an implemented route/field. `x-permissions` is the TARGET matrix of plan §1.4; where the code differs today, `x-permissions-current` and the description say so.
+    **Status markers.** Every operation carries `x-status: implemented | planned`; planned ones also carry `x-ticket: B1..B8`; an item that was planned and has shipped carries `x-ticket-implemented: B<n>`. Planned fields on implemented schemas carry the same two keys on the property. `x-planned-changes` documents a behaviour change of an implemented route/field. `x-permissions` is the TARGET matrix of plan §1.4; where the code differs today, `x-permissions-current` and the description say so.
 
     **Envelope.** Most endpoints answer `{ "success": true, "data": … }`. Exceptions (documented per route): `/me`, `/auth/login/sport`, `/auth/activate`, `/auth/setup-password`, `/pin-catalog`, `/notifications*` and `/maintenance-requests/{id}/convert`.
 
     **Auth.** Cookie session: GET /sanctum/csrf-cookie, POST /auth/login/sport (X-XSRF-TOKEN header), then send the session cookie. A Bearer token (POST /auth/login, not modelled) also works. First-time activation from Microsoft OAuth (`?activation_code=...&setup_required=true`) or client-portal invitation uses `POST /api/v1/auth/activate` (returns a 10-minute `setup_token`) followed by `POST /api/v1/auth/setup-password` (`/register/activate/{token}` and `/register/finish/{token}` do not exist in this backend). Client-portal users are limited to GET plus the maintenance-request actions.
 
     **Technician access (B2, CLA-814, implemented).** An administrator assigns clients to a technician in the backoffice user form (table `fo_client_user`). The assignment gives read access to those clients' installations, maintenance requests (including internal messages) and maintenance history (statistics stay scoped to the assigned clients), plus the equipment of the technician's own open work orders. It never gives portal capabilities (`can_report`, `can_manage_contacts`): the technician cannot create or change requests (403). Work orders are only the technician's own. `GET /clients/{id}/contacts` (client portal) lists only users with the client role, never assigned technicians. Changing a user's role between technician, client and other removes the assignments.
+
+    **Maintenance and work orders (B8, CLA-866, implemented).**
+    - *Equipment types.* Faults and work orders accept four equipment types: luminaire, electrical board, structure (pole) and terrain. On input `maintainable_type` takes an alias (`luminaire`, `electrical_board`, `structure`, `terrain`) or the full class name; storage and output always use the full class name (no morph map).
+    - *Archived terrain.* A fault or a work order cannot be created on an archived terrain: 422 with the error on `maintainable_id`. Existing orders are never touched; a maintenance plan on an archived terrain generates nothing until the terrain is restored (then it generates one overdue order on the next run), and converting a fault whose terrain was archived afterwards answers 422 too.
+    - *Who sees work orders.* One rule for the list, show, assigned, history, stats and export routes. Admin: all. Client-portal users: never (403). Technician and every role other than project manager (viewer, financial manager, HR manager, ...): only the orders assigned to their employee. Project manager: all orders with `fieldops.view-all-clients`, otherwise the orders of the clients assigned to them plus their own assignments; an order outside that scope is 403 on show and absent from every list. Employees without a linked employee see nothing.
+    - *Who plans.* `PATCH /maintenance-work-orders/{id}/planning`, `POST …/return`, `POST /maintenance-requests/{id}/convert` and `PATCH …/respond` are for admin and for the project manager within their client scope (broad access = every client). A project manager who is only the assignee of an order of a foreign client can see and run it but cannot plan or return it.
+    - *Visit notice to the client.* The system never notifies the client about a visit by itself: no create, convert, plan or generated order sends it. An admin or a project manager sends it by hand with `POST /maintenance-work-orders/{id}/notify-client` (Filament action «Notify client»), optionally with a message of their own (`message`, max 1000 characters). The recipients are the contacts of the client (active `fo_client_user` pivot with `can_view`, active user holding the `client` role); they receive a database and e-mail notice in their own language with site, equipment, date and the message. The first notice of an order is `planned`; when the previous notice was for another `scheduled_for` it is `rescheduled` and shows the old and the new date; sending again for the same date sends `planned` again (a reminder). Only an open order (`planned`, `assigned`, `in_progress`) with a `scheduled_for` strictly in the future can be announced. Each notice is recorded as a `client_notified` event (sender, date, number of recipients, message) and `client_notice` on the work order shows the latest one. The notice never names the technician or carries instructions. In the database notification the sender's text is appended to `data.body` after a blank line («Message: …») and also kept raw in `data.viewData.message`; it is plain text, render it as text, never as HTML.
+    - *Date-times.* `scheduled_for` and `due_at` are stored as Europe/Brussels wall-clock time; a UTC offset or `Z` in the input is ignored (pre-existing behaviour), so send Brussels local time.
 
     **Errors.** 401 `{message}`, 403 `{message}`, 404 `{message}`, 409 `{message[, current_position_version]}` or C15 `{success: false, message, current_version, data}`, 422 `{message, errors}`, 429 as 422. Send `Accept: application/json` or the API still renders JSON for /api/* only.
 
@@ -1290,6 +1298,13 @@ paths:
       description: >-
         Requires `update` on the luminaire: it must be in the caller's scope and the caller needs fieldops.update (CLA-813, B1a). Read-only roles
         and clients get 403; nothing is created. terrain_override_id lives on the position and survives the replacement.
+
+        Conflicts (C4) are answered with 422, never 409; nothing is written in any of these cases. The error key tells them apart:
+        `luminaire` = the luminaire is no longer the active installation (already replaced or removed);
+        `position_version` = the position changed since the client read it (stale `position_version`, checked under row lock);
+        `serial_number` = the new serial already exists, either from the FormRequest `unique` rule or from a concurrent insert caught
+        on the unique index. `client_uuid` (B7) and `expected_version` are not accepted here: a retry after a successful replacement
+        gets 422 `serial_number` (or `luminaire`), not the original 201 result. Re-read the position to find out whether it succeeded.
       x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
       x-ticket-implemented: B1
       parameters:
@@ -1308,7 +1323,18 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
-        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '422':
+          description: >-
+            Validation failure, or a replacement conflict: `errors.luminaire` (already replaced or removed), `errors.position_version`
+            (position changed), `errors.serial_number` (serial already in use, including a retry of a replacement that already succeeded).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidationError'}
+              examples:
+                alreadyReplaced:
+                  value: {message: This luminaire is no longer the active installation at this position., errors: {luminaire: [This luminaire is no longer the active installation at this position.]}}
+                positionChanged:
+                  value: {message: Another user changed this position. The latest saved position has been restored., errors: {position_version: [Another user changed this position. The latest saved position has been restored.]}}
   /electrical-boards:
     get:
       operationId: listElectricalBoards
@@ -1819,9 +1845,13 @@ paths:
       summary: Report a fault on equipment
       tags: [Maintenance requests]
       x-status: implemented
+      x-ticket-implemented: B8
+      description: >-
+        `maintainable_type` accepts the aliases `luminaire`, `electrical_board`, `structure`, `terrain` or the full class names; the response
+        returns the full class name. The installation snapshot of a structure or a terrain has `kind` `structure` / `terrain`. An archived terrain
+        answers 422 on `maintainable_id` (after the access check, so a foreign client learns nothing about it). Any other value of
+        `maintainable_type` answers 422 on `maintainable_type`.
       x-permissions: {technician: 'no (read-only on requests, 403) — implemented in B2 (CLA-814)', project_manager: 'yes', admin: 'yes', read_only: 'yes'}
-      x-planned-changes:
-      - {ticket: B8, change: maintainable_type also accepts aliases luminaire|electrical_board|structure|terrain}
       requestBody:
         required: true
         content:
@@ -1835,13 +1865,22 @@ paths:
               schema: {$ref: '#/components/schemas/MaintenanceRequestResponse'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
-        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '422':
+          description: Validation failure, an unsupported `maintainable_type`, or an archived terrain.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidationError'}
+              examples:
+                terrainArchived:
+                  value: {message: This terrain is archived and cannot receive new maintenance requests or work orders., errors: {maintainable_id: [This terrain is archived and cannot receive new maintenance requests or work orders.]}}
   /maintenance-requests/intake/suggest:
     post:
       operationId: suggestMaintenanceRequestIntake
       summary: AI suggestion of category/impact
       tags: [Maintenance requests]
       x-status: implemented
+      x-ticket-implemented: B8
+      description: Same `maintainable_type` values and the same access and archived-terrain rules as `POST /maintenance-requests` (B8).
       x-permissions: {technician: 'no (403) — creating requests is a client action; implemented in B2 (CLA-814)', project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       requestBody:
         required: true
@@ -1881,13 +1920,13 @@ paths:
       summary: Convert a request into a work order
       tags: [Maintenance requests]
       x-status: implemented
+      x-ticket-implemented: B8
       description: >-
-        Code today: only admin/super_admin (MaintenanceRequestController::convert). Plan §1.4/§1.5: the project manager accepts faults from the
-        app too — B8.
-      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
-      x-permissions-current: {admin: 'yes (admin, super_admin)', project_manager: no (403)}
-      x-planned-changes:
-      - {ticket: B8, change: allow project_manager}
+        Admin/super_admin, and the project manager for the requests of the clients they may see (broad access = every client); a project manager
+        outside that scope, a technician, a viewer or a client gets 403 (B8, CLA-866). The order is created through the normal work-order creation: a
+        The client is not notified automatically: the visit notice is sent by hand (`POST /maintenance-work-orders/{id}/notify-client`). Without planning the order is scheduled now.
+        Converting a request whose terrain was archived afterwards answers 422 on `maintainable_id`.
+      x-permissions: {technician: 'no', project_manager: 'yes, for the requests of the clients they may see (403 otherwise)', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/requestId'}
       requestBody:
@@ -1911,11 +1950,11 @@ paths:
       summary: Acknowledge / respond / change status
       tags: [Maintenance requests]
       x-status: implemented
-      description: 'Code today: assertBackoffice() = admin/super_admin only. Plan: PM too (B8).'
-      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
-      x-permissions-current: {admin: 'yes (admin, super_admin)', project_manager: no (403)}
-      x-planned-changes:
-      - {ticket: B8, change: allow project_manager}
+      x-ticket-implemented: B8
+      description: >-
+        Admin/super_admin, and the project manager for the requests of the clients they may see (broad access = every client); everyone else gets
+        403 (B8, CLA-866). Messages, confirm, reopen and cancel keep their own rules.
+      x-permissions: {technician: 'no', project_manager: 'yes, for the requests of the clients they may see (403 otherwise)', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/requestId'}
       requestBody:
@@ -2002,88 +2041,61 @@ paths:
   /maintenance-work-orders:
     get:
       operationId: listMaintenanceWorkOrders
-      summary: List work orders with filters
+      summary: List work orders (all statuses, paginated)
       tags: [Work orders]
-      x-status: planned
-      x-ticket: B8
-      description: Planner view for the project manager and admin. Registered before `/maintenance-work-orders/{workOrderId}`.
-      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      x-status: implemented
+      x-ticket-implemented: B8
+      description: >-
+        Every work order the caller may see, in any status, newest scheduled first, with the same scope and the same filters as the assigned,
+        history, stats and export routes (see "Who sees work orders" in the API description): admin all; project manager their clients plus their own
+        assignments (all clients with broad access); technician and every other role only their assigned orders; a client-portal user gets 403.
+        Registered before `/maintenance-work-orders/{workOrderId}`. Date-time filters `from`/`to` apply to `scheduled_for`.
+      x-permissions: {technician: 'own orders only (assigned_employee_id = their employee)', project_manager: 'yes, orders of the clients they may see plus their own', admin: 'yes', read_only: 'own orders only'}
+      x-pagination: paginate(per_page default 25, max 100); data + meta {current_page, last_page, per_page, total}
       parameters:
-      - name: status
-        in: query
-        required: false
-        description: Filter by status.
-        schema: {$ref: '#/components/schemas/WorkOrderStatus'}
-      - name: complex_id
-        in: query
-        required: false
-        description: ''
-        schema: {type: integer}
-      - name: assigned_employee_id
-        in: query
-        required: false
-        description: employees.id.
-        schema: {type: string}
+      - {$ref: '#/components/parameters/workOrderFrom'}
+      - {$ref: '#/components/parameters/workOrderTo'}
+      - {$ref: '#/components/parameters/workOrderClientId'}
+      - {$ref: '#/components/parameters/workOrderComplexId'}
+      - {$ref: '#/components/parameters/workOrderEmployeeId'}
+      - {$ref: '#/components/parameters/workOrderMaintenanceTypeId'}
+      - {$ref: '#/components/parameters/workOrderMaintainableType'}
+      - {$ref: '#/components/parameters/workOrderStatus'}
       - name: per_page
         in: query
         required: false
         description: Page size.
-        schema: {type: integer, minimum: 1, maximum: 100}
+        schema: {type: integer, minimum: 1, maximum: 100, default: 25}
       - {$ref: '#/components/parameters/page'}
       responses:
         '200':
-          description: Paginated list with `meta`.
+          description: Paginated list with the slim `meta` (no `links`).
           content:
             application/json:
               schema: {$ref: '#/components/schemas/WorkOrderListResponse'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
   /maintenance-work-orders/assigned:
     get:
       operationId: listAssignedWorkOrders
       summary: Open work orders visible to the caller
       tags: [Work orders]
       x-status: implemented
-      description: Admins see all; others only orders assigned to their employee.
-      x-permissions: {technician: 'own orders only (assigned_employee_id = their employee; none without an employee), implemented in B2 (CLA-814)', project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-ticket-implemented: B8
+      description: >-
+        Same scope as `GET /maintenance-work-orders` (B8): admins see all; a project manager the orders of the clients they may see plus their own;
+        technicians and every other role only orders assigned to their employee; client-portal users get 403.
+      x-permissions: {technician: 'own orders only (assigned_employee_id = their employee; none without an employee), implemented in B2 (CLA-814)', project_manager: 'yes, orders of the clients they may see plus their own (B8)', admin: 'yes', read_only: 'own orders only'}
       parameters:
-      - name: from
-        in: query
-        required: false
-        description: Range start.
-        schema: {type: string, format: date-time}
-      - name: to
-        in: query
-        required: false
-        description: Range end, >= from.
-        schema: {type: string, format: date-time}
-      - name: client_id
-        in: query
-        required: false
-        description: ''
-        schema: {type: integer}
-      - name: complex_id
-        in: query
-        required: false
-        description: ''
-        schema: {type: integer}
-      - name: employee_id
-        in: query
-        required: false
-        description: Validated as `integer|exists:employees,id` today although employees.id is a string elsewhere.
-        schema: {type: integer}
-      - name: maintenance_type_id
-        in: query
-        required: false
-        description: ''
-        schema: {type: integer}
-      - name: status
-        in: query
-        required: false
-        description: 'Repeatable status filter; PHP array syntax on the wire: `status[]=planned&status[]=assigned`.'
-        schema:
-          type: array
-          items: {$ref: '#/components/schemas/WorkOrderStatus'}
+      - {$ref: '#/components/parameters/workOrderFrom'}
+      - {$ref: '#/components/parameters/workOrderTo'}
+      - {$ref: '#/components/parameters/workOrderClientId'}
+      - {$ref: '#/components/parameters/workOrderComplexId'}
+      - {$ref: '#/components/parameters/workOrderEmployeeId'}
+      - {$ref: '#/components/parameters/workOrderMaintenanceTypeId'}
+      - {$ref: '#/components/parameters/workOrderMaintainableType'}
+      - {$ref: '#/components/parameters/workOrderStatus'}
       responses:
         '200':
           description: Open (not completed/cancelled) orders, newest scheduled first; unpaginated.
@@ -2098,46 +2110,21 @@ paths:
       summary: Closed work orders (paginated)
       tags: [Work orders]
       x-status: implemented
-      x-permissions: {technician: 'own orders only (assigned_employee_id = their employee; none without an employee), implemented in B2 (CLA-814)', project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-ticket-implemented: B8
+      description: >-
+        Same scope as `GET /maintenance-work-orders` (B8) - admin all; project manager the clients they may see plus their own; everyone else only
+        their assigned orders.
+      x-permissions: {technician: 'own orders only (assigned_employee_id = their employee; none without an employee), implemented in B2 (CLA-814)', project_manager: 'yes, orders of the clients they may see plus their own (B8)', admin: 'yes', read_only: 'own orders only'}
       x-pagination: paginate(per_page default 25, max 100); data + links + meta
       parameters:
-      - name: from
-        in: query
-        required: false
-        description: Range start.
-        schema: {type: string, format: date-time}
-      - name: to
-        in: query
-        required: false
-        description: Range end, >= from.
-        schema: {type: string, format: date-time}
-      - name: client_id
-        in: query
-        required: false
-        description: ''
-        schema: {type: integer}
-      - name: complex_id
-        in: query
-        required: false
-        description: ''
-        schema: {type: integer}
-      - name: employee_id
-        in: query
-        required: false
-        description: Validated as `integer|exists:employees,id` today although employees.id is a string elsewhere.
-        schema: {type: integer}
-      - name: maintenance_type_id
-        in: query
-        required: false
-        description: ''
-        schema: {type: integer}
-      - name: status
-        in: query
-        required: false
-        description: 'Repeatable status filter; PHP array syntax on the wire: `status[]=planned&status[]=assigned`.'
-        schema:
-          type: array
-          items: {$ref: '#/components/schemas/WorkOrderStatus'}
+      - {$ref: '#/components/parameters/workOrderFrom'}
+      - {$ref: '#/components/parameters/workOrderTo'}
+      - {$ref: '#/components/parameters/workOrderClientId'}
+      - {$ref: '#/components/parameters/workOrderComplexId'}
+      - {$ref: '#/components/parameters/workOrderEmployeeId'}
+      - {$ref: '#/components/parameters/workOrderMaintenanceTypeId'}
+      - {$ref: '#/components/parameters/workOrderMaintainableType'}
+      - {$ref: '#/components/parameters/workOrderStatus'}
       - name: per_page
         in: query
         required: false
@@ -2158,45 +2145,20 @@ paths:
       summary: Aggregates for reports
       tags: [Work orders]
       x-status: implemented
-      x-permissions: {technician: 'own orders only (assigned_employee_id = their employee; none without an employee), implemented in B2 (CLA-814)', project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-ticket-implemented: B8
+      description: >-
+        Same scope as `GET /maintenance-work-orders` (B8) - admin all; project manager the clients they may see plus their own; everyone else only
+        their assigned orders.
+      x-permissions: {technician: 'own orders only (assigned_employee_id = their employee; none without an employee), implemented in B2 (CLA-814)', project_manager: 'yes, orders of the clients they may see plus their own (B8)', admin: 'yes', read_only: 'own orders only'}
       parameters:
-      - name: from
-        in: query
-        required: false
-        description: Range start.
-        schema: {type: string, format: date-time}
-      - name: to
-        in: query
-        required: false
-        description: Range end, >= from.
-        schema: {type: string, format: date-time}
-      - name: client_id
-        in: query
-        required: false
-        description: ''
-        schema: {type: integer}
-      - name: complex_id
-        in: query
-        required: false
-        description: ''
-        schema: {type: integer}
-      - name: employee_id
-        in: query
-        required: false
-        description: Validated as `integer|exists:employees,id` today although employees.id is a string elsewhere.
-        schema: {type: integer}
-      - name: maintenance_type_id
-        in: query
-        required: false
-        description: ''
-        schema: {type: integer}
-      - name: status
-        in: query
-        required: false
-        description: 'Repeatable status filter; PHP array syntax on the wire: `status[]=planned&status[]=assigned`.'
-        schema:
-          type: array
-          items: {$ref: '#/components/schemas/WorkOrderStatus'}
+      - {$ref: '#/components/parameters/workOrderFrom'}
+      - {$ref: '#/components/parameters/workOrderTo'}
+      - {$ref: '#/components/parameters/workOrderClientId'}
+      - {$ref: '#/components/parameters/workOrderComplexId'}
+      - {$ref: '#/components/parameters/workOrderEmployeeId'}
+      - {$ref: '#/components/parameters/workOrderMaintenanceTypeId'}
+      - {$ref: '#/components/parameters/workOrderMaintainableType'}
+      - {$ref: '#/components/parameters/workOrderStatus'}
       responses:
         '200':
           description: Stats.
@@ -2211,45 +2173,20 @@ paths:
       summary: CSV export of closed work orders
       tags: [Work orders]
       x-status: implemented
-      x-permissions: {technician: 'own orders only (assigned_employee_id = their employee; none without an employee), implemented in B2 (CLA-814)', project_manager: 'yes', admin: 'yes', read_only: 'yes'}
+      x-ticket-implemented: B8
+      description: >-
+        Same scope as `GET /maintenance-work-orders` (B8) - admin all; project manager the clients they may see plus their own; everyone else only
+        their assigned orders.
+      x-permissions: {technician: 'own orders only (assigned_employee_id = their employee; none without an employee), implemented in B2 (CLA-814)', project_manager: 'yes, orders of the clients they may see plus their own (B8)', admin: 'yes', read_only: 'own orders only'}
       parameters:
-      - name: from
-        in: query
-        required: false
-        description: Range start.
-        schema: {type: string, format: date-time}
-      - name: to
-        in: query
-        required: false
-        description: Range end, >= from.
-        schema: {type: string, format: date-time}
-      - name: client_id
-        in: query
-        required: false
-        description: ''
-        schema: {type: integer}
-      - name: complex_id
-        in: query
-        required: false
-        description: ''
-        schema: {type: integer}
-      - name: employee_id
-        in: query
-        required: false
-        description: Validated as `integer|exists:employees,id` today although employees.id is a string elsewhere.
-        schema: {type: integer}
-      - name: maintenance_type_id
-        in: query
-        required: false
-        description: ''
-        schema: {type: integer}
-      - name: status
-        in: query
-        required: false
-        description: 'Repeatable status filter; PHP array syntax on the wire: `status[]=planned&status[]=assigned`.'
-        schema:
-          type: array
-          items: {$ref: '#/components/schemas/WorkOrderStatus'}
+      - {$ref: '#/components/parameters/workOrderFrom'}
+      - {$ref: '#/components/parameters/workOrderTo'}
+      - {$ref: '#/components/parameters/workOrderClientId'}
+      - {$ref: '#/components/parameters/workOrderComplexId'}
+      - {$ref: '#/components/parameters/workOrderEmployeeId'}
+      - {$ref: '#/components/parameters/workOrderMaintenanceTypeId'}
+      - {$ref: '#/components/parameters/workOrderMaintainableType'}
+      - {$ref: '#/components/parameters/workOrderStatus'}
       responses:
         '200':
           description: text/csv; charset=UTF-8, header `work_order_id,status,maintenance_type,…`.
@@ -2264,11 +2201,12 @@ paths:
       summary: Get a work order
       tags: [Work orders]
       x-status: implemented
+      x-ticket-implemented: B8
       description: >-
-        Code today: admin/super_admin or the assigned employee only (403 otherwise; project manager who is not the assignee is denied). Plan:
-        PM can view (B8). Implemented in B2 (CLA-814): a technician sees only the orders assigned to them; having a client assigned (fo_client_user)
-        never opens that client's other orders (403 for a colleague's order, open or closed). The same scope applies to the list, history, stats and export.
-      x-permissions: {technician: own order (implemented in B2), project_manager: own order, admin: 'yes', read_only: 'no'}
+        Admin/super_admin; the assigned employee; a project manager for the orders of the clients they may see (broad access = every client).
+        403 otherwise (B8, CLA-866). Implemented in B2 (CLA-814): a technician sees only the orders assigned to them; having a client assigned (fo_client_user)
+        never opens that client's other orders (403 for a colleague's order, open or closed). The same scope applies to the list, assigned, history, stats and export.
+      x-permissions: {technician: own order (implemented in B2), project_manager: 'orders of the clients they may see plus their own', admin: 'yes', read_only: 'own order only'}
       parameters:
       - {$ref: '#/components/parameters/workOrderId'}
       responses:
@@ -2283,11 +2221,19 @@ paths:
   /maintenance-work-orders/{workOrderId}/planning:
     patch:
       operationId: planWorkOrder
-      summary: Assign technician, date and priority
+      summary: Plan a work order (assignee, date, priority, type, texts)
       tags: [Work orders]
-      x-status: planned
-      x-ticket: B8
-      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      x-status: implemented
+      x-ticket-implemented: B8
+      description: >-
+        Only the fields sent change; every field is optional. An omitted `assigned_employee_id` keeps the current assignee, an explicit `null` unassigns
+        (status back to `planned`), an employee id assigns (status `assigned`; the employee must have an active user, else 422 on `assigned_employee_id`).
+        Only orders in status `planned` or `assigned` can be edited: any other status answers 422 on `status`. `due_at` must be on or after
+        `scheduled_for` (the new one, or the stored one when it is not sent). An empty body is accepted and changes nothing. A change of the assignee notifies the employee (as in the backoffice). Changing the date never notifies the client: the visit
+        notice is sent by hand (`POST /maintenance-work-orders/{id}/notify-client`). `scheduled_for`/`due_at` are stored as Europe/Brussels wall-clock time and any input offset is ignored.
+        Allowed for admin/super_admin and for a project manager whose client scope includes the order's client (broad access = every client). A project manager
+        who is only the assignee of a foreign client's order, a technician, a viewer or a client gets 403.
+      x-permissions: {technician: 'no', project_manager: 'yes, only for the orders of the clients they may see (403 otherwise)', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/workOrderId'}
       requestBody:
@@ -2304,7 +2250,62 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
-        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '422':
+          description: Validation failure, an assignee without an active user, or an order that is no longer planned/assigned.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidationError'}
+              examples:
+                wrongStatus:
+                  value: {message: Only planned or assigned work orders can be edited., errors: {status: [Only planned or assigned work orders can be edited.]}}
+  /maintenance-work-orders/{workOrderId}/notify-client:
+    post:
+      operationId: notifyWorkOrderClient
+      summary: Notify the client contacts of the visit (manual)
+      tags: [Work orders]
+      x-status: implemented
+      x-ticket-implemented: B8
+      description: >-
+        The visit notice is never sent by the system: an admin or a project manager sends it with this action (Filament «Notify client»), optionally with a
+        message of their own. Admin/super_admin, and a project manager whose client scope includes the order's client (broad access = every client; the same
+        rule as planning, being the assignee is not enough); a technician, a viewer, a financial manager, an HR manager, a client contact or a project manager
+        outside the scope gets 403.
+        Recipients: the contacts of the order's client (active `fo_client_user` pivot with `can_view`, active user with the `client` role; technicians assigned
+        to the client are not contacts). The notice is `planned` the first time, `rescheduled` (old and new date) when the previous notice of this order was
+        for another `scheduled_for`, and `planned` again when it is sent again for the same date (a reminder). Dates are shown in Europe/Brussels time and the
+        notice never names the technician or carries instructions. Each call is recorded as a `client_notified` event of the order and appears in `client_notice`.
+        Answers 422 and sends and records nothing when the order is not `planned`, `assigned` or `in_progress` (`status`), when `scheduled_for` is not
+        strictly after now (`scheduled_for`: a visit that already passed is not announced), when the client has no active contacts (`client`) or when `message`
+        is not a string of at most 1000 characters.
+      x-permissions: {technician: 'no', project_manager: 'yes, only for the orders of the clients they may see (403 otherwise)', admin: 'yes', read_only: 'no'}
+      parameters:
+      - {$ref: '#/components/parameters/workOrderId'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkOrderNotifyClientRequest'}
+      responses:
+        '200':
+          description: Notice sent to the client contacts.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkOrderNotifyClientResponse'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422':
+          description: The order cannot be announced, the client has no contacts, or the message is invalid. Nothing is sent or recorded.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidationError'}
+              examples:
+                wrongStatus:
+                  value: {message: Only planned, assigned or in-progress work orders can be announced to the client., errors: {status: [Only planned, assigned or in-progress work orders can be announced to the client.]}}
+                datePassed:
+                  value: {message: The scheduled date has already passed, so there is no visit to announce., errors: {scheduled_for: [The scheduled date has already passed, so there is no visit to announce.]}}
+                noContacts:
+                  value: {message: This client has no active contacts to notify., errors: {client: [This client has no active contacts to notify.]}}
   /maintenance-work-orders/{workOrderId}/start:
     post:
       operationId: startWorkOrder
@@ -2355,11 +2356,11 @@ paths:
       summary: Return a submitted order for correction
       tags: [Work orders]
       x-status: implemented
-      description: 'Code today: admin/super_admin only. Plan: PM too (B8).'
-      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
-      x-permissions-current: {admin: 'yes (admin, super_admin)', project_manager: no (403)}
-      x-planned-changes:
-      - {ticket: B8, change: allow project_manager}
+      x-ticket-implemented: B8
+      description: >-
+        Admin/super_admin, and a project manager whose client scope includes the order's client (broad access = every client); everyone else gets 403 (B8, CLA-866).
+        Being the assignee is not enough for a project manager.
+      x-permissions: {technician: 'no', project_manager: 'yes, only for the orders of the clients they may see (403 otherwise)', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/workOrderId'}
       requestBody:
@@ -2383,7 +2384,9 @@ paths:
       summary: Validate and close
       tags: [Work orders]
       x-status: implemented
-      description: Allowed today for super_admin, admin and project_manager.
+      description: >-
+        Allowed for super_admin, admin and project_manager. A project manager must also be able to see the order (a client they may see, or their own
+        assignment): the tenant access check answers 403 otherwise. Unchanged by B8.
       x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/workOrderId'}
@@ -2408,7 +2411,9 @@ paths:
       summary: Close overriding validation
       tags: [Work orders]
       x-status: implemented
-      description: Allowed today for super_admin, admin and project_manager.
+      description: >-
+        Allowed for super_admin, admin and project_manager. A project manager must also be able to see the order (a client they may see, or their own
+        assignment): the tenant access check answers 403 otherwise. Unchanged by B8.
       x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/workOrderId'}
@@ -2434,7 +2439,8 @@ paths:
       tags: [Work orders]
       x-status: implemented
       description: >-
-        Code today: super_admin, admin or project_manager (403 for a technician, StoreMaintenanceWorkOrderRequest::authorize).
+        Code today: super_admin, admin or project_manager (403 for a technician, StoreMaintenanceWorkOrderRequest::authorize). The client is not
+        notified automatically (B8: the visit notice is sent by hand).
       x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/luminaireId'}
@@ -2460,7 +2466,8 @@ paths:
       tags: [Work orders]
       x-status: implemented
       description: >-
-        Code today: super_admin, admin or project_manager (403 for a technician, StoreMaintenanceWorkOrderRequest::authorize).
+        Code today: super_admin, admin or project_manager (403 for a technician, StoreMaintenanceWorkOrderRequest::authorize). The client is not
+        notified automatically (B8: the visit notice is sent by hand).
       x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/boardId'}
@@ -2484,11 +2491,14 @@ paths:
       operationId: createStructureWorkOrder
       summary: Create a work order on a pole
       tags: [Work orders]
-      x-status: planned
-      x-ticket: B8
+      x-status: implemented
+      x-ticket-implemented: B8
       description: >-
-        maintainable_type of the result is the full class name Modules\FieldOps\Models\Structure. The pole must resolve to exactly one client.
-      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+        maintainable_type of the result is the full class name Modules\FieldOps\Models\Structure; `equipment.kind` is `structure`. The pole must resolve to
+        exactly one client (its complex, or its terrains' complexes when it has none), else 422 on `maintainable_id`. Allowed for super_admin, admin and
+        project_manager (403 for everyone else); the pole must be inside the caller's client scope (403 otherwise). The client is not notified
+        automatically (the visit notice is sent by hand).
+      x-permissions: {technician: 'no', project_manager: 'yes, for poles of the clients they may see', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/structureId'}
       requestBody:
@@ -2511,10 +2521,14 @@ paths:
       operationId: createTerrainWorkOrder
       summary: Create a work order on a whole terrain
       tags: [Work orders]
-      x-status: planned
-      x-ticket: B8
-      description: maintainable_type of the result is the full class name Modules\FieldOps\Models\Terrain.
-      x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
+      x-status: implemented
+      x-ticket-implemented: B8
+      description: >-
+        maintainable_type of the result is the full class name Modules\FieldOps\Models\Terrain; `equipment.kind` is `terrain`. An archived terrain answers 422
+        on `maintainable_id` and nothing is created. The terrain must have a complex with a client, else 422 on `maintainable_id`. Allowed for super_admin,
+        admin and project_manager (403 for everyone else); the terrain must be inside the caller's client scope (403 otherwise). The client is not notified
+        automatically (the visit notice is sent by hand).
+      x-permissions: {technician: 'no', project_manager: 'yes, for terrains of the clients they may see', admin: 'yes', read_only: 'no'}
       parameters:
       - {$ref: '#/components/parameters/terrainId'}
       requestBody:
@@ -2531,7 +2545,14 @@ paths:
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
-        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '422':
+          description: Validation failure or an archived terrain.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidationError'}
+              examples:
+                terrainArchived:
+                  value: {message: This terrain is archived and cannot receive new maintenance requests or work orders., errors: {maintainable_id: [This terrain is archived and cannot receive new maintenance requests or work orders.]}}
   /luminaires/{luminaireId}/maintenance-work-orders/execute:
     post:
       operationId: executeLuminaireWorkOrder
@@ -2591,8 +2612,12 @@ paths:
       operationId: listAssignableEmployees
       summary: Employees that can receive a work order
       tags: [Work orders]
-      x-status: planned
-      x-ticket: B8
+      x-status: implemented
+      x-ticket-implemented: B8
+      description: >-
+        The employees a planner can assign work to: active employees (`fl_active`) that have an active application user, i.e. exactly those the
+        assignment check (`assertAssignableEmployee`) accepts, ordered by name. Not paginated. Admin/super_admin and project_manager only; technician,
+        viewer and client get 403.
       x-permissions: {technician: 'no', project_manager: 'yes', admin: 'yes', read_only: 'no'}
       responses:
         '200':
@@ -2779,6 +2804,56 @@ components:
         need header X-XSRF-TOKEN from GET /sanctum/csrf-cookie.
     bearerToken: {type: http, scheme: bearer, description: Sanctum personal access token (POST /auth/login). Not used by LightAtlas.}
   parameters:
+    workOrderFrom:
+      name: from
+      in: query
+      required: false
+      description: Range start (start of that day). `scheduled_for` for open and all-status lists, close date for closed lists.
+      schema: {type: string, format: date-time}
+    workOrderTo:
+      name: to
+      in: query
+      required: false
+      description: Range end (end of that day), >= from.
+      schema: {type: string, format: date-time}
+    workOrderClientId:
+      name: client_id
+      in: query
+      required: false
+      description: FoClient id (must exist).
+      schema: {type: integer}
+    workOrderComplexId:
+      name: complex_id
+      in: query
+      required: false
+      description: Complex id (must exist). Matches orders on luminaires, boards, poles and terrains of that complex.
+      schema: {type: integer}
+    workOrderEmployeeId:
+      name: employee_id
+      in: query
+      required: false
+      description: Assigned employee, `employees.id` as a string (legacy ids such as `100` or `FIELD-001`); must exist. Was validated as an integer before B8.
+      schema: {type: string}
+    workOrderMaintenanceTypeId:
+      name: maintenance_type_id
+      in: query
+      required: false
+      description: Maintenance type id (must exist).
+      schema: {type: integer}
+    workOrderMaintainableType:
+      name: maintainable_type
+      in: query
+      required: false
+      description: Equipment type of the order, as an alias or a full class name (B8). Any other value answers 422.
+      schema: {$ref: '#/components/schemas/MaintainableTypeInput'}
+    workOrderStatus:
+      name: status
+      in: query
+      required: false
+      description: 'Repeatable status filter; PHP array syntax on the wire: `status[]=planned&status[]=assigned`.'
+      schema:
+        type: array
+        items: {$ref: '#/components/schemas/WorkOrderStatus'}
     complexId:
       name: complexId
       in: path
@@ -3036,24 +3111,21 @@ components:
       - Modules\FieldOps\Models\Structure
       - Modules\FieldOps\Models\Terrain
       description: >-
-        OUTPUT form of maintainable_type: the full PHP class name (no morph map). Output keeps full class names, never aliases. Implemented today:
-        Luminaire, ElectricalBoard. Structure and Terrain are added by B8.
+        OUTPUT form of maintainable_type: the full PHP class name (no morph map). Output keeps full class names, never aliases. Luminaire,
+        ElectricalBoard, Structure and Terrain (the last two since B8).
       x-status: implemented
-      x-planned-values: {ticket: B8, values: [Modules\FieldOps\Models\Structure, Modules\FieldOps\Models\Terrain]}
+      x-ticket-implemented: B8
     MaintainableTypeInput:
       description: >-
-        INPUT form of maintainable_type. Full class names are implemented today (Luminaire, ElectricalBoard). B8 additionally accepts the aliases
-        luminaire | electrical_board | structure | terrain; the response still returns full class names.
+        INPUT form of maintainable_type: one of the four aliases luminaire | electrical_board | structure | terrain, or the full class name. The response
+        always returns full class names. Any other value answers 422 on `maintainable_type` (`This equipment type cannot receive maintenance work orders.`).
       oneOf:
       - {$ref: '#/components/schemas/MaintainableClass'}
       - type: string
         enum: [luminaire, electrical_board, structure, terrain]
-        x-status: planned
-        x-ticket: B8
         description: Alias accepted on input only.
       x-status: implemented
-      x-planned-changes:
-      - {ticket: B8, change: accept aliases luminaire|electrical_board|structure|terrain on input; output unchanged}
+      x-ticket-implemented: B8
     FoClient:
       type: object
       description: '`complexes_count` is present only when the controller loaded the count (index and show do).'
@@ -4005,10 +4077,11 @@ components:
     EquipmentSummary:
       type: object
       description: >-
-        Location ids are resolved for luminaires only (null for boards). B8 adds kind values `structure` and `terrain` for work orders on a pole
-        or a whole terrain.
+        Location ids are resolved for luminaires, poles and terrains (null for boards): a pole reports its own `structure_id`, its first terrain and its
+        complex; a terrain reports its own `terrain_id` and complex. `lat`/`lng` of a pole or terrain are its own. `kind` is `structure` / `terrain` for work
+        orders on a pole or a whole terrain (B8); `equipment` only for a class this contract does not know.
       properties:
-        kind: {type: string, enum: [luminaire, electrical_board, equipment]}
+        kind: {type: string, enum: [luminaire, electrical_board, structure, terrain, equipment]}
         id: {type: string, description: Stringified primary key.}
         label: {type: string}
         site_label: {type: [string, 'null']}
@@ -4035,8 +4108,7 @@ components:
       - complex_id
       - lat
       - lng
-      x-planned-changes:
-      - {ticket: B8, change: kind also 'structure' | 'terrain'}
+      x-ticket-implemented: B8
     WorkOrderEvent:
       type: object
       properties:
@@ -4055,6 +4127,7 @@ components:
           - overridden
           - reviewed
           - cancelled
+          - client_notified
         actor:
           oneOf:
           - {$ref: '#/components/schemas/UserRef'}
@@ -4063,7 +4136,7 @@ components:
         to_status: {type: [string, 'null']}
         from_assigned_employee_id: {type: [string, 'null']}
         to_assigned_employee_id: {type: [string, 'null']}
-        data: {type: [object, array, 'null'], description: Free-form event payload.}
+        data: {type: [object, array, 'null'], description: 'Free-form event payload. `client_notified`: `{scheduled_for, recipients_count, has_message, message}` (`message` is the sender text, null when none).'}
         occurred_at: {type: [string, 'null'], format: date-time}
       required:
       - id
@@ -4143,6 +4216,11 @@ components:
         events:
           type: array
           items: {$ref: '#/components/schemas/WorkOrderEvent'}
+        client_notice:
+          oneOf:
+          - {$ref: '#/components/schemas/WorkOrderClientNotice'}
+          - {type: 'null'}
+          description: Latest manual visit notice sent to the client (from the loaded events, no extra query on lists); null when none was sent. Appears with `events`.
         created_at: {type: [string, 'null'], format: date-time}
       required:
       - id
@@ -4217,24 +4295,58 @@ components:
       type: object
       properties:
         override_reason: {type: [string, 'null'], maxLength: 2000, description: Sent to /override; ignored by /validate.}
+    WorkOrderClientNotice:
+      type: object
+      properties:
+        sent_at: {type: [string, 'null'], format: date-time}
+        scheduled_for: {type: [string, 'null'], format: date-time, description: The visit date the notice announced.}
+        sent_by_user_id: {type: [integer, 'null']}
+      required: [sent_at, scheduled_for, sent_by_user_id]
+      x-status: implemented
+      x-ticket-implemented: B8
+    WorkOrderNotifyClientRequest:
+      type: object
+      properties:
+        message: {type: [string, 'null'], maxLength: 1000, description: Optional message of the sender, shown to the client with the date. Blank counts as none.}
+      x-status: implemented
+      x-ticket-implemented: B8
+    WorkOrderNotifyClientResponse:
+      type: object
+      properties:
+        success: {type: boolean}
+        data:
+          type: object
+          properties:
+            sent_at: {type: string, format: date-time}
+            scheduled_for: {type: string, format: date-time, description: The announced visit date.}
+            recipients_count: {type: integer, minimum: 1}
+          required: [sent_at, scheduled_for, recipients_count]
+      required: [success, data]
+      x-status: implemented
+      x-ticket-implemented: B8
     WorkOrderPlanningRequest:
       type: object
-      description: Assign technician, date and priority. At least one key must be present. Shape proposed by B0, confirm in B8.
+      description: >-
+        Every property is optional (`sometimes`): only the keys sent change. `scheduled_for`, `priority` and `fo_maintenance_type_id` cannot be sent as null.
+        Date-times are read as Europe/Brussels wall-clock time; an offset in the value is ignored.
       properties:
-        assigned_employee_id: {type: [string, 'null'], description: employees.id of an assignable employee; null unassigns.}
-        scheduled_for: {type: [string, 'null'], format: date-time}
-        due_at: {type: [string, 'null'], format: date-time}
+        fo_maintenance_type_id: {type: integer, description: Must exist.}
+        assigned_employee_id: {type: [string, 'null'], description: 'employees.id of an assignable employee (active employee with an active user, see GET /assignable-employees). Omitted keeps the assignee; null unassigns.'}
+        scheduled_for: {type: string, format: date-time}
+        due_at: {type: [string, 'null'], format: date-time, description: '>= scheduled_for (the new one, or the stored one when it is not sent); null clears it.'}
         priority: {$ref: '#/components/schemas/WorkOrderPriority'}
-      x-status: planned
-      x-ticket: B8
+        problem_description: {type: [string, 'null'], maxLength: 2000}
+        instructions: {type: [string, 'null'], maxLength: 4000}
+      x-status: implemented
+      x-ticket-implemented: B8
     AssignableEmployee:
       type: object
       properties:
         id: {type: string, description: employees.id (string).}
         name: {type: string}
       required: [id, name]
-      x-status: planned
-      x-ticket: B8
+      x-status: implemented
+      x-ticket-implemented: B8
     WorkOrderStats:
       type: object
       properties:
@@ -5150,8 +5262,8 @@ components:
           items: {$ref: '#/components/schemas/WorkOrder'}
         meta: {$ref: '#/components/schemas/PageMeta'}
       required: [success, data, meta]
-      x-status: planned
-      x-ticket: B8
+      x-status: implemented
+      x-ticket-implemented: B8
     WorkOrderListAllResponse:
       type: object
       description: Not paginated.

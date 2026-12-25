@@ -493,6 +493,8 @@ return [
             'from_status' => 'Statut précédent',
             'to_status' => 'Nouveau statut',
             'reason' => 'Motif',
+            'notice_message' => 'Message au client (facultatif)',
+            'notice_message_help' => 'Affiché au client avec la date de la visite. 1000 caractères maximum.',
         ],
         'tasks' => [
             'inspection' => 'Inspection visuelle',
@@ -532,15 +534,20 @@ return [
             'override' => 'Clôture exceptionnelle par le back-office',
             'cancel' => 'Annuler le bon de travail',
             'return_for_correction' => 'Renvoyer pour correction',
+            'notify_client' => 'Informer le client',
+            'notify_client_description' => 'Les contacts actifs du client reçoivent un e-mail et une notification sur le portail avec la date de la visite. Le technicien assigné n\'est jamais mentionné.',
         ],
         'notifications' => [
             'closed' => 'Bon de travail clôturé et ajouté à l\'historique de maintenance.',
             'cancelled' => 'Bon de travail annulé.',
             'returned' => 'Bon de travail renvoyé au technicien de terrain pour correction.',
+            'client_notified' => 'Le client a été informé. Contacts joints : :count.',
+            'client_not_notified' => 'Le client n\'a pas pu être informé',
         ],
         'validation' => [
             'invalid_equipment' => 'Ce type d\'équipement ne peut pas recevoir de bons de travail de maintenance.',
-            'context_required' => 'Démarrez la planification de la maintenance depuis un luminaire ou un tableau électrique.',
+            'terrain_archived' => 'Ce terrain est archivé et ne peut plus recevoir de nouvelles demandes de maintenance ni de nouveaux bons de travail.',
+            'context_required' => 'Démarrez la planification de la maintenance depuis un luminaire, un tableau électrique, une structure ou un terrain.',
             'missing_client' => 'Cet équipement n\'est relié à aucun site client. Corrigez sa topologie FieldOps avant de planifier une maintenance.',
             'multiple_clients' => 'Cet équipement est relié à plusieurs clients. Corrigez sa topologie FieldOps avant de planifier une maintenance.',
             'cannot_start' => 'Seuls les travaux planifiés ou assignés peuvent être démarrés.',
@@ -558,6 +565,9 @@ return [
             'return_reason' => 'Expliquez ce que le technicien de terrain doit corriger.',
             'cannot_return' => 'Seuls les travaux en attente de validation peuvent être renvoyés pour correction.',
             'cannot_review' => 'Seul le rapport de terrain d\'un travail en attente de validation peut être relu.',
+            'notice_status' => 'Seuls les ordres de travail planifiés, assignés ou en cours peuvent être annoncés au client.',
+            'notice_date_past' => 'La date prévue est déjà passée : il n\'y a pas de visite à annoncer.',
+            'notice_no_contacts' => 'Ce client n\'a aucun contact actif à informer.',
         ],
         'events' => [
             'created' => 'Créé',
@@ -571,6 +581,7 @@ return [
             'validated' => 'Validé',
             'overridden' => 'Clôturé exceptionnellement',
             'cancelled' => 'Annulé',
+            'client_notified' => 'Client informé',
         ],
     ],
 
@@ -588,6 +599,23 @@ return [
             'completed' => ['title' => 'Bon de travail n° :order terminé', 'body' => 'Le bon de travail a été validé et ajouté à l\'historique de maintenance.'],
             'cancelled' => ['title' => 'Bon de travail n° :order annulé', 'body' => 'Le bon de travail a été annulé.'],
         ],
+    ],
+
+    'client_visit_notifications' => [
+        'planned' => [
+            'title' => 'Visite de maintenance planifiée',
+            'body' => 'Une visite de maintenance est planifiée pour votre installation le :date.',
+        ],
+        'rescheduled' => [
+            'title' => 'Visite de maintenance reportée',
+            'body' => 'La visite de maintenance de votre installation a été déplacée du :previous au :date.',
+        ],
+        'site' => 'Site : :site',
+        'equipment' => 'Équipement : :equipment',
+        'message' => 'Message : :message',
+        'footer' => 'Vous recevez ce message parce que vous êtes une personne de contact de :client.',
+        'open_request' => 'Consulter votre demande',
+        'open_portal' => 'Ouvrir le portail client',
     ],
 
     'maintenance_plans' => [

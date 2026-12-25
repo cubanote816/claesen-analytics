@@ -17,4 +17,5 @@ enum MaintenanceWorkOrderEventType: string
     case OVERRIDDEN = 'overridden';
     case REVIEWED = 'reviewed';
     case CANCELLED = 'cancelled';
+    case CLIENT_NOTIFIED = 'client_notified';
 }

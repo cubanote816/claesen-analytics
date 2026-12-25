@@ -18,6 +18,7 @@ Kort samengevat: een klant [meldt een probleem](#service-requests), jij [maakt e
 - Beheerders en superbeheerders gebruiken elk FieldOps-scherm behalve de catalogi.
 - Alleen een superbeheerder ziet de [catalogi](#catalogs).
 - Techniekers zien alleen [[label:fieldops::resource.work_orders.my_work_orders.navigation]] en deze handleiding. Beheerders zien dat scherm niet, tenzij ze ook de rol technieker hebben. In de veldapp ziet een technieker alleen de installaties van de aan hem toegewezen klanten (plus de uitrusting van zijn eigen openstaande werkbonnen), leest hij hun meldingen en historiek zonder ze te wijzigen en ziet hij alleen zijn eigen werkbonnen. Een beheerder wijst de klanten toe in het gebruikersformulier: zie «Klanten toewijzen aan een technieker» in de handleiding Gebruikers en toegang.
+- Projectmanagers gebruiken het beheerpaneel niet: zij werken in de veldapp. Ze zien de werkorders van de aan hen toegewezen klanten (van alle klanten als ze toegang tot alle klanten hebben) en hun eigen werkorders, en voor die klanten nemen ze servicemeldingen aan en beantwoorden ze, plannen ze werkorders en sturen ze ingediend werk terug. Zie [werkorders in de veldapp](#project-manager-field-app).
 - Klanten gebruiken het beheerpaneel niet: zodra het klantenportaal live is, melden en volgen ze daar hun meldingen.
 
 ## Hoe de installaties zijn opgebouwd {#hierarchy}
@@ -26,7 +27,7 @@ FieldOps beschrijft elke installatie van boven naar beneden:
 
 - een **complex** (bijvoorbeeld een sportpark) hoort bij één klant en heeft één of meer **terreinen**;
 - een **structuur** (een mast of een dakopstelling) staat op één of meer terreinen van een complex;
-- een structuur draagt maximaal twee **armatuurframes**;
+- een structuur draagt een onbeperkt aantal **armatuurframes**;
 - een armatuurframe houdt de **armaturen** vast, elk op een genummerde positie;
 - **elektriciteitsborden** kun je koppelen aan een complex, een terrein of een structuur.
 
@@ -96,7 +97,7 @@ In het tabblad elektriciteitsborden: verwijdert de koppeling. Het bord zelf blij
 
 ## Terreinen {#terrains}
 
-Een terrein hoort bij één complex. De pagina heeft een kaart en de tabbladen [[label:fieldops::resource.structures.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]]. Terreinen die niet langer in gebruik zijn, kun je archiveren (met behoud van contourversies, gekoppelde structuren en geschiedenis) in plaats van verwijderen; de lijst toont standaard alleen actieve terreinen en biedt het filter [[label:fieldops::resource.terrains.filters.archived]].
+Een terrein hoort bij één complex. De pagina heeft een kaart en de tabbladen [[label:fieldops::resource.structures.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]]. Terreinen die niet langer in gebruik zijn, kun je archiveren (met behoud van contourversies, gekoppelde structuren en geschiedenis) in plaats van verwijderen; de lijst toont standaard alleen actieve terreinen en biedt het filter [[label:fieldops::resource.terrains.filters.archived]]. Een gearchiveerd terrein neemt geen nieuwe servicemeldingen of werkorders meer aan: ze worden geweigerd, terwijl de bestaande ongewijzigd blijven. Zijn [onderhoudsplannen](#maintenance-plans) maken niets aan tot je het herstelt.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.terrains.model_label]] {#action-terrain-create}
 
@@ -116,7 +117,7 @@ Archiveert een actief terrein na je bevestiging. Het verdwijnt uit de standaardl
 
 ### [[action:fieldops::resource.terrains.actions.restore_archive]] {#action-terrain-restoreArchive}
 
-Zet een gearchiveerd terrein na je bevestiging weer op actief.
+Zet een gearchiveerd terrein na je bevestiging weer op actief. Een onderhoudsplan erop dat aan de beurt kwam terwijl het gearchiveerd was, maakt de eerstvolgende keer dat de plannen draaien één werkorder aan, die dan al over tijd is.
 
 ### [[action:filament-actions::delete.single.label]] {#action-terrain-delete}
 
@@ -292,7 +293,7 @@ Opent het frame van het armatuur, met dit armatuur gemarkeerd.
 
 ### [[action:fieldops::resource.luminaires.actions.schedule_maintenance]] {#action-luminaire-scheduleMaintenance}
 
-Voor een actueel armatuur: opent een nieuwe [werkorder](#work-orders) ervoor.
+Voor een actueel armatuur: opent een nieuwe [werkorder](#work-orders) ervoor. De klant wordt niet vanzelf op de hoogte gebracht; zodra de werkorder een datum in de toekomst heeft, kun je zelf de [bezoekmelding](#visit-notice) versturen.
 
 ### [[action:fieldops::resource.luminaires.actions.replace]] {#action-luminaire-replaceLuminaire}
 
@@ -332,11 +333,11 @@ Haalt de geselecteerde verwijderde borden terug.
 
 ### [[action:fieldops::resource.electrical_boards.actions.schedule_maintenance]] {#action-electrical-board-scheduleMaintenance}
 
-Opent een nieuwe [werkorder](#work-orders) voor dit bord.
+Opent een nieuwe [werkorder](#work-orders) voor dit bord. De klant wordt niet vanzelf op de hoogte gebracht; zodra de werkorder een datum in de toekomst heeft, kun je zelf de [bezoekmelding](#visit-notice) versturen.
 
 ## Servicemeldingen {#service-requests}
 
-Klanten melden een probleem met een armatuur of een elektriciteitsbord via het klantenportaal. Het portaal is nog niet in gebruik; meldingen verschijnen hier pas zodra het live is. Elke melding wordt een servicemelding met de status [[label:fieldops::resource.maintenance_requests.status.received]], en alle actieve beheerders en superbeheerders krijgen een bericht per e-mail en in het paneel.
+Klanten melden een probleem met een armatuur, een elektriciteitsbord, een structuur of een terrein via het klantenportaal. Een gearchiveerd terrein kan niet worden gemeld. Het portaal is nog niet in gebruik; meldingen verschijnen hier pas zodra het live is. Elke melding wordt een servicemelding met de status [[label:fieldops::resource.maintenance_requests.status.received]], en alle actieve beheerders en superbeheerders krijgen een bericht per e-mail en in het paneel.
 
 Je vindt ze onder [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_requests.navigation_label]], de nieuwste eerst. De cijfers boven de lijst gaan over de laatste 30 dagen: ontvangen meldingen, de gemiddelde tijd tot een eerste reactie, tot een toegewezen werkorder, tot de oplossing en tot de bevestiging door de klant, en het aandeel heropende meldingen. [[label:fieldops::resource.maintenance_requests.widget.open_alerts]] telt alle openstaande waarschuwingen, hoe oud ze ook zijn.
 
@@ -360,7 +361,7 @@ Antwoord de klant, laat een notitie na voor collega's of wijzig de status. De ee
 
 Maakt na je bevestiging van de melding een werkorder op dezelfde installatie. Dat kan voor meldingen met status [[label:fieldops::resource.maintenance_requests.status.received]], [[label:fieldops::resource.maintenance_requests.status.in_review]] of [[label:fieldops::resource.maintenance_requests.status.reopened]]; voor andere statussen wordt het geweigerd.
 
-De werkorder is een noodinterventie met hoge prioriteit als de klant een noodgeval meldde, anders correctief met gemiddelde prioriteit, en neemt de beschrijving van de klant over. De melding wordt [[label:fieldops::resource.maintenance_requests.status.planned]] en een systeembericht in het publieke gesprek laat de klant weten dat er een werkorder is. Je komt op de bewerkpagina van de werkorder om [een technieker en de datums toe te wijzen](#action-fo-maintenance-work-order-edit).
+De werkorder is een noodinterventie met hoge prioriteit als de klant een noodgeval meldde, anders correctief met gemiddelde prioriteit, en neemt de beschrijving van de klant over. De melding wordt [[label:fieldops::resource.maintenance_requests.status.planned]] en een systeembericht in het publieke gesprek laat de klant weten dat er een werkorder is. Je komt op de bewerkpagina van de werkorder om [een technieker en de datums toe te wijzen](#action-fo-maintenance-work-order-edit). De omzetting wordt geweigerd als het terrein van de melding intussen is gearchiveerd. De klant wordt niet vanzelf op de hoogte gebracht van het bezoek: heeft de werkorder een datum in de toekomst, dan kun je [de klant informeren](#action-fo-maintenance-work-order-notifyClient).
 
 ### [[action:fieldops::resource.maintenance_requests.actions.open_work_order]] {#action-fo-maintenance-request-openWorkOrder}
 
@@ -372,7 +373,7 @@ Voor meldingen met status [[label:fieldops::resource.maintenance_requests.status
 
 ## Werkorders {#work-orders}
 
-Een werkorder is een opdracht op één armatuur of elektriciteitsbord. Je vindt ze onder [[nav:navigation.groups.field_operations > fieldops::resource.work_orders.navigation]]. De lijst heeft geen knop om er een aan te maken: een werkorder start vanuit een melding ([[action:fieldops::resource.maintenance_requests.actions.convert]]) of vanuit de installatie ([onderhoud plannen op een armatuur](#action-luminaire-scheduleMaintenance) of [op een elektriciteitsbord](#action-electrical-board-scheduleMaintenance)). Bij het aanmaken kun je de werkorder laten terugkeren; dan ontstaat er een [onderhoudsplan](#maintenance-plans).
+Een werkorder is een opdracht op één armatuur, elektriciteitsbord, structuur of terrein. Je vindt ze onder [[nav:navigation.groups.field_operations > fieldops::resource.work_orders.navigation]]. De lijst heeft geen knop om er een aan te maken: een werkorder start vanuit een melding ([[action:fieldops::resource.maintenance_requests.actions.convert]]) of vanuit de installatie ([onderhoud plannen op een armatuur](#action-luminaire-scheduleMaintenance) of [op een elektriciteitsbord](#action-electrical-board-scheduleMaintenance)). Bij het aanmaken kun je de werkorder laten terugkeren; dan ontstaat er een [onderhoudsplan](#maintenance-plans). Werkorders op een structuur of op een heel terrein maak je aan in de veldapp, niet in dit paneel; ze staan in deze lijst zoals de andere.
 
 Een werkorder doorloopt deze statussen: [[label:fieldops::resource.work_orders.status.planned]] → [[label:fieldops::resource.work_orders.status.assigned]] → [[label:fieldops::resource.work_orders.status.in_progress]] → [[label:fieldops::resource.work_orders.status.awaiting_validation]] → [[label:fieldops::resource.work_orders.status.completed]], of [[label:fieldops::resource.work_orders.status.cancelled]]. De technieker start en dient ze in via [Mijn werkorders](#my-work-orders); de backoffice controleert het resultaat en sluit ze af. Komt de werkorder uit een klantmelding, dan volgt de melding mee: ze wordt [[label:fieldops::resource.maintenance_requests.status.in_progress]] zodra de technieker start.
 
@@ -384,16 +385,20 @@ Opent de werkorder: de context, de planning, het verslag van de technieker en de
 
 Beschikbaar zolang de werkorder [[label:fieldops::resource.work_orders.status.planned]], [[label:fieldops::resource.work_orders.status.assigned]] of [[label:fieldops::resource.work_orders.status.awaiting_validation]] is.
 
-- Zolang ze gepland of toegewezen is, bewerk je de planning: type, prioriteit, [[label:fieldops::resource.work_orders.fields.assignee]], [[label:fieldops::resource.work_orders.fields.scheduled_for]], [[label:fieldops::resource.work_orders.fields.due_at]], het probleem en de [[label:fieldops::resource.work_orders.fields.instructions]]. Met een technieker wordt ze [[label:fieldops::resource.work_orders.status.assigned]], zonder [[label:fieldops::resource.work_orders.status.planned]]. Wijs je een technieker toe of wissel je van technieker, dan krijgt de nieuwe technieker een bericht, en de vorige ook.
+- Zolang ze gepland of toegewezen is, bewerk je de planning: type, prioriteit, [[label:fieldops::resource.work_orders.fields.assignee]], [[label:fieldops::resource.work_orders.fields.scheduled_for]], [[label:fieldops::resource.work_orders.fields.due_at]], het probleem en de [[label:fieldops::resource.work_orders.fields.instructions]]. Met een technieker wordt ze [[label:fieldops::resource.work_orders.status.assigned]], zonder [[label:fieldops::resource.work_orders.status.planned]]. Wijs je een technieker toe of wissel je van technieker, dan krijgt de nieuwe technieker een bericht, en de vorige ook. De datum wijzigen brengt de klant niet op de hoogte; verstuur zelf een [bezoekmelding](#visit-notice) wanneer je dat wilt.
 - Zolang ze op validatie wacht, ligt de planning vast en kun je het verslag van de technieker corrigeren (oorzaak, toegepaste oplossing, notities en taken) voor je ze afsluit.
 
 ### [[action:fieldops::resource.work_orders.actions.open_equipment]] {#action-fo-maintenance-work-order-openEquipment}
 
-Opent het armatuur of het elektriciteitsbord van de werkorder.
+Opent het armatuur, het elektriciteitsbord, de structuur of het terrein van de werkorder.
 
 ### [[action:fieldops::resource.work_orders.actions.view_record]] {#action-fo-maintenance-work-order-viewMaintenanceRecord}
 
 Zichtbaar zodra de werkorder is afgesloten: opent de [onderhoudsregistratie](#maintenance-records) die ze opleverde.
+
+### [[action:fieldops::resource.work_orders.actions.notify_client]] {#action-fo-maintenance-work-order-notifyClient}
+
+Stuurt de contactpersonen van de klant een [bezoekmelding](#visit-notice) met de datum van het bezoek. Je kunt er een eigen [[label:fieldops::resource.work_orders.fields.notice_message]] aan toevoegen. Beheerders gebruiken dit in dit paneel; projectmanagers van de klant gebruiken het in de veldapp. De actie is alleen zichtbaar zolang de werkorder [[label:fieldops::resource.work_orders.status.planned]], [[label:fieldops::resource.work_orders.status.assigned]] of [[label:fieldops::resource.work_orders.status.in_progress]] is en de datum in de toekomst ligt. Daarna verschijnt een bericht: hoeveel contactpersonen op de hoogte zijn gebracht, of waarom niemand kon worden bereikt.
 
 ### [[action:fieldops::resource.work_orders.actions.validate]] {#action-fo-maintenance-work-order-validateAndClose}
 
@@ -410,6 +415,35 @@ Alleen voor uitzonderingen: sluit een werkorder met status [[label:fieldops::res
 ### [[action:fieldops::resource.work_orders.actions.cancel]] {#action-fo-maintenance-work-order-cancel}
 
 Voor elke werkorder die niet voltooid of al geannuleerd is. Een [[label:fieldops::resource.work_orders.fields.cancellation_reason]] is verplicht; wie de werkorder toewees, krijgt een bericht. Let op bij meldingen: een gekoppelde klantmelding wordt [[label:fieldops::resource.maintenance_requests.status.rejected]], je reden wordt de klant als antwoord getoond, en de klant krijgt een bericht.
+
+## Werkorders in de veldapp {#project-manager-field-app}
+
+De veldapp (LightAtlas) werkt via de API met dezelfde werkorders als dit paneel. Wat iemand ziet, hangt af van de rol:
+
+- Beheerders en superbeheerders zien alle werkorders.
+- Projectmanagers zien de werkorders van de aan hen toegewezen klanten, of van alle klanten als ze toegang tot alle klanten hebben, plus de werkorders die aan hen zijn toegewezen. Een werkorder van een andere klant wordt niet getoond en de pagina ervan wordt geweigerd. Dezelfde regel geldt voor de lijsten, de rapporten en de CSV-export.
+- Techniekers en elke andere rol (viewer, financieel manager, HR-manager) zien alleen de werkorders die aan hen zijn toegewezen.
+- Klanten zien nooit werkorders.
+
+Voor de werkorders van hun klanten kan een projectmanager:
+
+- een servicemelding aannemen, waardoor er een werkorder van wordt gemaakt, en ze beantwoorden;
+- een werkorder aanmaken op een armatuur, een elektriciteitsbord, een structuur of een terrein van die klanten;
+- een werkorder plannen die [[label:fieldops::resource.work_orders.status.planned]] of [[label:fieldops::resource.work_orders.status.assigned]] is: de technieker, de datum, de vervaldatum, de prioriteit, het type en de teksten wijzigen. Wat hij weglaat, blijft zoals het is, en een lege technieker doorsturen verwijdert de technieker. Alleen werknemers die actief zijn en een actieve gebruiker hebben, kunnen worden gekozen;
+- werk dat [[label:fieldops::resource.work_orders.status.awaiting_validation]] is, terugsturen voor correctie, zoals met [[action:fieldops::resource.work_orders.actions.return_for_correction]], en het valideren of afsluiten;
+- de klant op de hoogte brengen van het bezoek met [[action:fieldops::resource.work_orders.actions.notify_client]], zie de [bezoekmelding](#visit-notice).
+
+Een projectmanager die alleen is toegewezen aan de werkorder van een andere klant, kan die zien en uitvoeren, maar niet plannen of terugsturen. Datums zijn Brusselse tijd.
+
+## Bezoekmelding voor de klant {#visit-notice}
+
+Het systeem brengt de klant nooit zelf op de hoogte van een bezoek: niet wanneer een werkorder wordt aangemaakt, uit een melding wordt omgezet of door een plan wordt gegenereerd, en ook niet wanneer de datum verandert. Een beheerder of een projectmanager verstuurt de melding met de hand, met [[action:fieldops::resource.work_orders.actions.notify_client]] op de werkorder, in dit paneel (beheerders) of in de veldapp (beheerders en projectmanagers van de klant), en kan er een eigen bericht aan toevoegen, tot 1000 tekens.
+
+- Wie wordt ingelicht: de contactpersonen van de klant. Een contactpersoon is een gebruiker die aan de klant is gekoppeld met toegang om hem te bekijken, actief is en de rol klant heeft; aan de klant toegewezen techniekers zijn geen contactpersonen. Ze krijgen een melding en een e-mail, in hun eigen taal, volgens hun meldingsvoorkeuren. Een klant zonder actieve contactpersoon kan niet worden ingelicht en er wordt niets verstuurd.
+- Wat de melding toont: de locatie, de installatie, de datum en jouw bericht, als je er een schreef. Ze toont nooit de technieker, de instructies of de probleembeschrijving.
+- De eerste melding kondigt het bezoek aan als gepland. Is de datum sinds de laatste melding veranderd, dan zegt de volgende dat het bezoek is verplaatst en toont ze de vorige en de nieuwe datum. Verstuur je ze opnieuw voor dezelfde datum, dan wordt de melding van gepland herhaald, als herinnering.
+- Alleen een werkorder die gepland, toegewezen of lopend is en een datum in de toekomst heeft, kan worden aangekondigd. Een bezoek waarvan de datum al voorbij is, en een werkorder die op validatie wacht, voltooid of geannuleerd is, niet.
+- Elke melding blijft bewaard in de tijdlijn van de werkorder (wie ze verstuurde en wanneer), en de veldapp toont de laatste melding op de werkorder.
 
 ## Onderhoudsregistraties {#maintenance-records}
 
@@ -429,7 +463,7 @@ Heb je de lijst met registraties vanuit een armatuur geopend, dan brengt deze kn
 
 ## Onderhoudsplannen {#maintenance-plans}
 
-Een onderhoudsplan herhaalt een werkorder volgens een schema. Een plan ontstaat wanneer je bij het aanmaken van een werkorder een herhaling kiest; is een plan aan de beurt, dan wordt de volgende werkorder voor je aangemaakt. Je vindt ze onder [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_plans.navigation]]; er is geen knop om er een aan te maken.
+Een onderhoudsplan herhaalt een werkorder volgens een schema. Een plan ontstaat wanneer je bij het aanmaken van een werkorder een herhaling kiest; is een plan aan de beurt, dan wordt de volgende werkorder voor je aangemaakt. Je vindt ze onder [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_plans.navigation]]; er is geen knop om er een aan te maken. Een plan op een gearchiveerd terrein wordt overgeslagen tot het terrein is hersteld.
 
 ### [[action:filament-actions::edit.single.label]] {#action-fo-maintenance-plan-edit}
 
