@@ -173,6 +173,38 @@ Selecteer de kandidaten die u in CAFCA gaat aanmaken en gebruik de actie in de w
 
 Zoekt opnieuw naar bestaande artikelen die op elke wachtende kandidaat lijken. Voer dit uit nadat de CAFCA-kopie nieuwe artikelen bracht, bijvoorbeeld nadat u producten in CAFCA aanmaakte. Het leest alleen.
 
+## Ontbrekende gegevens (Aanvullingen) {#suggestions}
+
+Na een telling ziet het magazijn vaak dat een product geen barcode, geen merk of geen positie in CAFCA heeft. In plaats van de telling te blokkeren kan de app die gegevens achteraf vragen, en de antwoorden komen hier terecht: [[nav:navigation.groups.magazijn > magazijn.suggestions.navigation_label]] toont wat het magazijn vond, zodat het kantoor het met de hand in CAFCA kan invoeren. Niets hier schrijft naar CAFCA en niets wijzigt het product: heeft CAFCA zelf de waarde na de volgende kopie, dan toont het product die.
+
+Iedereen die de magazijnschermen mag gebruiken, kan het openen. Aanvullingen kunnen hier niet met de hand worden aangemaakt, gewijzigd of verwijderd; het kantoor sluit ze alleen af.
+
+## Hoe de app ze verzamelt {#suggestions-app}
+
+De backend aanvaardt deze aanvullingen en foto’s al; de schermen in de magazijn-app volgen in een latere versie van de app.
+
+Na het tellen van een product zonder barcode, zonder merk of zonder positie toont de app een kaart die nooit blokkeert: de persoon kan ze overslaan en gaat verder met het volgende product. Of de persoon neemt één foto van het product. De app leest de barcode op de telefoon en laat, als de AI-assistent aanstaat, de AI het merk lezen (en de barcode als de telefoon die niet kon lezen); de persoon controleert het voorstel en bewaart het. Een positie voegt u toe met het bestaande locatieformulier (zie “Locaties toegewezen vanuit de app”).
+
+- **Barcode.** Alleen een EAN-8, UPC-A of EAN-13 met een juist controlecijfer wordt aanvaard. Een barcode die al bij een ander product van de CAFCA-kopie hoort, wordt geweigerd en de app zegt welk product hem heeft.
+- **Merk.** Het wordt geschreven zoals het merk dat al in de kopie staat (hoofdletters en spaties maken niet uit); een onbekend merk blijft zoals getypt.
+- **Per product en veld wacht één aanvulling.** Een nieuwere barcode of een nieuw merk vervangt de wachtende; een aanvulling die het kantoor al afhandelde, wordt nooit meer gewijzigd, een latere wordt een nieuwe rij.
+- **De foto is de foto van het product.** Hij staat in de lijst hieronder en als miniatuur in [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]].
+- **Gasten** kunnen ook aanvullen; de aanvulling zegt dan “Gast van NAAM (LOGIN)”, zoals hun tellingen.
+
+## De lijst met aanvullingen {#suggestions-list}
+
+[[nav:navigation.groups.magazijn > magazijn.suggestions.navigation_label]] toont de [[label:magazijn.suggestions.fields.photo]] van het product, de [[label:magazijn.suggestions.fields.reference]] en [[label:magazijn.fields.name]], het [[label:magazijn.suggestions.fields.field]] (barcode of merk), wat CAFCA nu heeft ([[label:magazijn.suggestions.fields.cafca_value]]), de [[label:magazijn.suggestions.fields.value]], de [[label:magazijn.suggestions.fields.source]] ([[label:magazijn.suggestions.sources.scan]], [[label:magazijn.suggestions.sources.ai]] of [[label:magazijn.suggestions.sources.manual]]), wie het voorstelde, wanneer en de [[label:magazijn.suggestions.fields.status]].
+
+De tabbladen boven de tabel zijn de statussen — [[label:magazijn.suggestions.statuses.pending]] (standaard), [[label:magazijn.suggestions.statuses.entered]], [[label:magazijn.suggestions.statuses.rejected]] en [[label:magazijn.suggestions.statuses.filled_by_sync]] — en [[label:magazijn.table.all]]. [[label:magazijn.suggestions.statuses.filled_by_sync]] zet het systeem zelf: brengt de kopie uit CAFCA een barcode of merk voor het product, dan sluit de wachtende aanvulling voor dat veld vanzelf, wat de waarde ook was. Naast het zoekveld staan de filters [[label:magazijn.suggestions.fields.field]] en [[label:magazijn.suggestions.fields.source]]. Elke kolom sorteert in beide richtingen en lege waarden komen altijd laatst; de lijst begint met de nieuwste aanvullingen. De rijacties zijn pictogrammen in de kolom [[label:magazijn.suggestions.fields.resolve]]: [[action:magazijn.suggestions.actions.mark_entered]] en [[action:magazijn.suggestions.actions.reject]]. Zoeken kijkt in de referentie, de omschrijving en de voorgestelde waarde.
+
+### [[action:magazijn.suggestions.actions.mark_entered]] {#action-product-suggestion-mark_entered}
+
+Gebruik het nadat u de barcode of het merk met de hand in CAFCA typte en bevestig. De aanvulling krijgt de status [[label:magazijn.suggestions.statuses.entered]] met uw naam en het tijdstip. Er wordt niets naar CAFCA geschreven; het product toont de waarde na de volgende kopie. Alleen wachtende aanvullingen kunnen worden afgehandeld.
+
+### [[action:magazijn.suggestions.actions.reject]] {#action-product-suggestion-reject}
+
+Gebruik het wanneer de waarde niet mag worden gebruikt (een foute barcode, een ander artikel). Geef de [[label:magazijn.suggestions.fields.reason]] op (maximaal 500 tekens); de aanvulling krijgt de status [[label:magazijn.suggestions.statuses.rejected]] en de reden blijft eronder staan.
+
 ## Eerste inlading van de producten buiten CAFCA {#candidates-initial-load}
 
 De artikelen van het `Inventaris.xlsx` van het kantoor die CAFCA niet kent (bladen 2025 en 2026) worden eenmalig door IT als kandidaten ingeladen met bron [[label:magazijn.candidates.sources.inventaris_2025]] of [[label:magazijn.candidates.sources.inventaris_2026]]: één per artikel, met de locatie uit 2025 wanneer die er is en een telling met het aantal van 2026 (of dat van 2025, zo vermeld). De inlading opnieuw uitvoeren dupliceert nooit een kandidaat.

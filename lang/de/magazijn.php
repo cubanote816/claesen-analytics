@@ -316,4 +316,56 @@ return [
             'suggestions_title' => 'Vorschläge für :count Produkte aktualisiert',
         ],
     ],
+    // MAG-21: barcodes and brands the warehouse found while counting, waiting for the office to enter them in CAFCA.
+    'suggestions' => [
+        'navigation_label' => 'Ergänzungen',
+        'model_label' => 'Ergänzung',
+        'plural_model_label' => 'Ergänzungen',
+        'invalid_barcode' => 'Das ist kein gültiger Barcode (EAN-8, UPC-A oder EAN-13 mit korrekter Prüfziffer).',
+        'nothing' => 'Gib einen Barcode oder eine Marke an.',
+        'no_photo' => 'Kein Foto',
+        'not_pending' => 'Diese Ergänzung wurde bereits bearbeitet.',
+        'empty_in_cafca' => 'Leer in CAFCA',
+        'fields' => [
+            'photo' => 'Foto',
+            'reference' => 'Referenz',
+            'field' => 'Feld',
+            'cafca_value' => 'In CAFCA',
+            'value' => 'Vorgeschlagen',
+            'source' => 'Quelle',
+            'suggested_by' => 'Vorgeschlagen von',
+            'suggested_at' => 'Vorgeschlagen am',
+            'status' => 'Status',
+            'reason' => 'Grund',
+            'resolve' => 'Bearbeiten',
+        ],
+        'field_names' => [
+            'barcode' => 'Barcode',
+            'brand' => 'Marke',
+        ],
+        'statuses' => [
+            'pending' => 'Wartend',
+            'entered' => 'In CAFCA eingetragen',
+            'rejected' => 'Abgelehnt',
+            'filled_by_sync' => 'Durch Sync gefüllt',
+        ],
+        'sources' => [
+            'scan' => 'Scan',
+            'ai' => 'KI',
+            'manual' => 'Getippt',
+        ],
+        'actions' => [
+            'mark_entered' => 'In CAFCA eingetragen',
+            'reject' => 'Ablehnen',
+            'reject_submit' => 'Ablehnen',
+        ],
+        'modal' => [
+            'entered_description' => 'Bestätige, dass du diesen Wert von Hand in CAFCA eingetragen hast. Von hier wird nichts nach CAFCA geschrieben.',
+            'reject_description' => 'Der Wert wird nicht verwendet. Der Grund wird gespeichert.',
+        ],
+        'notifications' => [
+            'entered_title' => 'Als in CAFCA eingetragen markiert',
+            'rejected_title' => 'Abgelehnt',
+        ],
+    ],
 ];

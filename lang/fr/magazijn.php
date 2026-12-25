@@ -316,4 +316,56 @@ return [
             'suggestions_title' => 'Suggestions actualisées pour :count produits',
         ],
     ],
+    // MAG-21: barcodes and brands the warehouse found while counting, waiting for the office to enter them in CAFCA.
+    'suggestions' => [
+        'navigation_label' => 'Compléments',
+        'model_label' => 'complément',
+        'plural_model_label' => 'Compléments',
+        'invalid_barcode' => 'Ce n\'est pas un code-barres valide (EAN-8, UPC-A ou EAN-13 avec un chiffre de contrôle correct).',
+        'nothing' => 'Indiquez un code-barres ou une marque.',
+        'no_photo' => 'Pas de photo',
+        'not_pending' => 'Ce complément a déjà été traité.',
+        'empty_in_cafca' => 'Vide dans CAFCA',
+        'fields' => [
+            'photo' => 'Photo',
+            'reference' => 'Référence',
+            'field' => 'Champ',
+            'cafca_value' => 'Dans CAFCA',
+            'value' => 'Proposé',
+            'source' => 'Source',
+            'suggested_by' => 'Proposé par',
+            'suggested_at' => 'Proposé le',
+            'status' => 'Statut',
+            'reason' => 'Motif',
+            'resolve' => 'Traiter',
+        ],
+        'field_names' => [
+            'barcode' => 'Code-barres',
+            'brand' => 'Marque',
+        ],
+        'statuses' => [
+            'pending' => 'En attente',
+            'entered' => 'Saisi dans CAFCA',
+            'rejected' => 'Refusé',
+            'filled_by_sync' => 'Rempli par la synchro',
+        ],
+        'sources' => [
+            'scan' => 'Scan',
+            'ai' => 'IA',
+            'manual' => 'Saisi',
+        ],
+        'actions' => [
+            'mark_entered' => 'Saisi dans CAFCA',
+            'reject' => 'Refuser',
+            'reject_submit' => 'Refuser',
+        ],
+        'modal' => [
+            'entered_description' => 'Confirmez que vous avez saisi cette valeur à la main dans CAFCA. Rien n\'est écrit dans CAFCA d\'ici.',
+            'reject_description' => 'La valeur ne sera pas utilisée. Le motif est conservé.',
+        ],
+        'notifications' => [
+            'entered_title' => 'Marqué comme saisi dans CAFCA',
+            'rejected_title' => 'Refusé',
+        ],
+    ],
 ];

@@ -718,6 +718,108 @@ paths:
               schema: { $ref: "#/components/schemas/Message" }
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/{product}/suggestions:
+    post:
+      summary: Suggest the barcode and/or brand of a product that lacks them (MAG-21; rate limit 120/min)
+      description: >-
+        What the warehouse found while counting: a barcode (read on the phone or by AI) and/or a brand. Nothing is
+        written to CAFCA or to the product: each value becomes a `pending` suggestion that the office enters in CAFCA
+        by hand (panel Warehouse > Missing data / Aanvullingen); the next CAFCA copy that brings the barcode or brand
+        closes it (`filled_by_sync`). Give at least one of `barcode` and `brand` (blank counts as empty; both empty is a
+        422). The barcode must be an EAN-8, UPC-A or EAN-13 with a correct check digit (spaces are removed) and must not
+        belong to another product of the mirror (UPC-A and EAN-13 with a leading 0 are the same code): 409
+        `barcode_taken` with that product. The brand is written like the brand already in the mirror (case and spaces
+        ignored), otherwise as typed (trimmed, at most 100 characters). There is one pending suggestion per product and
+        field: a newer one replaces the pending value (same row, new `source` and user). Idempotent per `client_uuid`:
+        the retry of a request that already made its suggestions returns them with 200; a uuid used by another user
+        is a bare 409. A guest's suggestion carries the chosen CAFCA user, IP and user agent (MAG-12). Needs the
+        X-XSRF-TOKEN header. A product count, stock or any other product field never changes here.
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client_uuid, source]
+              properties:
+                client_uuid: { type: string, format: uuid }
+                barcode: { type: string, nullable: true, maxLength: 64 }
+                brand: { type: string, nullable: true, maxLength: 100 }
+                source: { type: string, enum: [scan, ai, manual], description: "`scan` = decoded on the phone, `ai` = read by the AI assistant, `manual` = typed." }
+            example: { client_uuid: "6f1c0a2e-6a53-4f0e-9d6e-2f6a5d3c9b11", barcode: "4006381333931", brand: "Philips", source: "scan" }
+      responses:
+        "200":
+          description: Retry of a request that already made its suggestions; nothing written.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SuggestionList" }
+        "201":
+          description: The suggestions of the request (barcode first, then brand), `pending`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SuggestionList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown product.
+        "409":
+          description: >-
+            `{error: "barcode_taken", product: {id, reference, name}}` - the barcode belongs to another product - or a
+            bare 409 when the client_uuid belongs to another user.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string, enum: [barcode_taken] }
+                  product:
+                    type: object
+                    required: [id, reference, name]
+                    properties:
+                      id: { type: integer }
+                      reference: { type: string }
+                      name: { type: string }
+              example: { error: "barcode_taken", product: { id: 12, reference: "ARM-LED-400", name: "Led-armatuur sportveld 400 W" } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/{product}/photos:
+    post:
+      summary: Add a photo to a product (MAG-21/MAG-22; rate limit 30/min)
+      description: >-
+        multipart/form-data with `photo`: a JPEG, PNG or WebP image of at most 5 MB (the app shrinks it to 1600 px first).
+        It is the product's own photo: the product payload's `photo_url` is the latest one and the panel's Stock and
+        Missing data screens show it. Needs the X-XSRF-TOKEN header.
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo: { type: string, format: binary }
+      responses:
+        "201":
+          description: Photo stored; the product with its new `photo_url`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown product.
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /export:
     get:
       summary: Excel export (sheets "Inventaris <year>" and "Tellingen"; rate limit 10/min)
@@ -860,7 +962,7 @@ components:
         counted_by: { type: string, nullable: true }
     Product:
       type: object
-      required: [id, cafca_id, reference, barcode, name, brand, unit, warehouse, location, other_locations, location_source, app_location, stock]
+      required: [id, cafca_id, reference, barcode, name, brand, unit, warehouse, location, other_locations, location_source, app_location, stock, photo_url, pending_suggestions]
       properties:
         id: { type: integer }
         cafca_id: { type: string, description: 'art_id-art_type, for example "10100-1".' }
@@ -906,6 +1008,34 @@ components:
           description: null until the product has been counted.
           allOf:
             - $ref: "#/components/schemas/Stock"
+        photo_url:
+          type: string
+          nullable: true
+          description: "MAG-21: the URL of the latest photo of the product (POST /products/{product}/photos); null when it has none."
+        pending_suggestions:
+          type: object
+          description: >-
+            MAG-21: the suggestions that wait for the office, by field, so the app does not ask again for what is
+            already pending. An empty object `{}` when nothing is pending.
+          properties:
+            barcode: { type: string }
+            brand: { type: string }
+    SuggestionList:
+      type: object
+      required: [suggestions]
+      properties:
+        suggestions:
+          type: array
+          items:
+            type: object
+            required: [id, field, value, source, status, suggested_at]
+            properties:
+              id: { type: integer }
+              field: { type: string, enum: [barcode, brand] }
+              value: { type: string, description: "The barcode without spaces, or the brand as normalised." }
+              source: { type: string, enum: [scan, ai, manual] }
+              status: { type: string, enum: [pending, entered, rejected, filled_by_sync] }
+              suggested_at: { type: string, format: date-time }
     CafcaWrite:
       type: object
       required: [preview, status, reason, operation, cafca_login, warehouse, position, quantity_before, quantity_after, history_id, forced, message]

@@ -41,6 +41,10 @@ class ProductResource extends JsonResource
                 'counted_at' => $this->stock->counted_at->toIso8601String(),
                 'counted_by' => $this->stock->user?->name,
             ] : null,
+            // MAG-21: the latest photo of the article, and what the warehouse already suggested and waits for the office
+            // (an object so "nothing" is {}, never [])
+            'photo_url' => $this->photoUrl(),
+            'pending_suggestions' => (object) $this->pendingSuggestions->pluck('value', 'field')->all(),
         ];
     }
 }

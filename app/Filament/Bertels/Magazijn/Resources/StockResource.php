@@ -22,6 +22,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -43,7 +44,7 @@ class StockResource extends Resource
 
     protected static ?string $slug = 'magazijn-stock';
 
-    // Warehouse order: Stock 1, CAFCA sync 2, New products 3, Archive 4 (distinct, so it never depends on registration order).
+    // Warehouse order: Stock 1, CAFCA sync 2, New products 3, Missing data 4, Archive 5 (distinct, so it never depends on registration order).
     protected static ?int $navigationSort = 1;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
@@ -85,7 +86,7 @@ class StockResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->where('magazijn_products.is_active', true)->with(['stock.user', 'appLocationBy']);
+        return parent::getEloquentQuery()->where('magazijn_products.is_active', true)->with(['stock.user', 'appLocationBy', 'media']);
     }
 
     public static function getNavigationGroup(): ?string
@@ -142,6 +143,7 @@ class StockResource extends Resource
     public static function table(Table $table): Table
     {
         $users = app(config('auth.providers.users.model'))->getTable();
+        $media = app(config('media-library.media_model'))->getTable();
         $counter = "(select u.name from magazijn_stock_levels sl inner join `$users` u on u.id = sl.counted_by where sl.product_id = magazijn_products.id limit 1)";
         $counterEmail = "(select u.email from magazijn_stock_levels sl inner join `$users` u on u.id = sl.counted_by where sl.product_id = magazijn_products.id limit 1)";
         $guestLogin = '(select c.guest_cafca_login from magazijn_stock_counts c where c.product_id = magazijn_products.id order by c.id desc limit 1)';
@@ -150,6 +152,15 @@ class StockResource extends Resource
             ->defaultSort('reference')
             ->recordActionsColumnLabel(__('magazijn.table.actions'))
             ->columns([
+                // MAG-22: the photo of the article (taken in the app when something was missing), or the empty box
+                ViewColumn::make('photo')
+                    ->label(__('magazijn.suggestions.fields.photo'))
+                    ->view('filament.bertels.columns.product-photo')
+                    ->width('64px')
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw(
+                        "exists (select 1 from `$media` where `$media`.model_type = ? and `$media`.model_id = magazijn_products.id and `$media`.collection_name = 'photos') ".TableSort::direction($direction),
+                        [(new Product)->getMorphClass()],
+                    )),
                 TextColumn::make('barcode')
                     ->label(__('magazijn.fields.barcode'))
                     ->width('134px')

@@ -16,9 +16,10 @@ Backend (claesen-analytics, branch `feat/mag-21-fill-missing-data` from `main`) 
 
 ## Tasks
 
-- T1 — Backend S4–S9. Route: worker. Commit: pending.
-- T2 — App S2–S3 (+ app docs). Route: worker (parallel; contract S6). Commit: pending.
+- T1 — Backend S4–S9. Route: worker. Commit: MAG-21 backend commit (see git log). Evidence: RED ProductSuggestionApiTest 31 failed, SyncTest 3 failed, PanelTest 20 failed → closing set 684 passed; route snapshots +3.
+- T2 — App S2–S3 (+ app docs). Route: worker (parallel; contract S6). Commit: app 15fc1b6 (electro-bertels-magazijn `feat/mag-21-fill-missing-data`); typecheck, lint, vitest 125, e2e 40, build OK.
 
 ## Log
 
 - L1 — Brainstorm answer and the user's AI-first flow (2026-12-25), S1; recorded on MAG-21 in Linear; user: "implementa esta mejora inmediatamente".
+- L2 — Backend notes: one pending row per product+field updated in place (`suggested_at`), retry 200, no photo cap (throttle 30/min), S8 closes on any mirror upsert (sync or live copy); English menu label "Missing data".

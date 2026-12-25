@@ -316,4 +316,56 @@ return [
             'suggestions_title' => 'Suggestions refreshed for :count products',
         ],
     ],
+    // MAG-21: barcodes and brands the warehouse found while counting, waiting for the office to enter them in CAFCA.
+    'suggestions' => [
+        'navigation_label' => 'Missing data',
+        'model_label' => 'suggestion',
+        'plural_model_label' => 'Missing data',
+        'invalid_barcode' => 'That is not a valid barcode (EAN-8, UPC-A or EAN-13 with a correct check digit).',
+        'nothing' => 'Give a barcode or a brand.',
+        'no_photo' => 'No photo',
+        'not_pending' => 'This suggestion has already been handled.',
+        'empty_in_cafca' => 'Empty in CAFCA',
+        'fields' => [
+            'photo' => 'Photo',
+            'reference' => 'Reference',
+            'field' => 'Field',
+            'cafca_value' => 'In CAFCA',
+            'value' => 'Suggested',
+            'source' => 'Source',
+            'suggested_by' => 'Suggested by',
+            'suggested_at' => 'Suggested on',
+            'status' => 'Status',
+            'reason' => 'Reason',
+            'resolve' => 'Resolve',
+        ],
+        'field_names' => [
+            'barcode' => 'Barcode',
+            'brand' => 'Brand',
+        ],
+        'statuses' => [
+            'pending' => 'Waiting',
+            'entered' => 'Entered in CAFCA',
+            'rejected' => 'Rejected',
+            'filled_by_sync' => 'Filled by sync',
+        ],
+        'sources' => [
+            'scan' => 'Scan',
+            'ai' => 'AI',
+            'manual' => 'Typed',
+        ],
+        'actions' => [
+            'mark_entered' => 'Entered in CAFCA',
+            'reject' => 'Reject',
+            'reject_submit' => 'Reject',
+        ],
+        'modal' => [
+            'entered_description' => 'Confirm that you entered this value in CAFCA by hand. Nothing is written to CAFCA from here.',
+            'reject_description' => 'The value will not be used. The reason is kept.',
+        ],
+        'notifications' => [
+            'entered_title' => 'Marked as entered in CAFCA',
+            'rejected_title' => 'Rejected',
+        ],
+    ],
 ];

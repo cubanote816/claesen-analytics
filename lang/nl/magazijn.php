@@ -316,4 +316,56 @@ return [
             'suggestions_title' => 'Suggesties vernieuwd voor :count producten',
         ],
     ],
+    // MAG-21: barcodes and brands the warehouse found while counting, waiting for the office to enter them in CAFCA.
+    'suggestions' => [
+        'navigation_label' => 'Aanvullingen',
+        'model_label' => 'aanvulling',
+        'plural_model_label' => 'Aanvullingen',
+        'invalid_barcode' => 'Dit is geen geldige barcode (EAN-8, UPC-A of EAN-13 met een juist controlecijfer).',
+        'nothing' => 'Geef een barcode of een merk op.',
+        'no_photo' => 'Geen foto',
+        'not_pending' => 'Deze aanvulling is al afgehandeld.',
+        'empty_in_cafca' => 'Leeg in CAFCA',
+        'fields' => [
+            'photo' => 'Foto',
+            'reference' => 'Referentie',
+            'field' => 'Veld',
+            'cafca_value' => 'In CAFCA',
+            'value' => 'Voorgesteld',
+            'source' => 'Bron',
+            'suggested_by' => 'Voorgesteld door',
+            'suggested_at' => 'Voorgesteld op',
+            'status' => 'Status',
+            'reason' => 'Reden',
+            'resolve' => 'Afhandelen',
+        ],
+        'field_names' => [
+            'barcode' => 'Barcode',
+            'brand' => 'Merk',
+        ],
+        'statuses' => [
+            'pending' => 'Wachtend',
+            'entered' => 'Ingevoerd in CAFCA',
+            'rejected' => 'Afgewezen',
+            'filled_by_sync' => 'Ingevuld door sync',
+        ],
+        'sources' => [
+            'scan' => 'Scan',
+            'ai' => 'AI',
+            'manual' => 'Getypt',
+        ],
+        'actions' => [
+            'mark_entered' => 'Ingevoerd in CAFCA',
+            'reject' => 'Afwijzen',
+            'reject_submit' => 'Afwijzen',
+        ],
+        'modal' => [
+            'entered_description' => 'Bevestig dat je deze waarde met de hand in CAFCA hebt ingevoerd. Hier wordt niets naar CAFCA geschreven.',
+            'reject_description' => 'De waarde wordt niet gebruikt. De reden wordt bijgehouden.',
+        ],
+        'notifications' => [
+            'entered_title' => 'Gemarkeerd als ingevoerd in CAFCA',
+            'rejected_title' => 'Afgewezen',
+        ],
+    ],
 ];

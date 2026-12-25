@@ -109,6 +109,7 @@ final class PanelRegistrySnapshotTest extends TestCase
             $this->sorted([
                 \App\Filament\Bertels\Magazijn\Resources\ArchiveResource::class,
                 \App\Filament\Bertels\Magazijn\Resources\CandidateResource::class,
+                \App\Filament\Bertels\Magazijn\Resources\ProductSuggestionResource::class,
                 \App\Filament\Bertels\Magazijn\Resources\StockResource::class,
                 \App\Filament\Bertels\Resources\KnxStaff\KnxStaffResource::class,
                 \App\Filament\Bertels\Resources\Users\BertelsUserResource::class,

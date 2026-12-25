@@ -334,6 +334,16 @@ Candidatos que el almacén reporta desde la app y que la oficina da de alta en C
 - [ ] Una sola vez, con el archivo real: `php artisan magazijn:import-candidates /tmp/Inventaris.xlsx --user=<email> --sheet=2026 --dry-run` (solo la hoja 2026, decisión del usuario: ≈312 candidatos; no escribe nada) y después el mismo comando sin `--dry-run`. Repetirlo no duplica. Borrar el archivo de `/tmp` al terminar.
 - [ ] Comprobar en el panel `bertels` → Magazijn → Nieuwe producten: lista, filtros, "Is bestaand artikel", "Aangemaakt in CAFCA", "Afwijzen" y la exportación a Excel; con un usuario Claesen no `super_admin` la pantalla da 403.
 
+### Datos que faltan — "Aanvullingen" y foto del producto (MAG-21 / MAG-22)
+
+Tras un conteo, la app (o un invitado) sugiere el código de barras y/o la marca de un producto que no los tiene y puede subir una foto del producto. Son SUGERENCIAS en MySQL propio: no se escribe nada en CAFCA ni en las columnas del producto; la oficina las introduce en CAFCA a mano.
+
+- [ ] `php artisan migrate`: crea `magazijn_product_suggestions` (aditiva, reversible; no cambia columnas existentes).
+- [ ] Fotos del producto: Media Library, colección `photos` del modelo `Product`, disco `public` (`MEDIA_DISK`), JPEG/PNG/WebP hasta 5 MB; `storage:link` ya hecho. La carga la limita `magazijn-product-photo` (30/min); las sugerencias `magazijn-suggestion` (120/min).
+- [ ] La carga de la app necesita `POST /api/v1/magazijn/products/{id}/suggestions` y `/photos` y los campos nuevos `photo_url` y `pending_suggestions` del producto (contrato en `docs/api/magazijn-v1-openapi.yaml`).
+- [ ] El sync normal (`magazijn:sync`, y también la búsqueda/lookup en vivo que copia productos) cierra solo (`filled_by_sync`) la sugerencia pendiente de un campo cuando CAFCA ya trae un código de barras o marca; sin consultas extra a CAFCA.
+- [ ] Comprobar en el panel `bertels` → Magazijn → Aanvullingen: pestañas, columnas ordenables, "Ingevoerd in CAFCA" y "Afwijzen"; en Voorraad, la miniatura. Un usuario Claesen no `super_admin` recibe 403.
+
 ### App Magazijn (KNX-79)
 
 Login de la app Magazijn (Electro Bertels) con Microsoft + cookie de sesión Sanctum (sin Bearer).

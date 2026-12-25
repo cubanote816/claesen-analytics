@@ -54,6 +54,17 @@ Un artículo sin posición en CAFCA (`magazijn_products.cafca_position` nulo; ho
 - **Cambiar de proveedor o modelo = configuración de Intelligence**, tarea `product_photo_analysis`: `AI_PRODUCT_PHOTO_ANALYSIS_PROVIDER` / `AI_PRODUCT_PHOTO_ANALYSIS_MODEL` o el panel AI providers. Un proveedor nuevo = un driver de Intelligence que acepte `TextGenerationRequest::$images` + `'vision' => true` en su config; sin cambios aquí.
 - Uso y coste: feature `product_photo_analysis`, módulo `magazijn`. Los tests usan el proveedor `fake` de Intelligence; jamás un proveedor real.
 
+## Datos que faltan: sugerencias y foto del producto (MAG-21 / MAG-22)
+
+Cuando a un producto le falta el código de barras o la marca, la app lo sugiere después del conteo, sin bloquear. Nada va a CAFCA ni cambia el producto.
+
+- `POST /api/v1/magazijn/products/{id}/suggestions` `{client_uuid, barcode?, brand?, source: scan|ai|manual}` → 201 `{suggestions:[{id, field, value, source, status, suggested_at}]}` (200 si es el reintento de la misma petición; 409 sin cuerpo si el uuid es de otro usuario). 422 si ambos vacíos, dígito de control inválido (`Barcode::isValid`), fuente desconocida o marca > 100. 409 `{"error":"barcode_taken","product":{id,reference,name}}` si el código ya es de otro producto del espejo (UPC-A y EAN-13 con 0 delante cuentan igual).
+- `POST /api/v1/magazijn/products/{id}/photos` multipart `photo` (jpeg/png/webp ≤ 5 MB) → 201 con el producto. Colección `photos` de `Product` (Media Library).
+- El producto de la API gana `photo_url` (última foto o `null`) y `pending_suggestions` (`{barcode?, brand?}`, `{}` si no hay).
+- `Services\ProductSuggestions` es el único punto que crea o cierra sugerencias. Marca: se normaliza a la grafía ya usada en el espejo (sin distinguir mayúsculas ni espacios), si no se guarda como se escribió (recortada). Hay una sola sugerencia `pending` por producto y campo: una nueva **actualiza esa fila** (valor, fuente, usuario, atribución de invitado, `suggested_at`); `created_at` queda como la primera vez. Una fila ya tratada no se toca y la siguiente sugerencia es una fila nueva.
+- Estados: `pending`, `entered` (oficina), `rejected` (oficina, con motivo) y `filled_by_sync`: `ProductMirror::upsert` llama a `ProductSuggestions::closeFilledBySync` y cierra la pendiente de cada campo que CAFCA ya trae (cualquiera sea el valor; `resolved_by` queda null). Solo lee el espejo.
+- Panel: Magazijn → Aanvullingen (`ProductSuggestionResource`, patrón B1: pestañas Waiting/Entered/Rejected/Filled by sync/All, columnas ordenables con vacíos al final, acciones "Ingevoerd in CAFCA" y "Afwijzen"). Stock muestra la miniatura de la foto.
+
 ## Excel (KNX-78 S8)
 
 `Services/StockExport` genera el mismo archivo para la API y para el panel (`bertels-voorraad-<Y-m-d-Hi>.xlsx`).

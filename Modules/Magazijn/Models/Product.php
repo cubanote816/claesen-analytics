@@ -7,13 +7,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Modules\Core\Models\User;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  * Copia de un producto de CAFCA. Las columnas de CAFCA solo las escribe ProductMirror; las `app_*`
  * (KNX-83, ubicación asignada desde la app) solo las escribe AppLocation (y el sync para borrarlas).
  */
-class Product extends Model
+class Product extends Model implements HasMedia
 {
+    use InteractsWithMedia;
+
+    /** MAG-21: everything the app payload (ProductResource) reads, loaded in one go. */
+    public const PAYLOAD = ['stock.user', 'appLocationBy', 'media', 'pendingSuggestions'];
+
     protected $table = 'magazijn_products';
 
     protected $guarded = ['id'];
@@ -21,6 +28,28 @@ class Product extends Model
     protected function casts(): array
     {
         return ['is_active' => 'boolean', 'synced_at' => 'datetime', 'app_location_at' => 'datetime'];
+    }
+
+    /** MAG-21 S6: the photos of the article itself (the app takes one when a barcode or brand is missing). */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('photos')->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp']);
+    }
+
+    public function suggestions(): HasMany
+    {
+        return $this->hasMany(ProductSuggestion::class);
+    }
+
+    public function pendingSuggestions(): HasMany
+    {
+        return $this->hasMany(ProductSuggestion::class)->where('status', ProductSuggestion::PENDING)->orderBy('id');
+    }
+
+    /** The latest photo (null when it has none). */
+    public function photoUrl(): ?string
+    {
+        return $this->getMedia('photos')->last()?->getUrl();
     }
 
     public function stock(): HasOne
