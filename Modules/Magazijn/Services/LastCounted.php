@@ -109,12 +109,18 @@ final class LastCounted
         return '(select a.last_movement_at from magazijn_cafca_activity a where a.cafca_id = magazijn_products.cafca_id limit 1)';
     }
 
-    /** A «counted since» value that is a real `Y-m-d` date, else null (the panel filter may be set to anything from the browser). */
+    /**
+     * A «counted since» value as a real `Y-m-d` date, else null. Filament's date picker sends a datetime
+     * ("2026-12-02 00:00:00"): only its day counts. Anything else is ignored — never an exception (production
+     * 2026-12-26: "Trailing data" broke the Stock page).
+     */
     public static function date(mixed $value): ?string
     {
-        $date = is_string($value) ? Carbon::createFromFormat('!Y-m-d', $value) : null;
+        if (! is_string($value) || preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[ T].*)?$/', trim($value), $m) !== 1) {
+            return null;
+        }
 
-        return $date !== null && $date->format('Y-m-d') === $value ? $value : null;
+        return checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? "{$m[1]}-{$m[2]}-{$m[3]}" : null;
     }
 
     /** The day a «counted since» date starts, in the warehouse's time (CAFCA's), as a moment of the app's timezone. */
