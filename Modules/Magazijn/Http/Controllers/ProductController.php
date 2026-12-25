@@ -17,6 +17,7 @@ use Modules\Magazijn\Services\AppLocation;
 use Modules\Magazijn\Services\Barcode;
 use Modules\Magazijn\Services\CafcaWriteBack;
 use Modules\Magazijn\Services\GuestMode;
+use Modules\Magazijn\Services\LastCounted;
 use Modules\Magazijn\Services\ProductMirror;
 use Modules\Magazijn\Services\ProductSuggestions;
 use Modules\Magazijn\Services\StockCounter;
@@ -53,16 +54,19 @@ class ProductController extends Controller
         $data = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'filter' => ['nullable', 'in:all,counted,pending'],
+            // MAG-23 S6: «counted» means a combined last count (app or CAFCA) at or after this day
+            'counted_since' => ['nullable', 'date_format:Y-m-d'],
         ]);
         $filter = $data['filter'] ?? 'all';
         $search = addcslashes($data['search'] ?? '', '%_\\');
+        $since = $data['counted_since'] ?? null;
 
         return ProductResource::collection(
             Product::with(Product::PAYLOAD)
                 ->where('is_active', true)
                 ->when($search !== '', fn ($q) => $q->whereAny(['cafca_id', 'reference', 'barcode', 'name', 'location', 'other_locations', 'app_position', 'app_warehouse'], 'like', "%$search%"))
-                ->when($filter === 'counted', fn ($q) => $q->whereHas('stock'))
-                ->when($filter === 'pending', fn ($q) => $q->whereDoesntHave('stock'))
+                ->when($filter === 'counted', fn ($q) => LastCounted::scope($q, 'counted', $since))
+                ->when($filter === 'pending', fn ($q) => LastCounted::scope($q, 'pending', $since))
                 // The location shown: the one from the app when CAFCA has no position (KNX-83)
                 ->orderByRaw('case when cafca_position is null and app_position is not null then app_position else location end')->orderBy('reference')->orderBy('id')
                 ->paginate(30)
@@ -173,11 +177,14 @@ class ProductController extends Controller
         return response()->json((new ProductResource($product->fresh(Product::PAYLOAD)))->resolve($request), 201);
     }
 
-    public function summary(): JsonResponse
+    public function summary(Request $request): JsonResponse
     {
+        $since = $request->validate(['counted_since' => ['nullable', 'date_format:Y-m-d']])['counted_since'] ?? null;
+
         return response()->json([
             'total' => Product::where('is_active', true)->count(),
-            'counted' => Product::where('is_active', true)->whereHas('stock')->count(),
+            // MAG-23 S6: counted by the combined last count (app or CAFCA), from the given day when there is one
+            'counted' => LastCounted::scope(Product::where('is_active', true), 'counted', $since)->count(),
             'counted_today' => StockLevel::where('counted_at', '>=', today())->count(),
             'last_sync' => SyncRun::whereIn('status', ['ok', 'partial'])->latest('id')->first()?->finished_at?->toIso8601String(),
         ]);

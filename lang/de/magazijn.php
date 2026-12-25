@@ -24,12 +24,20 @@ return [
         'quantity' => 'Menge',
         'counted_by' => 'Gezählt von',
         'counted_at' => 'Gezählt am',
+        'last_counted' => 'Zuletzt gezählt',
+        'last_movement' => 'Letzte Bewegung',
     ],
     'filters' => [
         'status' => 'Status',
         'counted' => 'Gezählt',
         'pending' => 'Noch nicht gezählt',
         'app_location' => 'Lagerplatz aus der App',
+        'counted_since' => 'Gezählt seit',
+    ],
+    // MAG-23: where the last count of a product came from.
+    'origin' => [
+        'app' => 'App',
+        'cafca' => 'CAFCA',
     ],
     // MAG-17: the common table pattern of New products, Stock and Archive.
     'table' => [

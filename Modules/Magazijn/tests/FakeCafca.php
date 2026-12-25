@@ -2,6 +2,7 @@
 
 namespace Modules\Magazijn\Tests;
 
+use Illuminate\Support\Facades\DB;
 use PDO;
 
 /**
@@ -65,6 +66,18 @@ final class FakeCafca
         foreach ($users as $row) {
             $insert->execute($row);
         }
+    }
+
+    /**
+     * MAG-23: adds one row to the fake `stock_history` (a test of the incremental read; the base rows 100 and 120 stay
+     * as they are because the write-back tests count on the next id being 121).
+     *
+     * @param  array<string, mixed>  $row  at least `id`, `art_id`, `source`, `date`; `user` is the login
+     */
+    public static function history(array $row): void
+    {
+        $row += ['art_type' => 1, 'quantity' => 0, 'current_quantity' => 0, 'location_id' => 1, 'position' => 'A-01-3'];
+        DB::connection('fake_cafca')->table('stock_history')->insert($row);
     }
 
     /** Deja la configuración del módulo apuntando a este CAFCA. */

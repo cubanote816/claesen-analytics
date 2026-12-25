@@ -65,7 +65,8 @@ class MagazijnStockScreenTest extends TestCase
             ->assertTableColumnStateSet('location', 'A-01-3', $this->product('ARM-LED-400'))
             ->assertTableColumnFormattedStateSet('stock.quantity', '12.5', $this->product('ARM-LED-400'))
             ->assertTableColumnStateSet('stock.user.name', 'Lien Smet', $this->product('ARM-LED-400'))
-            ->assertTableColumnExists('stock.counted_at');
+            ->assertTableColumnExists('last_counted')
+            ->assertTableColumnExists('last_movement');
     }
 
     // S3

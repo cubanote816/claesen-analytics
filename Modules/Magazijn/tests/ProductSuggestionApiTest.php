@@ -244,7 +244,7 @@ class ProductSuggestionApiTest extends TestCase
         $bare = $this->actingAs($this->user)->getJson(self::BASE.'/products?search=GEREED')->json('data.0');
 
         $this->assertSame(['barcode' => self::FREE_EAN, 'brand' => 'Philips'], $bare['pending_suggestions']);
-        $this->assertSame(['id', 'cafca_id', 'reference', 'barcode', 'name', 'brand', 'unit', 'warehouse', 'location', 'other_locations', 'location_source', 'app_location', 'cafca_quantity', 'stock', 'photo_url', 'pending_suggestions'], array_keys($bare));
+        $this->assertSame(['id', 'cafca_id', 'reference', 'barcode', 'name', 'brand', 'unit', 'warehouse', 'location', 'other_locations', 'location_source', 'app_location', 'cafca_quantity', 'last_counted', 'last_movement_at', 'stock', 'photo_url', 'pending_suggestions'], array_keys($bare));
     }
 
     public function test_nothing_pending_is_an_empty_json_object_and_handled_suggestions_do_not_count(): void

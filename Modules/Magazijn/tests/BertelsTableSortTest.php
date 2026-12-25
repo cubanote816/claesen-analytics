@@ -300,7 +300,8 @@ class BertelsTableSortTest extends TestCase
         );
     }
 
-    public function test_stock_sorts_by_counted_on_with_not_counted_last(): void
+    // MAG-23: the column «Counted on» became «Last counted» (combined with CAFCA's; the combined sort is in LastCountedPanelTest)
+    public function test_stock_sorts_by_last_counted_with_not_counted_last(): void
     {
         $this->emptyStock();
         $old = $this->stockProduct('D1');
@@ -309,7 +310,7 @@ class BertelsTableSortTest extends TestCase
         $this->countStock($old, '1', at: '2026-12-01 09:00:00');
         $this->countStock($new, '1', at: '2026-12-24 09:00:00');
 
-        $this->assertSorts(ListStock::class, 'stock.counted_at', [$old->id, $new->id, $none->id], [$new->id, $old->id, $none->id]);
+        $this->assertSorts(ListStock::class, 'last_counted', [$old->id, $new->id, $none->id], [$new->id, $old->id, $none->id]);
     }
 
     public function test_stock_starts_sorted_by_reference_ascending(): void
@@ -341,7 +342,7 @@ class BertelsTableSortTest extends TestCase
         $this->emptyStock();
         $products = collect(range(1, 3))->map(fn (int $n) => $this->stockProduct(sprintf('N%02d', $n)));
         $products->each(fn (Product $product, int $i) => $this->countStock($product, (string) $i));
-        $columns = ['stock.quantity', 'stock.user.name', 'stock.counted_at', 'location'];
+        $columns = ['stock.quantity', 'stock.user.name', 'last_counted', 'last_movement', 'location'];
         $few = array_combine($columns, array_map(fn (string $column): int => $this->queriesOfASort($column), $columns));
 
         foreach (range(4, 20) as $n) {
