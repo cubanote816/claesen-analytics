@@ -706,11 +706,13 @@ php artisan intelligence:ai-alerts --dry-run  # solo lista; no envía ni registr
 
 ### `performance:sync-all`
 
-**Función:** Ejecuta todos los syncs necesarios para Performance (wrapper de múltiples syncs).
+**Función:** Ejecuta todos los syncs necesarios para Performance (wrapper de múltiples syncs): empleados, facturas y, solo si `performance.nightly_audit.enabled` está activado, la auditoría AI nocturna de proyectos. Programado a diario a las 02:00.
 
 ```bash
 php artisan performance:sync-all
 ```
+
+**Notas (CLA-879):** la auditoría AI nocturna está **desactivada por defecto** (`PERFORMANCE_NIGHTLY_AUDIT_ENABLED`). Encolaba un `AuditProjectJob` (llamada a Gemini) por cada proyecto de CAFCA en la cola `analysis`, que ningún worker procesa (`claesen-worker` escucha `default,mailing`): se acumularon 103 076 trabajos. No la actives ni arranques un worker en `analysis` sin un plan de coste. La auditoría manual desde la ficha del insight va a la cola `default` y sigue funcionando.
 
 ---
 
