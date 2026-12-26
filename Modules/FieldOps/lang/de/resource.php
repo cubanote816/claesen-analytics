@@ -712,6 +712,7 @@ return [
         ],
         'structure_pin_catalog' => [
             'conical' => 'Konischer Mast',
+            'lattice' => 'Gittermast',
             'hinged' => 'Klappmast',
             'roof' => 'Dachmontage',
         ],

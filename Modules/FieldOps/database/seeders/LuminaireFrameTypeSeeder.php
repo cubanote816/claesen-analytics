@@ -3,6 +3,7 @@
 namespace Modules\FieldOps\Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Modules\FieldOps\Database\Seeders\Data\FieldOpsCatalogValues;
 use Modules\FieldOps\Models\LuminaireFrameType;
 
 // Unlike the old satellite (api-claesen-sport-app), LuminaireFrameType here is a
@@ -16,18 +17,11 @@ class LuminaireFrameTypeSeeder extends Seeder
         // force-deleted): existing fo_luminaire_frames rows can already reference
         // these ids (FK constraint), and the admin table hides trashed rows by
         // default while still allowing a manual Restore (LuminaireFrameTypeResource).
-        LuminaireFrameType::whereIn('name', ['Traverse 1', 'Traverse 2', 'Traverse 3', 'Traverse 4', 'Traverse 5', 'Balcony'])
+        LuminaireFrameType::whereIn('name', FieldOpsCatalogValues::supersededLuminaireFrameTypeNames())
             ->get()
             ->each(fn (LuminaireFrameType $type) => $type->delete());
 
-        $types = [
-            ['name' => 'Curved stadium headframe', 'image' => '/assets/frame-types/curved-stadium-headframe.png'],
-            ['name' => 'Fixed cross-arm headframe', 'image' => '/assets/frame-types/fixed-cross-arm-headframe.png'],
-            ['name' => 'Fixed platform stadium headframe', 'image' => '/assets/frame-types/fixed-platform-stadium-headframe.png'],
-            ['name' => 'Lowering headframe', 'image' => '/assets/frame-types/lowering-headframe.png'],
-            ['name' => 'Oval stadium headframe', 'image' => '/assets/frame-types/oval-stadium-headframe.png'],
-            ['name' => 'Tubular cage headframe', 'image' => '/assets/frame-types/tubular-cage-headframe.png'],
-        ];
+        $types = FieldOpsCatalogValues::luminaireFrameTypes();
 
         foreach ($types as $type) {
             LuminaireFrameType::updateOrCreate(['name' => $type['name']], ['image' => $type['image']]);

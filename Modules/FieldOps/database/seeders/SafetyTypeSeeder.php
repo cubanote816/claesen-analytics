@@ -3,6 +3,7 @@
 namespace Modules\FieldOps\Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Modules\FieldOps\Database\Seeders\Data\FieldOpsCatalogValues;
 use Modules\FieldOps\Models\SafetyType;
 
 // Ported from the deprecated satellite (api-claesen-sport-app) — original data
@@ -12,12 +13,7 @@ class SafetyTypeSeeder extends Seeder
 {
     public function run(): void
     {
-        $types = [
-            ['en' => 'No Security', 'nl' => 'Geen beveiliging', 'fr' => 'Aucune sécurité', 'de' => 'Keine Sicherung'],
-            ['en' => 'Cable', 'nl' => 'Veiligheidskabel', 'fr' => 'Câble', 'de' => 'Sicherheitskabel'],
-            ['en' => 'Rail', 'nl' => 'Veiligheidsrail', 'fr' => 'Rail', 'de' => 'Schiene'],
-            ['en' => 'Other', 'nl' => 'Andere', 'fr' => 'Autre', 'de' => 'Andere'],
-        ];
+        $types = FieldOpsCatalogValues::safetyTypes();
 
         foreach ($types as $name) {
             SafetyType::firstOrCreate(['name->en' => $name['en']], ['name' => $name]);

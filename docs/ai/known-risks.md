@@ -700,6 +700,12 @@ La búsqueda híbrida de las guías (CLA-786) manda a Vertex, cuando `DOCS_SEARC
 
 Antes de encender `DOCS_SEARCH_EMBEDDINGS` en producción: confirmar el alcance del registro por abuso para embeddings (o el contrato), decidir si se apaga la caché del proyecto, confirmar con una llamada real que `gemini-embedding-001` responde en `europe-west1`, cargar su precio verificado y medir (CLA-786, S13).
 
+## Seeders de FieldOps que nunca se ejecutan en producción (CLA-878, 2026-12-26)
+
+**Riesgo:** `RebuildLuminaireCatalogSeeder` **borra todas las luminarias**; `FieldOpsDemoDataSeeder` escribe datos de demostración sobre el complejo real «Stadion Bleukens»; `DatabaseSeeder` crea usuarios `super_admin` con nombre y esos mismos datos de demostración. Los seeders de catálogo habituales (`FieldOpsCatalogSeeder`, `FoMaintenanceTypeSeeder`, …) usan `updateOrCreate` y pisarían los cambios hechos en el panel.
+**Estado:** desde CLA-878 los tres primeros lanzan una excepción en producción antes de escribir nada (`app()->environment('production')`); los seeders de QA y `core:qa-reset-environment` ya se negaban fuera de `local`/`testing`. `deploy.sh` solo ejecuta `migrate` y ningún camino automático ejecuta seeders. Los seeders de catálogo habituales **no** están bloqueados: no se ejecutan en producción por convención.
+**Regla:** el catálogo de producción se carga **una sola vez** con `FieldOpsInitialCatalogSeeder` (solo crea y solo en tablas vacías), por una persona y con su propio GO. **La carga no está hecha** (producción, 2026-12-26: catálogos a 0 salvo `fo_maintenance_types` = 2). Comando, comprobación y deshacer por ids: `docs/FieldOps/lightatlas-catalog-load.md`.
+
 ## Decisiones pendientes
 
 | Decisión | Contexto | Responsable |

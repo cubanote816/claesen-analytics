@@ -712,6 +712,7 @@ return [
         ],
         'structure_pin_catalog' => [
             'conical' => 'Mât conique',
+            'lattice' => 'Mât treillis',
             'hinged' => 'Mât rabattable',
             'roof' => 'Fixation sur toit',
         ],

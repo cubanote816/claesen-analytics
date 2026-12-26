@@ -45,7 +45,7 @@ use Modules\FieldOps\Models\Terrain;
  * a flat, unscoped index of every Terrain/Structure/Frame/Luminaire in the system
  * isn't a page this app wants reachable at all, sidebar or breadcrumb. Only
  * Complexes (still in the sidebar, a real browsable index) and the specific
- * record segments (e.g. "#6 — Hinged") stay clickable.
+ * record segments (e.g. "#6 — Lattice") stay clickable.
  */
 class FieldOpsBreadcrumbs
 {

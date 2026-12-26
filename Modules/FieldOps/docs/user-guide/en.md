@@ -523,7 +523,7 @@ Brings back the selected deleted entries.
 
 ## [[label:fieldops::resource.catalogs.structure_types]] {#catalog-structure-types}
 
-The kinds of structure. Each has a [[label:fieldops::resource.catalogs.fields.name]], a [[label:fieldops::resource.catalogs.fields.pin_color]] and its marker on the maps (conical mast, hinged mast or roof mount).
+The kinds of structure. Each has a [[label:fieldops::resource.catalogs.fields.name]], a [[label:fieldops::resource.catalogs.fields.pin_color]] and its marker on the maps (conical mast, lattice mast, hinged mast or roof mount).
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.structure_types]] {#action-structure-type-create}
 

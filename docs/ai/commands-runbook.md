@@ -819,6 +819,20 @@ php artisan fieldops:check-request-alerts
 - Programado cada hora con `withoutOverlapping()` desde `FieldOpsServiceProvider`, junto a `fieldops:generate-maintenance-work-orders`.
 - Ver el runbook operacional completo (qué hacer con cada tipo de alerta) en `docs/ai/production-readiness.md`, sección "Claesen-Client".
 
+### `db:seed --class=FieldOpsInitialCatalogSeeder` (carga inicial de catálogos, CLA-878)
+
+**Función:** Carga una sola vez los catálogos de FieldOps (acceso, cuadros, seguridad, estructura, terreno, marcos, subgrupos y tipos de luminaria, mantenimiento) en un entorno que no los tiene. **Producción: NO ejecutada y sin GO**; la ejecuta una persona, con el GO del propietario, siguiendo `docs/FieldOps/lightatlas-catalog-load.md` (comprobaciones previas, recuentos esperados, repetición y deshacer por ids).
+
+```bash
+cd /srv/www/claesen/current && sudo -u www-data php artisan db:seed --class='Modules\FieldOps\Database\Seeders\FieldOpsInitialCatalogSeeder' --force 2>&1 | tee ~/catalog-load-$(date +%F).log
+```
+
+**Notas:**
+- Solo crea y solo en tablas vacías (borradas incluidas): una tabla con filas se salta (`skipped`); repetirlo no duplica ni pisa cambios del panel. Mantenimiento crea solo los códigos que faltan (`replacement` y `removal` no se tocan).
+- Comprueba las 16 imágenes antes de escribir; una transacción, sin eventos, `ai_translation_status = complete`.
+- Imprime los ids creados por tabla y una línea JSON que empieza por `{`; el SQL de deshacer borra por esos ids, nunca por fecha.
+- **Nunca en producción:** `RebuildLuminaireCatalogSeeder` (borra luminarias), `FieldOpsDemoDataSeeder` y `DatabaseSeeder` (bloqueados con una excepción desde CLA-878), los seeders de QA y `core:qa-reset-environment`. Tampoco los seeders de catálogo habituales (`updateOrCreate` pisaría el panel).
+
 ---
 
 ## App (raíz)

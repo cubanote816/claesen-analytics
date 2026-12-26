@@ -16,6 +16,7 @@ use Modules\FieldOps\Models\LuminaireFrame;
 use Modules\FieldOps\Models\LuminaireFrameType;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
+use RuntimeException;
 
 /**
  * Jerarquía demo (terreno → estructura → armazón → luminarias → mantenimiento) para
@@ -26,11 +27,18 @@ use Modules\FieldOps\Models\Terrain;
  * Se cuelga de un Complex REAL ya sincronizado (nunca crea Client/Complex a mano — eso
  * violaría la creación manual deshabilitada de FO-012/FO-013). Si ese Complex no existe
  * todavía (entorno sin sync CAFCA corrido), no hace nada en vez de fallar.
+ *
+ * Nunca en producción (CLA-878): el complejo «Stadion Bleukens» es real y los ids de catálogo
+ * están fijos en el código. Se niega antes de escribir nada.
  */
 class FieldOpsDemoDataSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->environment('production')) {
+            throw new RuntimeException('FieldOpsDemoDataSeeder creates demo data on a real complex and must never run in production.');
+        }
+
         $client = FoClient::where('name', 'like', '%Balen%Verbroeder%')->first();
         $complex = $client
             ? Complex::where('client_id', $client->id)->where('name', 'Stadion Bleukens')->first()
