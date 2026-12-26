@@ -151,7 +151,7 @@ En el panel Claesen, el grupo «Content & Website» se dibuja como la imagen de 
 
 - **Padres** (Publishing, Content, Site settings, Inbox, Apps): ítems de primer nivel del grupo, sin URL, con su ícono y sin punto. No hay ítem «Website»; la portada del clúster sólo se abre por URL.
 - **Hojas**: línea + punto del árbol (`fi-sidebar-item-grouped-border`), después el ícono y el texto. Lo dibuja el override `resources/views/vendor/filament-panels/components/sidebar/item.blade.php`.
-- **Apps**: FIELDOPS, Safety Hub (badge Demo) y Client, en pestaña nueva (`AdminPanelProvider::navigationItems()`).
+- **Apps**: Safety Hub y «Claesen website» (`stage-claesen-v2.neluvora.com`, badge Demo), en pestaña nueva (`AdminPanelProvider::navigationItems()`). FIELDOPS y Client siguen en el código con `->hidden()` (2026-12-26).
 - El grupo «Content & Website» **no lleva ícono**: con ícono de grupo y sidebar colapsable, Filament borra los íconos de todos sus ítems.
 - Los grupos con ítems sin ícono (Workforce & Performance…) siguen siendo un árbol de puntos. Bertels no cambia.
 - Controlan esto `ClaesenSidebarAppsTest`, `WebsiteNavigationTest` y `BertelsSidebarTest`.
