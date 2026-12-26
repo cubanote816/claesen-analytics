@@ -112,6 +112,44 @@ final class KnxFeatureFlagTest extends TestCase
         }
     }
 
+    /**
+     * The digest is added when a `schedule:*` command starts (Laravel dispatches `CommandStarting` for real
+     * console runs; it does not in unit tests, so the test dispatches it the same way).
+     */
+    public function test_flag_on_schedules_the_hourly_digest_once_when_the_scheduler_starts(): void
+    {
+        config(['knx.enabled' => true]);
+
+        $this->startConsoleCommand('schedule:run');
+        $this->startConsoleCommand('schedule:list');
+        $this->startConsoleCommand('migrate');
+
+        $digests = collect(app(Schedule::class)->events())
+            ->filter(fn ($event) => str_contains((string) $event->command, 'knx:notification-digest'));
+        $this->assertCount(1, $digests);
+        $this->assertSame('0 * * * *', $digests->first()->expression);
+    }
+
+    public function test_flag_off_the_scheduler_starting_adds_nothing_for_knx(): void
+    {
+        config(['knx.enabled' => false]);
+
+        $this->startConsoleCommand('schedule:run');
+
+        foreach (app(Schedule::class)->events() as $event) {
+            $this->assertStringNotContainsStringIgnoringCase('knx', (string) $event->command);
+        }
+    }
+
+    private function startConsoleCommand(string $name): void
+    {
+        event(new \Illuminate\Console\Events\CommandStarting(
+            $name,
+            new \Symfony\Component\Console\Input\ArrayInput([]),
+            new \Symfony\Component\Console\Output\NullOutput,
+        ));
+    }
+
     public function test_flag_on_shows_the_nav_item_and_the_routes_behave_as_before(): void
     {
         config(['knx.enabled' => true]);

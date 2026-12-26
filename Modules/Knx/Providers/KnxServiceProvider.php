@@ -2,8 +2,10 @@
 
 namespace Modules\Knx\Providers;
 
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Knx\Console\Commands\KnxImportWorklistCommand;
 use Modules\Knx\Console\Commands\KnxNotificationDigestCommand;
@@ -48,11 +50,20 @@ class KnxServiceProvider extends ServiceProvider
 
         // KNX-54: the digest runs hourly. `emailed_at` on the notice makes a second run
         // a no-op, so the cadence is the only thing this schedule decides.
-        $this->app->booted(function (): void {
-            $this->app->make(Schedule::class)
-                ->command('knx:notification-digest')
-                ->hourly()
-                ->withoutOverlapping();
+        // Release gate (`knx.enabled`): a KNX that is off schedules nothing. The flag is read
+        // when a `schedule:*` command starts, not at boot, so the schedule follows the flag
+        // the scheduler actually runs with.
+        Event::listen(CommandStarting::class, function (CommandStarting $event): void {
+            if (! str_starts_with((string) $event->command, 'schedule:') || ! config('knx.enabled')) {
+                return;
+            }
+            $schedule = $this->app->make(Schedule::class);
+            foreach ($schedule->events() as $scheduled) {
+                if (str_contains((string) $scheduled->command, 'knx:notification-digest')) {
+                    return;
+                }
+            }
+            $schedule->command('knx:notification-digest')->hourly()->withoutOverlapping();
         });
     }
 
