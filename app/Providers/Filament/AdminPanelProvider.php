@@ -387,21 +387,30 @@ HTML
                     ->icon('heroicon-o-squares-2x2')
                     ->group(fn () => __('navigation.groups.content_website'))
                     ->sort(10)
-                    ->childItems([
+                    // 2026-12-26: only Safety Hub and the new website are shown; FIELDOPS and
+                    // Client stay here, hidden, until they are ready. Filament only filters
+                    // hidden top-level items, so hidden children are dropped here.
+                    ->childItems(array_values(array_filter([
                         NavigationItem::make('FIELDOPS')
                             ->url('https://service.claesen-verlichting.be/app/login', shouldOpenInNewTab: true)
                             ->icon('heroicon-o-wrench-screwdriver')
+                            ->hidden()
                             ->sort(1),
                         NavigationItem::make('Safety Hub')
                             ->url('https://safety.claesen-verlichting.be/', shouldOpenInNewTab: true)
                             ->icon('heroicon-o-shield-check')
-                            ->badge(fn () => __('navigation.apps.demo'), color: 'warning')
                             ->sort(2),
+                        NavigationItem::make('Claesen website')
+                            ->url('https://stage-claesen-v2.neluvora.com/', shouldOpenInNewTab: true)
+                            ->icon('heroicon-o-globe-alt')
+                            ->badge(fn () => __('navigation.apps.demo'), color: 'warning')
+                            ->sort(3),
                         NavigationItem::make('Client')
                             ->url('https://client.claesen-verlichting.be/', shouldOpenInNewTab: true)
                             ->icon('heroicon-o-building-office-2')
-                            ->sort(3),
-                    ]),
+                            ->hidden()
+                            ->sort(4),
+                    ], fn (NavigationItem $item): bool => $item->isVisible()))),
                 // CLA-810: Intelligence Hub › AI Management › AI Providers, AI Usage & Costs.
                 \Modules\Intelligence\Filament\Navigation\AiManagementNavigation::item(),
                 // CLA-644: switching panels lives in the company selector in the topbar,

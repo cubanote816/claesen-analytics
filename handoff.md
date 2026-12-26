@@ -537,3 +537,4 @@ docs/ai/archive/handoff-2026-h2-full-history.md
 ```
 
 Ver `docs/ai/prompt-templates.md` para prompts de reanudación listos para copiar.
+| 2026-12-26 | CLA-808 (ajuste) | **Apps del sidebar Claesen** (rama `feat/claesen-apps-safety-website`, desde `main`). Ahora sólo se ven Safety Hub (sin badge Demo) y «Claesen website» (`https://stage-claesen-v2.neluvora.com/`, badge Demo, pestaña nueva). FIELDOPS y Client quedan en `AdminPanelProvider` con `->hidden()` (Filament no oculta hijos por sí solo: se filtran en `childItems()`). Test: `ClaesenSidebarAppsTest`. Docs: CLAUDE.md y guía Website en/nl. |
