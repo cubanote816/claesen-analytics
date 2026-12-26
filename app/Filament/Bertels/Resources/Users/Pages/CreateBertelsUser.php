@@ -18,8 +18,8 @@ use Spatie\Permission\Models\Role;
 /**
  * CLA-704 S2-S4, KNX-84 S3/S4/S7. Two account types (Claesen's Account type methods), both without
  * a password and always inside the Bertels organization:
- *  - internal: an active Electro Bertels employee (BertelsCafca mirror) not linked to a user yet,
- *    plus a typed @electrobertels.be address; signs in with Microsoft, no e-mail.
+ *  - internal: an active Electro Bertels employee (BertelsCafca mirror) not linked to a user yet
+ *    and/or (MAG-13) a CAFCASYSTEM user alone, which then supplies the name, plus a typed @electrobertels.be address; signs in with Microsoft, no e-mail.
  *  - external: any address outside the corporate domain; gets the activation e-mail with a
  *    /bertels reset link.
  * The type/domain split, the employee rules, the forbidden roles and the organization are all
@@ -47,22 +47,37 @@ class CreateBertelsUser extends CreateRecord
         $this->refuseIf(! in_array($type, ['internal', 'external'], true), 'account_type', 'Invalid account type.');
 
         if ($type === 'internal') {
-            // The employee must be one the list would offer (active, not linked to a user yet).
-            $employee = BertelsUserResource::availableEmployees()[(int) ($data['employee_id'] ?? 0)] ?? null;
-            $this->refuseIf($employee === null, 'employee_id', 'This employee is not available: it must be an active employee without a user yet.');
+            // MAG-13 S3: the employee is optional, but then a CAFCA user is required.
+            $rawEmployee = $data['employee_id'] ?? null;
+            $cafcaLogin = trim((string) ($data['cafca_login'] ?? '')) ?: null;
+            $this->refuseIf(
+                blank($rawEmployee) && $cafcaLogin === null,
+                'employee_id', 'Choose an employee or a CAFCA user.'
+            );
 
-            $name = trim((string) ($employee->name ?: $employee->email));
+            // KNX-86 S3: the CAFCASYSTEM user must be one the list would offer (active, not linked yet)
+            $cafcaUser = $cafcaLogin !== null ? (BertelsUserResource::availableCafcaUsers()[$cafcaLogin] ?? null) : null;
+            $this->refuseIf(
+                $cafcaLogin !== null && $cafcaUser === null,
+                'cafca_login', 'This CAFCA user is not available: it must be active and not linked to a user yet.'
+            );
+
+            $employee = null;
+            if (! blank($rawEmployee)) {
+                // The employee must be one the list would offer (active, not linked to a user yet).
+                $employee = BertelsUserResource::availableEmployees()[(int) $rawEmployee] ?? null;
+                $this->refuseIf($employee === null, 'employee_id', 'This employee is not available: it must be an active employee without a user yet.');
+                $name = trim((string) ($employee->name ?: $employee->email));
+                $employeeId = (int) $employee->id;
+            } else {
+                // No employee: the name is the CAFCASYSTEM one, else refuse.
+                $name = trim((string) $cafcaUser?->name);
+                $this->refuseIf($name === '', 'cafca_login', 'This CAFCA user has no name in CAFCASYSTEM, so it cannot be used without an employee.');
+            }
+
             $email = strtolower(trim((string) ($data['email'] ?? '')));
             $this->refuseIf(! filter_var($email, FILTER_VALIDATE_EMAIL), 'email', 'Invalid email address.');
             // KNX-84 S8: a personal CAFCA address is accepted as is (local account, activation e-mail)
-            $employeeId = (int) $employee->id;
-
-            // KNX-86 S3: the CAFCASYSTEM user must be one the list would offer (active, not linked yet)
-            $cafcaLogin = trim((string) ($data['cafca_login'] ?? '')) ?: null;
-            $this->refuseIf(
-                $cafcaLogin !== null && ! isset(BertelsUserResource::availableCafcaUsers()[$cafcaLogin]),
-                'cafca_login', 'This CAFCA user is not available: it must be active and not linked to a user yet.'
-            );
         } else {
             $name = trim((string) ($data['external_name'] ?? ''));
             $this->refuseIf($name === '', 'external_name', 'A name is required.');

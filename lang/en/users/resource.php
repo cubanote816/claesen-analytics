@@ -25,7 +25,7 @@ return [
         'name_placeholder' => 'Will be filled when employee is selected',
         'bertels_internal_email_hint' => 'Filled with the e-mail CAFCA has for this employee; you can change it. An @:domain address signs in with Microsoft (needed for the warehouse app); any other address is a local account that receives an activation e-mail.',
         'cafca_user' => 'CAFCA user',
-        'cafca_user_hint' => 'Optional. The CAFCASYSTEM user whose login signs this person\'s writes to CAFCA. Suggested when the name matches exactly one user.',
+        'cafca_user_hint' => 'Optional when you choose an employee. Without an employee it is required and supplies the name and the e-mail. The CAFCASYSTEM user whose login signs this person\'s writes to CAFCA. Suggested when the name matches exactly one user.',
         'cafca_emails_hint' => 'CAFCA employee e-mail: :employee · CAFCASYSTEM e-mail: :user',
         'cafca_login' => 'CAFCA login',
         'internal_email_domain' => 'The email must end with @:domain.',

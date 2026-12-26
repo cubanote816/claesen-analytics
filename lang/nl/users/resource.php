@@ -25,7 +25,7 @@ return [
         'name_placeholder' => 'Wordt ingevuld bij selectie medewerker',
         'bertels_internal_email_hint' => 'Ingevuld met het e-mailadres dat CAFCA voor deze werknemer heeft; je kunt het wijzigen. Een @:domain-adres meldt zich aan met Microsoft (nodig voor de magazijn-app); elk ander adres is een lokaal account dat een activatiemail krijgt.',
         'cafca_user' => 'CAFCA-gebruiker',
-        'cafca_user_hint' => 'Optioneel. De CAFCASYSTEM-gebruiker wiens login de schrijfacties van deze persoon naar CAFCA ondertekent. Voorgesteld als de naam met precies één gebruiker overeenkomt.',
+        'cafca_user_hint' => 'Optioneel als je een medewerker kiest. Zonder medewerker is het verplicht en levert het de naam en het e-mailadres. De CAFCASYSTEM-gebruiker wiens login de schrijfacties van deze persoon naar CAFCA ondertekent. Voorgesteld als de naam met precies één gebruiker overeenkomt.',
         'cafca_emails_hint' => 'E-mail CAFCA-medewerker: :employee · E-mail CAFCASYSTEM: :user',
         'cafca_login' => 'CAFCA-login',
         'internal_email_domain' => 'Het e-mailadres moet eindigen op @:domain.',

@@ -49,17 +49,22 @@ class BertelsCreateUserForm
                                 ->all())
                             ->searchable()
                             ->live()
-                            ->afterStateUpdated(function (?string $state, Set $set): void {
+                            ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
                                 $employee = $state ? (BertelsUserResource::availableEmployees()[(int) $state] ?? null) : null;
-                                $set('name', $employee ? trim((string) ($employee->name ?: $employee->email)) : '');
+                                // MAG-13 S2: without an employee, a chosen CAFCA user still names the person
+                                $chosen = $employee === null ? ($get('cafca_login') ?: null) : null;
+                                $set('name', $employee
+                                    ? trim((string) ($employee->name ?: $employee->email))
+                                    : BertelsUserResource::cafcaUserName($chosen));
                                 // KNX-86 S3: suggest the CAFCASYSTEM user with the same name words, or none
-                                $login = BertelsUserResource::suggestedCafcaLogin($employee);
+                                $login = $employee ? BertelsUserResource::suggestedCafcaLogin($employee) : $chosen;
                                 $set('cafca_login', $login);
                                 // KNX-84 S8 + KNX-86 S3: the CAFCASYSTEM e-mail when a user is suggested, else the
                                 // e-mail CAFCA has for this employee (editable)
                                 $set('email', BertelsUserResource::prefilledEmail($employee, $login));
                             })
-                            ->required(fn (Get $get): bool => $get('account_type') === 'internal')
+                            // MAG-13 S2: optional when a CAFCA user is chosen (at least one of the two)
+                            ->required(fn (Get $get): bool => $get('account_type') === 'internal' && blank($get('cafca_login')))
                             ->visible(fn (Get $get): bool => $get('account_type') === 'internal'),
 
                         Select::make('cafca_login')
@@ -76,6 +81,10 @@ class BertelsCreateUserForm
                             ->live()
                             ->afterStateUpdated(function (?string $state, Get $get, Set $set): void {
                                 $employee = BertelsUserResource::availableEmployees()[(int) $get('employee_id')] ?? null;
+                                if ($employee === null) {
+                                    // MAG-13 S2: name and e-mail come from CAFCASYSTEM
+                                    $set('name', BertelsUserResource::cafcaUserName($state ?: null));
+                                }
                                 $set('email', BertelsUserResource::prefilledEmail($employee, $state ?: null));
                             })
                             ->visible(fn (Get $get): bool => $get('account_type') === 'internal'),
