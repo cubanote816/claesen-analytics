@@ -7,12 +7,14 @@ namespace Modules\FieldOps\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Modules\FieldOps\Enums\MaintenanceWorkOrderStatus;
+use Modules\FieldOps\Support\MaintainableType;
 
 /**
  * Shared filter validation for the work-order listing, reporting and export
- * endpoints (CLA-578). Authorization is intentionally left to the endpoints
- * themselves: every one of them narrows the query to what the caller may
- * already read through /maintenance-work-orders/history.
+ * endpoints (CLA-578, CLA-866). `maintainable_type` takes an alias or a class
+ * name. Authorization is intentionally left to the endpoints themselves: every
+ * one of them narrows the query to what the caller may already read through
+ * WorkOrderReportingService::applyAccessScope().
  */
 class WorkOrderQueryRequest extends FormRequest
 {
@@ -24,15 +26,16 @@ class WorkOrderQueryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'from'                => ['sometimes', 'nullable', 'date'],
-            'to'                  => ['sometimes', 'nullable', 'date', 'after_or_equal:from'],
-            'client_id'           => ['sometimes', 'nullable', 'integer', 'exists:fo_clients,id'],
-            'complex_id'          => ['sometimes', 'nullable', 'integer', 'exists:fo_complexes,id'],
-            'employee_id'         => ['sometimes', 'nullable', 'integer', 'exists:employees,id'],
+            'from' => ['sometimes', 'nullable', 'date'],
+            'to' => ['sometimes', 'nullable', 'date', 'after_or_equal:from'],
+            'client_id' => ['sometimes', 'nullable', 'integer', 'exists:fo_clients,id'],
+            'complex_id' => ['sometimes', 'nullable', 'integer', 'exists:fo_complexes,id'],
+            'employee_id' => ['sometimes', 'nullable', 'string', 'exists:employees,id'],
             'maintenance_type_id' => ['sometimes', 'nullable', 'integer', 'exists:fo_maintenance_types,id'],
-            'status'              => ['sometimes', 'array'],
-            'status.*'            => [Rule::enum(MaintenanceWorkOrderStatus::class)],
-            'per_page'            => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'maintainable_type' => ['sometimes', 'nullable', MaintainableType::rule()],
+            'status' => ['sometimes', 'array'],
+            'status.*' => [Rule::enum(MaintenanceWorkOrderStatus::class)],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ];
     }
 

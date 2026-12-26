@@ -10,13 +10,12 @@ use Illuminate\Routing\Controller;
 use Illuminate\Validation\Rule;
 use Modules\FieldOps\Enums\MaintenanceRequestStatus;
 use Modules\FieldOps\Http\Resources\MaintenanceRequestResource;
-use Modules\FieldOps\Models\ElectricalBoard;
 use Modules\FieldOps\Models\FoMaintenanceRequest;
 use Modules\FieldOps\Models\FoMaintenanceRequestMessage;
-use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Services\FieldOpsTenantService;
 use Modules\FieldOps\Services\MaintenanceRequestService;
 use Modules\FieldOps\Support\FieldOpsPagination;
+use Modules\FieldOps\Support\MaintainableType;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -54,14 +53,14 @@ class MaintenanceRequestController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'maintainable_type' => ['required', Rule::in([Luminaire::class, ElectricalBoard::class])],
+            'maintainable_type' => ['required', MaintainableType::rule()],
             'maintainable_id' => ['required', 'integer'],
             'category' => ['nullable', Rule::in(MaintenanceRequestService::INTAKE_CATEGORIES)],
             'impact' => ['nullable', Rule::in(MaintenanceRequestService::INTAKE_IMPACTS)],
             'description' => ['required', 'string', 'max:5000'],
             'intake_data' => ['nullable', 'array'],
         ]);
-        $equipment = $data['maintainable_type']::query()->findOrFail($data['maintainable_id']);
+        $equipment = MaintainableType::resolve($data['maintainable_type'])::query()->findOrFail($data['maintainable_id']);
 
         return response()->json([
             'success' => true,
@@ -72,11 +71,11 @@ class MaintenanceRequestController extends Controller
     public function suggestIntake(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'maintainable_type' => ['required', Rule::in([Luminaire::class, ElectricalBoard::class])],
+            'maintainable_type' => ['required', MaintainableType::rule()],
             'maintainable_id' => ['required', 'integer'],
             'description' => ['required', 'string', 'max:5000'],
         ]);
-        $equipment = $data['maintainable_type']::query()->findOrFail($data['maintainable_id']);
+        $equipment = MaintainableType::resolve($data['maintainable_type'])::query()->findOrFail($data['maintainable_id']);
 
         return response()->json([
             'success' => true,
@@ -86,7 +85,7 @@ class MaintenanceRequestController extends Controller
 
     public function convert(Request $request, FoMaintenanceRequest $maintenanceRequest): JsonResponse
     {
-        abort_unless($request->user()->hasAnyRole(['admin', 'super_admin']), 403);
+        $this->requests->assertCanTriage($request->user(), $maintenanceRequest);
         $order = $this->requests->convertToWorkOrder(
             $maintenanceRequest,
             (int) $request->user()->id,

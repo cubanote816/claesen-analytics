@@ -493,6 +493,8 @@ return [
             'from_status' => 'Vorige status',
             'to_status' => 'Nieuwe status',
             'reason' => 'Reden',
+            'notice_message' => 'Bericht aan de klant (optioneel)',
+            'notice_message_help' => 'Wordt samen met de datum van het bezoek aan de klant getoond. Maximaal 1000 tekens.',
         ],
         'tasks' => [
             'inspection' => 'Visuele inspectie',
@@ -532,15 +534,20 @@ return [
             'override' => 'Uitzonderlijke backoffice-afsluiting',
             'cancel' => 'Werkorder annuleren',
             'return_for_correction' => 'Terugsturen voor correctie',
+            'notify_client' => 'Klant informeren',
+            'notify_client_description' => 'De actieve contactpersonen van de klant ontvangen een e-mail en een portaalmelding met de datum van het bezoek. De toegewezen technicus wordt nooit vermeld.',
         ],
         'notifications' => [
             'closed' => 'Werkorder afgesloten en toegevoegd aan de onderhoudsgeschiedenis.',
             'cancelled' => 'Werkorder geannuleerd.',
             'returned' => 'Werkorder is voor correctie teruggestuurd naar de terreinmedewerker.',
+            'client_notified' => 'De klant is geïnformeerd. Bereikte contactpersonen: :count.',
+            'client_not_notified' => 'De klant kon niet worden geïnformeerd',
         ],
         'validation' => [
             'invalid_equipment' => 'Dit uitrustingstype kan geen onderhoudswerkorders ontvangen.',
-            'context_required' => 'Start de onderhoudsplanning vanuit een armatuur of elektrisch bord.',
+            'terrain_archived' => 'Dit terrein is gearchiveerd en kan geen nieuwe onderhoudsmeldingen of werkorders meer ontvangen.',
+            'context_required' => 'Start de onderhoudsplanning vanuit een armatuur, elektrisch bord, structuur of terrein.',
             'missing_client' => 'Deze uitrusting is niet gekoppeld aan een klantlocatie. Corrigeer eerst de FieldOps-topologie.',
             'multiple_clients' => 'Deze uitrusting is gekoppeld aan meer dan één klant. Corrigeer eerst de FieldOps-topologie.',
             'cannot_start' => 'Alleen gepland of toegewezen werk kan worden gestart.',
@@ -558,6 +565,9 @@ return [
             'return_reason' => 'Leg uit wat de terreinmedewerker moet corrigeren.',
             'cannot_return' => 'Alleen werk dat op validatie wacht kan worden teruggestuurd.',
             'cannot_review' => 'Alleen werk dat op validatie wacht kan een beoordeeld terreinrapport hebben.',
+            'notice_status' => 'Alleen geplande, toegewezen of lopende werkorders kunnen aan de klant worden aangekondigd.',
+            'notice_date_past' => 'De geplande datum is al verstreken, dus er is geen bezoek om aan te kondigen.',
+            'notice_no_contacts' => 'Deze klant heeft geen actieve contactpersonen om te informeren.',
         ],
         'events' => [
             'created' => 'Aangemaakt',
@@ -571,6 +581,7 @@ return [
             'validated' => 'Gevalideerd',
             'overridden' => 'Uitzonderlijk afgesloten',
             'cancelled' => 'Geannuleerd',
+            'client_notified' => 'Klant geïnformeerd',
         ],
     ],
 
@@ -588,6 +599,23 @@ return [
             'completed' => ['title' => 'Werkorder #:order voltooid', 'body' => 'De werkorder is gevalideerd en toegevoegd aan de onderhoudsgeschiedenis.'],
             'cancelled' => ['title' => 'Werkorder #:order geannuleerd', 'body' => 'De werkorder is geannuleerd.'],
         ],
+    ],
+
+    'client_visit_notifications' => [
+        'planned' => [
+            'title' => 'Onderhoudsbezoek gepland',
+            'body' => 'Er is een onderhoudsbezoek gepland voor uw installatie op :date.',
+        ],
+        'rescheduled' => [
+            'title' => 'Onderhoudsbezoek verplaatst',
+            'body' => 'Het onderhoudsbezoek voor uw installatie is verplaatst van :previous naar :date.',
+        ],
+        'site' => 'Locatie: :site',
+        'equipment' => 'Onderdeel: :equipment',
+        'message' => 'Bericht: :message',
+        'footer' => 'U ontvangt dit bericht omdat u contactpersoon bent van :client.',
+        'open_request' => 'Uw melding bekijken',
+        'open_portal' => 'Klantenportaal openen',
     ],
 
     'maintenance_plans' => [

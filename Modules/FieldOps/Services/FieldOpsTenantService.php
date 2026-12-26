@@ -83,6 +83,30 @@ class FieldOpsTenantService
     }
 
     /**
+     * CLA-866 (B8): roles that plan work — assign and schedule orders, triage requests and
+     * pick assignees. Whether they may act on one concrete order or request is decided
+     * separately by the client scope (WorkOrderReportingService::canPlan(), canTriageRequest()).
+     */
+    public function isBackofficePlanner(User $user): bool
+    {
+        return $user->hasAnyRole(['super_admin', 'admin', 'project_manager']);
+    }
+
+    /**
+     * CLA-866 (B8): convert and respond on a maintenance request. Admins always; a project
+     * manager only for the clients he may see (technicians, viewers and clients never; a
+     * user who also holds the technician role is a technician: own work only).
+     */
+    public function canTriageRequest(User $user, FoMaintenanceRequest $request): bool
+    {
+        if ($user->hasAnyRole(['super_admin', 'admin'])) {
+            return true;
+        }
+
+        return $user->hasRole('project_manager') && ! $user->hasRole('technician') && $this->canView($user, $request);
+    }
+
+    /**
      * CLA-847: global catalog AI endpoints have no route-bound equipment model
      * for EnforceFieldOpsTenantAccess to authorize. Non-broad-access users
      * (e.g. technicians) must hold at least one active assigned client or an

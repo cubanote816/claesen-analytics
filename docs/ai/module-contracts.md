@@ -341,8 +341,8 @@ Roadmap maestro del programa de mantenimiento y Claesen-Client: `docs/ai/fieldop
 ### Contrato de mantenimiento
 
 - `FoMaintenancePlan`, `FoMaintenanceWorkOrder` y `FoMaintenanceRecord` no son intercambiables: representan recurrencia, coordinación operativa y evidencia histórica validada, respectivamente.
-- Crear planificación siempre desde un equipo (`Luminaire` o `ElectricalBoard`). No ofrecer un selector global ambiguo de equipo en la cola operacional.
-- La app de terreno inicia y envía la ejecución; el backoffice valida/cierra. Un override de backoffice requiere `override_reason` persistido en la orden y en el registro resultante.
+- Crear planificación siempre desde un equipo (`Luminaire`, `ElectricalBoard`, `Structure` o `Terrain`; los dos últimos desde CLA-866, y un terreno archivado no recibe averías ni órdenes nuevas: 422). No ofrecer un selector global ambiguo de equipo en la cola operacional.
+- La app de terreno inicia y envía la ejecución; la validación, la devolución y la planificación se hacen desde el backoffice o, el project manager dentro de sus clientes, por el API (D5, CLA-866). Un override de backoffice requiere `override_reason` persistido en la orden y en el registro resultante.
 - Cliente y contexto físico se derivan de FieldOps. No aceptar `client_id` ni `luminaire_position_id` del formulario/payload de creación de una orden.
 - Para luminarias, `luminaire_position_id` es el agregado estable. Reemplazar la instalación no debe mover la orden ni fragmentar el historial de esa posición.
 - `FoMaintenanceRecord` solo se crea cuando una orden se valida/cierra, excepto eventos de reemplazo atómico cubiertos por `LuminaireReplacementService`.

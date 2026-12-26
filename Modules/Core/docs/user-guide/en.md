@@ -28,7 +28,7 @@ Which parts of the platform a user sees depends on their roles:
 | Super admin | Everything, including this module. |
 | Admin, financial manager, HR manager, viewer | The admin panel, limited by their other rights. |
 | Technician | Only their own work orders in the admin panel. |
-| Project manager | No admin panel. They use the Safety app; in the admin panel they see a page that says they have no access yet. |
+| Project manager | No admin panel. They use the Safety app and the field app (FieldOps: plan, return and follow up the work orders of their clients); in the admin panel they see a page that says they have no access yet. |
 | Client | No admin panel at all. |
 
 ## Account types {#account-types}

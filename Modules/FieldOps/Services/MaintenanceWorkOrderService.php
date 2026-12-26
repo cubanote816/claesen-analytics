@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace Modules\FieldOps\Services;
 
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Cafca\Models\Employee;
+use Modules\Core\Models\User;
 use Modules\FieldOps\Enums\MaintenanceWorkOrderEventType;
 use Modules\FieldOps\Enums\MaintenanceWorkOrderStatus;
 use Modules\FieldOps\Models\FoMaintenancePlan;
 use Modules\FieldOps\Models\FoMaintenanceType;
 use Modules\FieldOps\Models\FoMaintenanceWorkOrder;
+use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Notifications\ClientRequestNotification;
+use Modules\FieldOps\Support\MaintainableType;
 
 class MaintenanceWorkOrderService
 {
@@ -33,6 +40,7 @@ class MaintenanceWorkOrderService
 
         $order = DB::transaction(function () use ($data, $userId, $assignedEmployeeId): FoMaintenanceWorkOrder {
             $context = $this->context->resolve($data['maintainable_type'], (int) $data['maintainable_id']);
+            MaintainableType::assertAcceptsNewWork($context['equipment']);
             $recurrenceUnit = $data['recurrence_unit'] ?? null;
             $recurrenceInterval = (int) ($data['recurrence_interval'] ?? 1);
             unset($data['recurrence_unit'], $data['recurrence_interval']);
@@ -106,10 +114,15 @@ class MaintenanceWorkOrderService
     {
         // See create() above: normalize the Select-derived employee id back to
         // string before it reaches strictly-typed code or gets compared/persisted.
-        $newEmployeeId = isset($data['assigned_employee_id']) ? (string) $data['assigned_employee_id'] : null;
-        $this->assertAssignableEmployee($newEmployeeId);
+        // Only the fields sent change (CLA-866): an omitted assigned_employee_id keeps the
+        // current assignee, an explicit null unassigns. Filament always sends the key.
+        $assigneeSent = array_key_exists('assigned_employee_id', $data);
+        $requestedEmployeeId = isset($data['assigned_employee_id']) ? (string) $data['assigned_employee_id'] : null;
+        if ($assigneeSent) {
+            $this->assertAssignableEmployee($requestedEmployeeId);
+        }
 
-        [$updated, $previousEmployeeId] = DB::transaction(function () use ($order, $data, $userId, $newEmployeeId): array {
+        [$updated, $previousEmployeeId, $newEmployeeId] = DB::transaction(function () use ($order, $data, $userId, $assigneeSent, $requestedEmployeeId): array {
             $locked = FoMaintenanceWorkOrder::query()->lockForUpdate()->findOrFail($order->id);
 
             if (! in_array($locked->status, [MaintenanceWorkOrderStatus::PLANNED, MaintenanceWorkOrderStatus::ASSIGNED], true)) {
@@ -119,6 +132,7 @@ class MaintenanceWorkOrderService
             }
 
             $previousEmployeeId = $locked->assigned_employee_id;
+            $newEmployeeId = $assigneeSent ? $requestedEmployeeId : $previousEmployeeId;
             $previousStatus = $locked->status;
             $assignmentChanged = $previousEmployeeId !== $newEmployeeId;
             $nextStatus = $newEmployeeId
@@ -155,7 +169,7 @@ class MaintenanceWorkOrderService
                 );
             }
 
-            return [$locked->fresh(['assignedBy']), $previousEmployeeId];
+            return [$locked->fresh(['assignedBy']), $previousEmployeeId, $newEmployeeId];
         });
 
         if ($previousEmployeeId !== $newEmployeeId) {
@@ -197,6 +211,11 @@ class MaintenanceWorkOrderService
         $plans = FoMaintenancePlan::query()
             ->where('is_active', true)
             ->where('next_due_at', '<=', now())
+            // Archived terrains receive no new work; the plan stays untouched and is picked up again if restored.
+            ->where(function (Builder $query): void {
+                $query->where('maintainable_type', '!=', Terrain::class)
+                    ->orWhereIn('maintainable_id', Terrain::query()->notArchived()->select('id'));
+            })
             ->orderBy('next_due_at')
             ->get();
 
@@ -392,6 +411,7 @@ class MaintenanceWorkOrderService
     {
         return DB::transaction(function () use ($data, $userId, $employeeId): FoMaintenanceWorkOrder {
             $context = $this->context->resolve($data['maintainable_type'], (int) $data['maintainable_id']);
+            MaintainableType::assertAcceptsNewWork($context['equipment']);
             $now = now();
 
             $order = FoMaintenanceWorkOrder::query()->create([
@@ -539,6 +559,130 @@ class MaintenanceWorkOrderService
         }
 
         return $order;
+    }
+
+    /**
+     * Whether the visit of $order can be announced to the client right now: an open order
+     * (planned, assigned or in progress) whose `scheduled_for` is strictly after now (L57).
+     * Who may announce it is decided by WorkOrderReportingService::canPlan().
+     */
+    public function canAnnounceVisit(FoMaintenanceWorkOrder $order): bool
+    {
+        return $this->visitNoticeProblem($order) === null;
+    }
+
+    /**
+     * The manual client visit notice (CLA-866, S55, L61). The system never sends it on its own:
+     * an admin or project manager triggers it, optionally with a message of their own. Sends
+     * `planned` the first time and `rescheduled` (old and new date) when the previous notice of
+     * this order was for another `scheduled_for`; sending again for the same date sends
+     * `planned` again, as a reminder. Records a `client_notified` event with the sender.
+     * Nothing is sent or recorded when the order or the client does not qualify (422).
+     * The actor must pass WorkOrderReportingService::canPlan (admin, or project manager with the
+     * order's client in scope), else AuthorizationException (403) before anything else happens.
+     *
+     * @return array{sent_at: Carbon, scheduled_for: Carbon, recipients_count: int}
+     */
+    public function notifyClient(FoMaintenanceWorkOrder $order, User $actor, ?string $message = null): array
+    {
+        // Defense in depth: the FormRequest and Filament's visible() check this too, but the
+        // service never relies on its callers. Refused before any validation, send or event.
+        if (! app(WorkOrderReportingService::class)->canPlan($actor, $order)) {
+            throw new AuthorizationException;
+        }
+
+        $message = filled($message) ? trim((string) $message) : null;
+        $userId = $actor->getKey();
+
+        return DB::transaction(function () use ($order, $userId, $message): array {
+            $locked = FoMaintenanceWorkOrder::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($problem = $this->visitNoticeProblem($locked)) {
+                throw ValidationException::withMessages($problem);
+            }
+
+            $recipients = $locked->client_id
+                ? $this->notifications->clientVisitRecipients((int) $locked->client_id)
+                : new Collection;
+            if ($recipients->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'client' => __('fieldops::resource.work_orders.validation.notice_no_contacts'),
+                ]);
+            }
+
+            $previous = $this->lastNoticedDate($locked);
+            $previous = $previous && ! $previous->equalTo($locked->scheduled_for) ? $previous : null;
+            $this->notifications->clientVisitNotice($locked, $recipients, $previous, $message);
+
+            $sentAt = now();
+            // Events already keep free text (return and cancellation reasons), so the message
+            // is kept too: it records exactly what the client was told.
+            $this->recordEvent(
+                $locked,
+                MaintenanceWorkOrderEventType::CLIENT_NOTIFIED,
+                $userId,
+                $locked->status,
+                $locked->status,
+                data: [
+                    'scheduled_for' => $locked->scheduled_for->toIso8601String(),
+                    'recipients_count' => $recipients->count(),
+                    'has_message' => $message !== null,
+                    'message' => $message,
+                ],
+            );
+
+            return [
+                'sent_at' => $sentAt,
+                'scheduled_for' => $locked->scheduled_for,
+                'recipients_count' => $recipients->count(),
+            ];
+        });
+    }
+
+    /** @return array<string, string>|null the validation errors (field => message), null when the visit can be announced */
+    private function visitNoticeProblem(FoMaintenanceWorkOrder $order): ?array
+    {
+        if (! in_array($order->status, [
+            MaintenanceWorkOrderStatus::PLANNED,
+            MaintenanceWorkOrderStatus::ASSIGNED,
+            MaintenanceWorkOrderStatus::IN_PROGRESS,
+        ], true)) {
+            return ['status' => __('fieldops::resource.work_orders.validation.notice_status')];
+        }
+
+        if ($order->scheduled_for === null || ! $order->scheduled_for->greaterThan(now())) {
+            return ['scheduled_for' => __('fieldops::resource.work_orders.validation.notice_date_past')];
+        }
+
+        return null;
+    }
+
+    /** The `scheduled_for` of the latest notice sent for $order, if any. */
+    private function lastNoticedDate(FoMaintenanceWorkOrder $order): ?Carbon
+    {
+        $last = $order->events()
+            ->where('event_type', MaintenanceWorkOrderEventType::CLIENT_NOTIFIED->value)
+            ->reorder('id', 'desc')
+            ->first();
+
+        return filled($last?->data['scheduled_for'] ?? null) ? Carbon::parse($last->data['scheduled_for']) : null;
+    }
+
+    /**
+     * Employees offered for assignment: active employees (same `fl_active` filter as the
+     * Filament work-order form) with an active application user (the rule of
+     * assertAssignableEmployee(), built from the same notification-service query).
+     * Assigning by id stays governed by assertAssignableEmployee() alone.
+     *
+     * @return Collection<int, Employee>
+     */
+    public function assignableEmployees(): Collection
+    {
+        return Employee::query()
+            ->where('fl_active', true)
+            ->whereIn('id', $this->notifications->assignableEmployeeIds())
+            ->orderBy('name')
+            ->get(['id', 'name']);
     }
 
     private function assertAssignableEmployee(?string $employeeId): void

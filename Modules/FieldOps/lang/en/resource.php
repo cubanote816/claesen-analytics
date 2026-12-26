@@ -493,6 +493,8 @@ return [
             'from_status' => 'Previous status',
             'to_status' => 'New status',
             'reason' => 'Reason',
+            'notice_message' => 'Message to the client (optional)',
+            'notice_message_help' => 'Shown to the client together with the date of the visit. Maximum 1000 characters.',
         ],
         // Mismas claves que Claesen-Sport-updateing (TaskChecklistCard.tsx) — deliberadamente
         // constantes propias del backoffice, no un catálogo compartido (completion_details no
@@ -535,15 +537,20 @@ return [
             'override' => 'Exceptional backoffice closure',
             'cancel' => 'Cancel work order',
             'return_for_correction' => 'Return for correction',
+            'notify_client' => 'Notify client',
+            'notify_client_description' => 'The active contacts of the client receive an e-mail and a portal notification with the date of the visit. The assigned technician is never mentioned.',
         ],
         'notifications' => [
             'closed' => 'Work order closed and added to maintenance history.',
             'cancelled' => 'Work order cancelled.',
             'returned' => 'Work order returned to the field worker for correction.',
+            'client_notified' => 'The client has been notified. Contacts reached: :count.',
+            'client_not_notified' => 'The client could not be notified',
         ],
         'validation' => [
             'invalid_equipment' => 'This equipment type cannot receive maintenance work orders.',
-            'context_required' => 'Start maintenance planning from a luminaire or electrical board.',
+            'terrain_archived' => 'This terrain is archived and cannot receive new maintenance requests or work orders.',
+            'context_required' => 'Start maintenance planning from a luminaire, electrical board, structure or terrain.',
             'missing_client' => 'This equipment is not connected to a client site. Correct its FieldOps topology before scheduling maintenance.',
             'multiple_clients' => 'This equipment is connected to more than one client. Correct its FieldOps topology before scheduling maintenance.',
             'cannot_start' => 'Only planned or assigned work can be started.',
@@ -561,6 +568,9 @@ return [
             'return_reason' => 'Explain what the field worker must correct.',
             'cannot_return' => 'Only work awaiting validation can be returned for correction.',
             'cannot_review' => 'Only work awaiting validation can have its field report reviewed.',
+            'notice_status' => 'Only planned, assigned or in-progress work orders can be announced to the client.',
+            'notice_date_past' => 'The scheduled date has already passed, so there is no visit to announce.',
+            'notice_no_contacts' => 'This client has no active contacts to notify.',
         ],
         'events' => [
             'created' => 'Created',
@@ -574,6 +584,7 @@ return [
             'validated' => 'Validated',
             'overridden' => 'Closed exceptionally',
             'cancelled' => 'Cancelled',
+            'client_notified' => 'Client notified',
         ],
     ],
 
@@ -591,6 +602,23 @@ return [
             'completed' => ['title' => 'Work order #:order completed', 'body' => 'The work order was validated and added to maintenance history.'],
             'cancelled' => ['title' => 'Work order #:order cancelled', 'body' => 'The work order was cancelled.'],
         ],
+    ],
+
+    'client_visit_notifications' => [
+        'planned' => [
+            'title' => 'Maintenance visit planned',
+            'body' => 'A maintenance visit has been planned for your installation on :date.',
+        ],
+        'rescheduled' => [
+            'title' => 'Maintenance visit rescheduled',
+            'body' => 'The maintenance visit for your installation has been moved from :previous to :date.',
+        ],
+        'site' => 'Site: :site',
+        'equipment' => 'Equipment: :equipment',
+        'message' => 'Message: :message',
+        'footer' => 'You receive this message because you are a contact of :client.',
+        'open_request' => 'View your request',
+        'open_portal' => 'Open the client portal',
     ],
 
     'maintenance_plans' => [

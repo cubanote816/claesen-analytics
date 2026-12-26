@@ -10,17 +10,22 @@ use Illuminate\Routing\Controller;
 use Illuminate\Validation\ValidationException;
 use Modules\FieldOps\Http\Requests\CloseMaintenanceWorkOrderRequest;
 use Modules\FieldOps\Http\Requests\ExecuteMaintenanceWorkOrderRequest;
+use Modules\FieldOps\Http\Requests\NotifyClientMaintenanceWorkOrderRequest;
 use Modules\FieldOps\Http\Requests\ReturnMaintenanceWorkOrderRequest;
 use Modules\FieldOps\Http\Requests\StoreMaintenanceWorkOrderRequest;
 use Modules\FieldOps\Http\Requests\SubmitMaintenanceWorkOrderRequest;
 use Modules\FieldOps\Http\Requests\TransitionMaintenanceWorkOrderRequest;
+use Modules\FieldOps\Http\Requests\UpdateMaintenanceWorkOrderPlanningRequest;
 use Modules\FieldOps\Http\Requests\WorkOrderQueryRequest;
 use Modules\FieldOps\Http\Resources\MaintenanceWorkOrderResource;
 use Modules\FieldOps\Models\ElectricalBoard;
 use Modules\FieldOps\Models\FoMaintenanceWorkOrder;
 use Modules\FieldOps\Models\Luminaire;
+use Modules\FieldOps\Models\Structure;
+use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Services\MaintenanceWorkOrderService;
 use Modules\FieldOps\Services\WorkOrderReportingService;
+use Modules\FieldOps\Support\FieldOpsPagination;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MaintenanceWorkOrderController extends Controller
@@ -34,6 +39,29 @@ class MaintenanceWorkOrderController extends Controller
         private readonly MaintenanceWorkOrderService $service,
         private readonly WorkOrderReportingService $reporting,
     ) {}
+
+    /**
+     * Every work order the caller may see (CLA-866): same scope and filters as history, all
+     * statuses, with the shared `meta`.
+     */
+    public function index(WorkOrderQueryRequest $request): JsonResponse
+    {
+        $orders = $this->reporting
+            ->query($request->user(), $request->filters())
+            ->with(self::RELATIONS)
+            ->latest('scheduled_for')
+            ->latest('id')
+            ->paginate($request->perPage())
+            ->withQueryString();
+
+        $this->loadEquipmentContext($orders->getCollection());
+
+        return response()->json([
+            'success' => true,
+            'data' => MaintenanceWorkOrderResource::collection($orders),
+            'meta' => FieldOpsPagination::meta($orders),
+        ]);
+    }
 
     public function assigned(WorkOrderQueryRequest $request): JsonResponse
     {
@@ -120,6 +148,28 @@ class MaintenanceWorkOrderController extends Controller
         return response()->json(['success' => true, 'data' => new MaintenanceWorkOrderResource($workOrder)]);
     }
 
+    public function updatePlanning(UpdateMaintenanceWorkOrderPlanningRequest $request, FoMaintenanceWorkOrder $workOrder): JsonResponse
+    {
+        return $this->response($this->service->updatePlanning($workOrder, $request->validated(), $request->user()->id));
+    }
+
+    /**
+     * The manual «Avisar al cliente» action (CLA-866, S55, L61): nothing is sent automatically.
+     */
+    public function notifyClient(NotifyClientMaintenanceWorkOrderRequest $request, FoMaintenanceWorkOrder $workOrder): JsonResponse
+    {
+        $notice = $this->service->notifyClient($workOrder, $request->user(), $request->validated('message'));
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'sent_at' => $notice['sent_at']->toIso8601String(),
+                'scheduled_for' => $notice['scheduled_for']->toIso8601String(),
+                'recipients_count' => $notice['recipients_count'],
+            ],
+        ]);
+    }
+
     public function storeForLuminaire(StoreMaintenanceWorkOrderRequest $request, Luminaire $luminaire): JsonResponse
     {
         return $this->store($request, $luminaire::class, $luminaire->id);
@@ -128,6 +178,16 @@ class MaintenanceWorkOrderController extends Controller
     public function storeForElectricalBoard(StoreMaintenanceWorkOrderRequest $request, ElectricalBoard $electricalBoard): JsonResponse
     {
         return $this->store($request, $electricalBoard::class, $electricalBoard->id);
+    }
+
+    public function storeForStructure(StoreMaintenanceWorkOrderRequest $request, Structure $structure): JsonResponse
+    {
+        return $this->store($request, $structure::class, $structure->id);
+    }
+
+    public function storeForTerrain(StoreMaintenanceWorkOrderRequest $request, Terrain $terrain): JsonResponse
+    {
+        return $this->store($request, $terrain::class, $terrain->id);
     }
 
     public function executeForLuminaire(ExecuteMaintenanceWorkOrderRequest $request, Luminaire $luminaire): JsonResponse
@@ -220,12 +280,23 @@ class MaintenanceWorkOrderController extends Controller
                 'terrains.complex.client',
                 'structures.terrains.complex.client',
             ],
+            Structure::class => [
+                'complex.client',
+                'terrains.complex.client',
+            ],
+            Terrain::class => [
+                'complex.client',
+                'terrainType',
+            ],
         ]);
     }
 
+    /**
+     * Same rule as the list (WorkOrderReportingService::applyAccessScope): admins, broad access,
+     * the assignee, and a planner whose clients include the order.
+     */
     private function authorizeWorkerOrPlanner(FoMaintenanceWorkOrder $order): void
     {
-        $user = request()->user();
-        abort_unless($user->hasAnyRole(['super_admin', 'admin']) || ($user->employee_id && $user->employee_id === $order->assigned_employee_id), 403);
+        abort_unless($this->reporting->canAccess(request()->user(), $order), 403);
     }
 }

@@ -493,6 +493,8 @@ return [
             'from_status' => 'Vorheriger Status',
             'to_status' => 'Neuer Status',
             'reason' => 'Grund',
+            'notice_message' => 'Nachricht an den Kunden (optional)',
+            'notice_message_help' => 'Wird dem Kunden zusammen mit dem Besuchstermin angezeigt. Maximal 1000 Zeichen.',
         ],
         'tasks' => [
             'inspection' => 'Sichtprüfung',
@@ -532,15 +534,20 @@ return [
             'override' => 'Ausnahmeabschluss im Backoffice',
             'cancel' => 'Arbeitsauftrag stornieren',
             'return_for_correction' => 'Zur Korrektur zurückgeben',
+            'notify_client' => 'Kunden benachrichtigen',
+            'notify_client_description' => 'Die aktiven Kontakte des Kunden erhalten eine E-Mail und eine Portalbenachrichtigung mit dem Besuchstermin. Der zugewiesene Techniker wird nie erwähnt.',
         ],
         'notifications' => [
             'closed' => 'Arbeitsauftrag abgeschlossen und zur Wartungshistorie hinzugefügt.',
             'cancelled' => 'Arbeitsauftrag storniert.',
             'returned' => 'Arbeitsauftrag zur Korrektur an den Techniker zurückgegeben.',
+            'client_notified' => 'Der Kunde wurde benachrichtigt. Erreichte Kontakte: :count.',
+            'client_not_notified' => 'Der Kunde konnte nicht benachrichtigt werden',
         ],
         'validation' => [
             'invalid_equipment' => 'Für diesen Ausrüstungstyp können keine Wartungsarbeitsaufträge erstellt werden.',
-            'context_required' => 'Starten Sie die Wartungsplanung von einer Leuchte oder einem Schaltschrank aus.',
+            'terrain_archived' => 'Dieses Spielfeld ist archiviert und kann keine neuen Wartungsanfragen oder Wartungsarbeitsaufträge mehr erhalten.',
+            'context_required' => 'Starten Sie die Wartungsplanung von einer Leuchte, einem Schaltschrank, einer Struktur oder einem Spielfeld aus.',
             'missing_client' => 'Diese Ausrüstung ist keinem Kundenstandort zugeordnet. Korrigieren Sie die FieldOps-Topologie, bevor Sie eine Wartung planen.',
             'multiple_clients' => 'Diese Ausrüstung ist mit mehr als einem Kunden verbunden. Korrigieren Sie die FieldOps-Topologie, bevor Sie eine Wartung planen.',
             'cannot_start' => 'Nur geplante oder zugewiesene Arbeiten können gestartet werden.',
@@ -558,6 +565,9 @@ return [
             'return_reason' => 'Erläutern Sie, was der Techniker korrigieren muss.',
             'cannot_return' => 'Nur Arbeiten, die auf Freigabe warten, können zur Korrektur zurückgegeben werden.',
             'cannot_review' => 'Nur bei Arbeiten, die auf Freigabe warten, kann der Einsatzbericht geprüft werden.',
+            'notice_status' => 'Nur geplante, zugewiesene oder laufende Arbeitsaufträge können dem Kunden angekündigt werden.',
+            'notice_date_past' => 'Der geplante Termin ist bereits verstrichen, es gibt also keinen Besuch anzukündigen.',
+            'notice_no_contacts' => 'Dieser Kunde hat keine aktiven Kontakte, die benachrichtigt werden könnten.',
         ],
         'events' => [
             'created' => 'Angelegt',
@@ -571,6 +581,7 @@ return [
             'validated' => 'Freigegeben',
             'overridden' => 'Ausnahmsweise abgeschlossen',
             'cancelled' => 'Storniert',
+            'client_notified' => 'Kunde benachrichtigt',
         ],
     ],
 
@@ -588,6 +599,23 @@ return [
             'completed' => ['title' => 'Arbeitsauftrag #:order abgeschlossen', 'body' => 'Der Arbeitsauftrag wurde freigegeben und zur Wartungshistorie hinzugefügt.'],
             'cancelled' => ['title' => 'Arbeitsauftrag #:order storniert', 'body' => 'Der Arbeitsauftrag wurde storniert.'],
         ],
+    ],
+
+    'client_visit_notifications' => [
+        'planned' => [
+            'title' => 'Wartungstermin geplant',
+            'body' => 'Für Ihre Anlage ist am :date ein Wartungstermin geplant.',
+        ],
+        'rescheduled' => [
+            'title' => 'Wartungstermin verschoben',
+            'body' => 'Der Wartungstermin für Ihre Anlage wurde vom :previous auf den :date verschoben.',
+        ],
+        'site' => 'Standort: :site',
+        'equipment' => 'Ausrüstung: :equipment',
+        'message' => 'Nachricht: :message',
+        'footer' => 'Sie erhalten diese Nachricht, weil Sie Ansprechpartner von :client sind.',
+        'open_request' => 'Ihre Meldung ansehen',
+        'open_portal' => 'Kundenportal öffnen',
     ],
 
     'maintenance_plans' => [

@@ -12,21 +12,32 @@ use Modules\FieldOps\Enums\MaintenanceWorkOrderStatus;
 use Modules\FieldOps\Models\ElectricalBoard;
 use Modules\FieldOps\Models\FoMaintenanceWorkOrder;
 use Modules\FieldOps\Models\Luminaire;
+use Modules\FieldOps\Models\Structure;
+use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Support\MaintainableType;
 
 /**
- * Query building and aggregation for the work-order reporting endpoints (CLA-578).
+ * Query building and aggregation for the work-order endpoints (CLA-578, CLA-866).
  *
- * Access scope: this service reproduces, in one place, the scope that
- * /maintenance-work-orders/assigned and /history already applied inline
- * (admins see everything, everyone else only their own assigned orders), so
- * the reporting and export endpoints can never expose a row that the history
- * endpoint would not. It deliberately does NOT go through
- * FieldOpsTenantService::scopeForUser(): that method has no case for work
- * orders, and scoping them by allowedClientIds() would hide a technician's own
- * assigned orders whenever they have no fo_client pivot rows.
+ * Access scope: one rule, applied by applyAccessScope(), for the list, show,
+ * assigned, history, stats and export endpoints, so none of them can expose a
+ * row another one would hide:
+ *  - admins see every order;
+ *  - clients never see work orders;
+ *  - a technician sees only the orders assigned to him (S53);
+ *  - a project manager with broad FieldOps access sees every order, otherwise the
+ *    orders of the clients he may see plus his own assignments;
+ *  - every other role (viewer, financial manager, HR manager, ...), with or without
+ *    broad access, sees only his own assignments, as before B8.
+ * It deliberately does NOT go through FieldOpsTenantService::scopeForUser():
+ * that method has no case for work orders, and a missing client assignment
+ * must never hide a user's own assigned orders. An empty client list fails
+ * closed to the user's own assignments.
  */
 class WorkOrderReportingService
 {
+    public function __construct(private readonly FieldOpsTenantService $tenants) {}
+
     public const BUCKET_OPEN = 'open';
 
     public const BUCKET_CLOSED = 'closed';
@@ -56,7 +67,9 @@ class WorkOrderReportingService
     }
 
     /**
-     * The pre-existing access rule, extracted verbatim so every endpoint shares it.
+     * The access rule every work-order endpoint shares. `client_id` is set once from the
+     * equipment when the order is created (MaintenanceEquipmentContextService), so the
+     * client scope is one indexed `IN` on the orders table: no per-order owner lookup.
      */
     public function applyAccessScope(Builder $query, User $user): Builder
     {
@@ -64,7 +77,58 @@ class WorkOrderReportingService
             return $query;
         }
 
-        return $query->where('assigned_employee_id', $user->employee_id ?: '__unlinked__');
+        if ($this->tenants->isClientUser($user)) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $employeeId = $user->employee_id ?: '__unlinked__';
+
+        // Technicians and every role other than project manager: own assignments only.
+        if ($user->hasRole('technician') || ! $user->hasRole('project_manager')) {
+            return $query->where('assigned_employee_id', $employeeId);
+        }
+
+        if ($this->tenants->hasBroadAccess($user)) {
+            return $query;
+        }
+
+        $clientIds = $this->tenants->allowedClientIds($user)->all();
+
+        return $query->where(function (Builder $scope) use ($employeeId, $clientIds): void {
+            $scope->where('assigned_employee_id', $employeeId);
+
+            if ($clientIds !== []) {
+                $scope->orWhereIn('client_id', $clientIds);
+            }
+        });
+    }
+
+    /**
+     * Whether $order is inside the caller's scope: the same rule as the list, in one query.
+     */
+    public function canAccess(User $user, FoMaintenanceWorkOrder $order): bool
+    {
+        return $this->applyAccessScope(FoMaintenanceWorkOrder::query()->whereKey($order->getKey()), $user)->exists();
+    }
+
+    /**
+     * Planning actions (return, planning): admins, and project managers whose client scope
+     * includes the order's client (broad access: any client). Being the assignee is not
+     * enough: a project manager assigned to a foreign client's order can see and execute
+     * it, never plan or return it. Technicians, viewers and clients never plan.
+     */
+    public function canPlan(User $user, FoMaintenanceWorkOrder $order): bool
+    {
+        if ($user->hasAnyRole(['super_admin', 'admin'])) {
+            return true;
+        }
+
+        if (! $user->hasRole('project_manager') || $user->hasRole('technician')) {
+            return false;
+        }
+
+        return $this->tenants->hasBroadAccess($user)
+            || $this->tenants->allowedClientIds($user)->contains((int) $order->client_id);
     }
 
     /**
@@ -178,7 +242,16 @@ class WorkOrderReportingService
         }
 
         if (isset($filters['employee_id'])) {
-            $query->where('assigned_employee_id', (int) $filters['employee_id']);
+            // employees.id is a string (legacy ids such as "100" or "FIELD-001").
+            $query->where('assigned_employee_id', (string) $filters['employee_id']);
+        }
+
+        if (isset($filters['maintainable_type'])) {
+            $class = MaintainableType::resolve($filters['maintainable_type']);
+
+            $class === null
+                ? $query->whereRaw('1 = 0')
+                : $query->where('maintainable_type', $class);
         }
 
         if (isset($filters['maintenance_type_id'])) {
@@ -235,7 +308,7 @@ class WorkOrderReportingService
     {
         $query->whereHasMorph(
             'maintainable',
-            [Luminaire::class, ElectricalBoard::class],
+            MaintainableType::classes(),
             function (Builder $morphQuery, string $type) use ($complexId): void {
                 $structureInComplex = function (Builder $structures) use ($complexId): void {
                     $structures->where('fo_structures.complex_id', $complexId)
@@ -247,6 +320,20 @@ class WorkOrderReportingService
 
                 if ($type === Luminaire::class) {
                     $morphQuery->whereHas('luminaireFrame.structures', $structureInComplex);
+
+                    return;
+                }
+
+                if ($type === Structure::class) {
+                    $morphQuery->where(function (Builder $builder) use ($structureInComplex): void {
+                        $structureInComplex($builder);
+                    });
+
+                    return;
+                }
+
+                if ($type === Terrain::class) {
+                    $morphQuery->where('fo_terrains.complex_id', $complexId);
 
                     return;
                 }
@@ -408,6 +495,8 @@ class WorkOrderReportingService
         return match ($order->maintainable_type) {
             Luminaire::class => 'luminaire',
             ElectricalBoard::class => 'electrical_board',
+            Structure::class => 'structure',
+            Terrain::class => 'terrain',
             default => (string) $order->maintainable_type,
         };
     }

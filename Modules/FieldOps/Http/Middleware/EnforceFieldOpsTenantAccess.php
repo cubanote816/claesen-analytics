@@ -69,6 +69,7 @@ class EnforceFieldOpsTenantAccess
         if ($this->tenants->isClientUser($user)) {
             abort_unless($request->isMethodSafe() || $this->isAllowedClientMutation($request), 403);
             abort_if($request->is('api/v1/fieldops/maintenance-work-orders*'), 403);
+            abort_if($request->is('api/v1/fieldops/assignable-employees'), 403);
             abort_if($request->is('api/v1/fieldops/maintenance-records/stats/*'), 403);
             abort_if($request->is('api/v1/fieldops/maintenance-records/client-reported/*'), 403);
         }

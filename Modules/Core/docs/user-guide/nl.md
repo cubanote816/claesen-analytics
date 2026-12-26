@@ -28,7 +28,7 @@ Welke delen van het platform iemand ziet, hangt af van zijn rollen:
 | Super admin | Alles, ook deze module. |
 | Admin, financieel manager, HR-manager, viewer | Het beheerpaneel, beperkt door hun andere rechten. |
 | Technicus | In het beheerpaneel alleen de eigen werkorders. |
-| Projectmanager | Geen beheerpaneel. Ze gebruiken de Safety-app; in het beheerpaneel zien ze een pagina dat ze nog geen toegang hebben. |
+| Projectmanager | Geen beheerpaneel. Ze gebruiken de Safety-app en de veldapp (FieldOps: werkorders van hun klanten plannen, terugsturen en opvolgen); in het beheerpaneel zien ze een pagina dat ze nog geen toegang hebben. |
 | Klant | Helemaal geen beheerpaneel. |
 
 ## Accounttypes {#account-types}
