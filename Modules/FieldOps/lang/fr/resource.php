@@ -292,6 +292,7 @@ return [
             'completed' => 'Luminaire remplacé avec succès',
             'already_replaced' => 'Ce luminaire n\'est plus l\'installation active à cette position.',
             'serial_taken' => 'Ce numéro de série est déjà attribué à un luminaire. Saisissez le numéro de série du nouveau luminaire physique.',
+            'client_uuid_conflict' => 'Un remplacement ou un luminaire avec cet UUID client existe déjà pour un autre utilisateur ou un autre luminaire et ne peut pas être réutilisé.',
             'history_title' => 'Historique des installations à cette position',
             'history_copy' => 'Chaque luminaire physique installé exactement à la même position dans le cadre.',
             'current' => 'Actuel',

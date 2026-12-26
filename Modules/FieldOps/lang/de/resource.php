@@ -292,6 +292,7 @@ return [
             'completed' => 'Leuchte erfolgreich ersetzt',
             'already_replaced' => 'Diese Leuchte ist an dieser Position nicht mehr die aktive Installation.',
             'serial_taken' => 'Diese Seriennummer ist bereits einer Leuchte zugewiesen. Geben Sie die Seriennummer der neuen physischen Leuchte ein.',
+            'client_uuid_conflict' => 'Ein Austausch oder eine Leuchte mit dieser Client-UUID existiert bereits für einen anderen Benutzer oder eine andere Leuchte und kann nicht wiederverwendet werden.',
             'history_title' => 'Installationshistorie an dieser Position',
             'history_copy' => 'Jede physische Leuchte, die an genau derselben Rahmenposition installiert war.',
             'current' => 'Aktuell',

@@ -292,6 +292,7 @@ return [
             'completed' => 'Armatuur succesvol vervangen',
             'already_replaced' => 'Dit armatuur is niet langer de actieve installatie op deze positie.',
             'serial_taken' => 'Dit serienummer is al aan een armatuur toegewezen. Voer het serienummer van het nieuwe fysieke armatuur in.',
+            'client_uuid_conflict' => 'Er bestaat al een vervanging of armatuur met deze client-UUID voor een andere gebruiker of een ander armatuur en deze kan niet worden hergebruikt.',
             'history_title' => 'Installatiegeschiedenis op deze positie',
             'history_copy' => 'Elk fysiek armatuur dat op exact dezelfde framepositie werd geïnstalleerd.',
             'current' => 'Huidig',

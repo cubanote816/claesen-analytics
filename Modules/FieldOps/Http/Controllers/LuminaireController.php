@@ -12,12 +12,14 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 use Modules\FieldOps\Exceptions\OptimisticVersionConflictException;
+use Modules\FieldOps\Exceptions\ReplacementClientUuidReplay;
 use Modules\FieldOps\Http\Requests\IndexLuminaireRequest;
 use Modules\FieldOps\Http\Requests\ReplaceLuminaireRequest;
 use Modules\FieldOps\Http\Requests\StoreLuminaireRequest;
 use Modules\FieldOps\Http\Requests\UpdateLuminaireRequest;
 use Modules\FieldOps\Http\Resources\LuminaireResource;
 use Modules\FieldOps\Http\Resources\MaintenanceRecordResource;
+use Modules\FieldOps\Models\FoMaintenanceRecord;
 use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Models\LuminairePosition;
 use Modules\FieldOps\Services\FieldOpsTenantService;
@@ -415,12 +417,53 @@ class LuminaireController extends Controller
         Luminaire $luminaire,
         LuminaireReplacementService $replacementService,
     ): JsonResponse {
-        $result = $replacementService->replace(
-            $luminaire,
-            $request->validated(),
-            $request->user()?->id,
-        );
+        $data = $request->validated();
+        $clientUuid = ($data['client_uuid'] ?? null) ?: null;
 
+        // CLA-874: authorize() already ran (FormRequest), so a 200/409 never leaks to a caller without `update`.
+        if ($existing = FieldOpsIdempotency::resolveExistingReplacement($luminaire, $clientUuid, $request->user())) {
+            return $this->replacementReplayResponse($existing);
+        }
+
+        try {
+            $result = $replacementService->replace($luminaire, $data, $request->user()?->id);
+        } catch (ReplacementClientUuidReplay $replay) {
+            // A concurrent request committed this uuid between the pre-check and the row lock.
+            return $this->replacementReplayResponse(
+                FieldOpsIdempotency::classifyExistingReplacement($replay->luminaire, $luminaire, $request->user()),
+            );
+        } catch (UniqueConstraintViolationException $exception) {
+            if (
+                $clientUuid !== null
+                && str_contains($exception->getMessage(), 'fo_luminaires_client_uuid_unique')
+                && ($existing = FieldOpsIdempotency::resolveExistingReplacement($luminaire, $clientUuid, $request->user()))
+            ) {
+                return $this->replacementReplayResponse($existing);
+            }
+
+            throw $exception;
+        }
+
+        return $this->replacementResponse($result, 201);
+    }
+
+    /**
+     * @param  array{status: 200|409, result: ?array{previous: Luminaire, current: Luminaire, maintenance: FoMaintenanceRecord}}  $resolved
+     */
+    private function replacementReplayResponse(array $resolved): JsonResponse
+    {
+        if ($resolved['status'] === 409) {
+            return FieldOpsIdempotency::clientUuidConflictResponse('fieldops::resource.luminaires.replacement.client_uuid_conflict');
+        }
+
+        return $this->replacementResponse($resolved['result'], 200);
+    }
+
+    /**
+     * @param  array{previous: Luminaire, current: Luminaire, maintenance: FoMaintenanceRecord}  $result
+     */
+    private function replacementResponse(array $result, int $status): JsonResponse
+    {
         return response()->json([
             'success' => true,
             'data' => [
@@ -428,7 +471,7 @@ class LuminaireController extends Controller
                 'current_luminaire' => new LuminaireResource($result['current']),
                 'maintenance_record' => new MaintenanceRecordResource($result['maintenance']),
             ],
-        ], 201);
+        ], $status);
     }
 
     /**

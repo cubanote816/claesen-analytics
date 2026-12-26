@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Modules\Core\Models\User;
 use Modules\FieldOps\Exceptions\OptimisticVersionConflictException;
+use Modules\FieldOps\Models\FoMaintenanceRecord;
+use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Services\FieldOpsTenantService;
 
 final class FieldOpsIdempotency
@@ -44,6 +46,62 @@ final class FieldOpsIdempotency
         }
 
         return ['status' => 200, 'model' => $existing];
+    }
+
+    /**
+     * CLA-874: resolve a replacement retry by `client_uuid` (luminaire replacement).
+     *
+     * Returns:
+     * - `null` when no luminaire holds the UUID yet;
+     * - `['status' => 200, 'result' => [...]]` when it is the same user's live replacement result of
+     *   `$routeLuminaire` (the original `previous`, `current` and `maintenance`, loaded like the 201);
+     * - `['status' => 409, 'result' => null]` for anything else (other user, other luminaire, a luminaire
+     *   not created by a replacement, soft-deleted).
+     *
+     * @return array{status: 200|409, result: ?array{previous: Luminaire, current: Luminaire, maintenance: FoMaintenanceRecord}}|null
+     */
+    public static function resolveExistingReplacement(Luminaire $routeLuminaire, ?string $clientUuid, User $user): ?array
+    {
+        if ($clientUuid === null || $clientUuid === '') {
+            return null;
+        }
+
+        $existing = Luminaire::withTrashed()->where('client_uuid', $clientUuid)->first();
+
+        return $existing === null ? null : self::classifyExistingReplacement($existing, $routeLuminaire, $user);
+    }
+
+    /**
+     * @return array{status: 200|409, result: ?array{previous: Luminaire, current: Luminaire, maintenance: FoMaintenanceRecord}}
+     */
+    public static function classifyExistingReplacement(Luminaire $existing, Luminaire $routeLuminaire, User $user): array
+    {
+        $conflict = ['status' => 409, 'result' => null];
+
+        if ($existing->trashed() || (int) ($existing->created_by_user_id ?? 0) !== (int) $user->getKey()) {
+            return $conflict;
+        }
+
+        $previous = Luminaire::withTrashed()->where('replaced_by_luminaire_id', $existing->getKey())->first();
+
+        if ($previous === null || (int) $previous->getKey() !== (int) $routeLuminaire->getKey()) {
+            return $conflict;
+        }
+
+        $maintenance = FoMaintenanceRecord::query()->where('replacement_to_luminaire_id', $existing->getKey())->first();
+
+        if ($maintenance === null) {
+            return $conflict;
+        }
+
+        return [
+            'status' => 200,
+            'result' => [
+                'previous' => $previous->fresh(['luminaireType', 'subgroup', 'position', 'luminaireFrame']),
+                'current' => $existing->fresh(['luminaireType', 'subgroup', 'position', 'luminaireFrame', 'createdBy']),
+                'maintenance' => $maintenance->fresh(['maintenanceType', 'employee', 'createdBy']),
+            ],
+        ];
     }
 
     public static function assertExpectedVersion(Model $locked, ?int $expectedVersion): void

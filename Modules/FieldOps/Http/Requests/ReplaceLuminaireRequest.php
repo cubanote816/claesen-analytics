@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\FieldOps\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Models\LuminaireType;
 
@@ -26,10 +28,26 @@ class ReplaceLuminaireRequest extends FormRequest
 
     public function rules(): array
     {
+        $existingClientUuidId = null;
+        $clientUuid = $this->input('client_uuid');
+        if (is_string($clientUuid) && Str::isUuid($clientUuid)) {
+            // CLA-874: let a retry (200) or a foreign-uuid conflict (409) reach the controller
+            // instead of failing early on unique:serial_number (422). Same pattern as
+            // StoreLuminaireRequest. authorize() has already run by now, so no 403 is bypassed.
+            $existingClientUuidId = Luminaire::withTrashed()
+                ->where('client_uuid', $clientUuid)
+                ->value('id');
+        }
+
         return [
             'luminaire_type_id' => ['required', 'integer', 'exists:fo_luminaire_types,id'],
             'luminaire_subgroup_id' => ['required', 'integer', 'exists:fo_luminaire_subgroups,id'],
-            'serial_number' => ['required', 'string', 'max:50', 'unique:fo_luminaires,serial_number'],
+            'serial_number' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('fo_luminaires', 'serial_number')->ignore($existingClientUuidId),
+            ],
             'replacement_reason' => ['required', 'string', 'max:2000'],
             'maintenance_at' => ['nullable', 'date'],
             'employee_id' => ['nullable', 'string', 'exists:employees,id'],
@@ -37,6 +55,7 @@ class ReplaceLuminaireRequest extends FormRequest
             'root_cause' => ['nullable', 'string', 'max:1000'],
             'solution_applied' => ['nullable', 'string', 'max:1000'],
             'position_version' => ['required', 'integer', 'min:1'],
+            'client_uuid' => ['sometimes', 'nullable', 'uuid'],
         ];
     }
 
