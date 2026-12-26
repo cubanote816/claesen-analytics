@@ -12,8 +12,9 @@ Backend only (claesen-analytics, branch `feat/mag-13-cafca-user-without-employee
 
 ## Tasks
 
-- T1 — S2–S5. Route: worker (parent context backstop). Commit: pending.
+- T1 — S2–S5. Route: worker (parent context backstop). Commit: MAG-13 commit (see git log). Evidence: BertelsUserCafcaOnlyTest RED 6 failed / 4 passed → 10 passed; final set 220 passed; existing Bertels user tests unchanged and green.
 
 ## Log
 
 - L1 — Ticket created 2026-12-24 after Hilde Maes was created by tinker; user GO "continua" 2026-12-26.
+- L2 — T1 (worker, 2026-12-26): S2–S5 implemented. Create form: employee optional (required only while no CAFCA user is chosen); choosing a CAFCA user without employee fills name/email from CAFCASYSTEM (`BertelsUserResource::cafcaUserName`). Server (`CreateBertelsUser::mutateFormDataBeforeCreate`): neither employee nor CAFCA user → error on `employee_id`; CAFCA user re-checked; name = employee, else CAFCASYSTEM name, else error on `cafca_login`; `bertels_employee_id` null. Edit unchanged (verified by test). Tests: new BertelsUserCafcaOnlyTest (10). Guide en+nl + `cafca_user_hint` (en/nl/fr/de) updated. RED observed: 6 of 10 failed before the change.

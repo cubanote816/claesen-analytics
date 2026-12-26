@@ -165,6 +165,14 @@ class BertelsUserResource extends Resource
             ->implode(' · ');
     }
 
+    /** MAG-13: the CAFCASYSTEM name of an offered login ('' when none). */
+    public static function cafcaUserName(?string $login): string
+    {
+        $user = $login ? (static::availableCafcaUsers()[$login] ?? null) : null;
+
+        return trim((string) $user?->name);
+    }
+
     /** Name words, accent/case/punctuation-insensitive and order-insensitive, as one comparable string. */
     public static function nameWords(?string $name): string
     {

@@ -25,7 +25,7 @@ return [
         'name_placeholder' => 'Wird ausgefüllt, sobald ein Mitarbeiter ausgewählt ist',
         'bertels_internal_email_hint' => 'Mit der E-Mail-Adresse ausgefüllt, die CAFCA für diesen Mitarbeiter hat; Sie können sie ändern. Eine @:domain-Adresse meldet sich mit Microsoft an (nötig für die Lager-App); jede andere Adresse ist ein lokales Konto mit Aktivierungs-E-Mail.',
         'cafca_user' => 'CAFCA-Benutzer',
-        'cafca_user_hint' => 'Optional. Der CAFCASYSTEM-Benutzer, dessen Login die Schreibvorgänge dieser Person nach CAFCA signiert. Wird vorgeschlagen, wenn der Name genau einem Benutzer entspricht.',
+        'cafca_user_hint' => 'Optional, wenn ein Mitarbeiter gewählt wird. Ohne Mitarbeiter ist er erforderlich und liefert Name und E-Mail. Der CAFCASYSTEM-Benutzer, dessen Login die Schreibvorgänge dieser Person nach CAFCA signiert. Wird vorgeschlagen, wenn der Name genau einem Benutzer entspricht.',
         'cafca_emails_hint' => 'E-Mail des CAFCA-Mitarbeiters: :employee · CAFCASYSTEM-E-Mail: :user',
         'cafca_login' => 'CAFCA-Login',
         'internal_email_domain' => 'Die E-Mail muss auf @:domain enden.',

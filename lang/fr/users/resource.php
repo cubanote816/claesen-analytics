@@ -25,7 +25,7 @@ return [
         'name_placeholder' => 'Sera complété lorsqu\'un employé est sélectionné',
         'bertels_internal_email_hint' => 'Rempli avec l\'adresse e-mail que CAFCA a pour cet employé ; vous pouvez la modifier. Une adresse @:domain se connecte avec Microsoft (nécessaire pour l\'app d\'entrepôt) ; toute autre adresse est un compte local qui reçoit un e-mail d\'activation.',
         'cafca_user' => 'Utilisateur CAFCA',
-        'cafca_user_hint' => 'Facultatif. L\'utilisateur CAFCASYSTEM dont le login signe les écritures de cette personne dans CAFCA. Proposé quand le nom correspond à un seul utilisateur.',
+        'cafca_user_hint' => 'Facultatif si vous choisissez un employé. Sans employé, il est obligatoire et fournit le nom et l\'e-mail. L\'utilisateur CAFCASYSTEM dont le login signe les écritures de cette personne dans CAFCA. Proposé quand le nom correspond à un seul utilisateur.',
         'cafca_emails_hint' => 'E-mail de l\'employé CAFCA : :employee · E-mail CAFCASYSTEM : :user',
         'cafca_login' => 'Login CAFCA',
         'internal_email_domain' => 'L\'e-mail doit se terminer par @:domain.',
