@@ -472,6 +472,45 @@ final class BertelsSidebarTest extends TestCase
         }
     }
 
+    /**
+     * MAG-25 S6: the column resizer (CSS + plain JS, no Vite theme) is registered on the Bertels panel only, its CSS is
+     * scoped to the Bertels body, the script only touches the tables that carry the marker and keeps the widths in the browser.
+     */
+    public function test_the_column_resizer_is_rendered_on_bertels_only_and_scoped(): void
+    {
+        $html = $this->actingAs($this->superAdmin())->get('/bertels')->assertSuccessful()->getContent();
+
+        $this->assertSame(1, preg_match_all('/<style id="bertels-resizable-columns">/', $html));
+        $this->assertSame(1, preg_match('/<style id="bertels-resizable-columns">(.*?)<\/style>/s', $html, $style));
+        $this->assertSame(1, preg_match('/<script id="bertels-resizable-columns-script"[^>]*>(.*?)<\/script>/s', $html, $script));
+
+        $css = (string) preg_replace('/\/\*.*?\*\//s', '', $style[1]);
+        $this->assertStringNotContainsString(':root', $css);
+        preg_match_all('/([^{}]+)\{/', (string) preg_replace('/@media[^{]*\{/', '', $css), $rules);
+        $selectors = collect($rules[1])
+            ->flatMap(fn (string $list): array => explode(',', $list))
+            ->map(fn (string $selector): string => trim($selector))
+            ->filter();
+        $this->assertNotEmpty($selectors);
+        foreach ($selectors as $selector) {
+            $this->assertStringStartsWith('body.fi-panel-bertels', $selector, "Unscoped selector in the column resizer: {$selector}");
+        }
+
+        foreach (['data-bertels-resize', 'localStorage', 'dblclick'] as $needle) {
+            $this->assertStringContainsString($needle, $script[1]);
+        }
+        $this->assertStringContainsString('fi-panel-bertels', $script[1], 'the script works on the Bertels panel only');
+    }
+
+    public function test_the_claesen_admin_panel_does_not_get_the_column_resizer(): void
+    {
+        $this->actingAs($this->superAdmin())
+            ->get('/')
+            ->assertSuccessful()
+            ->assertDontSee('bertels-resizable-columns', escape: false)
+            ->assertDontSee('data-bertels-resize', escape: false);
+    }
+
     public function test_the_claesen_admin_panel_does_not_get_the_bertels_content_theme(): void
     {
         $this->actingAs($this->superAdmin())

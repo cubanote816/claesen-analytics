@@ -33,6 +33,7 @@ return [
         'pending' => 'Not counted yet',
         'app_location' => 'Location from the app',
         'counted_since' => 'Counted since',
+        'zone' => 'Zone',
     ],
     // MAG-23: where the last count of a product came from.
     'origin' => [
@@ -243,7 +244,7 @@ return [
 
     // MAG-12: guest mode ("I am a guest of X")
     'guest' => [
-        'label' => 'Guest of :name (:login)',
+        'label' => 'Guest (:login)',
         'not_eligible' => 'This CAFCA user cannot be chosen as host (unknown, inactive or without a unique login).',
     ],
     // MAG-11: products that are not in CAFCA yet.
@@ -422,5 +423,17 @@ return [
             'updated_title' => 'Zone saved',
             'deleted_title' => 'Zone deleted',
         ],
+    ],
+    // MAG-25 S3: the central «Inventory since» date the office sets on Warehouse > Zones.
+    'inventory_since' => [
+        'label' => 'Inventory since',
+        'action' => 'Inventory date',
+        'help' => 'The day the inventory started. It is the default of «Counted since» in Stock and Zones and in the app. Leave it empty for no default.',
+        'current' => 'Inventory since :date — set by :by on :at',
+        'none' => 'No inventory date set: «Counted since» starts empty.',
+        'saved' => 'Inventory date saved',
+        'cleared' => 'Inventory date cleared',
+        'unknown' => 'unknown',
+        'open_zone' => 'Open the stock of this zone',
     ],
 ];

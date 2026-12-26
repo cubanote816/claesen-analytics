@@ -155,7 +155,7 @@ class ProductSuggestionPanelTest extends TestCase
         $this->mirrorCafcaUsers();
         $guest = $this->suggestion('GEREED-100', 'brand', ['guest_cafca_user_id' => 6, 'guest_cafca_login' => 'JP']);
 
-        Livewire::test(ListProductSuggestions::class)->assertTableColumnFormattedStateSet('suggester.name', 'Guest of Jan Peeters (JP)', $guest);
+        Livewire::test(ListProductSuggestions::class)->assertTableColumnFormattedStateSet('suggester.name', 'Guest (JP)', $guest);
     }
 
     public function test_the_photo_cell_shows_the_product_photo_or_the_empty_box(): void

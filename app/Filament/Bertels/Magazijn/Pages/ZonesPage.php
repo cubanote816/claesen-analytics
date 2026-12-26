@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Bertels\Magazijn\Pages;
 
 use App\Filament\Bertels\Magazijn\Actions\ZoneActions;
+use App\Filament\Bertels\Magazijn\Resources\StockResource;
 use App\Filament\Bertels\Magazijn\Support\BertelsStandaloneTablePage;
 use App\Filament\Bertels\Magazijn\Support\BertelsTable;
 use App\Filament\Bertels\Magazijn\Support\BertelsTablePage;
@@ -16,6 +17,8 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
+use Modules\Magazijn\Services\InventorySince;
 use Modules\Magazijn\Services\LastCounted;
 use Modules\Magazijn\Services\Zones;
 use Modules\Magazijn\Support\MagazijnAccess;
@@ -60,12 +63,22 @@ class ZonesPage extends BertelsStandaloneTablePage
 
     public function getSubheading(): string|Htmlable|null
     {
-        return __('magazijn.zones.description', ['minutes' => Zones::claimMinutes()]);
+        $info = app(InventorySince::class)->info();
+        $since = $info['since'] ?? null;
+        $line = $since === null
+            ? __('magazijn.inventory_since.none')
+            : __('magazijn.inventory_since.current', [
+                'date' => LastCounted::startOf($since)->format('d/m/Y'),
+                'by' => $info['by']?->name ?? __('magazijn.inventory_since.unknown'),
+                'at' => $info['at']->copy()->setTimezone((string) config('magazijn.cafca_writeback.timezone', 'Europe/Brussels'))->format('d/m/Y H:i'),
+            ]);
+
+        return new HtmlString(e(__('magazijn.zones.description', ['minutes' => Zones::claimMinutes()])).'<br><strong>'.e($line).'</strong>');
     }
 
     protected function getHeaderActions(): array
     {
-        return [ZoneActions::create()];
+        return [ZoneActions::inventorySince(), ZoneActions::create()];
     }
 
     public function table(Table $table): Table
@@ -74,9 +87,15 @@ class ZonesPage extends BertelsStandaloneTablePage
             ->records(fn (?string $search, ?array $filters, ?string $sortColumn, ?string $sortDirection): array => $this->rows($search, $filters ?? [], $sortColumn, $sortDirection))
             ->defaultSort('name')
             ->paginated(false)
+            // MAG-25 S5: a zone row opens Stock filtered by that zone, with the «Counted since» day of this page (empty stays empty)
+            ->recordUrl(fn (array $record): string => StockResource::getUrl('index', ['filters' => [
+                'zone' => ['value' => $record['name']],
+                'counted_since' => ['counted_since' => LastCounted::date($this->getTableFilterState('counted_since')['counted_since'] ?? null) ?? ''],
+            ]]))
             ->columns([
                 TextColumn::make('name')
                     ->label(__('magazijn.zones.fields.name'))
+                    ->width('220px')
                     ->weight('medium')
                     ->description(fn (array $record): ?string => $record['description'])
                     ->sortable(),
@@ -131,11 +150,13 @@ class ZonesPage extends BertelsStandaloneTablePage
                     ->sortable(),
             ])
             ->filters([
-                // «Counted since»: the same date as the one of Stock; «Counted» of every zone follows it.
+                // «Counted since»: the same date as the one of Stock; «Counted» of every zone follows it. It starts with the
+                // central «Inventory since» date (MAG-25 S3); the user can change or empty it.
                 Filter::make('counted_since')
                     ->label(__('magazijn.filters.counted_since'))
                     ->schema([
-                        DatePicker::make('counted_since')->label(__('magazijn.filters.counted_since'))->native(false)->displayFormat('d/m/Y'),
+                        DatePicker::make('counted_since')->label(__('magazijn.filters.counted_since'))->native(false)->displayFormat('d/m/Y')
+                            ->default(fn (): ?string => app(InventorySince::class)->get()),
                     ])
                     ->indicateUsing(fn (array $data): ?string => ($since = LastCounted::date($data['counted_since'] ?? null)) === null
                         ? null

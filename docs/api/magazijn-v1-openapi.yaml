@@ -125,11 +125,13 @@ paths:
             The frontend `User` type plus `can_write_cafca` (KNX-85) — true only with the write-back switch on and the `magazijn.write_cafca` permission —
             plus `guest` (MAG-12): null for a normal user, `{cafca_user: {id, name, login}}` for a guest session,
             plus `ai_assistant` (MAG-15): true only when the AI kill switch (`MAGAZIJN_AI_ENABLED`) is on and the provider
-            chosen for the photo reading can read images and has its credentials — the app shows "Invullen met AI" only then.
+            chosen for the photo reading can read images and has its credentials — the app shows "Invullen met AI" only then,
+            plus `inventory_since` (MAG-25): the central «Inventory since» day (`YYYY-MM-DD`) the office set in the panel, or null. It is the default of
+            «Counted since» in the app when the user has not chosen a date on the device (the device choice wins; an explicit "Alles" means all time).
           content:
             application/json:
               schema: { $ref: "#/components/schemas/User" }
-              example: { id: 7, name: "Jan Peeters", email: "jan@bertels.test", can_write_cafca: false, ai_assistant: false, guest: null }
+              example: { id: 7, name: "Jan Peeters", email: "jan@bertels.test", can_write_cafca: false, ai_assistant: false, guest: null, inventory_since: "2026-01-12" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /summary:
@@ -166,6 +168,7 @@ paths:
           description: >-
             MAG-24: only the products of this zone (the name of a CAFCA warehouse or of an own zone, any case; see `GET /zones`).
             A product belongs to the zone equal to its shown `warehouse`. Combines with `search`, `filter` and `counted_since`.
+            MAG-25: needs no claim — it is how the app lets somebody look at a zone («Bekijken») without taking it.
             An unknown zone gives an empty list.
           schema: { type: string, maxLength: 100 }
         - name: page
@@ -1107,6 +1110,7 @@ components:
         email: { type: string }
         can_write_cafca: { type: boolean, description: "KNX-85: the app may offer Naar CAFCA" }
         ai_assistant: { type: boolean, description: "MAG-15: the app may offer Invullen met AI (kill switch on and a provider ready)" }
+        inventory_since: { type: string, format: date, nullable: true, description: "MAG-25: the central «Inventory since» day, or null when the office set none." }
         guest:
           type: object
           nullable: true
@@ -1157,7 +1161,8 @@ components:
           type: string
           nullable: true
           description: >-
-            `source` `app`: the user's name, or "Guest of NAME (LOGIN)" for a guest count (MAG-12).
+            `source` `app`: the user's name, or the short "Guest (LOGIN)" for a guest count (MAG-12; MAG-25: "Gast (LOGIN)" in nl,
+            "Invité (LOGIN)" in fr, "Gast (LOGIN)" in de — the language of the request).
             `source` `cafca`: the CAFCA login of the stock-take row (`user`, else `user_crea`).
         source: { type: string, enum: [app, cafca] }
         mine:
@@ -1170,7 +1175,7 @@ components:
       type: object
       required: [by, since, mine]
       properties:
-        by: { type: string, nullable: true, description: 'The user''s name, or "Guest of NAME (LOGIN)" for a guest.' }
+        by: { type: string, nullable: true, description: 'The user''s name, or the short "Guest (LOGIN)" for a guest (MAG-25).' }
         since: { type: string, format: date-time, description: When the current holder took the zone. }
         mine: { type: boolean }
     Zone:

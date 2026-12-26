@@ -357,12 +357,12 @@ class ZonesApiTest extends TestCase
 
         $spa()->postJson(self::BASE.'/guest/login', ['cafca_user_id' => 1])->assertOk();
         $spa()->postJson(self::BASE.'/zones/Magazijn%201/claim')->assertOk()
-            ->assertJsonPath('claim.by', 'Guest of Lien Smet (HG)')->assertJsonPath('claim.mine', true);
+            ->assertJsonPath('claim.by', 'Guest (HG)')->assertJsonPath('claim.mine', true);
         $spa()->postJson(self::BASE.'/guest/logout')->assertNoContent();
 
         // another guest, same technical account
         $spa()->postJson(self::BASE.'/guest/login', ['cafca_user_id' => 6])->assertOk();
-        $spa()->postJson(self::BASE.'/zones/Magazijn%201/claim')->assertStatus(409)->assertJsonPath('claim.by', 'Guest of Lien Smet (HG)');
+        $spa()->postJson(self::BASE.'/zones/Magazijn%201/claim')->assertStatus(409)->assertJsonPath('claim.by', 'Guest (HG)');
         $this->assertFalse($spa()->getJson(self::BASE.'/zones')->json('data.3.claim.mine'));
         $spa()->deleteJson(self::BASE.'/zones/Magazijn%201/claim')->assertForbidden();
 
@@ -393,6 +393,20 @@ class ZonesApiTest extends TestCase
         $this->assertSame(['M1-C'], $refs('?zone='.rawurlencode('magazijn 1').'&search=m1-c'), 'case does not matter');
         $this->assertSame([], $refs('?zone=Bestaat+niet'));
         $this->assertSame(['HAL-A', 'M1-A', 'M1-B', 'M1-C', 'VAN-A'], $refs(''), 'no zone = every active product, as before');
+    }
+
+    /** MAG-25 S7: «Bekijken» in the app reads a zone without taking it, so the list needs no claim of anybody. */
+    public function test_the_product_list_of_a_zone_needs_no_claim_and_creates_none(): void
+    {
+        $this->assertSame(0, ZoneClaim::count());
+        $this->actingAs($this->jan)->getJson(self::BASE.'/products?zone='.rawurlencode('Magazijn 1'))->assertOk()->assertJsonCount(3, 'data');
+        $this->assertSame(0, ZoneClaim::count());
+
+        // another person holds it: still readable, and the holder stays
+        $this->claim('Magazijn 1', $this->eva)->assertOk();
+        $this->actingAs($this->jan)->getJson(self::BASE.'/products?zone='.rawurlencode('Magazijn 1'))->assertOk()->assertJsonCount(3, 'data');
+        $this->assertSame(1, ZoneClaim::count());
+        $this->assertSame($this->eva->id, ZoneClaim::sole()->user_id);
     }
 
     // ---- my-counts

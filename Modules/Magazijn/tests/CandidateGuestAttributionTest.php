@@ -13,7 +13,7 @@ use Modules\Magazijn\Models\CandidateCount;
 use Modules\Magazijn\Services\GuestMode;
 use Tests\TestCase;
 
-/** MAG-12 S7 for MAG-11: guest actions on candidates store the chosen CAFCA user, IP and user agent; the panel says "Gast van X". */
+/** MAG-12 S7 for MAG-11: guest actions on candidates store the chosen CAFCA user, IP and user agent; the panel says "Gast (LOGIN)". */
 class CandidateGuestAttributionTest extends TestCase
 {
     use RefreshDatabase;
@@ -70,14 +70,14 @@ class CandidateGuestAttributionTest extends TestCase
         }
     }
 
-    public function test_the_panel_shows_gast_van_for_guest_records_and_the_name_for_others(): void
+    public function test_the_panel_shows_the_short_guest_label_for_guest_records_and_the_name_for_others(): void
     {
         $this->asGuest()->report()->assertCreated();
         $normal = Candidate::create(['description' => 'Normaal', 'status' => 'pending', 'reported_by' => $this->officeUser(['name' => 'Jan Peeters'])->id, 'source' => 'app']);
         $guest = Candidate::where('description', 'Spot buiten 20W zwart')->firstOrFail();
         $this->signIn($this->officeUser());
         $label = app(GuestMode::class)->label($guest);
-        $this->assertStringContainsString('Jan Peeters (JP)', $label);
+        $this->assertSame('Guest (JP)', $label);
 
         Livewire::test(ListCandidates::class)
             ->assertTableColumnFormattedStateSet('reporter.name', $label, $guest)

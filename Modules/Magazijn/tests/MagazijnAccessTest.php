@@ -122,7 +122,7 @@ class MagazijnAccessTest extends TestCase
 
         $this->actingAs($user)->getJson('/api/v1/magazijn/me')
             ->assertOk()
-            ->assertExactJson(['id' => $user->id, 'name' => 'Jan Peeters', 'email' => 'jan@bertels.test', 'can_write_cafca' => false, 'ai_assistant' => false, 'guest' => null]);
+            ->assertExactJson(['id' => $user->id, 'name' => 'Jan Peeters', 'email' => 'jan@bertels.test', 'can_write_cafca' => false, 'ai_assistant' => false, 'guest' => null, 'inventory_since' => null]);
         $this->assertSame('api.magazijn.me', app('router')->getRoutes()->match(Request::create('/api/v1/magazijn/me'))->getName());
     }
 }

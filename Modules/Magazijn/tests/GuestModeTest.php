@@ -400,12 +400,12 @@ class GuestModeTest extends TestCase
         $product = $this->product('ARM-LED-400');
         $this->spa()->postJson(self::BASE."/products/{$product->id}/counts", $this->countBody())->assertCreated();
 
-        $this->assertSame(__('magazijn.guest.label', ['name' => 'Jan Peeters', 'login' => 'JP']), app(GuestMode::class)->label(StockCount::sole()));
-        $this->assertSame(__('magazijn.guest.label', ['name' => 'Jan Peeters', 'login' => 'JP']), app(GuestMode::class)->label(CafcaWrite::sole()));
+        $this->assertSame('Guest (JP)', app(GuestMode::class)->label(StockCount::sole()));
+        $this->assertSame('Guest (JP)', app(GuestMode::class)->label(CafcaWrite::sole()));
 
         $admin = $this->officeUser(['email' => 'boss@bertels.test'], ['super_admin']);
         $this->signIn($admin);
         Livewire::test(ViewStock::class, ['record' => $product->getKey()])
-            ->assertSee('Guest of Jan Peeters (JP)');
+            ->assertSee('Guest (JP)');
     }
 }
