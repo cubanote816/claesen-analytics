@@ -206,18 +206,32 @@ class MaintenanceWorkOrderService
         });
     }
 
+    /**
+     * Creates the order of every active plan whose visit falls inside its lead window (CLA-875):
+     * `next_due_at <= now + min(lead_days, one cycle of the plan)`, where the cycle is the shorter of the gap
+     * forward to the following cycle and back to the previous one. A future `next_due_at` becomes the
+     * order's `scheduled_for` (so the visit can be announced); a missed one yields a single catch-up
+     * order dated now, and the plan jumps to its first future cycle. Returns the number of plans
+     * generated, or that would be generated on a dry run.
+     */
     public function generateDueOrders(bool $dryRun = false): int
     {
+        $now = now();
+        $leadDays = $this->maintenanceLeadDays();
+
         $plans = FoMaintenancePlan::query()
             ->where('is_active', true)
-            ->where('next_due_at', '<=', now())
+            // The widest possible window; the per-plan cycle cap is applied below.
+            ->where('next_due_at', '<=', $now->copy()->addDays($leadDays))
             // Archived terrains receive no new work; the plan stays untouched and is picked up again if restored.
             ->where(function (Builder $query): void {
                 $query->where('maintainable_type', '!=', Terrain::class)
                     ->orWhereIn('maintainable_id', Terrain::query()->notArchived()->select('id'));
             })
             ->orderBy('next_due_at')
-            ->get();
+            ->get()
+            ->filter(fn (FoMaintenancePlan $plan): bool => $this->isInsideLeadWindow($plan, $now, $leadDays))
+            ->values();
 
         if ($dryRun) {
             return $plans->count();
@@ -226,9 +240,9 @@ class MaintenanceWorkOrderService
         $createdOrders = [];
 
         foreach ($plans as $plan) {
-            $created = DB::transaction(function () use ($plan): ?FoMaintenanceWorkOrder {
+            $created = DB::transaction(function () use ($plan, $now, $leadDays): ?FoMaintenanceWorkOrder {
                 $locked = FoMaintenancePlan::query()->lockForUpdate()->findOrFail($plan->id);
-                if (! $locked->is_active || $locked->next_due_at->isFuture()) {
+                if (! $locked->is_active || ! $this->isInsideLeadWindow($locked, $now, $leadDays)) {
                     return null;
                 }
 
@@ -249,12 +263,13 @@ class MaintenanceWorkOrderService
                     'status' => $assignedEmployeeId ? MaintenanceWorkOrderStatus::ASSIGNED : MaintenanceWorkOrderStatus::PLANNED,
                     'priority' => 'medium',
                     'source' => 'maintenance_plan',
-                    'scheduled_for' => $locked->next_due_at,
+                    // A future cycle keeps its visit date; a missed one is dated now (one catch-up order).
+                    'scheduled_for' => $locked->next_due_at->gt($now) ? $locked->next_due_at : $now->copy(),
                     'instructions' => $locked->instructions,
                 ]);
 
                 $locked->update([
-                    'next_due_at' => $this->advance($locked->next_due_at, $locked->recurrence_unit, $locked->recurrence_interval),
+                    'next_due_at' => $this->firstFutureCycle($locked->next_due_at, $locked->recurrence_unit, $locked->recurrence_interval, $now),
                 ]);
 
                 $this->recordEvent(
@@ -294,7 +309,7 @@ class MaintenanceWorkOrderService
             }
         }
 
-        return $plans->count();
+        return count($createdOrders);
     }
 
     public function start(FoMaintenanceWorkOrder $order, int $userId): FoMaintenanceWorkOrder
@@ -714,6 +729,61 @@ class MaintenanceWorkOrderService
             'data' => $data,
             'occurred_at' => now(),
         ]);
+    }
+
+    /** Global lead window in days (`fieldops.maintenance_plans.lead_days`), never negative. */
+    private function maintenanceLeadDays(): int
+    {
+        return max(0, (int) config('fieldops.maintenance_plans.lead_days', 14));
+    }
+
+    /**
+     * A plan is generated when `next_due_at <= now + min(lead_days, forward gap, backward gap)`: the gap
+     * forward is the distance to the following cycle, the gap backward the distance from the previous one
+     * (`next_due_at` stepped back one interval). Capping with both guarantees that when the order of
+     * cycle N is created, the order of cycle N-1 is no longer in the future, whatever the length of the
+     * cycles (a 23-hour day at the spring DST change, a 28-day February with a wide lead window).
+     */
+    private function isInsideLeadWindow(FoMaintenancePlan $plan, Carbon $now, int $leadDays): bool
+    {
+        $due = $plan->next_due_at;
+        $forwardSeconds = $this->advance($due, $plan->recurrence_unit, $plan->recurrence_interval)->getTimestamp() - $due->getTimestamp();
+        $backwardSeconds = $due->getTimestamp() - $this->retreat($due, $plan->recurrence_unit, $plan->recurrence_interval)->getTimestamp();
+        $windowEnd = min(
+            $now->copy()->addDays($leadDays)->getTimestamp(),
+            $now->getTimestamp() + min($forwardSeconds, $backwardSeconds),
+        );
+
+        return $due->getTimestamp() <= $windowEnd;
+    }
+
+    /**
+     * The first cycle after `$due` that is strictly after `$now`. Only a catch-up (a `$due` that is not
+     * in the future) skips cycles; those steps are computed from `$due`, so skipping never drifts the day
+     * of the month (Jan 31 → Feb 28 → Mar 31). The normal path is a single `advance()` and keeps the day it
+     * reached (Jan 31 → Feb 28 → Mar 28).
+     */
+    private function firstFutureCycle(Carbon $due, string $unit, int $interval, Carbon $now): Carbon
+    {
+        $next = $this->advance($due, $unit, $interval);
+
+        for ($step = 2; $next->lte($now) && $interval > 0; $step++) {
+            $next = $this->advance($due, $unit, $interval * $step);
+        }
+
+        return $next;
+    }
+
+    /** The inverse of advance(): the date one interval earlier. */
+    private function retreat(Carbon $date, string $unit, int $interval): Carbon
+    {
+        return match ($unit) {
+            'days' => $date->copy()->subDays($interval),
+            'weeks' => $date->copy()->subWeeks($interval),
+            'months' => $date->copy()->subMonthsNoOverflow($interval),
+            'years' => $date->copy()->subYearsNoOverflow($interval),
+            default => throw ValidationException::withMessages(['recurrence_unit' => __('fieldops::resource.work_orders.validation.invalid_recurrence')]),
+        };
     }
 
     private function advance(Carbon $date, string $unit, int $interval): Carbon
