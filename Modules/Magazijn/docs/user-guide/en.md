@@ -221,13 +221,14 @@ The inventory is done by several people at different moments, and they must not 
 
 An own zone can also be chosen as the warehouse of a location assigned from the app, as long as it is active. Its name is unique (capitals do not matter) and can never be the name of a CAFCA warehouse.
 
-## “I count: zone” and the claim {#zones-claims}
+## “I count here”: who works in a zone {#zones-claims}
 
-In the app, the person who starts counting a zone picks it (“Ik tel: zone”). That puts a soft **claim** on the zone: others see “held by NAME since HH:MM” before they pick it. It is only a warning, never a lock:
+In the app, a person who starts working in a zone picks it (“Ik tel hier”). That marks them as **present** in the zone: others see “Jan works here · last active 10:42” before they pick it. It is only information, never a reservation or a lock:
 
-- One zone has one claim. Whoever picks a zone held by somebody else is asked first, and can take it over anyway.
-- A claim ends by itself 30 minutes after its last activity — every count the holder saves on a product of the zone is activity — or when the holder lets go of the zone. The time is set by `MAGAZIJN_ZONE_CLAIM_MINUTES` (default 30).
-- The holder is the signed-in person; for a guest it is the CAFCA user the guest chose, so two guests are two different holders.
+- Several people can work in one zone at the same time; nothing is ever refused and nobody has to “take over”.
+- A presence is shown while the last activity is at most 15 minutes old — marking the zone again, or any count the person saves on a product of the zone, is activity — and it ends earlier when the person lets go of the zone (“Zone loslaten”), which removes only their own presence. The time is set by `MAGAZIJN_ZONE_PRESENCE_MINUTES` (default 15).
+- “Bekijken” only reads a zone and marks nobody present.
+- The person is the signed-in user; for a guest it is the CAFCA user the guest chose, so two guests are two different people.
 - While a zone is picked, the app shows only its products (the not yet counted first).
 
 ## “Already counted” and “My counts” {#zones-warning}
@@ -238,7 +239,7 @@ The Account tab of the app lists “My counts today”: the counts of the signed
 
 ## The zones page {#zones-page}
 
-[[nav:navigation.groups.magazijn > magazijn.zones.navigation_label]] shows the progress of ALL zones: the [[label:magazijn.zones.fields.name]] (with the description of an own zone), the [[label:magazijn.zones.fields.type]] ([[label:magazijn.zones.types.cafca]] or [[label:magazijn.zones.types.own]]), the status, the number of [[label:magazijn.zones.fields.total]] (active products), how many are [[label:magazijn.zones.fields.counted]] and the percentage, who holds the zone and since when ([[label:magazijn.zones.fields.claimed_by]], [[label:magazijn.zones.fields.claimed_since]]) and when and by whom it was last counted. The filter [[label:magazijn.filters.counted_since]] is the same date as in the stock list: with it, “counted” means counted on or after that day. The filter [[label:magazijn.zones.fields.type]] and the search narrow the list. **Click a zone row** to open the stock list filtered by that zone ([[label:magazijn.filters.zone]]) with the same [[label:magazijn.filters.counted_since]] day: there you see what was counted and what is still missing (the tabs [[label:magazijn.filters.counted]] and [[label:magazijn.filters.pending]]); the active zone shows as a removable filter. The icon buttons of a row (edit, delete) do not open it. Every column sorts in both directions and the empty values always come last. Inactive own zones are listed too, so they can be switched on again; the app does not offer them.
+[[nav:navigation.groups.magazijn > magazijn.zones.navigation_label]] shows the progress of ALL zones: the [[label:magazijn.zones.fields.name]] (with the description of an own zone), the [[label:magazijn.zones.fields.type]] ([[label:magazijn.zones.types.cafca]] or [[label:magazijn.zones.types.own]]), the status, the number of [[label:magazijn.zones.fields.total]] (active products), how many are [[label:magazijn.zones.fields.counted]] and the percentage, who works in the zone now ([[label:magazijn.zones.fields.present]]: the names with “last active HH:MM”, several possible; it sorts by the most recent activity) and when and by whom it was last counted. “Last counted” and “Last counted by” follow the same [[label:magazijn.filters.counted_since]] date: with a date only counts on or after that day count (“—” when there is none since), without a date they show the last count ever. The filter [[label:magazijn.filters.counted_since]] is the same date as in the stock list: with it, “counted” means counted on or after that day. The filter [[label:magazijn.zones.fields.type]] and the search narrow the list. **Click a zone row** to open the stock list filtered by that zone ([[label:magazijn.filters.zone]]) with the same [[label:magazijn.filters.counted_since]] day: there you see what was counted and what is still missing (the tabs [[label:magazijn.filters.counted]] and [[label:magazijn.filters.pending]]); the active zone shows as a removable filter. The icon buttons of a row (edit, delete) do not open it. Every column sorts in both directions and the empty values always come last. Inactive own zones are listed too, so they can be switched on again; the app does not offer them.
 
 ### [[action:magazijn.inventory_since.action]] {#action-zones-page-inventory_since}
 
@@ -250,11 +251,11 @@ Adds an own zone: [[label:magazijn.zones.fields.name]] (required, unique, never 
 
 ### [[action:magazijn.zones.actions.edit]] {#action-zones-page-edit_zone}
 
-Changes the name, description or active flag of an own zone (CAFCA zones cannot be edited: they come from CAFCA). A renamed zone keeps its claim. Products that were put in the zone from the app keep the old name as their warehouse, so rename with care.
+Changes the name, description or active flag of an own zone (CAFCA zones cannot be edited: they come from CAFCA). A renamed zone keeps the people present in it. Products that were put in the zone from the app keep the old name as their warehouse, so rename with care.
 
 ### [[action:magazijn.zones.actions.delete]] {#action-zones-page-delete_zone}
 
-Deletes an own zone and its claim after you confirm. Products that were put in it from the app keep the name as their warehouse. Use [[label:magazijn.zones.fields.active]] off instead when the zone may come back.
+Deletes an own zone and the presences in it after you confirm. Products that were put in it from the app keep the name as their warehouse. Use [[label:magazijn.zones.fields.active]] off instead when the zone may come back.
 
 ## CAFCA sync {#cafca-sync}
 

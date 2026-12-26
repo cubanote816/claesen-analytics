@@ -11,12 +11,13 @@ use Modules\Magazijn\Models\Product;
 use Modules\Magazijn\Models\StockCount;
 use Modules\Magazijn\Models\Zone;
 use Modules\Magazijn\Models\ZoneClaim;
+use Modules\Magazijn\Models\ZonePresence;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
  * MAG-24 S2–S4: several people count at different moments. Zones (CAFCA warehouses + own ones), the soft claim
- * «Ik tel: <zone>» (expires after claim_minutes without activity), the zone filter of the list and «Mijn tellingen».
+ * «Ik tel: <zone>» (expires after presence_minutes without activity), the zone filter of the list and «Mijn tellingen».
  */
 class ZonesApiTest extends TestCase
 {
@@ -78,6 +79,16 @@ class ZonesApiTest extends TestCase
         return collect($this->zones($as, $query))->firstWhere('name', $name);
     }
 
+    private function enter(string $name, ?User $as = null)
+    {
+        return $this->actingAs($as ?? $this->jan)->postJson(self::BASE.'/zones/'.rawurlencode($name).'/presence');
+    }
+
+    private function leave(string $name, ?User $as = null)
+    {
+        return $this->actingAs($as ?? $this->jan)->deleteJson(self::BASE.'/zones/'.rawurlencode($name).'/presence');
+    }
+
     private function claim(string $name, ?User $as = null, array $body = [])
     {
         return $this->actingAs($as ?? $this->jan)->postJson(self::BASE.'/zones/'.rawurlencode($name).'/claim', $body);
@@ -104,7 +115,7 @@ class ZonesApiTest extends TestCase
     // ---- access
     public function test_everything_needs_a_session_and_the_magazijn_access_rule(): void
     {
-        $calls = [['GET', '/zones'], ['POST', '/zones/Hal 3/claim'], ['DELETE', '/zones/Hal 3/claim'], ['GET', '/my-counts']];
+        $calls = [['GET', '/zones'], ['POST', '/zones/Hal 3/presence'], ['DELETE', '/zones/Hal 3/presence'], ['POST', '/zones/Hal 3/claim'], ['DELETE', '/zones/Hal 3/claim'], ['GET', '/my-counts']];
         foreach ($calls as [$method, $uri]) {
             $this->json($method, self::BASE.$uri)->assertUnauthorized();
         }
@@ -114,7 +125,7 @@ class ZonesApiTest extends TestCase
         foreach ($calls as [$method, $uri]) {
             $this->actingAs($claesen)->json($method, self::BASE.$uri)->assertForbidden();
         }
-        $this->assertSame(0, ZoneClaim::count());
+        $this->assertSame(0, ZonePresence::count());
     }
 
     // ---- S4 list
@@ -123,10 +134,10 @@ class ZonesApiTest extends TestCase
         $this->countViaApi('M1-A', $this->jan);
 
         $this->assertSame([
-            ['name' => 'Bestelwagen', 'type' => 'cafca', 'total' => 1, 'counted' => 0, 'claim' => null, 'last_counted' => null],
-            ['name' => 'Hal 3', 'type' => 'own', 'total' => 1, 'counted' => 0, 'claim' => null, 'last_counted' => null],
-            ['name' => 'Hal 4', 'type' => 'own', 'total' => 0, 'counted' => 0, 'claim' => null, 'last_counted' => null],
-            ['name' => 'Magazijn 1', 'type' => 'cafca', 'total' => 3, 'counted' => 1, 'claim' => null, 'last_counted' => ['at' => $this->iso('2026-12-24 10:00:00'), 'by' => 'Jan']],
+            ['name' => 'Bestelwagen', 'type' => 'cafca', 'total' => 1, 'counted' => 0, 'present' => [], 'last_counted' => null],
+            ['name' => 'Hal 3', 'type' => 'own', 'total' => 1, 'counted' => 0, 'present' => [], 'last_counted' => null],
+            ['name' => 'Hal 4', 'type' => 'own', 'total' => 0, 'counted' => 0, 'present' => [], 'last_counted' => null],
+            ['name' => 'Magazijn 1', 'type' => 'cafca', 'total' => 3, 'counted' => 1, 'present' => [], 'last_counted' => ['at' => $this->iso('2026-12-24 10:00:00'), 'by' => 'Jan']],
         ], $this->zones());
     }
 
@@ -156,16 +167,11 @@ class ZonesApiTest extends TestCase
         // the most recent count of the zone
         $this->assertSame(['at' => $this->iso('2026-12-24 09:00:00'), 'by' => 'Eva'], $this->zone('Magazijn 1')['last_counted']);
 
+        // MAG-26 S5: «last counted» follows the date: only counts on/after it; null when there is none since
+        $this->assertNull($this->zone('Magazijn 1', null, '?counted_since=2026-12-25')['last_counted']);
+        $this->assertSame(['at' => $this->iso('2026-12-24 09:00:00'), 'by' => 'Eva'], $this->zone('Magazijn 1', null, '?counted_since=2026-12-22')['last_counted']);
+
         $this->actingAs($this->jan)->getJson(self::BASE.'/zones?counted_since=24-12-2026')->assertUnprocessable()->assertJsonValidationErrors(['counted_since']);
-    }
-
-    public function test_a_zone_shows_the_claim_with_who_since_when_and_whether_it_is_mine(): void
-    {
-        $this->claim('Magazijn 1')->assertOk();
-
-        $this->assertSame(['by' => 'Jan', 'since' => $this->iso('2026-12-24 10:00:00'), 'mine' => true], $this->zone('Magazijn 1')['claim']);
-        $this->assertSame(['by' => 'Jan', 'since' => $this->iso('2026-12-24 10:00:00'), 'mine' => false], $this->zone('Magazijn 1', $this->eva)['claim']);
-        $this->assertNull($this->zone('Hal 3')['claim']);
     }
 
     // ---- S2 warehouses + app location
@@ -191,189 +197,199 @@ class ZonesApiTest extends TestCase
         $this->putJson($url, ['warehouse' => 'Niet bestaand', 'position' => 'B-2'])->assertUnprocessable();
     }
 
-    // ---- S3/S4 claims
-    public function test_claiming_a_free_zone_answers_200_with_my_claim(): void
+    // ---- MAG-26 S3/S4 presence (replaces the MAG-24 claim tests that pinned 409 / force / one holder per zone)
+    public function test_entering_a_zone_answers_200_with_the_people_present_and_marks_me(): void
     {
-        $this->claim('Magazijn 1')->assertOk()->assertExactJson(['claim' => ['by' => 'Jan', 'since' => $this->iso('2026-12-24 10:00:00'), 'mine' => true]]);
-        $this->assertSame(1, ZoneClaim::count());
+        $this->enter('Magazijn 1')->assertOk()->assertExactJson(['present' => [
+            ['by' => 'Jan', 'since' => $this->iso('2026-12-24 10:00:00'), 'last_active' => $this->iso('2026-12-24 10:00:00'), 'mine' => true],
+        ]]);
+        $this->assertSame(1, ZonePresence::count());
     }
 
-    public function test_the_zone_is_found_whatever_the_case_and_an_own_zone_can_be_claimed(): void
+    public function test_several_people_are_present_in_one_zone_at_once_and_nothing_is_refused(): void
     {
-        $this->claim('magazijn 1')->assertOk();
-        $this->claim('HAL 3')->assertOk();
+        $this->enter('Magazijn 1')->assertOk();
+        $this->at('2026-12-24 10:05:00');
+        $this->enter('Magazijn 1', $this->eva)->assertOk()->assertJsonCount(2, 'present');
 
-        $this->assertSame(['Hal 3', 'Magazijn 1'], ZoneClaim::orderBy('zone_name')->pluck('zone_name')->all(), 'stored with the real name');
+        $this->assertSame(2, ZonePresence::count());
+        // newest activity first, `mine` is relative to the viewer
+        $this->assertSame([['Eva', true], ['Jan', false]], collect($this->zone('Magazijn 1', $this->eva)['present'])->map(fn ($p) => [$p['by'], $p['mine']])->all());
+        $this->assertSame([['Eva', false], ['Jan', true]], collect($this->zone('Magazijn 1', $this->jan)['present'])->map(fn ($p) => [$p['by'], $p['mine']])->all());
+        $this->assertSame([], $this->zone('Hal 3')['present']);
+    }
+
+    public function test_the_zone_is_found_whatever_the_case_and_an_own_zone_can_be_entered(): void
+    {
+        $this->enter('magazijn 1')->assertOk();
+        $this->enter('HAL 3')->assertOk();
+
+        $this->assertSame(['Hal 3', 'Magazijn 1'], ZonePresence::orderBy('zone_name')->pluck('zone_name')->all(), 'stored with the real name');
     }
 
     public function test_an_unknown_or_inactive_zone_is_404_and_stores_nothing(): void
     {
-        $this->claim('Bestaat niet')->assertNotFound();
-        $this->claim('Oud')->assertNotFound();
-        $this->release('Bestaat niet')->assertNotFound();
+        $this->enter('Bestaat niet')->assertNotFound();
+        $this->enter('Oud')->assertNotFound();
+        $this->leave('Bestaat niet')->assertNotFound();
 
-        $this->assertSame(0, ZoneClaim::count());
+        $this->assertSame(0, ZonePresence::count());
     }
 
-    public function test_a_zone_held_by_someone_else_is_409_with_who_and_since_and_the_claim_stays(): void
+    public function test_entering_again_keeps_the_since_and_refreshes_the_last_activity(): void
     {
-        $this->claim('Magazijn 1')->assertOk();
+        $this->enter('Magazijn 1')->assertOk();
         $this->at('2026-12-24 10:10:00');
 
-        $this->claim('Magazijn 1', $this->eva)->assertStatus(409)
-            ->assertExactJson(['error' => 'zone_claimed', 'claim' => ['by' => 'Jan', 'since' => $this->iso('2026-12-24 10:00:00')]]);
-        $this->assertSame(['by' => 'Jan', 'since' => $this->iso('2026-12-24 10:00:00'), 'mine' => false], $this->zone('Magazijn 1', $this->eva)['claim']);
-        $this->assertSame(1, ZoneClaim::count());
+        $this->enter('Magazijn 1')->assertOk()->assertExactJson(['present' => [
+            ['by' => 'Jan', 'since' => $this->iso('2026-12-24 10:00:00'), 'last_active' => $this->iso('2026-12-24 10:10:00'), 'mine' => true],
+        ]]);
+        $this->at('2026-12-24 10:24:00'); // 24 min after the first mark, 14 after the second
+        $this->assertCount(1, $this->zone('Magazijn 1')['present']);
+        $this->assertSame(1, ZonePresence::count());
     }
 
-    public function test_force_takes_the_zone_over(): void
+    public function test_a_presence_expires_presence_minutes_after_its_last_activity_and_coming_back_restarts_since(): void
     {
-        $this->claim('Magazijn 1')->assertOk();
-        $this->at('2026-12-24 10:10:00');
+        $this->assertSame(15, config('magazijn.zones.presence_minutes'));
+        $this->enter('Magazijn 1')->assertOk();
 
-        $this->claim('Magazijn 1', $this->eva, ['force' => true])->assertOk()
-            ->assertExactJson(['claim' => ['by' => 'Eva', 'since' => $this->iso('2026-12-24 10:10:00'), 'mine' => true]]);
-        $this->assertSame(['by' => 'Eva', 'since' => $this->iso('2026-12-24 10:10:00'), 'mine' => false], $this->zone('Magazijn 1')['claim']);
-        $this->assertSame(1, ZoneClaim::count());
-    }
+        $this->at('2026-12-24 10:14:59');
+        $this->assertCount(1, $this->zone('Magazijn 1', $this->eva)['present']);
+        $this->at('2026-12-24 10:15:00');
+        $this->assertSame([], $this->zone('Magazijn 1', $this->eva)['present']);
 
-    public function test_force_must_be_a_boolean(): void
-    {
-        $this->claim('Magazijn 1', null, ['force' => 'maybe'])->assertUnprocessable()->assertJsonValidationErrors(['force']);
-        $this->assertSame(0, ZoneClaim::count());
-    }
-
-    public function test_claiming_again_as_the_holder_keeps_the_since_and_restarts_the_expiry(): void
-    {
-        $this->claim('Magazijn 1')->assertOk();
-        $this->at('2026-12-24 10:20:00');
-
-        $this->claim('Magazijn 1')->assertOk()->assertJsonPath('claim.since', $this->iso('2026-12-24 10:00:00'));
-        $this->at('2026-12-24 10:49:00'); // 49 min after the first claim, 29 after the second
-        $this->assertNotNull($this->zone('Magazijn 1')['claim']);
-    }
-
-    public function test_a_claim_expires_claim_minutes_after_its_last_activity_and_anybody_can_then_take_the_zone(): void
-    {
-        $this->claim('Magazijn 1')->assertOk();
-
-        $this->at('2026-12-24 10:29:59');
-        $this->assertNotNull($this->zone('Magazijn 1', $this->eva)['claim']);
-        $this->claim('Magazijn 1', $this->eva)->assertStatus(409);
-
-        $this->at('2026-12-24 10:30:00');
-        $this->assertNull($this->zone('Magazijn 1', $this->eva)['claim']);
-        $this->claim('Magazijn 1', $this->eva)->assertOk()->assertJsonPath('claim.by', 'Eva')->assertJsonPath('claim.since', $this->iso('2026-12-24 10:30:00'));
-        $this->assertSame(1, ZoneClaim::count());
+        $this->enter('Magazijn 1')->assertOk()->assertJsonPath('present.0.since', $this->iso('2026-12-24 10:15:00'));
+        $this->assertSame(1, ZonePresence::count());
     }
 
     public function test_the_expiry_follows_the_configured_minutes(): void
     {
-        $this->assertSame(30, config('magazijn.zones.claim_minutes'));
-        config(['magazijn.zones.claim_minutes' => 5]);
-        $this->claim('Magazijn 1')->assertOk();
+        config(['magazijn.zones.presence_minutes' => 5]);
+        $this->enter('Magazijn 1')->assertOk();
 
         $this->at('2026-12-24 10:04:59');
-        $this->assertNotNull($this->zone('Magazijn 1')['claim']);
+        $this->assertCount(1, $this->zone('Magazijn 1')['present']);
         $this->at('2026-12-24 10:05:00');
-        $this->assertNull($this->zone('Magazijn 1')['claim']);
+        $this->assertSame([], $this->zone('Magazijn 1')['present']);
     }
 
-    public function test_a_count_by_the_holder_in_the_zone_refreshes_the_claim(): void
+    public function test_a_count_by_a_person_present_in_the_zone_refreshes_only_their_presence(): void
     {
-        $this->claim('Magazijn 1')->assertOk();
+        $this->enter('Magazijn 1')->assertOk();
+        $this->enter('Magazijn 1', $this->eva)->assertOk();
 
-        $this->at('2026-12-24 10:20:00');
+        $this->at('2026-12-24 10:10:00');
         $this->countViaApi('M1-A', $this->jan);
 
-        $this->at('2026-12-24 10:49:00'); // 49 min after the claim, 29 after the count
-        $this->assertSame(['by' => 'Jan', 'since' => $this->iso('2026-12-24 10:00:00'), 'mine' => true], $this->zone('Magazijn 1')['claim']);
-        $this->at('2026-12-24 10:50:00');
-        $this->assertNull($this->zone('Magazijn 1')['claim']);
+        $this->at('2026-12-24 10:20:00'); // Jan: 10 min after his count; Eva: 20 min after hers
+        $this->assertSame([['Jan', true]], collect($this->zone('Magazijn 1')['present'])->map(fn ($p) => [$p['by'], $p['mine']])->all());
+        $this->assertSame($this->iso('2026-12-24 10:10:00'), $this->zone('Magazijn 1')['present'][0]['last_active']);
     }
 
-    public function test_a_count_by_somebody_else_or_in_another_zone_does_not_refresh_the_claim(): void
+    public function test_a_count_in_another_zone_or_by_somebody_not_present_refreshes_nothing_and_creates_no_presence(): void
     {
-        $this->claim('Magazijn 1')->assertOk();
+        $this->enter('Magazijn 1')->assertOk();
 
-        $this->at('2026-12-24 10:20:00');
+        $this->at('2026-12-24 10:10:00');
         $this->countViaApi('M1-A', $this->eva);
         $this->countViaApi('VAN-A', $this->jan);
         $this->countViaApi('HAL-A', $this->jan);
 
-        $this->at('2026-12-24 10:30:00');
-        $this->assertNull($this->zone('Magazijn 1')['claim']);
+        $this->at('2026-12-24 10:15:00');
+        $this->assertSame([], $this->zone('Magazijn 1')['present']);
+        $this->assertSame(1, ZonePresence::count(), 'a count never marks presence by itself');
     }
 
-    public function test_a_count_of_a_product_in_an_own_zone_refreshes_the_claim_of_that_zone(): void
+    public function test_a_count_of_a_product_in_an_own_zone_refreshes_the_presence_of_that_zone(): void
     {
-        $this->claim('Hal 3')->assertOk();
+        $this->enter('Hal 3')->assertOk();
 
-        $this->at('2026-12-24 10:25:00');
+        $this->at('2026-12-24 10:12:00');
         $this->countViaApi('HAL-A', $this->jan);
 
-        $this->at('2026-12-24 10:50:00');
-        $this->assertNotNull($this->zone('Hal 3')['claim']);
+        $this->at('2026-12-24 10:25:00');
+        $this->assertCount(1, $this->zone('Hal 3')['present']);
     }
 
-    public function test_a_count_of_the_holder_in_a_zone_nobody_claimed_creates_no_claim(): void
+    public function test_leaving_removes_only_my_presence_with_204(): void
     {
-        $this->countViaApi('M1-A', $this->jan);
+        $this->enter('Magazijn 1')->assertOk();
+        $this->enter('Magazijn 1', $this->eva)->assertOk();
+        $this->enter('Hal 3')->assertOk();
 
-        $this->assertSame(0, ZoneClaim::count());
+        $this->leave('Magazijn 1')->assertNoContent();
+
+        $this->assertSame(['Eva'], collect($this->zone('Magazijn 1')['present'])->pluck('by')->all());
+        $this->assertCount(1, $this->zone('Hal 3')['present'], 'my presence in another zone stays');
+        $this->assertSame(2, ZonePresence::count());
     }
 
-    public function test_the_holder_releases_the_zone_with_204(): void
+    public function test_leaving_without_a_presence_or_with_an_expired_one_is_204_and_never_403(): void
     {
-        $this->claim('Magazijn 1')->assertOk();
+        $this->leave('Magazijn 1', $this->eva)->assertNoContent();
 
-        $this->release('Magazijn 1')->assertNoContent();
-        $this->assertNull($this->zone('Magazijn 1')['claim']);
-        $this->assertSame(0, ZoneClaim::count());
+        $this->enter('Magazijn 1')->assertOk();
+        $this->leave('Magazijn 1', $this->eva)->assertNoContent();
+        $this->assertSame(1, ZonePresence::count(), 'somebody else leaving does not touch mine');
     }
 
-    public function test_somebody_else_cannot_release_it_403_and_the_claim_stays(): void
-    {
-        $this->claim('Magazijn 1')->assertOk();
-
-        $this->release('Magazijn 1', $this->eva)->assertForbidden();
-        $this->assertSame(['by' => 'Jan', 'since' => $this->iso('2026-12-24 10:00:00'), 'mine' => false], $this->zone('Magazijn 1', $this->eva)['claim']);
-    }
-
-    public function test_releasing_a_zone_without_a_claim_or_with_an_expired_one_is_204(): void
-    {
-        $this->release('Magazijn 1', $this->eva)->assertNoContent();
-
-        $this->claim('Magazijn 1')->assertOk();
-        $this->at('2026-12-24 10:45:00');
-        $this->release('Magazijn 1', $this->eva)->assertNoContent();
-        $this->assertSame(0, ZoneClaim::count());
-    }
-
-    public function test_two_guests_are_different_holders(): void
+    public function test_two_guests_are_two_different_people(): void
     {
         config(['magazijn.guest.enabled' => true]);
         $spa = fn () => $this->withHeaders(['Origin' => 'http://localhost']);
 
         $spa()->postJson(self::BASE.'/guest/login', ['cafca_user_id' => 1])->assertOk();
-        $spa()->postJson(self::BASE.'/zones/Magazijn%201/claim')->assertOk()
-            ->assertJsonPath('claim.by', 'Guest (HG)')->assertJsonPath('claim.mine', true);
+        $spa()->postJson(self::BASE.'/zones/Magazijn%201/presence')->assertOk()
+            ->assertJsonPath('present.0.by', 'Guest (HG)')->assertJsonPath('present.0.mine', true);
         $spa()->postJson(self::BASE.'/guest/logout')->assertNoContent();
 
-        // another guest, same technical account
+        // another guest, same technical account: not refused, a second person
         $spa()->postJson(self::BASE.'/guest/login', ['cafca_user_id' => 6])->assertOk();
-        $spa()->postJson(self::BASE.'/zones/Magazijn%201/claim')->assertStatus(409)->assertJsonPath('claim.by', 'Guest (HG)');
-        $this->assertFalse($spa()->getJson(self::BASE.'/zones')->json('data.3.claim.mine'));
-        $spa()->deleteJson(self::BASE.'/zones/Magazijn%201/claim')->assertForbidden();
+        $spa()->postJson(self::BASE.'/zones/Magazijn%201/presence')->assertOk()->assertJsonCount(2, 'present');
+        $this->assertSame([true, false], collect($spa()->getJson(self::BASE.'/zones')->json('data.3.present'))->pluck('mine')->all());
 
-        // a guest count refreshes the claim of THAT guest only
-        $spa()->postJson(self::BASE.'/zones/Hal%203/claim')->assertOk();
-        $this->at('2026-12-24 10:25:00');
+        // a guest count refreshes the presence of THAT guest only
+        $spa()->postJson(self::BASE.'/zones/Hal%203/presence')->assertOk();
+        $this->at('2026-12-24 10:10:00');
         $product = $this->product('HAL-A');
         $spa()->postJson(self::BASE."/products/{$product->id}/counts", ['quantity' => 2, 'expected_version' => 0, 'client_uuid' => (string) Str::uuid()])->assertCreated();
-        $this->at('2026-12-24 10:50:00');
-        $this->assertTrue($spa()->getJson(self::BASE.'/zones')->json('data.1.claim.mine'));
-        $this->assertSame(2, ZoneClaim::count());
+        $this->at('2026-12-24 10:20:00');
+        $this->assertTrue($spa()->getJson(self::BASE.'/zones')->json('data.1.present.0.mine'));
+
+        // leaving removes only this guest
+        $spa()->deleteJson(self::BASE.'/zones/Magazijn%201/presence')->assertNoContent();
+        $this->assertSame(1, ZonePresence::where('zone_name', 'Magazijn 1')->count());
+    }
+
+    // ---- MAG-26 S4 deprecated claim routes = presence aliases
+    public function test_the_old_claim_routes_behave_like_presence_and_never_answer_409(): void
+    {
+        $this->claim('Magazijn 1')->assertOk()->assertExactJson(['claim' => [
+            'by' => 'Jan', 'since' => $this->iso('2026-12-24 10:00:00'), 'last_active' => $this->iso('2026-12-24 10:00:00'), 'mine' => true,
+        ]]);
+        $this->at('2026-12-24 10:05:00');
+        $this->claim('Magazijn 1', $this->eva)->assertOk()->assertJsonPath('claim.by', 'Eva');
+        $this->claim('Magazijn 1', $this->eva, ['force' => true])->assertOk();
+        $this->claim('Magazijn 1', null, ['force' => 'maybe'])->assertUnprocessable()->assertJsonValidationErrors(['force']);
+
+        $this->assertSame(2, ZonePresence::count());
+        $this->assertSame(['Eva', 'Jan'], collect($this->zone('Magazijn 1')['present'])->pluck('by')->sort()->values()->all());
+        $this->claim('Bestaat niet')->assertNotFound();
+
+        $this->release('Magazijn 1', $this->eva)->assertNoContent();
+        $this->release('Magazijn 1', $this->eva)->assertNoContent();
+        $this->assertSame(['Jan'], collect($this->zone('Magazijn 1')['present'])->pluck('by')->all());
+        $this->assertSame(0, ZoneClaim::count(), 'the old claim table is no longer written');
+    }
+
+    public function test_old_claim_rows_are_ignored_and_block_nothing(): void
+    {
+        ZoneClaim::create(['zone_name' => 'Magazijn 1', 'holder_key' => 'user:'.$this->eva->id, 'user_id' => $this->eva->id, 'claimed_at' => now(), 'last_activity_at' => now()]);
+
+        $this->assertSame([], $this->zone('Magazijn 1')['present']);
+        $this->enter('Magazijn 1')->assertOk()->assertJsonCount(1, 'present');
+        $this->claim('Magazijn 1')->assertOk();
     }
 
     // ---- products?zone
@@ -395,18 +411,15 @@ class ZonesApiTest extends TestCase
         $this->assertSame(['HAL-A', 'M1-A', 'M1-B', 'M1-C', 'VAN-A'], $refs(''), 'no zone = every active product, as before');
     }
 
-    /** MAG-25 S7: «Bekijken» in the app reads a zone without taking it, so the list needs no claim of anybody. */
-    public function test_the_product_list_of_a_zone_needs_no_claim_and_creates_none(): void
+    /** MAG-25 S7 / MAG-26: «Bekijken» in the app reads a zone without being present, so the list marks nobody. */
+    public function test_the_product_list_of_a_zone_marks_nobody_present(): void
     {
-        $this->assertSame(0, ZoneClaim::count());
         $this->actingAs($this->jan)->getJson(self::BASE.'/products?zone='.rawurlencode('Magazijn 1'))->assertOk()->assertJsonCount(3, 'data');
-        $this->assertSame(0, ZoneClaim::count());
+        $this->assertSame(0, ZonePresence::count());
 
-        // another person holds it: still readable, and the holder stays
-        $this->claim('Magazijn 1', $this->eva)->assertOk();
+        $this->enter('Magazijn 1', $this->eva)->assertOk();
         $this->actingAs($this->jan)->getJson(self::BASE.'/products?zone='.rawurlencode('Magazijn 1'))->assertOk()->assertJsonCount(3, 'data');
-        $this->assertSame(1, ZoneClaim::count());
-        $this->assertSame($this->eva->id, ZoneClaim::sole()->user_id);
+        $this->assertSame(1, ZonePresence::count());
     }
 
     // ---- my-counts
@@ -462,12 +475,12 @@ class ZonesApiTest extends TestCase
     }
 
     // ---- nothing reaches CAFCA
-    public function test_zones_and_claims_never_write_to_cafca(): void
+    public function test_zones_and_presence_never_write_to_cafca(): void
     {
         $before = $this->snapshot();
-        $this->claim('Magazijn 1')->assertOk();
+        $this->enter('Magazijn 1')->assertOk();
         $this->countViaApi('M1-A', $this->jan);
-        $this->release('Magazijn 1')->assertNoContent();
+        $this->leave('Magazijn 1')->assertNoContent();
         $this->zones();
 
         $this->assertSame($before, $this->snapshot());

@@ -27,6 +27,9 @@ Route::delete('products/{product}/location', [ProductController::class, 'removeL
 Route::post('products/{product}/cafca', [ProductController::class, 'sendToCafca'])->whereNumber('product')->middleware('throttle:20,1,magazijn-cafca')->name('products.cafca');
 // MAG-24: several people counting — zones (CAFCA warehouses + own ones) with their progress, the soft claim «Ik tel: <zone>», my counts
 Route::get('zones', [ZoneController::class, 'index'])->middleware('throttle:120,1,magazijn-zones')->name('zones.index');
+Route::post('zones/{name}/presence', [ZoneController::class, 'enter'])->where('name', '.+')->middleware('throttle:60,1,magazijn-zone-presence')->name('zones.presence.enter');
+Route::delete('zones/{name}/presence', [ZoneController::class, 'leave'])->where('name', '.+')->middleware('throttle:60,1,magazijn-zone-presence')->name('zones.presence.leave');
+// MAG-26: the MAG-24 claim routes stay one release as aliases of presence (never 409), so an older app build keeps working. Deprecated.
 Route::post('zones/{name}/claim', [ZoneController::class, 'claim'])->where('name', '.+')->middleware('throttle:60,1,magazijn-zone-claim')->name('zones.claim');
 Route::delete('zones/{name}/claim', [ZoneController::class, 'release'])->where('name', '.+')->middleware('throttle:60,1,magazijn-zone-claim')->name('zones.release');
 Route::get('my-counts', [ZoneController::class, 'myCounts'])->middleware('throttle:120,1,magazijn-my-counts')->name('my-counts');

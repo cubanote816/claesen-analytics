@@ -377,11 +377,12 @@ return [
             'rejected_title' => 'Abgelehnt',
         ],
     ],
-    // MAG-24: zones (CAFCA warehouses + own zones of the office), their soft claim and progress.
+    // MAG-24: zones (CAFCA warehouses + own zones of the office), who is present and progress.
     'zones' => [
         'navigation_label' => 'Zonen',
         'title' => 'Zonen',
-        'description' => 'Die Zonen des Lagers: die CAFCA-Lager und die eigenen Zonen des Büros (Orte, die CAFCA nicht kennt). Solange jemand in der App eine Zone zählt («Ich zähle: Zone»), gilt sie bis :minutes Minuten nach der letzten Aktivität als belegt. Hier wird nichts nach CAFCA geschrieben.',
+        'description' => 'Solange jemand in der App in einer Zone arbeitet («Ich zähle hier»), zeigt die Zone, wer dort arbeitet und wann die Person zuletzt aktiv war, bis :minutes Minuten nach der letzten Aktivität. Es ist nur eine Information, nie eine Sperre: mehrere Personen können in einer Zone arbeiten. Hier wird nichts in CAFCA geschrieben.',
+        'present_item' => ':name · zuletzt aktiv :time',
         'model_label' => 'Zone',
         'plural_model_label' => 'Zonen',
         'name_taken' => 'Es gibt bereits eine Zone mit diesem Namen.',
@@ -396,8 +397,7 @@ return [
             'status' => 'Status',
             'total' => 'Produkte',
             'counted' => 'Gezählt',
-            'claimed_by' => 'Belegt von',
-            'claimed_since' => 'Belegt seit',
+            'present' => 'Arbeitet hier',
             'last_counted_at' => 'Zuletzt gezählt',
             'last_counted_by' => 'Zuletzt gezählt von',
         ],
@@ -416,7 +416,7 @@ return [
             'save' => 'Speichern',
         ],
         'modal' => [
-            'delete_description' => 'Die Zone wird samt Belegung gelöscht. Produkte, die von der App aus in diese Zone gelegt wurden, behalten den Namen als Lager.',
+            'delete_description' => 'Die Zone wird samt den anwesenden Personen gelöscht. Produkte, die von der App aus in diese Zone gelegt wurden, behalten den Namen als Lager.',
         ],
         'notifications' => [
             'created_title' => 'Zone angelegt',

@@ -2,6 +2,7 @@
 
 namespace Modules\Magazijn\Http\Controllers;
 
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -12,7 +13,7 @@ use Modules\Magazijn\Services\GuestMode;
 use Modules\Magazijn\Services\LastCounted;
 use Modules\Magazijn\Services\Zones;
 
-/** MAG-24 S4: zones with their progress, the soft claim «Ik tel: <zone>» and «Mijn tellingen». */
+/** MAG-24 S4 / MAG-26 S4: zones with their progress and who is present («X werkt hier»), and «Mijn tellingen». */
 class ZoneController extends Controller
 {
     /** `counted_since` (Y-m-d) = counted from that day on, like `GET summary`. */
@@ -26,31 +27,55 @@ class ZoneController extends Controller
             'type' => $zone['type'],
             'total' => $zone['total'],
             'counted' => $zone['counted'],
-            'claim' => $zone['claim'] === null ? null : Zones::present($zone['claim'], $user),
+            'present' => array_map(fn ($presence) => Zones::present($presence, $user), $zone['present']),
             'last_counted' => $zone['last_counted'] === null ? null : ['at' => $zone['last_counted']['at']->toIso8601String(), 'by' => $zone['last_counted']['by']],
         ], $zones->progress($since))]);
     }
 
-    /** 200 the claim is mine; 409 `zone_claimed` somebody else holds it (unless `force`); 404 unknown (or inactive) zone. */
+    /** 200 `{present: [...]}`: I am marked present (or refreshed); nothing is ever refused. 404 unknown (or inactive) zone. */
+    public function enter(Request $request, string $name, Zones $zones): JsonResponse
+    {
+        $zone = $zones->find($name);
+        abort_if($zone === null, 404);
+
+        $zones->enter($zone['name'], $request->user());
+
+        return response()->json(['present' => $this->presentBody($zones, $zone['name'], $request->user())]);
+    }
+
+    /** 204 my presence is removed (only mine; nothing to remove is fine); 404 unknown zone. */
+    public function leave(Request $request, string $name, Zones $zones): Response
+    {
+        $zone = $zones->find($name);
+        abort_if($zone === null, 404);
+
+        $zones->leave($zone['name'], $request->user());
+
+        return response()->noContent();
+    }
+
+    /** DEPRECATED (MAG-24 claim, alias of `enter`): 200 `{claim: <my presence>}`, never 409; `force` is accepted and ignored. */
     public function claim(Request $request, string $name, Zones $zones): JsonResponse
     {
         $request->validate(['force' => ['sometimes', 'boolean']]);
         $zone = $zones->find($name);
         abort_if($zone === null, 404);
 
-        $claim = $zones->claim($zone['name'], $request->user(), $request->boolean('force'));
+        $presence = $zones->enter($zone['name'], $request->user());
 
-        return response()->json(['claim' => Zones::present($claim, $request->user())]);
+        return response()->json(['claim' => Zones::present($presence, $request->user())]);
     }
 
-    /** 204 released (or nothing to release); 403 somebody else holds it; 404 unknown zone. */
+    /** DEPRECATED (MAG-24 claim release, alias of `leave`): 204, never 403. */
     public function release(Request $request, string $name, Zones $zones): Response
     {
-        $zone = $zones->find($name);
-        abort_if($zone === null, 404);
-        abort_unless($zones->release($zone['name'], $request->user()), 403);
+        return $this->leave($request, $name, $zones);
+    }
 
-        return response()->noContent();
+    /** @return list<array{by: ?string, since: string, last_active: string, mine: bool}> */
+    private function presentBody(Zones $zones, string $zone, Authenticatable $viewer): array
+    {
+        return $zones->presentIn($zone)->map(fn ($presence) => Zones::present($presence, $viewer))->values()->all();
     }
 
     /** The counts of the current user (a guest: of the chosen CAFCA user) on a day of the warehouse (Europe/Brussels), newest first. */

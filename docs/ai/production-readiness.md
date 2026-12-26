@@ -301,11 +301,18 @@ php artisan test --testsuite=Modules --filter=Mailing
 - [ ] Panel Bertels → Magazijn → Zones: el nombre de una zona propia es único (sin distinguir mayúsculas) y nunca el de un almacén de CAFCA; `GET /api/v1/magazijn/warehouses` y «Locatie toewijzen» también ofrecen las zonas propias activas.
 - [ ] Las rutas nuevas (`zones`, `zones/{name}/claim`, `my-counts`) usan el mismo acceso Magazijn y nunca escriben en CAFCA. Rollback: ignorar las tablas (el claim es solo un aviso); la app anterior no las usa.
 
+### Presencia en zonas en vez de claims (MAG-26)
+
+- [ ] `php artisan migrate`: añade `magazijn_zone_presences` (única por zona + persona). Aditiva; `magazijn_zone_claims` no se toca ni se borra (queda sin uso). No toca CAFCA.
+- [ ] `MAGAZIJN_ZONE_PRESENCE_MINUTES` ausente (por defecto 15 minutos de inactividad); sustituye a `MAGAZIJN_ZONE_CLAIM_MINUTES` (ya no se lee). Si se cambia: `config:cache` y reiniciar workers.
+- [ ] `POST|DELETE zones/{name}/presence` nunca devuelven 409/403; `GET zones` devuelve `present[]` en vez de `claim`; `zones/{name}/claim` sigue una versión como alias obsoleto (nunca 409) para la app anterior. Rollback: ignorar la tabla nueva; la app anterior seguiría funcionando con los alias.
+- [ ] Panel Zones: columna «Werkt hier» (nombres + «laatst actief HH:MM», ordena por actividad más reciente); «Last counted / Last counted by» siguen «Counted since» («—» si no hay conteos desde la fecha).
+
 ### Fecha de inicio del inventario, zonas clicables y columnas (MAG-25)
 
 - [ ] `php artisan migrate`: añade `magazijn_settings` (ajuste central `inventory_since`). Aditiva; no toca CAFCA. Sin fila = sin fecha = comportamiento anterior. Rollback: ignorar la tabla (la app anterior no lee `inventory_since`).
 - [ ] Panel Bertels → Magazijn → Zones: la acción «Inventarisdatum» guarda/borra la fecha y se ve quién y cuándo; Voorraad y Zones la usan como valor inicial de «Counted since»; `GET /api/v1/magazijn/me` devuelve `inventory_since`.
-- [ ] Una fila de Zones abre Voorraad filtrado por la zona; `GET products?zone=` no exige claim.
+- [ ] Una fila de Zones abre Voorraad filtrado por la zona; `GET products?zone=` no exige presencia.
 - [ ] Etiqueta de invitado corta «Guest (LOGIN)» en panel y API; arrastrar el borde de una cabecera cambia el ancho (guardado en el navegador), doble clic lo restablece; nada afecta al panel Claesen.
 
 ### Asistente AI "Invullen met AI" (MAG-15)

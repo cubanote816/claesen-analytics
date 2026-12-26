@@ -53,7 +53,7 @@ class StockCounter
             return $count;
         }, attempts: 3);
 
-        // MAG-24 S3: a count of the holder in the zone keeps its claim alive. The count is already saved: a failure here only reports.
+        // MAG-24 S3: MAG-26: a count of a person present in the zone refreshes their presence. The count is already saved: a failure here only reports.
         rescue(fn () => app(Zones::class)->touch($product, $user));
 
         return $count;

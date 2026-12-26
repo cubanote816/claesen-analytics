@@ -221,13 +221,14 @@ De inventaris wordt door meerdere mensen op verschillende momenten gedaan, en ni
 
 Een eigen zone kan, zolang ze actief is, ook gekozen worden als magazijn van een vanuit de app toegewezen locatie. Haar naam is uniek (hoofdletters tellen niet) en kan nooit de naam van een CAFCA-magazijn zijn.
 
-## “Ik tel: zone” en de claim {#zones-claims}
+## “Ik tel hier”: wie werkt in een zone {#zones-claims}
 
-In de app kiest wie een zone gaat tellen die zone (“Ik tel: zone”). Dat legt een zachte **claim** op de zone: anderen zien “bezet door NAAM sinds HH:MM” voor ze kiezen. Het is alleen een waarschuwing, nooit een slot:
+In de app kiest wie in een zone gaat werken die zone (“Ik tel hier”). Dat markeert die persoon als **aanwezig** in de zone: anderen zien “Jan werkt hier · laatst actief 10:42” voor ze kiezen. Het is alleen informatie, nooit een reservatie of een slot:
 
-- Een zone heeft één claim. Wie een zone kiest die een ander bezet houdt, krijgt eerst een vraag en kan ze toch overnemen.
-- Een claim eindigt vanzelf 30 minuten na de laatste activiteit — elke telling die de houder op een product van de zone bewaart is activiteit — of wanneer de houder de zone loslaat. De tijd staat in `MAGAZIJN_ZONE_CLAIM_MINUTES` (standaard 30).
-- De houder is de aangemelde persoon; bij een gast is het de CAFCA-gebruiker die de gast koos, zodat twee gasten twee verschillende houders zijn.
+- Meerdere mensen kunnen tegelijk in één zone werken; niets wordt ooit geweigerd en niemand moet iets “overnemen”.
+- Een aanwezigheid blijft zichtbaar zolang de laatste activiteit hoogstens 15 minuten geleden is — de zone opnieuw markeren of elke telling die de persoon op een product van de zone bewaart is activiteit — en eindigt eerder als de persoon de zone loslaat (“Zone loslaten”), wat alleen de eigen aanwezigheid verwijdert. De tijd staat in `MAGAZIJN_ZONE_PRESENCE_MINUTES` (standaard 15).
+- “Bekijken” leest alleen een zone en markeert niemand als aanwezig.
+- De persoon is de aangemelde gebruiker; bij een gast is het de CAFCA-gebruiker die de gast koos, zodat twee gasten twee verschillende personen zijn.
 - Zolang een zone gekozen is, toont de app alleen haar producten (de nog niet getelde eerst).
 
 ## “Al geteld” en “Mijn tellingen” {#zones-warning}
@@ -238,7 +239,7 @@ Het tabblad Account van de app toont “Mijn tellingen vandaag”: de tellingen 
 
 ## De zonespagina {#zones-page}
 
-[[nav:navigation.groups.magazijn > magazijn.zones.navigation_label]] toont de voortgang van ALLE zones: de [[label:magazijn.zones.fields.name]] (met de omschrijving van een eigen zone), het [[label:magazijn.zones.fields.type]] ([[label:magazijn.zones.types.cafca]] of [[label:magazijn.zones.types.own]]), de status, het aantal [[label:magazijn.zones.fields.total]] (actieve producten), hoeveel er [[label:magazijn.zones.fields.counted]] zijn en het percentage, wie de zone bezet houdt en sinds wanneer ([[label:magazijn.zones.fields.claimed_by]], [[label:magazijn.zones.fields.claimed_since]]) en wanneer en door wie ze laatst geteld werd. Het filter [[label:magazijn.filters.counted_since]] is dezelfde datum als in de voorraadlijst: daarmee betekent “geteld” geteld op of na die dag. Het filter [[label:magazijn.zones.fields.type]] en de zoekbalk vernauwen de lijst. **Klik op een zonerij** om de voorraadlijst te openen, gefilterd op die zone ([[label:magazijn.filters.zone]]) en met dezelfde dag van [[label:magazijn.filters.counted_since]]: daar zie je wat geteld is en wat nog ontbreekt (de tabbladen [[label:magazijn.filters.counted]] en [[label:magazijn.filters.pending]]); de actieve zone staat als verwijderbaar filter. De icoonknoppen van een rij (bewerken, verwijderen) openen haar niet. Elke kolom sorteert in beide richtingen en lege waarden komen altijd laatst. Inactieve eigen zones staan ook in de lijst, zodat ze opnieuw aangezet kunnen worden; de app biedt ze niet aan.
+[[nav:navigation.groups.magazijn > magazijn.zones.navigation_label]] toont de voortgang van ALLE zones: de [[label:magazijn.zones.fields.name]] (met de omschrijving van een eigen zone), het [[label:magazijn.zones.fields.type]] ([[label:magazijn.zones.types.cafca]] of [[label:magazijn.zones.types.own]]), de status, het aantal [[label:magazijn.zones.fields.total]] (actieve producten), hoeveel er [[label:magazijn.zones.fields.counted]] zijn en het percentage, wie nu in de zone werkt ([[label:magazijn.zones.fields.present]]: de namen met “laatst actief HH:MM”, meerdere mogelijk; sorteert op de meest recente activiteit) en wanneer en door wie ze laatst geteld werd. “Laatst geteld” en “Laatst geteld door” volgen dezelfde [[label:magazijn.filters.counted_since]]-datum: met een datum tellen alleen tellingen op of na die dag (“—” als er sindsdien geen is), zonder datum tonen ze de laatste telling ooit. Het filter [[label:magazijn.filters.counted_since]] is dezelfde datum als in de voorraadlijst: daarmee betekent “geteld” geteld op of na die dag. Het filter [[label:magazijn.zones.fields.type]] en de zoekbalk vernauwen de lijst. **Klik op een zonerij** om de voorraadlijst te openen, gefilterd op die zone ([[label:magazijn.filters.zone]]) en met dezelfde dag van [[label:magazijn.filters.counted_since]]: daar zie je wat geteld is en wat nog ontbreekt (de tabbladen [[label:magazijn.filters.counted]] en [[label:magazijn.filters.pending]]); de actieve zone staat als verwijderbaar filter. De icoonknoppen van een rij (bewerken, verwijderen) openen haar niet. Elke kolom sorteert in beide richtingen en lege waarden komen altijd laatst. Inactieve eigen zones staan ook in de lijst, zodat ze opnieuw aangezet kunnen worden; de app biedt ze niet aan.
 
 ### [[action:magazijn.inventory_since.action]] {#action-zones-page-inventory_since}
 
@@ -250,11 +251,11 @@ Voegt een eigen zone toe: [[label:magazijn.zones.fields.name]] (verplicht, uniek
 
 ### [[action:magazijn.zones.actions.edit]] {#action-zones-page-edit_zone}
 
-Wijzigt de naam, omschrijving of actief-vlag van een eigen zone (CAFCA-zones kunnen niet bewerkt worden: ze komen van CAFCA). Een hernoemde zone behoudt haar claim. Producten die vanuit de app in de zone werden gezet, behouden de oude naam als magazijn: hernoem dus met zorg.
+Wijzigt de naam, omschrijving of actief-vlag van een eigen zone (CAFCA-zones kunnen niet bewerkt worden: ze komen van CAFCA). Een hernoemde zone behoudt de personen die erin aanwezig zijn. Producten die vanuit de app in de zone werden gezet, behouden de oude naam als magazijn: hernoem dus met zorg.
 
 ### [[action:magazijn.zones.actions.delete]] {#action-zones-page-delete_zone}
 
-Verwijdert na bevestiging een eigen zone en haar claim. Producten die vanuit de app in de zone werden gezet, behouden de naam als magazijn. Zet [[label:magazijn.zones.fields.active]] liever uit als de zone terug kan komen.
+Verwijdert na bevestiging een eigen zone en de aanwezigheden erin. Producten die vanuit de app in de zone werden gezet, behouden de naam als magazijn. Zet [[label:magazijn.zones.fields.active]] liever uit als de zone terug kan komen.
 
 ## CAFCA-synchronisatie {#cafca-sync}
 
