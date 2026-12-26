@@ -377,11 +377,12 @@ return [
             'rejected_title' => 'Afgewezen',
         ],
     ],
-    // MAG-24: zones (CAFCA warehouses + own zones of the office), their soft claim and progress.
+    // MAG-24: zones (CAFCA warehouses + own zones of the office), who is present and progress.
     'zones' => [
         'navigation_label' => 'Zones',
         'title' => 'Zones',
-        'description' => 'De zones van het magazijn: de CAFCA-magazijnen en de eigen zones van het kantoor (plaatsen die CAFCA niet kent). Zolang iemand in de app een zone telt («Ik tel: zone») staat ze als bezet tot :minutes minuten na de laatste activiteit. Hier wordt niets naar CAFCA geschreven.',
+        'description' => 'Zolang iemand in de app in een zone werkt («Ik tel hier») toont de zone wie er werkt en wanneer die persoon het laatst actief was, tot :minutes minuten na de laatste activiteit. Het is alleen informatie, nooit een slot: meerdere mensen kunnen in één zone werken. Hier wordt niets naar CAFCA geschreven.',
+        'present_item' => ':name · laatst actief :time',
         'model_label' => 'zone',
         'plural_model_label' => 'Zones',
         'name_taken' => 'Er bestaat al een zone met deze naam.',
@@ -396,8 +397,7 @@ return [
             'status' => 'Status',
             'total' => 'Producten',
             'counted' => 'Geteld',
-            'claimed_by' => 'Bezet door',
-            'claimed_since' => 'Bezet sinds',
+            'present' => 'Werkt hier',
             'last_counted_at' => 'Laatst geteld',
             'last_counted_by' => 'Laatst geteld door',
         ],
@@ -416,7 +416,7 @@ return [
             'save' => 'Opslaan',
         ],
         'modal' => [
-            'delete_description' => 'De zone wordt samen met haar claim verwijderd. Producten die vanuit de app in deze zone zijn gezet, behouden de naam als magazijn.',
+            'delete_description' => 'De zone wordt samen met de aanwezige personen verwijderd. Producten die vanuit de app in deze zone zijn gezet, behouden de naam als magazijn.',
         ],
         'notifications' => [
             'created_title' => 'Zone aangemaakt',

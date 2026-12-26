@@ -14,8 +14,8 @@ Backend (claesen-analytics, branch `feat/mag-26-zone-presence` from `main`) + ap
 
 ## Tasks
 
-- T1 — Backend S3–S5, S7. Route: worker. Commit: pending.
-- T2 — App S6 (+ app docs). Route: worker (parallel; contract S4). Commit: pending.
+- T1 — Backend S3–S5, S7. Route: worker. Commit: MAG-26 backend commit (see git log). Evidence: RED partial (old MAG-24 ZonesApiTest vs new code: 19 failed); ZonesApiTest 27, ZonesPanelTest 20 passed; final set 792 passed; route snapshots +2. Unused ZoneClaimedException removed by the parent.
+- T2 — App S6 (+ app docs). Route: worker. Commit: app d62994c; vitest 197 (RED 10 first), e2e 57, zones e2e ×3 (33), build OK.
 
 ## Log
 

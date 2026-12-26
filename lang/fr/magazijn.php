@@ -377,11 +377,12 @@ return [
             'rejected_title' => 'Refusé',
         ],
     ],
-    // MAG-24: zones (CAFCA warehouses + own zones of the office), their soft claim and progress.
+    // MAG-24: zones (CAFCA warehouses + own zones of the office), who is present and progress.
     'zones' => [
         'navigation_label' => 'Zones',
         'title' => 'Zones',
-        'description' => 'Les zones de l\'entrepôt : les magasins CAFCA et les zones propres du bureau (endroits que CAFCA ne connaît pas). Tant que quelqu\'un compte une zone dans l\'app («Je compte : zone»), elle est occupée jusqu\'à :minutes minutes après la dernière activité. Rien n\'est écrit dans CAFCA.',
+        'description' => 'Tant que quelqu\'un travaille dans une zone dans l\'app («Je compte ici»), la zone montre qui y travaille et quand la personne a été active pour la dernière fois, jusqu\'à :minutes minutes après la dernière activité. C\'est une simple information, jamais un verrou : plusieurs personnes peuvent travailler dans une même zone. Rien n\'est écrit dans CAFCA ici.',
+        'present_item' => ':name · dernière activité :time',
         'model_label' => 'zone',
         'plural_model_label' => 'Zones',
         'name_taken' => 'Une zone porte déjà ce nom.',
@@ -396,8 +397,7 @@ return [
             'status' => 'Statut',
             'total' => 'Produits',
             'counted' => 'Comptés',
-            'claimed_by' => 'Occupée par',
-            'claimed_since' => 'Occupée depuis',
+            'present' => 'Travaille ici',
             'last_counted_at' => 'Dernier comptage',
             'last_counted_by' => 'Dernier comptage par',
         ],
@@ -416,7 +416,7 @@ return [
             'save' => 'Enregistrer',
         ],
         'modal' => [
-            'delete_description' => 'La zone est supprimée avec son occupation. Les produits placés dans cette zone depuis l\'app gardent le nom comme magasin.',
+            'delete_description' => 'La zone est supprimée avec les personnes présentes. Les produits placés dans cette zone depuis l\'app gardent le nom comme magasin.',
         ],
         'notifications' => [
             'created_title' => 'Zone créée',

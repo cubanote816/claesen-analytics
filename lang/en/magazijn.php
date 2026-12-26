@@ -377,11 +377,12 @@ return [
             'rejected_title' => 'Rejected',
         ],
     ],
-    // MAG-24: zones (CAFCA warehouses + own zones of the office), their soft claim and progress.
+    // MAG-24: zones (CAFCA warehouses + own zones of the office), who is present and progress.
     'zones' => [
         'navigation_label' => 'Zones',
         'title' => 'Zones',
-        'description' => 'The zones of the warehouse: the CAFCA warehouses and the own zones of the office (places CAFCA does not know). While somebody counts a zone in the app («I count: zone») it shows as held until :minutes minutes after the last activity. Nothing here is written to CAFCA.',
+        'description' => 'While somebody works in a zone in the app («I count here») the zone shows who is working there and when they were last active, up to :minutes minutes after the last activity. It is only information, never a lock: several people can work in one zone. Nothing here is written to CAFCA.',
+        'present_item' => ':name · last active :time',
         'model_label' => 'zone',
         'plural_model_label' => 'Zones',
         'name_taken' => 'There is already a zone with this name.',
@@ -396,8 +397,7 @@ return [
             'status' => 'Status',
             'total' => 'Products',
             'counted' => 'Counted',
-            'claimed_by' => 'Held by',
-            'claimed_since' => 'Held since',
+            'present' => 'Works here',
             'last_counted_at' => 'Last counted',
             'last_counted_by' => 'Last counted by',
         ],
@@ -416,7 +416,7 @@ return [
             'save' => 'Save',
         ],
         'modal' => [
-            'delete_description' => 'The zone is deleted with its claim. Products that were put in it from the app keep the name as their warehouse.',
+            'delete_description' => 'The zone is deleted with the people marked present in it. Products that were put in it from the app keep the name as their warehouse.',
         ],
         'notifications' => [
             'created_title' => 'Zone created',

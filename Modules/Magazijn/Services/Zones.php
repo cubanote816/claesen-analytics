@@ -8,20 +8,20 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Modules\Magazijn\Exceptions\ZoneClaimedException;
 use Modules\Magazijn\Models\Product;
 use Modules\Magazijn\Models\Zone;
-use Modules\Magazijn\Models\ZoneClaim;
+use Modules\Magazijn\Models\ZonePresence;
 
 /**
- * MAG-24: the one place that knows the zones of the warehouse and their soft claims («Ik tel: <zone>»).
+ * MAG-24/26: the one place that knows the zones of the warehouse and who is present in them («X werkt hier»).
  *
  * A zone is identified by its NAME. CAFCA zones = the distinct warehouses of the mirror; own zones = rows of
  * `magazijn_zones` (never equal to a CAFCA name, case-insensitively). A product belongs to the zone equal to its SHOWN
  * warehouse: CAFCA's, or the one of its app location (MAG-7). Nothing is ever written to CAFCA.
  *
- * A claim is held by the user or, for the guest account, by the CAFCA user the guest chose (so two guests are two
- * holders) and expires `magazijn.zones.claim_minutes` after its last activity. It is a soft claim: only a warning.
+ * A presence is the user's or, for the guest account, the CAFCA user's the guest chose (so two guests are two people);
+ * several people can be present in one zone and it is shown while its last activity is within
+ * `magazijn.zones.presence_minutes`. It is only information: nothing is ever refused.
  */
 class Zones
 {
@@ -31,9 +31,9 @@ class Zones
 
     public const MAX_NAME = 100;
 
-    public static function claimMinutes(): int
+    public static function presenceMinutes(): int
     {
-        return max(1, (int) config('magazijn.zones.claim_minutes', 30));
+        return max(1, (int) config('magazijn.zones.presence_minutes', 15));
     }
 
     /** SQL: the zone a product belongs to = its shown warehouse (the same rule as Product::effectiveWarehouse()), trimmed. */
@@ -99,7 +99,7 @@ class Zones
     }
 
     /**
-     * Creates (`$zone` null) or changes an own zone. A renamed zone takes its claim with it.
+     * Creates (`$zone` null) or changes an own zone. A renamed zone takes its presences with it.
      *
      * @param  array{name: string, description?: ?string, is_active?: bool}  $data
      *
@@ -130,7 +130,7 @@ class Zones
         });
     }
 
-    /** Deletes an own zone and its claim. The products the app put in it keep the name as their app warehouse. */
+    /** Deletes an own zone and its presences. The products the app put in it keep the name as their app warehouse. */
     public function deleteOwn(Zone $zone): void
     {
         DB::transaction(function () use ($zone) {
@@ -141,9 +141,9 @@ class Zones
 
     /**
      * The progress of every zone: total active products, how many are counted (the combined last count of MAG-23, from
-     * `$since` when there is a day), who holds it and the most recent count.
+     * `$since` when there is a day), who is present and the most recent count (from `$since` when there is a day).
      *
-     * @return list<array{name: string, type: string, active: bool, id: ?int, description: ?string, total: int, counted: int, claim: ?ZoneClaim, last_counted: array{at: Carbon, by: ?string}|null}>
+     * @return list<array{name: string, type: string, active: bool, id: ?int, description: ?string, total: int, counted: int, present: list<ZonePresence>, last_counted: array{at: Carbon, by: ?string}|null}>
      */
     public function progress(?string $since = null, bool $withInactive = false): array
     {
@@ -153,64 +153,59 @@ class Zones
 
         $stats = Product::query()->where('is_active', true)->whereRaw("$zone <> ''")
             ->selectRaw(
-                "$zone as zone_name, count(*) as total, sum(case when $at ".($from === null ? 'is not null' : '>= ?').' then 1 else 0 end) as counted, max('.$at.') as last_at',
-                $from === null ? [] : [$from],
+                "$zone as zone_name, count(*) as total, sum(case when $at ".($from === null ? 'is not null' : '>= ?').' then 1 else 0 end) as counted, max('.($from === null ? $at : "case when $at >= ? then $at end").') as last_at',
+                $from === null ? [] : [$from, $from],
             )
             ->groupByRaw($zone)->get()->keyBy(fn ($row) => self::key((string) $row->zone_name));
 
-        $claims = $this->activeClaims()->keyBy(fn (ZoneClaim $claim) => self::key($claim->zone_name));
+        $present = $this->activePresences()->groupBy(fn (ZonePresence $presence) => self::key($presence->zone_name));
 
-        return array_map(function (array $definition) use ($stats, $claims, $zone, $at) {
+        return array_map(function (array $definition) use ($stats, $present, $zone, $at, $from) {
             $key = self::key($definition['name']);
             $row = $stats->get($key);
 
             return $definition + [
                 'total' => (int) ($row->total ?? 0),
                 'counted' => (int) ($row->counted ?? 0),
-                'claim' => $claims->get($key),
-                'last_counted' => $row?->last_at === null ? null : $this->lastCounted($zone, $at, $definition['name']),
+                'present' => ($present->get($key) ?? collect())->all(),
+                'last_counted' => $row?->last_at === null ? null : $this->lastCounted($zone, $at, $definition['name'], $from),
             ];
         }, $this->definitions($withInactive));
     }
 
     /** @return array{at: Carbon, by: ?string}|null the most recent count of the zone: its date and who made it */
-    private function lastCounted(string $zone, string $at, string $name): ?array
+    private function lastCounted(string $zone, string $at, string $name, ?string $from): ?array
     {
-        $product = Product::with(Product::PAYLOAD)->where('is_active', true)->whereRaw("$zone = ?", [$name])->whereRaw("$at is not null")
+        $product = Product::with(Product::PAYLOAD)->where('is_active', true)->whereRaw("$zone = ?", [$name])
+            ->when($from === null, fn ($query) => $query->whereRaw("$at is not null"), fn ($query) => $query->whereRaw("$at >= ?", [$from]))
             ->orderByRaw("$at desc")->orderBy('id')->first();
         $last = $product === null ? null : LastCounted::for($product);
 
         return $last === null ? null : ['at' => $last['at'], 'by' => $last['by']];
     }
 
-    // ---- claims
+    // ---- presence (MAG-26)
 
-    /** The claim of a zone while it is active (null: none, or expired). */
-    public function claimOf(string $zone): ?ZoneClaim
+    /** The active presences of a zone, newest activity first. @return Collection<int, ZonePresence> */
+    public function presentIn(string $zone): Collection
     {
-        $claim = ZoneClaim::query()->where('zone_name', $zone)->first();
-
-        return $claim !== null && $this->active($claim) ? $claim : null;
+        return $this->activePresences()->filter(fn (ZonePresence $presence) => self::key($presence->zone_name) === self::key($zone))->values();
     }
 
-    /** @return Collection<int, ZoneClaim> */
-    public function activeClaims(): Collection
+    /** Every presence still active (last activity within presence_minutes), newest activity first. @return Collection<int, ZonePresence> */
+    public function activePresences(): Collection
     {
-        return ZoneClaim::query()->where('last_activity_at', '>', now()->subMinutes(self::claimMinutes()))->get();
+        return ZonePresence::query()->with('user')->where('last_activity_at', '>', now()->subMinutes(self::presenceMinutes()))
+            ->orderByDesc('last_activity_at')->orderByDesc('id')->get();
     }
 
-    public function active(ZoneClaim $claim): bool
+    /** `{by, since, last_active}` of a presence, plus `mine` when a viewer is given. @return array{by: ?string, since: string, last_active: string, mine?: bool} */
+    public static function present(ZonePresence $presence, ?Authenticatable $viewer = null): array
     {
-        return $claim->last_activity_at->gt(now()->subMinutes(self::claimMinutes()));
-    }
+        $by = app(GuestMode::class)->label($presence) ?? $presence->user?->name;
+        $body = ['by' => $by, 'since' => $presence->entered_at->toIso8601String(), 'last_active' => $presence->last_activity_at->toIso8601String()];
 
-    /** `{by, since}` of a claim, plus `mine` when a user is given. @return array{by: ?string, since: string, mine?: bool} */
-    public static function present(ZoneClaim $claim, ?Authenticatable $viewer = null): array
-    {
-        $by = app(GuestMode::class)->label($claim) ?? $claim->user?->name;
-        $body = ['by' => $by, 'since' => $claim->claimed_at->toIso8601String()];
-
-        return $viewer === null ? $body : $body + ['mine' => $claim->holder_key === self::holder($viewer)['key']];
+        return $viewer === null ? $body : $body + ['mine' => $presence->holder_key === self::holder($viewer)['key']];
     }
 
     /**
@@ -232,91 +227,73 @@ class Zones
     }
 
     /**
-     * Takes the zone. The holder (or nobody, or an expired claim) just gets it; somebody else's active claim is only
-     * taken with `$force`.
+     * Marks me present in the zone (or refreshes it). Never refused: several people can be in a zone at once.
      *
      * @param  string  $zone  the real name of the zone (see find())
-     *
-     * @throws ZoneClaimedException
      */
-    public function claim(string $zone, Authenticatable $user, bool $force = false): ZoneClaim
+    public function enter(string $zone, Authenticatable $user): ZonePresence
     {
         $holder = self::holder($user);
 
         try {
-            return $this->claimOnce($zone, $holder, $force);
+            return $this->enterOnce($zone, $holder);
         } catch (UniqueConstraintViolationException) {
-            // two people took a free zone at the same moment: the second one now sees the first one's row
-            return $this->claimOnce($zone, $holder, $force);
+            // the same person entered twice at the same moment: the second one now sees the first one's row
+            return $this->enterOnce($zone, $holder);
         }
     }
 
     /** @param array<string, mixed> $holder */
-    private function claimOnce(string $zone, array $holder, bool $force): ZoneClaim
+    private function enterOnce(string $zone, array $holder): ZonePresence
     {
-        return DB::transaction(function () use ($zone, $holder, $force) {
-            $claim = ZoneClaim::query()->where('zone_name', $zone)->lockForUpdate()->first();
-            $mine = $claim !== null && $this->active($claim) && $claim->holder_key === $holder['key'];
-
-            if ($claim !== null && $this->active($claim) && ! $mine && ! $force) {
-                throw new ZoneClaimedException($claim);
-            }
-
+        return DB::transaction(function () use ($zone, $holder) {
+            $presence = ZonePresence::query()->where('zone_name', $zone)->where('holder_key', $holder['key'])->lockForUpdate()->first();
             $values = [
-                'holder_key' => $holder['key'], 'user_id' => $holder['user_id'],
-                'guest_cafca_user_id' => $holder['guest_cafca_user_id'], 'guest_cafca_login' => $holder['guest_cafca_login'],
-                'last_activity_at' => now(),
-            ] + ($mine ? [] : ['claimed_at' => now()]);
+                'user_id' => $holder['user_id'], 'guest_cafca_user_id' => $holder['guest_cafca_user_id'],
+                'guest_cafca_login' => $holder['guest_cafca_login'], 'last_activity_at' => now(),
+            ];
 
-            if ($claim === null) {
-                $claim = ZoneClaim::create(['zone_name' => $zone] + $values);
-            } else {
-                $claim->update($values);
+            if ($presence === null) {
+                return ZonePresence::create(['zone_name' => $zone, 'holder_key' => $holder['key'], 'entered_at' => now()] + $values)->fresh();
             }
 
-            return $claim->fresh();
+            // a dead presence (expired) starts again: «since» is when I came back
+            $values += $this->expired($presence) ? ['entered_at' => now()] : [];
+            $presence->update($values);
+
+            return $presence->fresh();
         });
     }
 
-    /**
-     * Lets go of the zone. Only the holder may; with no claim (or an expired one) there is nothing to release.
-     *
-     * @return bool false when somebody else holds it
-     */
-    public function release(string $zone, Authenticatable $user): bool
+    /** Leaves the zone: removes only my presence. Nothing to remove is fine. */
+    public function leave(string $zone, Authenticatable $user): void
     {
-        $claim = $this->claimOf($zone);
-
-        if ($claim !== null && $claim->holder_key !== self::holder($user)['key']) {
-            return false;
-        }
-
-        ZoneClaim::query()->where('zone_name', $zone)->delete();
-
-        return true;
+        ZonePresence::query()->where('zone_name', $zone)->where('holder_key', self::holder($user)['key'])->delete();
     }
 
-    /**
-     * A count saved by the holder on a product of the zone keeps the claim alive. Anybody else's count, or a zone nobody
-     * holds, changes nothing.
-     */
+    private function expired(ZonePresence $presence): bool
+    {
+        return ! $presence->last_activity_at->gt(now()->subMinutes(self::presenceMinutes()));
+    }
+
+    /** A count saved by a person present in the zone refreshes their presence. Nobody else's, and no presence is created. */
     public function touch(Product $product, Authenticatable $user): void
     {
         $zone = trim((string) $product->effectiveWarehouse());
 
         if ($zone !== '') {
-            ZoneClaim::query()->where('zone_name', $zone)->where('holder_key', self::holder($user)['key'])->update(['last_activity_at' => now()]);
+            ZonePresence::query()->where('zone_name', $zone)->where('holder_key', self::holder($user)['key'])->update(['last_activity_at' => now()]);
         }
     }
 
-    /** The own zone was renamed or deleted: its claim follows or goes. */
+    /** The own zone was renamed: its presences follow. */
     public function renamed(string $from, string $to): void
     {
-        ZoneClaim::query()->where('zone_name', $from)->update(['zone_name' => $to]);
+        ZonePresence::query()->where('zone_name', $from)->update(['zone_name' => $to]);
     }
 
     public function forget(string $zone): void
     {
-        ZoneClaim::query()->where('zone_name', $zone)->delete();
+        ZonePresence::query()->where('zone_name', $zone)->delete();
     }
 }

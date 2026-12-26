@@ -11,7 +11,7 @@ use Modules\Core\Models\Organization;
 use Modules\Core\Models\User;
 use Modules\Magazijn\Models\Product;
 use Modules\Magazijn\Models\Zone;
-use Modules\Magazijn\Models\ZoneClaim;
+use Modules\Magazijn\Models\ZonePresence;
 use Modules\Magazijn\Services\Zones;
 use Tests\TestCase;
 
@@ -107,7 +107,7 @@ class ZonesPanelTest extends TestCase
         $page->assertSee('Achter');
     }
 
-    public function test_counted_follows_the_date_filter_and_the_claim_and_last_count_show(): void
+    public function test_counted_follows_the_date_filter_and_who_works_here_and_last_count_show(): void
     {
         $this->at('2026-12-20 09:00:00');
         $this->counted('M1-A', '1', $this->office);
@@ -115,26 +115,58 @@ class ZonesPanelTest extends TestCase
         $this->counted('M1-B', '1', $this->office);
         $jan = $this->officeUser(['name' => 'Jan', 'email' => 'jan@bertels.test']);
         $this->at('2026-12-24 10:00:00');
-        app(Zones::class)->claim('Magazijn 1', $jan);
+        app(Zones::class)->enter('Magazijn 1', $jan);
 
         $page = Livewire::test(ZonesPage::class)->assertSee('Jan')->assertSee('Lien Smet')->assertSee('100% counted');
         $rows = fn () => collect($page->instance()->getTableRecords())->keyBy('name');
         $this->assertSame(2, $rows()['Magazijn 1']['counted']);
-        $this->assertSame('Jan', $rows()['Magazijn 1']['claim_by']);
+        $this->assertSame(['Jan · last active 10:00'], $rows()['Magazijn 1']['present']);
         $this->assertSame('Lien Smet', $rows()['Magazijn 1']['last_counted_by']);
+        $this->assertTrue(Carbon::parse('2026-12-24 09:00:00', 'Europe/Brussels')->eq($rows()['Magazijn 1']['last_counted_at']));
 
         $page->assertTableFilterExists('counted_since')->filterTable('counted_since', ['counted_since' => '2026-12-22']);
         $this->assertSame(1, $rows()['Magazijn 1']['counted']);
         $this->assertSame(2, $rows()['Magazijn 1']['total']);
     }
 
-    public function test_an_expired_claim_is_not_shown(): void
+    /** MAG-26 S5: «Last counted» / «Last counted by» follow «Counted since»; without a date they are as before. */
+    public function test_last_counted_follows_counted_since_and_is_empty_when_nothing_was_counted_since(): void
     {
-        app(Zones::class)->claim('Magazijn 1', $this->office);
-        $this->at('2026-12-24 10:30:00');
+        $this->at('2026-12-20 09:00:00');
+        $this->counted('M1-A', '1', $this->office);
+        $jan = $this->officeUser(['name' => 'Jan', 'email' => 'jan@bertels.test']);
+        $this->at('2026-12-24 09:00:00');
+        $this->counted('VAN-A', '1', $jan);
+        $rows = fn (Testable $page) => collect($page->instance()->getTableRecords())->keyBy('name');
 
-        $rows = collect(Livewire::test(ZonesPage::class)->instance()->getTableRecords())->keyBy('name');
-        $this->assertNull($rows['Magazijn 1']['claim_by']);
+        $page = Livewire::test(ZonesPage::class);
+        $this->assertTrue(Carbon::parse('2026-12-20 09:00:00', 'Europe/Brussels')->eq($rows($page)['Magazijn 1']['last_counted_at']), 'no date: as today');
+        $this->assertSame('Lien Smet', $rows($page)['Magazijn 1']['last_counted_by']);
+
+        $page->filterTable('counted_since', ['counted_since' => '2026-12-22']);
+        $this->assertNull($rows($page)['Magazijn 1']['last_counted_at']);
+        $this->assertNull($rows($page)['Magazijn 1']['last_counted_by']);
+        $this->assertSame('Jan', $rows($page)['Bestelwagen']['last_counted_by']);
+
+        $page->filterTable('counted_since', ['counted_since' => '2026-12-20']);
+        $this->assertSame('Lien Smet', $rows($page)['Magazijn 1']['last_counted_by']);
+    }
+
+    public function test_several_people_work_here_newest_activity_first_and_an_expired_one_is_not_shown(): void
+    {
+        $jan = $this->officeUser(['name' => 'Jan', 'email' => 'jan@bertels.test']);
+        app(Zones::class)->enter('Magazijn 1', $jan);
+        $this->at('2026-12-24 10:07:00');
+        app(Zones::class)->enter('Magazijn 1', $this->office);
+        $rows = fn () => collect(Livewire::test(ZonesPage::class)->instance()->getTableRecords())->keyBy('name');
+
+        $this->assertSame(['Lien Smet · last active 10:07', 'Jan · last active 10:00'], $rows()['Magazijn 1']['present']);
+        Livewire::test(ZonesPage::class)->assertSee('Lien Smet · last active 10:07')->assertSee('Works here');
+
+        $this->at('2026-12-24 10:15:00'); // Jan: 15 min = gone; Lien: 8 min
+        $this->assertSame(['Lien Smet · last active 10:07'], $rows()['Magazijn 1']['present']);
+        $this->at('2026-12-24 10:22:00');
+        $this->assertNull($rows()['Magazijn 1']['present']);
     }
 
     public function test_the_type_filter_and_the_search_narrow_the_rows(): void
@@ -157,9 +189,10 @@ class ZonesPanelTest extends TestCase
         $this->at('2026-12-24 10:05:00');
         $this->counted('VAN-A', '1', $this->office);
         $this->at('2026-12-24 10:10:00');
-        app(Zones::class)->claim('Magazijn 1', $this->office);
+        app(Zones::class)->enter('Magazijn 1', $this->office);
+        $this->at('2026-12-24 10:12:00');
         $jan = $this->officeUser(['name' => 'Jan', 'email' => 'jan@bertels.test']);
-        app(Zones::class)->claim('Bestelwagen', $jan);
+        app(Zones::class)->enter('Bestelwagen', $jan);
 
         $sorted = fn (string $column, string $direction) => $this->names(Livewire::test(ZonesPage::class)->sortTable($column, $direction));
 
@@ -169,11 +202,10 @@ class ZonesPanelTest extends TestCase
         $this->assertSame(['Magazijn 1', 'Bestelwagen', 'Hal 3', 'Hal 4'], $sorted('total', 'desc'));
         $this->assertSame(['Hal 3', 'Hal 4', 'Bestelwagen', 'Magazijn 1'], $sorted('counted', 'asc'));
         $this->assertSame(['Bestelwagen', 'Magazijn 1', 'Hal 3', 'Hal 4'], $sorted('counted', 'desc'));
-        // empty = nobody holds it / never counted: last in BOTH directions
-        $this->assertSame(['Bestelwagen', 'Magazijn 1', 'Hal 3', 'Hal 4'], $sorted('claim_by', 'asc'));
-        $this->assertSame(['Magazijn 1', 'Bestelwagen', 'Hal 3', 'Hal 4'], $sorted('claim_by', 'desc'));
-        $this->assertSame(['Bestelwagen', 'Magazijn 1', 'Hal 3', 'Hal 4'], $sorted('claim_since', 'asc'), 'both claims have the same moment: the name breaks the tie');
-        $this->assertSame(['Bestelwagen', 'Magazijn 1', 'Hal 3', 'Hal 4'], $sorted('claim_since', 'desc'));
+        // empty = nobody works there / never counted: last in BOTH directions
+        // «Werkt hier» sorts by the most recent activity (Bestelwagen 10:12, Magazijn 1 10:10)
+        $this->assertSame(['Magazijn 1', 'Bestelwagen', 'Hal 3', 'Hal 4'], $sorted('present', 'asc'));
+        $this->assertSame(['Bestelwagen', 'Magazijn 1', 'Hal 3', 'Hal 4'], $sorted('present', 'desc'));
         $this->assertSame(['Magazijn 1', 'Bestelwagen', 'Hal 3', 'Hal 4'], $sorted('last_counted_at', 'asc'));
         $this->assertSame(['Bestelwagen', 'Magazijn 1', 'Hal 3', 'Hal 4'], $sorted('last_counted_at', 'desc'));
         $this->assertSame(['Bestelwagen', 'Magazijn 1', 'Hal 3', 'Hal 4'], $sorted('last_counted_by', 'asc'));
@@ -227,9 +259,9 @@ class ZonesPanelTest extends TestCase
         $this->assertSame('This is the name of a CAFCA warehouse: that zone already exists.', app(Zones::class)->nameError('Magazijn 1'));
     }
 
-    public function test_the_office_edits_an_own_zone_and_a_renamed_zone_keeps_its_claim(): void
+    public function test_the_office_edits_an_own_zone_and_a_renamed_zone_keeps_its_presences(): void
     {
-        app(Zones::class)->claim('Hal 3', $this->office);
+        app(Zones::class)->enter('Hal 3', $this->office);
         $key = $this->key('Hal 3');
 
         Livewire::test(ZonesPage::class)
@@ -240,7 +272,7 @@ class ZonesPanelTest extends TestCase
         $zone = Zone::where('name', 'Hal 3 buiten')->sole();
         $this->assertNull($zone->description);
         $this->assertFalse($zone->is_active);
-        $this->assertSame(['Hal 3 buiten'], ZoneClaim::pluck('zone_name')->all());
+        $this->assertSame(['Hal 3 buiten'], ZonePresence::pluck('zone_name')->all());
     }
 
     public function test_saving_a_zone_with_its_own_name_is_not_a_duplicate_but_taking_another_ones_is(): void
@@ -253,15 +285,15 @@ class ZonesPanelTest extends TestCase
         $this->assertSame('HAL 3', Zone::whereKey(Zone::where('description', 'x')->value('id'))->value('name'));
     }
 
-    public function test_the_office_deletes_an_own_zone_with_its_claim(): void
+    public function test_the_office_deletes_an_own_zone_with_its_presences(): void
     {
-        app(Zones::class)->claim('Hal 3', $this->office);
+        app(Zones::class)->enter('Hal 3', $this->office);
         $key = $this->key('Hal 3');
 
         Livewire::test(ZonesPage::class)->callTableAction('delete_zone', $key)->assertNotified('Zone deleted');
 
         $this->assertNull(Zone::where('name', 'Hal 3')->first());
-        $this->assertSame(0, ZoneClaim::count());
+        $this->assertSame(0, ZonePresence::count());
         $this->assertSame(['Bestelwagen', 'Hal 4', 'Magazijn 1'], $this->names(Livewire::test(ZonesPage::class)));
     }
 
@@ -288,7 +320,7 @@ class ZonesPanelTest extends TestCase
 
     public function test_the_texts_exist_in_the_four_languages(): void
     {
-        $keys = ['navigation_label', 'title', 'description', 'name_taken', 'name_is_cafca', 'progress', 'fields.name', 'fields.total', 'fields.counted', 'fields.claimed_by', 'fields.claimed_since', 'fields.last_counted_at', 'types.own', 'actions.create', 'notifications.deleted_title', 'modal.delete_description'];
+        $keys = ['navigation_label', 'title', 'description', 'name_taken', 'name_is_cafca', 'progress', 'fields.name', 'fields.total', 'fields.counted', 'fields.present', 'present_item', 'fields.last_counted_at', 'types.own', 'actions.create', 'notifications.deleted_title', 'modal.delete_description'];
 
         foreach (['en', 'nl', 'fr', 'de'] as $locale) {
             foreach ($keys as $key) {

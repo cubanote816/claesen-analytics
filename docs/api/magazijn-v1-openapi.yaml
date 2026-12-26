@@ -168,7 +168,7 @@ paths:
           description: >-
             MAG-24: only the products of this zone (the name of a CAFCA warehouse or of an own zone, any case; see `GET /zones`).
             A product belongs to the zone equal to its shown `warehouse`. Combines with `search`, `filter` and `counted_since`.
-            MAG-25: needs no claim — it is how the app lets somebody look at a zone («Bekijken») without taking it.
+            MAG-25: needs no presence — it is how the app lets somebody look at a zone («Bekijken») without taking it.
             An unknown zone gives an empty list.
           schema: { type: string, maxLength: 100 }
         - name: page
@@ -302,14 +302,16 @@ paths:
         "429": { $ref: "#/components/responses/TooManyRequests" }
   /zones:
     get:
-      summary: The zones with their progress, claim and last count (rate limit 120/min)
+      summary: The zones with their progress, who is present and last count (rate limit 120/min)
       description: >-
         MAG-24: a zone is identified by its `name`. `type` `cafca` = a warehouse of the CAFCA mirror (the list `GET /warehouses`
         returns); `own` = a zone the office made in the panel (only the active ones; never the name of a CAFCA warehouse).
         A product belongs to the zone equal to its shown `warehouse` (CAFCA's, or the one of its app location). `total` = the
         active products of the zone; `counted` = how many have a `last_counted` (from `counted_since` on when it is given).
-        `claim` = who holds the zone ("Ik tel") while the claim is active, else null; `mine` is true for the current holder
-        (a guest: the CAFCA user the session chose). `last_counted` = the most recent count of any product of the zone, else null.
+        MAG-26: `present` = the people working in the zone now («Jan werkt hier»), active ones only (last activity within
+        `MAGAZIJN_ZONE_PRESENCE_MINUTES`, default 15), newest activity first; `[]` when nobody; replaces the MAG-24 `claim`.
+        `mine` is true for the current user (a guest: the CAFCA user the session chose). `last_counted` = the most recent count of
+        any product of the zone, else null; with `counted_since` only counts on or after that day (null when none since).
         Sorted by name (natural order). Nothing here is written to CAFCA.
       parameters:
         - $ref: "#/components/parameters/CountedSince"
@@ -331,28 +333,81 @@ paths:
                     type: own
                     total: 12
                     counted: 4
-                    claim: { by: "Jan", since: "2026-12-24T10:00:00+01:00", mine: false }
+                    present:
+                      - { by: "Jan", since: "2026-12-24T10:00:00+01:00", last_active: "2026-12-24T10:12:00+01:00", mine: false }
                     last_counted: { at: "2026-12-24T10:12:00+01:00", by: "Jan" }
                   - name: Magazijn
                     type: cafca
                     total: 310
                     counted: 0
-                    claim: null
+                    present: []
                     last_counted: null
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /zones/{name}/presence:
+    post:
+      summary: Mark me present in a zone ("Ik tel hier", rate limit 60/min)
+      description: >-
+        MAG-26: marks the current user (a guest: the chosen CAFCA user, so two guests are two people) as working in the zone, or
+        refreshes it. Several people can be in one zone at once; nothing is ever refused (no 409, no force). A presence is shown
+        while its last activity is at most `presence_minutes` (`MAGAZIJN_ZONE_PRESENCE_MINUTES`, default 15) old; every count the
+        person saves on a product of the zone refreshes it (a count never creates a presence by itself). `since` is when the person
+        came (kept while the presence is active). `name` is the zone name in any case (URL-encoded); an unknown or inactive zone is
+        404. Needs the X-XSRF-TOKEN header.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Everybody present in the zone now (active ones, newest activity first), me included.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [present]
+                properties:
+                  present:
+                    type: array
+                    items: { $ref: "#/components/schemas/ZonePresence" }
+              example:
+                present:
+                  - { by: "Jan", since: "2026-12-24T10:00:00+01:00", last_active: "2026-12-24T10:12:00+01:00", mine: true }
+                  - { by: "Ann", since: "2026-12-24T09:50:00+01:00", last_active: "2026-12-24T10:02:00+01:00", mine: false }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown (or inactive) zone.
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+    delete:
+      summary: Leave a zone ("Zone loslaten", rate limit 60/min)
+      description: >-
+        MAG-26: removes only the current user's presence. 204 also when there is none (or it already expired). Never 403; 404
+        unknown zone. Needs the X-XSRF-TOKEN header.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Left, or nothing to remove.
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown (or inactive) zone.
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /zones/{name}/claim:
     post:
-      summary: Take a zone ("Ik tel", rate limit 60/min)
+      deprecated: true
+      summary: DEPRECATED — alias of `POST /zones/{name}/presence` (rate limit 60/min)
       description: >-
-        MAG-24: puts the soft claim of the zone on the current user (a guest: on the chosen CAFCA user, so two guests are two
-        holders). A claim ends `claim_minutes` (`MAGAZIJN_ZONE_CLAIM_MINUTES`, default 30) minutes after its last activity; every
-        count the holder saves on a product of the zone is activity. The holder claiming again keeps `since` and restarts the
-        time. A zone held by somebody else answers 409 `zone_claimed` with who and since, unless `force` is true (the app asks
-        first, "Toch overnemen"). `name` is the zone name in any case (URL-encoded); an unknown or inactive zone is 404.
-        Needs the X-XSRF-TOKEN header.
+        MAG-26: the MAG-24 claim, kept for one release so an older app build does not break. It marks the current user present
+        exactly like `POST /zones/{name}/presence` and never answers 409 (`force` is accepted and ignored). The answer keeps the old
+        shape: `claim` = my own presence. Use `/presence`.
       parameters:
         - name: name
           in: path
@@ -365,46 +420,29 @@ paths:
             schema:
               type: object
               properties:
-                force: { type: boolean, default: false, description: Take the zone over although somebody else holds it. }
-            example: { force: true }
+                force: { type: boolean, default: false, description: Ignored. }
       responses:
         "200":
-          description: The zone is held by the current user now.
+          description: I am present in the zone now.
           content:
             application/json:
               schema:
                 type: object
                 required: [claim]
                 properties:
-                  claim: { $ref: "#/components/schemas/ZoneClaim" }
-              example: { claim: { by: "Jan", since: "2026-12-24T10:00:00+01:00", mine: true } }
+                  claim: { $ref: "#/components/schemas/ZonePresence" }
+              example: { claim: { by: "Jan", since: "2026-12-24T10:00:00+01:00", last_active: "2026-12-24T10:00:00+01:00", mine: true } }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404":
           description: Unknown (or inactive) zone.
-        "409":
-          description: Somebody else holds the zone and `force` was not true. The claim stays as it was.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [error, claim]
-                properties:
-                  error: { type: string, enum: [zone_claimed] }
-                  claim:
-                    type: object
-                    required: [by, since]
-                    properties:
-                      by: { type: string, nullable: true }
-                      since: { type: string, format: date-time }
-              example: { error: zone_claimed, claim: { by: "Jan", since: "2026-12-24T10:00:00+01:00" } }
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
     delete:
-      summary: Let go of a zone ("Zone loslaten", rate limit 60/min)
+      deprecated: true
+      summary: DEPRECATED — alias of `DELETE /zones/{name}/presence` (rate limit 60/min)
       description: >-
-        MAG-24: only the holder can. 204 also when nobody holds the zone (or the claim already expired): there is nothing to
-        release. 403 when somebody else holds it (the claim stays); 404 unknown zone. Needs the X-XSRF-TOKEN header.
+        MAG-26: removes only the current user's presence; 204 also when there is none; never 403. Use `/presence`.
       parameters:
         - name: name
           in: path
@@ -412,7 +450,7 @@ paths:
           schema: { type: string }
       responses:
         "204":
-          description: Released, or nothing to release.
+          description: Left, or nothing to remove.
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404":
@@ -1171,26 +1209,26 @@ components:
             MAG-24: true when the last count is an app count made by the current user, or, for a guest session, by the same
             CAFCA user the guest chose (guest attribution). Always false for `source` `cafca`. The app uses it for the
             "Already counted by ..." card instead of comparing the translated `by` text.
-    ZoneClaim:
+    ZonePresence:
       type: object
-      required: [by, since, mine]
+      required: [by, since, last_active, mine]
       properties:
         by: { type: string, nullable: true, description: 'The user''s name, or the short "Guest (LOGIN)" for a guest (MAG-25).' }
-        since: { type: string, format: date-time, description: When the current holder took the zone. }
+        since: { type: string, format: date-time, description: When the person came to the zone. }
+        last_active: { type: string, format: date-time, description: Their last activity in the zone (marking it or a count there). }
         mine: { type: boolean }
     Zone:
       type: object
-      required: [name, type, total, counted, claim, last_counted]
+      required: [name, type, total, counted, present, last_counted]
       properties:
         name: { type: string }
         type: { type: string, enum: [cafca, own] }
         total: { type: integer, description: Active products of the zone. }
         counted: { type: integer, description: Products of the zone with a `last_counted` (on or after `counted_since` when given). }
-        claim:
-          nullable: true
-          description: The active claim; null when nobody holds the zone (or it expired).
-          allOf:
-            - $ref: "#/components/schemas/ZoneClaim"
+        present:
+          type: array
+          description: The people working in the zone now (active presences only, newest activity first); empty when nobody.
+          items: { $ref: "#/components/schemas/ZonePresence" }
         last_counted:
           type: object
           nullable: true

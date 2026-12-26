@@ -50,10 +50,10 @@ return [
         'cap' => (int) env('MAGAZIJN_HISTORY_CAP', 500000),
     ],
 
-    // MAG-24 S3: «Ik tel: <zone>», the soft claim of a zone while somebody counts it.
+    // MAG-26 S3: «X werkt hier», who is present in a zone (replaces the MAG-24 claim; nothing is ever blocked).
     'zones' => [
-        // The claim expires this many minutes after its last activity (a count of the holder in the zone is activity).
-        'claim_minutes' => (int) env('MAGAZIJN_ZONE_CLAIM_MINUTES', 30),
+        // A presence is shown while its last activity is at most this many minutes old (a count of that person in the zone is activity).
+        'presence_minutes' => (int) env('MAGAZIJN_ZONE_PRESENCE_MINUTES', 15),
     ],
 
     // KNX-85: writing the counted stock back to CAFCA (one stock-take per article, signed by the user).
