@@ -8,6 +8,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\FieldOps\Exceptions\ReplacementClientUuidReplay;
 use Modules\FieldOps\Models\FoMaintenanceRecord;
 use Modules\FieldOps\Models\FoMaintenanceType;
 use Modules\FieldOps\Models\Luminaire;
@@ -18,13 +19,28 @@ class LuminaireReplacementService
     /**
      * @param  array<string, mixed>  $data
      * @return array{previous: Luminaire, current: Luminaire, maintenance: FoMaintenanceRecord}
+     *
+     * @throws ReplacementClientUuidReplay when `client_uuid` is already held by a luminaire (nothing written)
      */
     public function replace(Luminaire $luminaire, array $data, ?int $userId): array
     {
+        $clientUuid = ($data['client_uuid'] ?? null) ?: null;
+
         try {
-            return DB::transaction(function () use ($luminaire, $data, $userId): array {
+            return DB::transaction(function () use ($luminaire, $data, $userId, $clientUuid): array {
                 /** @var Luminaire $previous */
                 $previous = Luminaire::query()->lockForUpdate()->findOrFail($luminaire->id);
+
+                // CLA-874: a concurrent retry may have committed this uuid after the controller's
+                // pre-check. Re-check under the lock and abort before writing; the controller
+                // resolves 200/409.
+                if ($clientUuid !== null) {
+                    $holder = Luminaire::withTrashed()->where('client_uuid', $clientUuid)->first();
+
+                    if ($holder !== null) {
+                        throw new ReplacementClientUuidReplay($holder);
+                    }
+                }
 
                 if ($previous->removed_at !== null || $previous->active_position_id === null) {
                     throw ValidationException::withMessages([
@@ -69,6 +85,7 @@ class LuminaireReplacementService
                     'active_position_id' => $position->id,
                     'frame_position' => $position->frame_position,
                     'serial_number' => $serialNumber,
+                    'client_uuid' => $clientUuid,
                     'frame_x' => $position->frame_x,
                     'frame_y' => $position->frame_y,
                     'scale_x' => $position->scale_x,

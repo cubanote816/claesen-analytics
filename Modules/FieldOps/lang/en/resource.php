@@ -292,6 +292,7 @@ return [
             'completed' => 'Luminaire replaced successfully',
             'already_replaced' => 'This luminaire is no longer the active installation at this position.',
             'serial_taken' => 'This serial number is already assigned to a luminaire. Enter the serial of the new physical luminaire.',
+            'client_uuid_conflict' => 'A replacement or luminaire with this client UUID already exists for another user or another luminaire and cannot be reused.',
             'history_title' => 'Installation history at this position',
             'history_copy' => 'Every physical luminaire installed at the same exact frame position.',
             'current' => 'Current',
