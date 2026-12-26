@@ -706,6 +706,13 @@ Antes de encender `DOCS_SEARCH_EMBEDDINGS` en producción: confirmar el alcance 
 **Estado:** desde CLA-878 los tres primeros lanzan una excepción en producción antes de escribir nada (`app()->environment('production')`); los seeders de QA y `core:qa-reset-environment` ya se negaban fuera de `local`/`testing`. `deploy.sh` solo ejecuta `migrate` y ningún camino automático ejecuta seeders. Los seeders de catálogo habituales **no** están bloqueados: no se ejecutan en producción por convención.
 **Regla:** el catálogo de producción se carga **una sola vez** con `FieldOpsInitialCatalogSeeder` (solo crea y solo en tablas vacías), por una persona y con su propio GO. **La carga no está hecha** (producción, 2026-12-26: catálogos a 0 salvo `fo_maintenance_types` = 2). Comando, comprobación y deshacer por ids: `docs/FieldOps/lightatlas-catalog-load.md`.
 
+## Cola `analysis` sin worker (CLA-879, 2026-12-26)
+
+- En producción `claesen-worker` (2 procesos) ejecuta `queue:work database --queue=default,mailing`. **Nadie escucha la cola `analysis`.**
+- `performance:sync-all` encolaba cada noche un `AuditProjectJob` (llamada a Gemini) por proyecto de CAFCA en `analysis`: 103 076 trabajos y un lote «Project Intelligence Audit» por noche sin procesar desde el 2026-04-21. Nunca se ejecutaron (sin coste de IA).
+- Desde CLA-879 esa auditoría nocturna está detrás de `performance.nightly_audit.enabled` (apagada por defecto). **No arranques un worker en `analysis`** mientras queden trabajos viejos: dispararía miles de llamadas a la IA. La limpieza de la cola vieja es un paso aparte con su propio GO.
+- Comprobación: `SELECT queue, COUNT(*) FROM jobs GROUP BY queue;` debe dar solo colas que algún worker escucha.
+
 ## Decisiones pendientes
 
 | Decisión | Contexto | Responsable |
