@@ -57,6 +57,8 @@
              KNX tests exercise the module. KnxFeatureFlagTest pins the default
              and flips the flag per case. -->
         <env name="KNX_ENABLED" value="true"/>
+        <!-- The shipped default; a local .env limit must not leak into KnxAiSpendEstimatorTest. -->
+        <env name="KNX_AI_DAILY_LIMIT_USD" value="0"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
