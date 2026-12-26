@@ -62,7 +62,7 @@ final class ZoneActions
                     ->native(false)
                     ->displayFormat('d/m/Y'),
             ])
-            ->action(function (array $data): void {
+            ->action(function (array $data, $livewire): void {
                 abort_unless(MagazijnAccess::allows(), 403);
 
                 $value = $data['inventory_since'] ?? null;
@@ -70,6 +70,15 @@ final class ZoneActions
                     Notification::make()->title(__('validation.date', ['attribute' => __('magazijn.inventory_since.label')]))->danger()->send();
 
                     return;
+                }
+
+                // The page's «Counted since» follows the new date at once (no reload needed before clicking a zone)
+                if (is_object($livewire) && property_exists($livewire, 'tableFilters')) {
+                    $day = app(InventorySince::class)->get();
+                    $livewire->tableFilters['counted_since']['counted_since'] = $day;
+                    if (property_exists($livewire, 'tableDeferredFilters') && is_array($livewire->tableDeferredFilters)) {
+                        $livewire->tableDeferredFilters['counted_since']['counted_since'] = $day;
+                    }
                 }
 
                 Notification::make()->title(__(filled($value) ? 'magazijn.inventory_since.saved' : 'magazijn.inventory_since.cleared'))->success()->send();

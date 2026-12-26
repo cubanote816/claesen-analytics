@@ -95,6 +95,7 @@ class ZonesPage extends BertelsStandaloneTablePage
             ->columns([
                 TextColumn::make('name')
                     ->label(__('magazijn.zones.fields.name'))
+                    ->width('220px')
                     ->weight('medium')
                     ->description(fn (array $record): ?string => $record['description'])
                     ->sortable(),

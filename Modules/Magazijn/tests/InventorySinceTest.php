@@ -189,6 +189,26 @@ class InventorySinceTest extends TestCase
     }
 
     // ---- S5: zone row → Stock
+    // Browser check (MAG-25): setting the date and clicking a row without reloading lost the date
+    public function test_setting_the_date_applies_it_to_the_page_filter_at_once(): void
+    {
+        $page = Livewire::test(ZonesPage::class)->callAction('inventory_since', ['inventory_since' => '2026-12-01']);
+
+        $this->assertSame('2026-12-01', LastCounted::date($page->instance()->getTableFilterState('counted_since')['counted_since'] ?? null));
+        $row = collect($page->instance()->getTableRecords())->first(fn (array $r) => $r['name'] === 'Magazijn 1');
+        parse_str((string) parse_url($page->instance()->getTable()->getRecordUrl($row), PHP_URL_QUERY), $query);
+        $this->assertSame('2026-12-01', $query['filters']['counted_since']['counted_since']);
+    }
+
+    // Browser check (MAG-25): the name column was 30px at 1500px and the badge covered the name
+    public function test_the_zone_name_column_has_a_minimum_width(): void
+    {
+        $width = Livewire::test(ZonesPage::class)->instance()->getTable()->getColumn('name')->getWidth();
+
+        $this->assertNotNull($width);
+        $this->assertGreaterThanOrEqual(200, (int) $width);
+    }
+
     public function test_a_zone_row_links_to_stock_filtered_by_the_zone_keeping_counted_since(): void
     {
         $page = Livewire::test(ZonesPage::class)->set('tableFilters.counted_since.counted_since', '2026-12-02 00:00:00');
