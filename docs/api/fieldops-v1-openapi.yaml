@@ -1146,7 +1146,9 @@ paths:
       - name: is_current
         in: query
         required: false
-        description: Current (not replaced) or historical.
+        description: >-
+          true: current installations only (not removed and on an active position, the same rule as the `is_current` field);
+          false: replaced or removed luminaires only. Omitted: both.
         schema: {type: boolean}
       - name: per_page
         in: query
