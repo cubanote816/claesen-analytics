@@ -17,7 +17,8 @@ use Tests\TestCase;
  * CLA-808: the Claesen sidebar's "Content & Website" group.
  *
  * - The Website cluster's four groups are top-level items (no "Website" item above them).
- * - A new "Apps" parent links to the other Claesen apps, Safety Hub marked as a demo.
+ * - A new "Apps" parent links to the other Claesen apps: Safety Hub and the new Claesen website
+ *   (marked as a demo). FIELDOPS and Client are hidden for now (2026-12-26).
  * - Nested leaves draw the tree marker (line + dot) next to their icon.
  *
  * Real HTTP GETs for the markup: the sidebar is panel layout, which only a full request renders.
@@ -27,8 +28,13 @@ final class ClaesenSidebarAppsTest extends TestCase
     use RefreshDatabase;
 
     private const APPS = [
-        'fieldops' => ['label' => 'FIELDOPS', 'url' => 'https://service.claesen-verlichting.be/app/login'],
         'safety_hub' => ['label' => 'Safety Hub', 'url' => 'https://safety.claesen-verlichting.be/'],
+        'website' => ['label' => 'Claesen website', 'url' => 'https://stage-claesen-v2.neluvora.com/'],
+    ];
+
+    /** Kept in the code but hidden from the sidebar. */
+    private const HIDDEN_APPS = [
+        'fieldops' => ['label' => 'FIELDOPS', 'url' => 'https://service.claesen-verlichting.be/app/login'],
         'client' => ['label' => 'Client', 'url' => 'https://client.claesen-verlichting.be/'],
     ];
 
@@ -60,7 +66,7 @@ final class ClaesenSidebarAppsTest extends TestCase
         return $apps;
     }
 
-    public function test_apps_is_a_parent_in_content_and_website_with_the_three_app_links(): void
+    public function test_apps_is_a_parent_in_content_and_website_with_safety_hub_and_the_website(): void
     {
         $apps = $this->appsItem();
 
@@ -68,7 +74,10 @@ final class ClaesenSidebarAppsTest extends TestCase
         $this->assertSame('heroicon-o-squares-2x2', $apps->getIcon());
         $this->assertNull($apps->getUrl(), 'Apps is a parent only: without a URL its links are always shown.');
 
-        $children = $apps->getChildItems();
+        $children = array_values(array_filter(
+            $apps->getChildItems(),
+            fn (NavigationItem $item): bool => $item->isVisible(),
+        ));
 
         $this->assertSame(
             array_column(self::APPS, 'label'),
@@ -81,10 +90,9 @@ final class ClaesenSidebarAppsTest extends TestCase
             $this->assertNotEmpty($children[$index]->getIcon(), "{$app['label']} needs an icon, like every leaf.");
         }
 
-        $this->assertSame(__('navigation.apps.demo'), $children[1]->getBadge(), 'Safety Hub is marked as a demo.');
+        $this->assertNull($children[0]->getBadge(), 'Safety Hub is no longer a demo.');
+        $this->assertSame(__('navigation.apps.demo'), $children[1]->getBadge(), 'The Claesen website is marked as a demo.');
         $this->assertSame('warning', $children[1]->getBadgeColor($children[1]->getBadge()));
-        $this->assertNull($children[0]->getBadge());
-        $this->assertNull($children[2]->getBadge());
     }
 
     public function test_the_apps_labels_exist_in_every_locale(): void
@@ -122,7 +130,12 @@ final class ClaesenSidebarAppsTest extends TestCase
             $this->assertStringContainsString('fi-sidebar-item-grouped-border', $button, "{$app['label']} lost its tree marker.");
         }
 
-        $this->assertStringContainsString(__('navigation.apps.demo'), $this->itemButton($html, self::APPS['safety_hub']['label']));
+        $this->assertStringContainsString(__('navigation.apps.demo'), $this->itemButton($html, self::APPS['website']['label']));
+        $this->assertStringNotContainsString(__('navigation.apps.demo'), $this->itemButton($html, self::APPS['safety_hub']['label']));
+
+        foreach (self::HIDDEN_APPS as $app) {
+            $this->assertStringNotContainsString('href="' . $app['url'] . '"', $html, "{$app['label']} must be hidden.");
+        }
 
         // Parents: icon only, no tree marker.
         foreach ([...array_map(WebsiteNavigationGroups::label(...), WebsiteNavigationGroups::all()), __('navigation.apps.label')] as $parent) {

@@ -14,7 +14,7 @@ Each admin panel manages its own website. The Claesen panel manages the Claesen 
 
 Where to find the screens:
 
-- **Claesen panel:** the menu group [[nav:navigation.groups.content_website]], with four sections: [[label:website.nav_groups.publishing]], [[label:website.nav_groups.content]], [[label:website.nav_groups.site_settings]] and [[label:website.nav_groups.inbox]]. Below them, [[nav:navigation.groups.content_website > navigation.apps.label]] links to the other Claesen apps (FIELDOPS, Safety Hub, still a demo, and Client); each opens in a new tab.
+- **Claesen panel:** the menu group [[nav:navigation.groups.content_website]], with four sections: [[label:website.nav_groups.publishing]], [[label:website.nav_groups.content]], [[label:website.nav_groups.site_settings]] and [[label:website.nav_groups.inbox]]. Below them, [[nav:navigation.groups.content_website > navigation.apps.label]] links to the other Claesen apps: Safety Hub and the new Claesen website (still a demo); each opens in a new tab.
 - **Electro Bertels panel:** the same menu group [[nav:navigation.groups.content_website]], with the same four sections: [[label:website.nav_groups.publishing]], [[label:website.nav_groups.content]], [[label:website.nav_groups.site_settings]] and [[label:website.nav_groups.inbox]]. The menu can be collapsed to icons with the arrow next to the logo; each page then shows its own icon and a tooltip, and an orange dot marks pages with something pending. The page content sections (Home, About…) are not part of the Electro Bertels site editor and are not listed.
 
 The short version: change a [setting](#site-settings) or a [project](#projects), save it, then [publish](#publishing). Visitors only see a change after it is published.
