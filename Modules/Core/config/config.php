@@ -1,12 +1,18 @@
 <?php
 
+$magazijnAppUrls = array_values(array_filter([
+    'http://localhost:5176/',
+    env('MAGAZIJN_APP_URL'),
+]));
+
 return [
     'name' => 'Core',
 
     // Email domain required for Azure OAuth login. Only employees with this domain
     // can be provisioned as backoffice users. Overridable via COMPANY_EMAIL_DOMAIN.
-    // CLA-464 (ADR D8): super_admin/admin must have a second factor set up before
-    // reaching the panel. Deliberately not env()-driven so production can't turn it
+    // CLA-464 (ADR D8), widened by CLA-684: every panel session not signed in
+    // through Microsoft must have a second factor set up before reaching the
+    // panel, whatever the role. Deliberately not env()-driven so production can't turn it
     // off by configuration; the test suite disables it in tests/TestCase.php.
     'panel_mfa_enforced' => true,
 
@@ -21,7 +27,14 @@ return [
         'https://lightcoral-whale-907350.hostingersite.com/safety/',
         'http://localhost:5173/',
         'http://localhost:5174/',
+        // KNX-79: Magazijn app origins (also allowlisted above for the OAuth redirect).
+        ...$magazijnAppUrls,
     ])),
+
+    // KNX-79: origins of the Magazijn app (Vite dev :5176 + MAGAZIJN_APP_URL in production).
+    // MicrosoftAuthController lets a non-Claesen user in only through one of these origins
+    // (and only with bertels panel access). Empty entries are dropped (fail-closed).
+    'magazijn_app_urls' => $magazijnAppUrls,
 
     /*
     |--------------------------------------------------------------------------

@@ -1,0 +1,39 @@
+{"question": "Hoe maak ik een nieuwe e-mailcampagne aan?", "expected": ["Mailing:nl:action-campaign-create"], "source": "draft"}
+{"question": "Wie moet een campagne goedkeuren voor ze verstuurd kan worden?", "expected": ["Mailing:nl:action-campaign-submit", "Mailing:nl:action-campaign-approve"], "source": "draft"}
+{"question": "Kan ik twee onderwerpregels tegen elkaar testen?", "expected": ["Mailing:nl:ab-test"], "source": "draft"}
+{"question": "Waar zie ik welke ontvangers interesse tonen en gebeld moeten worden?", "expected": ["Mailing:nl:hot-leads"], "source": "draft"}
+{"question": "Hoe zet ik de naam van de ontvanger in de e-mail?", "expected": ["Mailing:nl:template-tokens"], "source": "draft"}
+{"question": "Hoe voeg ik een nieuwe gebruiker toe aan de backoffice?", "expected": ["Core:nl:action-user-create", "Core:nl:account-types"], "source": "draft"}
+{"question": "Ik ben mijn wachtwoord vergeten, wat moet ik doen?", "expected": ["Core:nl:password-reset"], "source": "draft"}
+{"question": "Hoe meld ik iemand af op al zijn toestellen?", "expected": ["Core:nl:action-user-revokeSessions"], "source": "draft"}
+{"question": "Hoe geef ik een gebruiker een andere rol?", "expected": ["Core:nl:action-user-changeRoles", "Core:nl:roles"], "source": "draft"}
+{"question": "Een nieuwe collega heeft de activatiemail niet ontvangen.", "expected": ["Core:nl:action-user-resendActivationEmail"], "source": "draft"}
+{"question": "Hoe voeg ik een referentieproject toe aan de publieke website?", "expected": ["Website:nl:action-project-create", "Website:nl:projects"], "source": "draft"}
+{"question": "Mijn wijziging staat nog niet op de website. Hoe publiceer ik ze?", "expected": ["Website:nl:action-general-settings-page-publish_now", "Website:nl:action-project-publish_now"], "source": "draft"}
+{"question": "Hoe controleer ik de automatische vertalingen van een pagina?", "expected": ["Website:nl:action-translation-review-page-approve", "Website:nl:action-translation-review-page-retranslate"], "source": "draft"}
+{"question": "Een klant vraagt om zijn gegevens uit een adviesaanvraag te verwijderen.", "expected": ["Website:nl:action-consultation-request-erase"], "source": "draft"}
+{"question": "Waar wijzig ik de openingsuren op de website?", "expected": ["Website:nl:action-opening-hours-settings-page-save"], "source": "draft"}
+{"question": "Hoe maak ik een nieuwe veiligheidschecklist?", "expected": ["Safety:nl:action-checklist-create", "Safety:nl:checklists"], "source": "draft"}
+{"question": "Welke projecten missen een inspectie?", "expected": ["Safety:nl:compliance"], "source": "draft"}
+{"question": "De pdf van een inspectie is fout of ontbreekt.", "expected": ["Safety:nl:action-inspection-regenerate_pdf"], "source": "draft"}
+{"question": "Kan ik een inspectie archiveren en later terughalen?", "expected": ["Safety:nl:action-inspection-archive", "Safety:nl:action-inspection-restore"], "source": "draft"}
+{"question": "Hoe controleer ik welke projecten deze maand nog gefactureerd moeten worden?", "expected": ["Intelligence:nl:action-monthly-billing-control-page-run_guardian", "Intelligence:nl:billing-guardian"], "source": "draft"}
+{"question": "Wat doe ik met een facturatiewaarschuwing?", "expected": ["Intelligence:nl:alert-workflow"], "source": "draft"}
+{"question": "Hoeveel geven we uit aan AI en kan ik een limiet instellen?", "expected": ["Intelligence:nl:action-ai-usage-costs-page-set_budget", "Intelligence:nl:ai-usage"], "source": "draft"}
+{"question": "De gegevens uit Cafca lijken verouderd.", "expected": ["Intelligence:nl:action-mirror-sync-status-page-sync_all_manual", "Intelligence:nl:mirror-sync"], "source": "draft"}
+{"question": "Een klant meldt een defecte lamp. Hoe maak ik er een werkorder van?", "expected": ["FieldOps:nl:service-requests", "FieldOps:nl:action-fo-maintenance-request-convert"], "source": "draft"}
+{"question": "Hoe sluit ik een werkorder af die de technieker afgerond heeft?", "expected": ["FieldOps:nl:action-fo-maintenance-work-order-validateAndClose"], "source": "draft"}
+{"question": "Hoe meld ik als technieker dat een opdracht klaar is?", "expected": ["FieldOps:nl:action-my-work-orders-complete"], "source": "draft"}
+{"question": "Hoe registreer ik dat een armatuur vervangen werd?", "expected": ["FieldOps:nl:action-luminaire-replaceLuminaire"], "source": "draft"}
+{"question": "Wat betekent Niet geverifieerd naast een armatuurtype?", "expected": ["FieldOps:nl:ai-verification"], "source": "draft"}
+{"question": "Wat gebeurt er met de melding van de klant als ik een werkorder annuleer?", "expected": ["FieldOps:nl:action-fo-maintenance-work-order-cancel"], "source": "draft"}
+{"question": "Hoe maak ik een account aan voor iemand bij Electro Bertels?", "expected": ["BertelsUsers:nl:account-types", "BertelsUsers:nl:action-bertels-user-create"], "source": "draft"}
+{"question": "Een Bertels-gebruiker heeft nooit een wachtwoord gekozen. Kan ik de link opnieuw sturen?", "expected": ["BertelsUsers:nl:action-bertels-user-resendActivationEmail"], "source": "draft"}
+{"question": "Hoe blokkeer ik een Bertels-account meteen?", "expected": ["BertelsUsers:nl:action-bertels-user-edit", "BertelsUsers:nl:action-bertels-user-revokeSessions"], "source": "draft"}
+{"question": "Waarom is het gsm-nummer dat ik voor een medewerker invulde veranderd?", "expected": ["Employee:nl:erp", "Employee:nl:action-employee-sync"], "source": "draft"}
+{"question": "Waar zie ik hoeveel uren een medewerker vorige maand werkte?", "expected": ["Employee:nl:hours"], "source": "draft"}
+{"question": "Waarom kan ik de AI-analyse van een medewerker niet herberekenen?", "expected": ["Employee:nl:action-employee-refreshAi"], "source": "draft"}
+{"question": "Hoe verwijder ik een medewerker die vertrokken is?", "expected": ["Employee:nl:action-employee-delete"], "source": "draft"}
+{"question": "Wanneer worden de projectanalyses bijgewerkt?", "expected": ["Performance:nl:schedule"], "source": "draft"}
+{"question": "Hoe start ik een nieuwe AI-analyse voor een project?", "expected": ["Performance:nl:action-project-insight-ai_analysis"], "source": "draft"}
+{"question": "Kan ik de efficiëntiescore van een project vertrouwen?", "expected": ["Performance:nl:overview"], "source": "draft"}

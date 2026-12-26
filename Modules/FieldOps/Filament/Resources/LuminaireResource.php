@@ -4,7 +4,6 @@ namespace Modules\FieldOps\Filament\Resources;
 
 use BackedEnum;
 use Closure;
-use Livewire\Component as LivewireComponent;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -30,6 +29,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Livewire\Component as LivewireComponent;
 use Modules\FieldOps\Filament\Resources\Luminaires\Pages\CreateLuminaire;
 use Modules\FieldOps\Filament\Resources\Luminaires\Pages\EditLuminaire;
 use Modules\FieldOps\Filament\Resources\Luminaires\Pages\ListLuminaires;
@@ -42,6 +42,7 @@ use Modules\FieldOps\Models\LuminaireSubgroup;
 use Modules\FieldOps\Models\LuminaireType;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Services\FrameTerrainService;
 
 class LuminaireResource extends Resource
 {
@@ -147,6 +148,7 @@ class LuminaireResource extends Resource
                             $set('terrain_id', null);
                             $set('structure_id', null);
                             $set('luminaire_frame_id', null);
+                            $set('terrain_override_id', null);
                         })
                         // Required only on create: a brand new luminaire must resolve through
                         // the full hierarchy. On edit the frame is already valid and existing
@@ -165,6 +167,7 @@ class LuminaireResource extends Resource
                         ->afterStateUpdated(function (Set $set): void {
                             $set('structure_id', null);
                             $set('luminaire_frame_id', null);
+                            $set('terrain_override_id', null);
                         })
                         ->required(fn (string $operation): bool => $operation === 'create'),
                     Select::make('structure_id')
@@ -179,7 +182,10 @@ class LuminaireResource extends Resource
                         ->live()
                         ->dehydrated(false)
                         ->disabled(fn (Get $get) => blank($get('terrain_id')))
-                        ->afterStateUpdated(fn (Set $set) => $set('luminaire_frame_id', null))
+                        ->afterStateUpdated(function (Set $set): void {
+                            $set('luminaire_frame_id', null);
+                            $set('terrain_override_id', null);
+                        })
                         ->required(fn (string $operation): bool => $operation === 'create'),
                     Select::make('luminaire_frame_id')
                         ->label(__('fieldops::resource.luminaires.fields.frame'))
@@ -216,7 +222,15 @@ class LuminaireResource extends Resource
                         // propagate: Livewire only auto-converts a thrown ValidationException
                         // into the error bag at the request boundary, which doesn't exist when
                         // afterStateUpdated fires synchronously inside a test's fillForm().
-                        ->afterStateUpdated(function (Select $component, LivewireComponent $livewire): void {
+                        ->afterStateUpdated(function (mixed $state, Get $get, Set $set, Select $component, LivewireComponent $livewire): void {
+                            $currentOverride = $get('terrain_override_id');
+                            if ($currentOverride !== null && $currentOverride !== '') {
+                                $frameId = (int) ($state ?? 0);
+                                if ($frameId <= 0 || ! app(FrameTerrainService::class)->terrainBelongsToFrame((int) $currentOverride, $frameId)) {
+                                    $set('terrain_override_id', null);
+                                }
+                            }
+
                             try {
                                 $livewire->validateOnly($component->resolveRelativeStatePath('frame_position'));
                             } catch (ValidationException $exception) {
@@ -276,6 +290,42 @@ class LuminaireResource extends Resource
                             } catch (ValidationException $exception) {
                                 $livewire->setErrorBag($exception->validator->errors());
                             }
+                        }),
+                    Select::make('terrain_override_id')
+                        ->label(__('fieldops::resource.luminaires.fields.terrain_override'))
+                        ->helperText(__('fieldops::resource.luminaires.fields.terrain_override_helper'))
+                        ->options(function (Get $get): array {
+                            $frameId = (int) ($get('luminaire_frame_id') ?? 0);
+                            if ($frameId <= 0) {
+                                return [];
+                            }
+
+                            $allowedIds = app(FrameTerrainService::class)
+                                ->allowedTerrainIdsForFrame($frameId)
+                                ->all();
+
+                            if ($allowedIds === []) {
+                                return [];
+                            }
+
+                            return Terrain::whereIn('id', $allowedIds)
+                                ->get()
+                                ->mapWithKeys(fn (Terrain $t) => [$t->id => $t->name])
+                                ->all();
+                        })
+                        ->searchable()
+                        ->nullable()
+                        ->rule(function (Get $get): Closure {
+                            return function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                                if ($value === null || $value === '') {
+                                    return;
+                                }
+
+                                $frameId = (int) ($get('luminaire_frame_id') ?? 0);
+                                if ($frameId <= 0 || ! app(FrameTerrainService::class)->terrainBelongsToFrame((int) $value, $frameId)) {
+                                    $fail(__('fieldops::resource.luminaires.validation.terrain_override_not_on_frame'));
+                                }
+                            };
                         }),
                 ])->columns(2)->columnSpanFull()
                 ->visible(fn (Get $get): bool => filled($get('luminaire_type_id'))),

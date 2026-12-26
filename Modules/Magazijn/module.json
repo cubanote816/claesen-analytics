@@ -1,0 +1,8 @@
+{
+    "name": "Magazijn",
+    "alias": "magazijn",
+    "description": "Voorraadtelling per barcode",
+    "priority": 0,
+    "providers": ["Modules\\Magazijn\\Providers\\MagazijnServiceProvider"],
+    "files": []
+}

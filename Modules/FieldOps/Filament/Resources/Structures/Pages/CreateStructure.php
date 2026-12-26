@@ -2,15 +2,16 @@
 
 namespace Modules\FieldOps\Filament\Resources\Structures\Pages;
 
-use Filament\Resources\Pages\CreateRecord;
 use Filament\Notifications\Notification;
+use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Arr;
+use Livewire\Attributes\On;
 use Modules\FieldOps\Filament\Resources\StructureResource;
 use Modules\FieldOps\Filament\Support\FieldOpsBreadcrumbs;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Services\StructureHeightSync;
 use Modules\FieldOps\Services\StructureProximityService;
-use Livewire\Attributes\On;
 
 class CreateStructure extends CreateRecord
 {
@@ -32,9 +33,13 @@ class CreateStructure extends CreateRecord
             $terrainId ? Terrain::find($terrainId) : null,
         );
     }
+
     public ?array $lastSelectedLocation = null;
+
     public ?array $pendingFormData = null;
+
     public ?array $proximityMatch = null;
+
     public ?int $proximityBypassedStructureId = null;
 
     public function mount(): void
@@ -64,6 +69,14 @@ class CreateStructure extends CreateRecord
         $this->proximityMatch = null;
 
         unset($data['terrain_ids']);
+        if (($data['complex_id'] ?? null) === null && $this->terrainIds !== []) {
+            $deducedComplexId = Terrain::query()->whereKey($this->terrainIds[0])->value('complex_id');
+            if ($deducedComplexId !== null) {
+                $data['complex_id'] = (int) $deducedComplexId;
+            }
+        }
+
+        $data = StructureHeightSync::applyToPayload($data);
         $data['created_by_user_id'] = auth()->id();
 
         $nearbyStructure = $this->detectNearbyStructure($data);
@@ -172,6 +185,7 @@ class CreateStructure extends CreateRecord
     {
         if ($name === 'terrainIds') {
             $this->syncTerrainIdsToForm();
+
             return;
         }
 
@@ -200,6 +214,7 @@ class CreateStructure extends CreateRecord
             isset($data['lat']) ? (float) $data['lat'] : null,
             isset($data['lng']) ? (float) $data['lng'] : null,
             (int) config('fieldops.structure_proximity_warning_meters', 10),
+            isset($data['complex_id']) ? (int) $data['complex_id'] : null,
         );
 
         if ($match === null) {

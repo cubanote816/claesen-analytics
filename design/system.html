@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=1440">
+<title>Design system – Claesen back-office</title>
+<style>
+:root{--p50:#e0f7ff;--p100:#b3ecff;--p500:#00aeef;--p600:#009bd6;--p700:#0084b8;--p800:#006e99;--p900:#004866;
+--s100:#e9f599;--s500:#a5d610;--s900:#455a08;--d50:#fce0ef;--d500:#e6007e;--d700:#8a004c;
+--w100:#fff0b3;--w400:#fcd34d;--w800:#665200;--orange:#f97316;--ind:#0b0b0f;
+--g50:#f8f9fa;--g100:#f1f3f5;--g200:#e9ecef;--g300:#dee2e6;--g400:#adb5bd;--g500:#6c757d;--g600:#495057;--g700:#343a40;--g900:#14141b;--g950:#0b0b0f;
+--font:ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+--r-md:.375rem;--r-lg:.5rem;--r-xl:.75rem;--ring:0 0 0 1px rgba(11,11,15,.05);--sig:0 0 0 1px rgba(0,0,0,.05),0 10px 40px -10px rgba(0,0,0,.07)}
+*{box-sizing:border-box}
+body{margin:0;width:1440px;font-family:var(--font);font-size:.875rem;line-height:1.25rem;color:var(--g950);background:var(--g50)}
+a{color:var(--p800)}
+:focus-visible{outline:2px solid var(--p800);outline-offset:2px}
+.app{display:grid;grid-template-columns:272px 1fr;min-height:100%}
+.fi-sidebar{background:#fff;border-right:1px solid rgba(15,23,42,.08);padding:20px 16px;display:flex;flex-direction:column;gap:4px}
+.brand{font-weight:600;font-size:1.125rem;display:flex;align-items:center;gap:8px;padding:4px 8px 20px}
+.brand i{width:12px;height:12px;border-radius:3px;background:var(--p500);display:inline-block}
+.nav-group{font-size:.75rem;font-weight:600;color:var(--g600);text-transform:uppercase;letter-spacing:.06em;padding:16px 8px 4px}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px;border-radius:var(--r-lg);color:var(--g700);text-decoration:none;font-weight:500}
+.nav-item:hover{background:var(--g100)}
+.nav-item.active{background:var(--g100);color:var(--p800)}
+.fi-topbar{height:56px;background:#fff;border-bottom:1px solid rgba(15,23,42,.08);display:flex;align-items:center;justify-content:space-between;padding:0 32px;color:var(--g600)}
+.main{min-width:0}
+.content{padding:0 32px 40px}
+.crumbs{display:flex;gap:8px;color:var(--g600);font-size:.875rem;margin:16px 0 12px}
+.crumbs span:last-child{opacity:.75}
+.fi-page-header{display:flex;justify-content:space-between;align-items:flex-end;padding:4px 0 16px;gap:24px}
+h1{margin:0;font-size:1.875rem;line-height:2.25rem;font-weight:600;letter-spacing:-.02em;display:flex;align-items:center;gap:12px}
+.sub{color:var(--g600);margin:4px 0 0;font-size:1rem}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--r-md);font-size:.75rem;line-height:1rem;font-weight:600;white-space:nowrap}
+.b-primary{background:var(--p50);color:var(--p900)}
+.b-success{background:var(--s100);color:var(--s900)}
+.b-danger{background:var(--d50);color:var(--d700)}
+.b-warning{background:var(--w100);color:var(--w800)}
+.b-gray{background:var(--g100);color:var(--g700);box-shadow:inset 0 0 0 1px var(--g200)}
+.b-beta{background:var(--g950);color:#fff;letter-spacing:.08em;font-size:.6875rem}
+.fresh{display:inline-flex;gap:8px;align-items:center;color:var(--g600);font-size:.875rem}
+.fresh b{width:8px;height:8px;border-radius:50%;background:var(--s500);display:inline-block}
+.fi-section{background:#fff;border-radius:var(--r-xl);box-shadow:var(--ring);border:1px solid var(--g200);overflow:hidden}
+.sec-h{padding:16px 20px;border-bottom:1px solid var(--g200);display:flex;justify-content:space-between;align-items:center;gap:16px}
+.sec-h h2{margin:0;font-size:1.125rem;line-height:1.5rem;font-weight:600}
+.sec-h p{margin:2px 0 0;color:var(--g600);font-size:.875rem}
+.sec-b{padding:16px 20px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:.75rem;font-weight:600;color:var(--g600);text-transform:uppercase;letter-spacing:.04em;padding:10px 20px;background:var(--g50);border-bottom:1px solid var(--g200)}
+td{padding:12px 20px;border-bottom:1px solid var(--g200);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--g600)}
+.note{padding:12px 20px;background:var(--g50);border-top:1px solid var(--g200);color:var(--g600);font-size:.875rem}
+.honest{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:var(--r-xl);background:var(--w100);color:var(--w800);border:1px solid var(--w400);font-weight:500}
+.honest svg{flex:none;margin-top:2px}
+.stat{background:#fff;border-radius:var(--r-xl);box-shadow:var(--ring);border:1px solid var(--g200);padding:20px}
+.stat .l{color:var(--g600);font-weight:500}
+.stat .v{font-size:2.25rem;line-height:2.5rem;font-weight:600;letter-spacing:-.02em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.stat .d{color:var(--g600);font-size:.875rem}
+.stat.sig{background:var(--orange);border-color:var(--orange);color:var(--g950);box-shadow:var(--sig)}
+.stat.sig .l,.stat.sig .d{color:var(--g950)}
+.bar{display:grid;grid-template-columns:140px 1fr 64px;gap:12px;align-items:center;margin:10px 0}
+.track{height:14px;background:var(--g100);border-radius:7px;overflow:hidden}
+.fill{height:100%;border-radius:7px}
+.hbar{display:grid;grid-template-columns:1fr 120px 28px;gap:12px;align-items:center;padding:7px 0}
+.ct{height:8px;background:var(--g100);border-radius:4px;overflow:hidden}
+.ct i{display:block;height:100%;background:var(--p700);border-radius:4px}
+.sr{position:absolute;left:-9999px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+
+body{padding:40px;width:1440px}
+h1{margin-bottom:4px}h2{font-size:1.5rem;line-height:2rem;margin:40px 0 12px;font-weight:600}h3{font-size:.875rem;margin:16px 0 6px;color:var(--g600)}
+.scale{display:grid;grid-template-columns:repeat(11,1fr);border-radius:var(--r-lg);overflow:hidden}
+.scale div{padding:10px 6px;display:flex;flex-direction:column;gap:2px;font-size:.6875rem;height:64px}
+.sws{display:flex;gap:16px;flex-wrap:wrap}.sw{width:150px}.sw div{height:64px;border-radius:var(--r-lg);padding:8px;font-weight:600;font-size:.75rem;box-shadow:var(--ring)}
+code{font-size:.75rem;color:var(--g600)}
+.demo{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.mini-side{width:240px;background:#fff;border:1px solid rgba(15,23,42,.08);padding:12px;border-radius:var(--r-lg);display:flex;flex-direction:column;gap:4px}
+.btn{display:inline-block;padding:8px 14px;border-radius:var(--r-lg);font-weight:600;border:0;font:inherit;font-weight:600}
+.row2{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.tile{width:120px;height:72px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:.75rem}
+
+</style></head><body>
+<header><h1>Claesen back-office – design system</h1><p class="sub">Filament V5. Bronnen: theme.css, app.css, tailwind.config.js, DESIGN.md. Productie gebruikt Outfit (hier niet ingebed; systeemfont als vervanger).</p></header>
+<main>
+<h2>Kleuren</h2><h3>primary – Claesen Cyan</h3><div class="scale"><div style="background:#e0f7ff;color:#0b0b0f"><b>50</b><span>#e0f7ff</span></div><div style="background:#b3ecff;color:#0b0b0f"><b>100</b><span>#b3ecff</span></div><div style="background:#80dfff;color:#0b0b0f"><b>200</b><span>#80dfff</span></div><div style="background:#4dd2ff;color:#0b0b0f"><b>300</b><span>#4dd2ff</span></div><div style="background:#26c7ff;color:#0b0b0f"><b>400</b><span>#26c7ff</span></div><div style="background:#00aeef;color:#0b0b0f"><b>500</b><span>#00aeef</span></div><div style="background:#009bd6;color:#fff"><b>600</b><span>#009bd6</span></div><div style="background:#0084b8;color:#fff"><b>700</b><span>#0084b8</span></div><div style="background:#006e99;color:#fff"><b>800</b><span>#006e99</span></div><div style="background:#004866;color:#fff"><b>900</b><span>#004866</span></div><div style="background:#002a3d;color:#fff"><b>950</b><span>#002a3d</span></div></div><h3>success – Claesen Lime</h3><div class="scale"><div style="background:#f4facc;color:#0b0b0f"><b>50</b><span>#f4facc</span></div><div style="background:#e9f599;color:#0b0b0f"><b>100</b><span>#e9f599</span></div><div style="background:#deef66;color:#0b0b0f"><b>200</b><span>#deef66</span></div><div style="background:#d3ea33;color:#0b0b0f"><b>300</b><span>#d3ea33</span></div><div style="background:#c8e500;color:#0b0b0f"><b>400</b><span>#c8e500</span></div><div style="background:#a5d610;color:#0b0b0f"><b>500</b><span>#a5d610</span></div><div style="background:#8db70e;color:#fff"><b>600</b><span>#8db70e</span></div><div style="background:#75980c;color:#fff"><b>700</b><span>#75980c</span></div><div style="background:#5d790a;color:#fff"><b>800</b><span>#5d790a</span></div><div style="background:#455a08;color:#fff"><b>900</b><span>#455a08</span></div><div style="background:#2d3b05;color:#fff"><b>950</b><span>#2d3b05</span></div></div><h3>danger – Claesen Magenta</h3><div class="scale"><div style="background:#fce0ef;color:#0b0b0f"><b>50</b><span>#fce0ef</span></div><div style="background:#f9b3df;color:#0b0b0f"><b>100</b><span>#f9b3df</span></div><div style="background:#f680cd;color:#0b0b0f"><b>200</b><span>#f680cd</span></div><div style="background:#f34dbb;color:#0b0b0f"><b>300</b><span>#f34dbb</span></div><div style="background:#f026a9;color:#0b0b0f"><b>400</b><span>#f026a9</span></div><div style="background:#e6007e;color:#0b0b0f"><b>500</b><span>#e6007e</span></div><div style="background:#b80065;color:#fff"><b>600</b><span>#b80065</span></div><div style="background:#8a004c;color:#fff"><b>700</b><span>#8a004c</span></div><div style="background:#5c0032;color:#fff"><b>800</b><span>#5c0032</span></div><div style="background:#2e0019;color:#fff"><b>900</b><span>#2e0019</span></div><div style="background:#14000b;color:#fff"><b>950</b><span>#14000b</span></div></div><h3>warning – Claesen Amber</h3><div class="scale"><div style="background:#fff9e6;color:#0b0b0f"><b>50</b><span>#fff9e6</span></div><div style="background:#fff0b3;color:#0b0b0f"><b>100</b><span>#fff0b3</span></div><div style="background:#ffe780;color:#0b0b0f"><b>200</b><span>#ffe780</span></div><div style="background:#ffde4d;color:#0b0b0f"><b>300</b><span>#ffde4d</span></div><div style="background:#fcd34d;color:#0b0b0f"><b>400</b><span>#fcd34d</span></div><div style="background:#fcd34d;color:#0b0b0f"><b>500</b><span>#fcd34d</span></div><div style="background:#cca300;color:#fff"><b>600</b><span>#cca300</span></div><div style="background:#997a00;color:#fff"><b>700</b><span>#997a00</span></div><div style="background:#665200;color:#fff"><b>800</b><span>#665200</span></div><div style="background:#332900;color:#fff"><b>900</b><span>#332900</span></div><div style="background:#1a1400;color:#fff"><b>950</b><span>#1a1400</span></div></div><h3>gray (theme.css)</h3><div class="scale"><div style="background:#f8f9fa;color:#0b0b0f"><b>50</b><span>#f8f9fa</span></div><div style="background:#f1f3f5;color:#0b0b0f"><b>100</b><span>#f1f3f5</span></div><div style="background:#e9ecef;color:#0b0b0f"><b>200</b><span>#e9ecef</span></div><div style="background:#dee2e6;color:#0b0b0f"><b>300</b><span>#dee2e6</span></div><div style="background:#adb5bd;color:#0b0b0f"><b>400</b><span>#adb5bd</span></div><div style="background:#6c757d;color:#fff"><b>500</b><span>#6c757d</span></div><div style="background:#495057;color:#fff"><b>600</b><span>#495057</span></div><div style="background:#343a40;color:#fff"><b>700</b><span>#343a40</span></div><div style="background:#212529;color:#fff"><b>800</b><span>#212529</span></div><div style="background:#14141b;color:#fff"><b>900</b><span>#14141b</span></div><div style="background:#0b0b0f;color:#fff"><b>950</b><span>#0b0b0f</span></div></div>
+<h3>Overig</h3><div class="sws"><div class="sw"><div style="background:#f97316;color:#0b0b0f">claesen-orange</div><code>#f97316</code></div><div class="sw"><div style="background:#0b0b0f;color:#fff">industrial</div><code>#0b0b0f</code></div><div class="sw"><div style="background:#14141b;color:#fff">surface</div><code>#14141b</code></div><div class="sw"><div style="background:#1c1c28;color:#fff">surface-lighter</div><code>#1c1c28</code></div><div class="sw"><div style="background:#252533;color:#fff">border</div><code>#252533</code></div></div>
+<h2>Typografie</h2><div style="display:flex;gap:24px;align-items:baseline;margin:6px 0"><code style="width:120px">text-xs · .75rem</code><span style="font-size:.75rem">Belgische markt voor verlichting</span></div><div style="display:flex;gap:24px;align-items:baseline;margin:6px 0"><code style="width:120px">text-sm · .875rem</code><span style="font-size:.875rem">Belgische markt voor verlichting</span></div><div style="display:flex;gap:24px;align-items:baseline;margin:6px 0"><code style="width:120px">text-base · 1rem</code><span style="font-size:1rem">Belgische markt voor verlichting</span></div><div style="display:flex;gap:24px;align-items:baseline;margin:6px 0"><code style="width:120px">text-lg · 1.125rem</code><span style="font-size:1.125rem">Belgische markt voor verlichting</span></div><div style="display:flex;gap:24px;align-items:baseline;margin:6px 0"><code style="width:120px">text-xl · 1.25rem</code><span style="font-size:1.25rem">Belgische markt voor verlichting</span></div><div style="display:flex;gap:24px;align-items:baseline;margin:6px 0"><code style="width:120px">text-2xl · 1.5rem</code><span style="font-size:1.5rem">Belgische markt voor verlichting</span></div><div style="display:flex;gap:24px;align-items:baseline;margin:6px 0"><code style="width:120px">text-3xl · 1.875rem</code><span style="font-size:1.875rem">Belgische markt voor verlichting</span></div>
+<h2>Spacing, radius, schaduw</h2>
+<div class="row2"><code>spacing 0.25rem ×</code><div style="width:4px;height:24px;background:var(--p500)" title="1"></div><code>1</code><div style="width:8px;height:24px;background:var(--p500)" title="2"></div><code>2</code><div style="width:12px;height:24px;background:var(--p500)" title="3"></div><code>3</code><div style="width:16px;height:24px;background:var(--p500)" title="4"></div><code>4</code><div style="width:24px;height:24px;background:var(--p500)" title="6"></div><code>6</code><div style="width:32px;height:24px;background:var(--p500)" title="8"></div><code>8</code></div>
+<div class="row2" style="margin-top:16px"><div class="tile" style="border-radius:.125rem;box-shadow:var(--ring)">xs .125rem</div><div class="tile" style="border-radius:.25rem;box-shadow:var(--ring)">sm .25rem</div><div class="tile" style="border-radius:.375rem;box-shadow:var(--ring)">md .375rem</div><div class="tile" style="border-radius:.5rem;box-shadow:var(--ring)">lg .5rem</div><div class="tile" style="border-radius:.75rem;box-shadow:var(--ring)">xl .75rem</div></div>
+<div class="row2" style="margin-top:16px"><div class="tile" style="width:200px;border-radius:.75rem;box-shadow:var(--sig)">shadow-signature</div><div class="tile" style="width:200px;border-radius:.75rem;background:#14141b;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 20px 50px -12px rgba(0,0,0,.6)">shadow-signature-dark</div><div class="tile" style="width:200px;border-radius:.75rem;box-shadow:inset 0 0 20px rgba(249,115,22,.05),var(--ring)">inner-glow-orange</div></div>
+<h2>Componenten</h2>
+<div class="demo">
+<div><h3>Sidebar</h3><div class="mini-side"><div class="nav-group" style="padding-top:0">Kansen</div><a class="nav-item" href="#">Opportuniteiten</a><a class="nav-item active" href="#">Belgische markt <span class="badge b-beta">BETA</span></a></div>
+<h3>Page header</h3><div class="crumbs" style="margin:0"><span>Kansen</span><span>›</span><span>Belgische markt</span></div><div style="font-size:1.875rem;font-weight:600;letter-spacing:-.02em">Belgische markt</div></div>
+<div><h3>Badges</h3><div class="row2"><span class="badge b-primary">Info</span><span class="badge b-success">Goedgekeurd</span><span class="badge b-warning">In behandeling</span><span class="badge b-danger">Risico</span><span class="badge b-gray">Neutraal</span><span class="badge b-beta">BETA</span></div>
+<h3>Knoppen</h3><div class="row2"><button class="btn" style="background:var(--p800);color:#fff">Primair</button><button class="btn" style="background:var(--s500);color:var(--g950)">Succes</button><button class="btn" style="background:var(--d700);color:#fff">Gevaar</button><button class="btn" style="background:var(--w400);color:var(--g950)">Waarschuwing</button></div>
+<h3>Stat cards</h3><div class="row2"><div class="stat" style="width:170px"><div class="l">Open</div><div class="v">60</div></div><div class="stat sig" style="width:170px"><div class="l">Signature</div><div class="v">3,7×</div></div></div></div>
+<div><h3>Sectie met tabel</h3><section class="fi-section"><div class="sec-h"><h2 style="margin:0;font-size:1.125rem">Contracten</h2></div><table><thead><tr><th>Datum</th><th>Op TED?</th></tr></thead><tbody><tr><td class="num">26-01-2026</td><td><span class="badge b-warning">Enkel op BOSA</span></td></tr><tr><td class="num">03-06-2026</td><td><span class="badge b-gray">Ook op TED</span></td></tr></tbody></table></section></div>
+</div></main>
+</body></html>

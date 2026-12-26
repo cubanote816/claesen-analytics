@@ -22,8 +22,8 @@ class Laravel13ModulesCompatibilityTest extends TestCase
 {
     /** @var list<string> */
     private const EXPECTED_MODULES = [
-        'Analytics', 'Cafca', 'Core', 'Employee', 'FieldOps', 'Intelligence', 'Knx',
-        'Mailing', 'Performance', 'Prospects', 'Safety', 'Website',
+        'Analytics', 'BertelsCafca', 'Cafca', 'Core', 'Employee', 'FieldOps', 'Intelligence', 'Knx',
+        'Magazijn', 'Mailing', 'Opportunities', 'Performance', 'Prospects', 'Safety', 'Website',
     ];
 
     public function test_laravel_modules_is_on_the_v13_line(): void

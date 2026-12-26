@@ -525,6 +525,11 @@ Donde:
 - El endpoint de baja acepta requests POST automáticos (RFC 8058 one-click)
 - Se verifica con un cliente de correo que soporta one-click unsubscribe
 
+#### Limitación conocida (Microsoft Graph)
+- `MicrosoftGraphTransport` envía JSON, y Graph solo admite headers `x-` en `internetMessageHeaders`; el envío MIME descarta headers personalizados.
+- `List-Unsubscribe` se entrega mapeándolo a `singleValueExtendedProperties` `String 0x1045` (PidTagListUnsubscribe), que Exchange emite como header (Microsoft Q&A 2128545).
+- `List-Unsubscribe-Post` (RFC 8058 one-click) **no se puede enviar** vía Graph: el transport no lo reenvía, así que el one-click POST no está disponible hoy; solo funcionan los enlaces https/mailto.
+
 ---
 
 ### MAI-012 — Campaign workflow — estados + aprobación
@@ -570,6 +575,22 @@ Nadie puede lanzar una campaña sin que un `admin` o `campaign_manager` la aprue
 - Aperturas duplicadas en < 30 segundos del mismo IP se ignoran (Apple MPP mitigation)
 - El evento se guarda con `metadata.user_agent` completo
 
+#### Corrección dominio público (CLA-654/656)
+La URL del píxel y de los clics se genera con `ExecuteCampaignJob::trackingUrl()`,
+que usa `config('mailing.tracking_domain')` (var `MAILING_TRACKING_DOMAIN`) como
+base y cae a `APP_URL` si está vacía. Antes se usaba `route()` absoluto, que
+emitía el host interno `APP_URL` (p. ej. `backoffice.claesen.local`): los
+destinatarios externos no podían resolverlo, por eso las aperturas daban 0 y los
+clics fallaban con `DNS_PROBE_FINISHED_NXDOMAIN`. **Requisito de infra:** el
+dominio de `MAILING_TRACKING_DOMAIN` debe enrutar `/mailing/track/*` hacia esta
+app Laravel; si apunta a otro sitio, los links darán 404. El valor de producción
+es `https://service.claesen-verlichting.be` (`www.` es el sitio de marketing y
+devuelve 404 en esas rutas; `backend.` ya no existe). Las dos rutas se exponen
+con el snippet `infrastructure/nginx/sbapu03/snippets/mailing-tracking.conf`,
+incluido en el vhost de `service.`; el orden de puesta en marcha está en
+`docs/ai/production-readiness.md` → «Dominio público de tracking».
+Tests: `tests/Feature/TrackingDomainTest.php`.
+
 ---
 
 ### MAI-014 — Tracking click redirect
@@ -593,6 +614,9 @@ Nadie puede lanzar una campaña sin que un `admin` o `campaign_manager` la aprue
 - El redirect llega a la URL original en < 200ms
 - El evento `clicked` se registra correctamente
 - Un hash inválido hace redirect a `config('app.url')` sin error 500
+
+> Nota CLA-654/656: los enlaces de clic del body se reescriben usando el dominio
+> público `MAILING_TRACKING_DOMAIN` (ver corrección en MAI-013), no `APP_URL`.
 
 ---
 

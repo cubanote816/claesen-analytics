@@ -2,10 +2,11 @@
 
 namespace Modules\Website\Observers;
 
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Modules\Website\Models\Project;
 use Modules\Website\Jobs\GenerateGalleryMediaMetadataJob;
+use Modules\Website\Models\Announcement;
+use Modules\Website\Models\Project;
 use Modules\Website\Services\StaticSitePublicationService;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class MediaObserver
 {
@@ -15,6 +16,14 @@ class MediaObserver
 
     public function saved(Media $media): void
     {
+        // CLA-790 / S5: an announcement image is build content too; it only
+        // marks the site dirty (no focal point, no AI metadata).
+        if ($media->model_type === Announcement::class) {
+            $this->publicationService->markContentChanged($media->model?->site_id);
+
+            return;
+        }
+
         if ($media->model_type !== Project::class) {
             return;
         }
@@ -31,22 +40,23 @@ class MediaObserver
 
         if ($media->collection_name === 'gallery') {
             // Gallery saves: dispatch AI metadata job first.
-            // That job calls requestRebuild() in its finally block after
-            // caption/alt are generated — avoids a rebuild before metadata lands.
+            // That job marks the site dirty in its finally block, after caption/alt are
+            // generated — so the pending flag is not raised before the metadata lands.
             GenerateGalleryMediaMetadataJob::dispatch($media->id);
+
             return;
         }
 
         // featured_image, detail_gallery, or any future collection.
-        $this->publicationService->requestRebuild($media->model?->site_id, 'content_changed');
+        $this->publicationService->markContentChanged($media->model?->site_id);
     }
 
     public function deleted(Media $media): void
     {
-        if ($media->model_type !== Project::class) {
+        if (! in_array($media->model_type, [Project::class, Announcement::class], true)) {
             return;
         }
 
-        $this->publicationService->requestRebuild($media->model?->site_id, 'content_changed');
+        $this->publicationService->markContentChanged($media->model?->site_id);
     }
 }

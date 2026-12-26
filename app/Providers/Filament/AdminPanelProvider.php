@@ -3,7 +3,7 @@
 namespace App\Providers\Filament;
 
 use Filament\Auth\MultiFactor\App\AppAuthentication;
-use Filament\Auth\MultiFactor\Email\EmailAuthentication;
+use Modules\Core\Filament\Auth\EmailAuthenticationWithBrand;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -41,25 +41,104 @@ class AdminPanelProvider extends PanelProvider
                 view('prospects::filament.prospects.floating-mailing-button')->render() .
                     view('core::filament.sidebar-scroll-restore')->render() .
                     view('core::filament.session-expired-modal')->render() .
-                    \Illuminate\Support\Facades\Blade::render("@livewire('session-keeper')"),
+                    \Illuminate\Support\Facades\Blade::render("@livewire('session-keeper')") .
+                    \Illuminate\Support\Facades\Blade::render("@livewire('campaign-progress-watcher')"),
             );
 
             FilamentView::registerRenderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE,
-                static fn(): string => view('core::filament.auth.microsoft-login-errors')->render(),
+                static fn(): string => view('core::filament.auth.login-alerts')->render(),
             );
 
+            // CLA-646: Microsoft is the team's usual sign-in method, so it renders BEFORE the
+            // email/password form (login-alerts, registered above, stays first so a failed-login
+            // banner is always on top). Global hook: one registration covers both panels.
             FilamentView::registerRenderHook(
-                PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
+                PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE,
                 static fn(): string => view('core::filament.auth.microsoft-login-button')->render(),
             );
 
-            // CLA-580 — split-screen brand panel, scoped to the login page only
-            // (never on other fi-simple-layout pages) via the login route name.
+            // CLA-646: the static «wrong panel?» hint (CLA-611) was removed. RedirectToAccessiblePanel
+            // (bound as the login LoginResponse) already handles the case it existed for: valid
+            // credentials on the wrong panel are authenticated and silently redirected to the right
+            // one, with or without MFA. The static hint only added doubt to every correct-panel
+            // visitor, which is what this ticket's headline change set out to remove. Do not re-add it
+            // without re-checking whether RedirectToAccessiblePanel still covers the failure mode.
+
+            // CLA-603 — split-screen login from the approved mockup (now the dual-brand
+            // two-panel auth layout of odd/tasks/backoffice-auth-redesign.md). Registered
+            // here because FilamentView::registerRenderHook is global and this
+            // provider is already where the backoffice's cross-panel render hooks
+            // live: the gate below covers EVERY panel's auth screens (login,
+            // logout, password reset, MFA challenge) — admin *and* bertels. The
+            // theme restyles .fi-simple-layout itself, so it and the brand column
+            // must share the exact same gate.
+            $isAuthScreen = static fn (): bool => (bool) request()?->routeIs('filament.*.auth.*');
+
             FilamentView::registerRenderHook(
                 PanelsRenderHook::SIMPLE_LAYOUT_START,
-                static fn(): string => request()?->routeIs('filament.admin.auth.login')
+                static fn(): string => $isAuthScreen()
                     ? view('core::filament.auth.brand-panel')->render()
+                    : '',
+            );
+
+            // Plain <style> instead of Tailwind utilities on purpose: the bertels
+            // panel has no ->viteTheme(), so utilities used only by the login views
+            // are never generated there — the 416px Microsoft icon of CLA-603 was
+            // exactly that (h-5 w-5 resolved to nothing).
+            FilamentView::registerRenderHook(
+                PanelsRenderHook::HEAD_END,
+                static fn(): string => $isAuthScreen()
+                    ? view('core::filament.auth.login-theme')->render()
+                    : '',
+            );
+
+            // CLA-601 — the mockup's sign-in column is deliberately light
+            // regardless of the panel's own dark default (admin sets
+            // ->defaultThemeMode(Dark)): a real two-tone split (dark brand / light
+            // functional form), not a uniformly dark page. Filament's own base
+            // (non-dark) theme is already a coherent, accessible light design.
+            //
+            // Two narrower fixes were tried first and empirically failed (kept here
+            // so the next person doesn't retry them): a one-shot
+            // classList.remove('dark') at HEAD_END, and overriding the
+            // --default-theme-mode CSS custom property the base layout also sets.
+            // Both lose the race against vendor/filament/filament/resources/js/
+            // dark-mode.js, which re-adds the class from an Alpine.effect()
+            // reacting to Alpine.store('theme') — that effect (re)runs once Alpine
+            // initialises, which in this app's HTML only happens once livewire.js's
+            // own <script src> tag executes, itself emitted by Livewire AFTER any
+            // renderHook content (verified via curl on the raw response: our hook's
+            // markup is on an earlier line than that script tag, in every hook
+            // position tried, including BODY_END) — so nothing we render can run
+            // its own classList mutation later than Alpine's.
+            // A MutationObserver sidesteps the ordering fight entirely: it fires on
+            // every future mutation of <html>'s class attribute, however many times
+            // something else re-adds 'dark', for as long as this page lives —
+            // correct regardless of exactly when Alpine boots. Never touches
+            // localStorage/Alpine.store, so it's a display-only override scoped to
+            // the auth screens; the rest of the app keeps whatever the user's own
+            // theme preference actually is.
+            FilamentView::registerRenderHook(
+                PanelsRenderHook::HEAD_END,
+                static fn(): string => $isAuthScreen()
+                    ? <<<'HTML'
+                        <script>
+                            (function () {
+                                var html = document.documentElement;
+                                var strip = function () {
+                                    if (html.classList.contains('dark')) {
+                                        html.classList.remove('dark');
+                                    }
+                                };
+                                strip();
+                                new MutationObserver(strip).observe(html, {
+                                    attributes: true,
+                                    attributeFilter: ['class'],
+                                });
+                            })();
+                        </script>
+                        HTML
                     : '',
             );
 
@@ -126,23 +205,37 @@ HTML
             ->id('admin')
             ->path('')
             ->login(\Modules\Core\Filament\Pages\Auth\Login::class)
-            ->databaseNotifications()
+            // CLA-603: the mockup's forgot/reset screens, backed by this
+            // project's own reset mechanism (PasswordResetService) instead of
+            // Filament's password_reset_tokens broker — see the pages' docblocks.
+            ->passwordReset(
+                \Modules\Core\Filament\Pages\Auth\RequestPasswordReset::class,
+                \Modules\Core\Filament\Pages\Auth\ResetPassword::class,
+            )
+            ->databaseNotifications(livewireComponent: \App\Livewire\DatabaseNotificationsPerPanel::class)
             ->databaseNotificationsPolling('30s')
-            // CLA-464 (ADR D8): required only for super_admin/admin, not every
-            // internal role with panel access — see the middleware's own
-            // docblock for why the role gate lives there and not in a Closure
-            // passed to requiresMultiFactorAuthentication() (evaluated once at
-            // boot, no per-request user). Only covers the local-password login
-            // path (Modules\Core\Filament\Pages\Auth\Login already carries
-            // Filament's MFA challenge verbatim, CLA-363); Azure OAuth logins
-            // (MicrosoftAuthController) bypass this entirely — that path would
-            // need Azure Conditional Access, outside this repo.
+            // CLA-464 (ADR D8), widened by CLA-684: required for every role
+            // whose session was not signed in through Microsoft — see the
+            // middleware's own docblock for why that decision lives there and
+            // not in a Closure passed to requiresMultiFactorAuthentication()
+            // (evaluated once at boot, no per-request session). Applies to the local-password login
+            // (Modules\Core\Filament\Pages\Auth\Login carries Filament's MFA
+            // challenge verbatim, CLA-363) and its set-up requirement. Sessions
+            // signed in through MicrosoftAuthController carry a server-side
+            // marker (Modules\Core\Support\AuthenticatedVia) and skip both:
+            // Entra ID is their second factor, which the tenant enforces
+            // outside this repo (Conditional Access / Security Defaults).
             ->multiFactorAuthentication([
                 AppAuthentication::make(),
-                EmailAuthentication::make(),
+                EmailAuthenticationWithBrand::make(),
             ])
-            ->multiFactorAuthenticationRequiredMiddlewareName(\Modules\Core\Http\Middleware\EnsureAdminRoleMultiFactorAuthenticationIsEnabled::class)
+            ->multiFactorAuthenticationRequiredMiddlewareName(\Modules\Core\Http\Middleware\EnsureLocalPasswordMultiFactorAuthenticationIsEnabled::class)
             ->requiresMultiFactorAuthentication()
+            // CLA-868: reload the page when a Livewire request meets the deploy's 503 page.
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => view('filament.shared.maintenance-reload')->render(),
+            )
             ->navigationGroups([
                 NavigationGroup::make('Workforce & Performance')
                     ->label(fn () => __('navigation.groups.workforce_performance'))
@@ -156,18 +249,28 @@ HTML
                 NavigationGroup::make('Safety & VCA')
                     ->label(fn () => __('navigation.groups.safety_vca'))
                     ->icon('heroicon-o-shield-check'),
+                // CLA-808: no group icon on purpose. With a group icon and a collapsible sidebar,
+                // Filament strips every item's icon (sidebar/group.blade.php), and this group's
+                // parents (Publishing, Content, Site settings, Inbox, Apps) must show theirs. The
+                // expanded sidebar hides group icons anyway (sidebar-density); collapsed, each
+                // item shows its own icon instead of a group dropdown.
                 NavigationGroup::make('Content & Website')
-                    ->label(fn () => __('navigation.groups.content_website'))
-                    ->icon('heroicon-o-globe-alt'),
+                    ->label(fn () => __('navigation.groups.content_website')),
+                // CLA-810: no group icon, like Content & Website (CLA-808): with one, Filament strips
+                // the item icons and the AI Management parent would lose its own.
                 NavigationGroup::make('Intelligence Hub')
-                    ->label(fn () => __('navigation.groups.intelligence_hub'))
-                    ->icon('heroicon-o-sparkles'),
+                    ->label(fn () => __('navigation.groups.intelligence_hub')),
                 NavigationGroup::make('Field Operations')
                     ->label(fn () => __('navigation.groups.field_operations'))
                     ->icon('heroicon-o-wrench-screwdriver'),
                 NavigationGroup::make('User Management')
                     ->label(fn () => __('navigation.groups.user_management'))
                     ->icon('heroicon-o-cog-6-tooth'),
+                // CLA-693: one user guide per module (Modules/<Module>/Filament/Pages).
+                \App\Filament\Documentation\ModuleDocumentationPage::panelNavigationGroup()
+                    ->icon('heroicon-o-document-text'),
+                \App\Filament\Guides\Ets6ProjectArchiveGuide::panelNavigationGroup()
+                    ->icon('heroicon-o-book-open'),
             ])
             ->colors([
                 'primary' => Color::hex('#00aeef'), // Claesen Cyan
@@ -180,6 +283,11 @@ HTML
             ->font('Outfit')
             ->sidebarCollapsibleOnDesktop()
             ->collapsibleNavigationGroups()
+            // CLA-643: compact sidebar density, shared with the bertels panel (DESIGN.md).
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): string => view('filament.shared.sidebar-density')->render(),
+            )
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,
                 fn (): string => view('core::filament.organization-indicator')->render(),
@@ -228,6 +336,8 @@ HTML
             })
             ->pages([
                 Dashboard::class,
+                // Guides & Procedures: shared with the bertels panel, so registered explicitly.
+                \App\Filament\Guides\Ets6ProjectArchiveGuide::class,
             ])
             ->widgets([
                 // Default widgets removed to clean up the dashboard
@@ -265,27 +375,46 @@ HTML
                 Authenticate::class,
             ])
             ->spa()
+            // The audited panel switch is a redirect into the other panel. As a Livewire navigate the
+            // old <head> is merged, not replaced, so the other panel's theme CSS leaks across.
+            ->spaUrlExceptions(['*/switch-panel/*'])
             ->defaultThemeMode(\Filament\Enums\ThemeMode::Dark)
             ->navigationItems([
-                NavigationItem::make(fn () => __('website.v1_demo_link'))
-                    ->url('https://backend.claesen-verlichting.be/', shouldOpenInNewTab: true)
-                    ->icon('heroicon-o-arrow-top-right-on-square')
+                // CLA-808: the other Claesen apps, after the four Website groups. No URL on the
+                // parent, so the sidebar always shows its links. Replaces the old loose
+                // "Website V1 (Demo)" and "Claesen safety" links.
+                NavigationItem::make(fn () => __('navigation.apps.label'))
+                    ->icon('heroicon-o-squares-2x2')
                     ->group(fn () => __('navigation.groups.content_website'))
-                    ->sort(10),
-                NavigationItem::make(fn () => __('website.safety_pwa_link'))
-                    ->url('https://service.claesen-verlichting.be/', shouldOpenInNewTab: true)
-                    ->icon('heroicon-o-shield-check')
-                    ->group(fn () => __('navigation.groups.content_website'))
-                    ->sort(11),
-                // F1/P4+P6 (CLA-460 cont.): audited panel-switch selector.
-                // Ungrouped on purpose — a cross-cutting super_admin action,
-                // not Website content. No real Bertels user exists yet (D10),
-                // so this stays gated to super_admin until P5/P7.
-                NavigationItem::make(fn () => __('navigation.switch_to_bertels'))
-                    ->url(fn () => route('core.switch-panel', ['panel' => 'bertels', 'from' => 'admin']))
-                    ->icon('heroicon-o-building-office-2')
-                    ->visible(fn () => auth()->user()?->hasRole('super_admin'))
-                    ->sort(100),
+                    ->sort(10)
+                    // 2026-12-26: only Safety Hub and the new website are shown; FIELDOPS and
+                    // Client stay here, hidden, until they are ready. Filament only filters
+                    // hidden top-level items, so hidden children are dropped here.
+                    ->childItems(array_values(array_filter([
+                        NavigationItem::make('FIELDOPS')
+                            ->url('https://service.claesen-verlichting.be/app/login', shouldOpenInNewTab: true)
+                            ->icon('heroicon-o-wrench-screwdriver')
+                            ->hidden()
+                            ->sort(1),
+                        NavigationItem::make('Safety Hub')
+                            ->url('https://safety.claesen-verlichting.be/', shouldOpenInNewTab: true)
+                            ->icon('heroicon-o-shield-check')
+                            ->sort(2),
+                        NavigationItem::make('Claesen website')
+                            ->url('https://stage-claesen-v2.neluvora.com/', shouldOpenInNewTab: true)
+                            ->icon('heroicon-o-globe-alt')
+                            ->badge(fn () => __('navigation.apps.demo'), color: 'warning')
+                            ->sort(3),
+                        NavigationItem::make('Client')
+                            ->url('https://client.claesen-verlichting.be/', shouldOpenInNewTab: true)
+                            ->icon('heroicon-o-building-office-2')
+                            ->hidden()
+                            ->sort(4),
+                    ], fn (NavigationItem $item): bool => $item->isVisible()))),
+                // CLA-810: Intelligence Hub › AI Management › AI Providers, AI Usage & Costs.
+                \Modules\Intelligence\Filament\Navigation\AiManagementNavigation::item(),
+                // CLA-644: switching panels lives in the company selector in the topbar,
+                // not among navigation items. The audited route and guard are unchanged.
             ]);
     }
 }

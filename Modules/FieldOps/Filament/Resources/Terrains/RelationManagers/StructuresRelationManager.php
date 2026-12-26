@@ -10,6 +10,8 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Modules\FieldOps\Filament\Resources\StructureResource;
+use Modules\FieldOps\Models\Structure;
+use Modules\FieldOps\Services\FrameTerrainService;
 
 /**
  * Terrain belongsToMany Structure (fo_structure_terrain) — same pivot as
@@ -63,12 +65,18 @@ class StructuresRelationManager extends RelationManager
                     ->icon('heroicon-m-plus')
                     ->button()
                     ->color('primary')
-                    ->url(StructureResource::getUrl('create', [
+                    // CLA-751: resolved at render, once Filament has set the owner record.
+                    ->url(fn (): string => StructureResource::getUrl('create', [
                         'terrain_ids' => [$this->getOwnerRecord()->getKey()],
                     ])),
             ])
             ->recordActions([
-                DetachAction::make(),
+                DetachAction::make()
+                    ->after(function (Structure $record): void {
+                        $versionBefore = max((int) ($record->version ?? 1), 1);
+                        app(FrameTerrainService::class)->clearDetachedTerrainsForStructure($record, [$this->getOwnerRecord()->getKey()]);
+                        $record->bumpVersionIfUnchanged($versionBefore);
+                    }),
             ]);
     }
 }

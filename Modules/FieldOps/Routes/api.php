@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Core\Http\Middleware\SetLocaleFromHeader;
+use Modules\FieldOps\Http\Controllers\AssignableEmployeeController;
 use Modules\FieldOps\Http\Controllers\CatalogController;
 use Modules\FieldOps\Http\Controllers\ClientContactController;
 use Modules\FieldOps\Http\Controllers\ClientPortalInfrastructureController;
@@ -20,7 +22,7 @@ use Modules\FieldOps\Http\Controllers\StructureController;
 use Modules\FieldOps\Http\Controllers\TerrainController;
 use Modules\FieldOps\Http\Middleware\EnforceFieldOpsTenantAccess;
 
-Route::middleware(['auth:sanctum', \Modules\Core\Http\Middleware\SetLocaleFromHeader::class, EnforceFieldOpsTenantAccess::class, 'organization:claesen'])
+Route::middleware(['auth:sanctum', SetLocaleFromHeader::class, EnforceFieldOpsTenantAccess::class, 'organization:claesen'])
     ->prefix('v1/fieldops')->group(function () {
         // External client portal: a deliberately read-only, reduced topology projection.
         Route::get('/client-portal/infrastructure', [ClientPortalInfrastructureController::class, 'index']);
@@ -40,8 +42,10 @@ Route::middleware(['auth:sanctum', \Modules\Core\Http\Middleware\SetLocaleFromHe
         Route::get('/clients/{foClient}/contacts', [ClientContactController::class, 'index']);
         Route::patch('/clients/{foClient}/contacts/{user}', [ClientContactController::class, 'update']);
 
-        // Complexes
+        // Complexes (literal /map MUST stay registered before /{complex})
+        Route::get('/complexes/map', [ComplexController::class, 'map']);
         Route::get('/complexes', [ComplexController::class, 'index']);
+        Route::get('/complexes/{complex}/map', [ComplexController::class, 'detailMap']);
         Route::get('/complexes/{complex}', [ComplexController::class, 'show']);
         Route::put('/complexes/{complex}', [ComplexController::class, 'update']);
         Route::patch('/complexes/{complex}', [ComplexController::class, 'update']);
@@ -58,6 +62,10 @@ Route::middleware(['auth:sanctum', \Modules\Core\Http\Middleware\SetLocaleFromHe
         Route::put('/terrains/{terrain}', [TerrainController::class, 'update']);
         Route::patch('/terrains/{terrain}', [TerrainController::class, 'update']);
         Route::delete('/terrains/{terrain}', [TerrainController::class, 'destroy']);
+        Route::put('/terrains/{terrain}/outline', [TerrainController::class, 'putOutline']);
+        Route::get('/terrains/{terrain}/outlines', [TerrainController::class, 'outlines']);
+        Route::post('/terrains/{terrain}/archive', [TerrainController::class, 'archive']);
+        Route::post('/terrains/{terrain}/restore', [TerrainController::class, 'restore']);
 
         // Structures
         Route::get('/structures', [StructureController::class, 'index']);
@@ -66,6 +74,8 @@ Route::middleware(['auth:sanctum', \Modules\Core\Http\Middleware\SetLocaleFromHe
         Route::put('/structures/{structure}', [StructureController::class, 'update']);
         Route::patch('/structures/{structure}', [StructureController::class, 'update']);
         Route::delete('/structures/{structure}', [StructureController::class, 'destroy']);
+        Route::put('/structures/{structure}/terrains/{terrain}', [StructureController::class, 'attachTerrain']);
+        Route::delete('/structures/{structure}/terrains/{terrain}', [StructureController::class, 'detachTerrain']);
 
         // LuminaireFrames
         Route::get('/luminaire-frames', [LuminaireFrameController::class, 'index']);
@@ -84,6 +94,8 @@ Route::middleware(['auth:sanctum', \Modules\Core\Http\Middleware\SetLocaleFromHe
             ->middleware('throttle:10,1');
 
         // Luminaires
+        // Luminaire index (CLA-578) — tenant-scoped listing for the Assets screen.
+        Route::get('/luminaires', [LuminaireController::class, 'index']);
         Route::post('/luminaires', [LuminaireController::class, 'store']);
         Route::get('/luminaires/{luminaire}', [LuminaireController::class, 'show']);
         Route::put('/luminaires/{luminaire}', [LuminaireController::class, 'update']);
@@ -128,16 +140,30 @@ Route::middleware(['auth:sanctum', \Modules\Core\Http\Middleware\SetLocaleFromHe
         // completed maintenance records are produced only after backoffice validation.
         Route::post('/luminaires/{luminaire}/maintenance-work-orders', [MaintenanceWorkOrderController::class, 'storeForLuminaire']);
         Route::post('/electrical-boards/{electricalBoard}/maintenance-work-orders', [MaintenanceWorkOrderController::class, 'storeForElectricalBoard']);
+        Route::post('/structures/{structure}/maintenance-work-orders', [MaintenanceWorkOrderController::class, 'storeForStructure']);
+        Route::post('/terrains/{terrain}/maintenance-work-orders', [MaintenanceWorkOrderController::class, 'storeForTerrain']);
         // Self-service: create a work order already executed by whoever creates it (self-assigned,
         // closed in the same transaction) — no separate start/submit/validate actors.
         Route::post('/luminaires/{luminaire}/maintenance-work-orders/execute', [MaintenanceWorkOrderController::class, 'executeForLuminaire']);
         Route::post('/electrical-boards/{electricalBoard}/maintenance-work-orders/execute', [MaintenanceWorkOrderController::class, 'executeForElectricalBoard']);
+        // Employees a planner can assign work to (CLA-866): same rule as the assignment check.
+        Route::get('/assignable-employees', [AssignableEmployeeController::class, 'index']);
+        // The paginated list and every literal below must stay registered before the {workOrder} wildcard.
+        Route::get('/maintenance-work-orders', [MaintenanceWorkOrderController::class, 'index']);
         Route::get('/maintenance-work-orders/assigned', [MaintenanceWorkOrderController::class, 'assigned']);
         // Must stay registered before the {workOrder} wildcard below — a literal path
         // registered after a wildcard is never reached (CLA-405: this route was missing
         // entirely, and "history" was silently swallowed by {workOrder} as a bogus ID).
         Route::get('/maintenance-work-orders/history', [MaintenanceWorkOrderController::class, 'history']);
+        // Reporting (CLA-578). Like /history above, these literal paths must stay
+        // registered before the {workOrder} wildcard or they are never reached.
+        Route::get('/maintenance-work-orders/stats', [MaintenanceWorkOrderController::class, 'stats']);
+        Route::get('/maintenance-work-orders/export', [MaintenanceWorkOrderController::class, 'export']);
         Route::get('/maintenance-work-orders/{workOrder}', [MaintenanceWorkOrderController::class, 'show']);
+        Route::patch('/maintenance-work-orders/{workOrder}/planning', [MaintenanceWorkOrderController::class, 'updatePlanning']);
+        // Manual client visit notice (CLA-866, L61): admin or project manager in scope, never automatic.
+        Route::post('/maintenance-work-orders/{workOrder}/notify-client', [MaintenanceWorkOrderController::class, 'notifyClient'])
+            ->name('fieldops.work-orders.notify-client');
         Route::post('/maintenance-work-orders/{workOrder}/start', [MaintenanceWorkOrderController::class, 'start']);
         Route::post('/maintenance-work-orders/{workOrder}/submit', [MaintenanceWorkOrderController::class, 'submit']);
         Route::post('/maintenance-work-orders/{workOrder}/return', [MaintenanceWorkOrderController::class, 'returnForCorrection'])

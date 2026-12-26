@@ -3,9 +3,13 @@
 namespace App\Providers;
 
 use App\Contracts\MarketingCampaignInterface;
+use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
+use Modules\Core\Support\MailBrand;
 use Modules\Mailing\Exceptions\MailConfigurationException;
 use Modules\Mailing\Services\MicrosoftGraphMailer;
 use Modules\Mailing\Services\SaaSMailer;
@@ -41,6 +45,15 @@ class AppServiceProvider extends ServiceProvider
         if ($globalTo = config('mail.always_to')) {
             Mail::alwaysTo($globalTo);
         }
+
+        // El nombre de la empresa del envío en curso (ver MailBrand) se limpia acá.
+        // `MessageSending` llega DESPUÉS de que el cuerpo se renderizó —demasiado tarde
+        // para este correo— pero ANTES del siguiente envío, así que limpiar acá es
+        // justo lo que impide que una empresa herede el nombre de la anterior.
+        Event::listen(MessageSending::class, static fn () => MailBrand::forget());
+        // A send that throws before MessageSending never clears the state; a worker
+        // starting its next job must not inherit it.
+        Event::listen(\Illuminate\Queue\Events\JobProcessing::class, static fn () => MailBrand::forget());
 
 
         // F1/P5c of the multi-organization program (ADR D5,
@@ -93,11 +106,22 @@ class AppServiceProvider extends ServiceProvider
         // las peticiones proxied desde sbapu03 vía túnel también llegan con ese mismo Host
         // (backoffice.claesen.local, forzado por proxy_set_header en sbapu03) pero con
         // REMOTE_ADDR 127.0.0.1 — esas deben seguir usando MEDIA_URL para los visitantes públicos.
-        if (! $this->app->runningInConsole()
-            && request()->getHost() === parse_url(config('app.url'), PHP_URL_HOST)
-            && request()->ip() !== '127.0.0.1'
-        ) {
+        if (! $this->app->runningInConsole() && self::servesLocalStorageUrls(request())) {
             config(['filesystems.disks.public.url' => rtrim(config('app.url'), '/').'/storage']);
         }
+    }
+
+    /**
+     * Whether this request is a direct LAN request to the backoffice host.
+     *
+     * Reads the connection address, not ip(): since CLA-661 the tunnel hop is a
+     * trusted proxy, so ip() returns the public visitor behind it, who must keep
+     * MEDIA_URL. ip() would only stay correct here because boot() happens to run
+     * before the TrustProxies middleware.
+     */
+    public static function servesLocalStorageUrls(Request $request): bool
+    {
+        return $request->getHost() === parse_url(config('app.url'), PHP_URL_HOST)
+            && $request->server('REMOTE_ADDR') !== '127.0.0.1';
     }
 }

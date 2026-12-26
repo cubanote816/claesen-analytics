@@ -12,6 +12,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Modules\FieldOps\Filament\Resources\ElectricalBoardResource;
 use Modules\FieldOps\Models\ElectricalBoard;
+use Modules\FieldOps\Support\FieldOpsIdempotency;
 
 /**
  * Complex belongsToMany ElectricalBoard (fo_electrical_board_structure) — same pivot as
@@ -63,7 +64,8 @@ class ElectricalBoardsRelationManager extends RelationManager
                     ->button()
                     ->icon('heroicon-m-plus')
                     ->color('primary')
-                    ->url(ElectricalBoardResource::getUrl('create', [
+                    // CLA-751: resolved at render, once Filament has set the owner record.
+                    ->url(fn (): string => ElectricalBoardResource::getUrl('create', [
                         'complex_id' => $this->getOwnerRecord()->getKey(),
                     ])),
                 Action::make('attach')
@@ -117,13 +119,23 @@ class ElectricalBoardsRelationManager extends RelationManager
                                 ->all()),
                     ])
                     ->action(function (array $data): void {
-                        $this->getOwnerRecord()->electricalBoards()->syncWithoutDetaching([
+                        $changes = $this->getOwnerRecord()->electricalBoards()->syncWithoutDetaching([
                             $data['recordId'],
                         ]);
+
+                        if (FieldOpsIdempotency::syncChanged($changes)) {
+                            $board = ElectricalBoard::find($data['recordId']);
+                            if ($board) {
+                                $board->bumpVersionIfUnchanged(max((int) ($board->version ?? 1), 1));
+                            }
+                        }
                     }),
             ])
             ->recordActions([
-                DetachAction::make(),
+                DetachAction::make()
+                    ->after(function (ElectricalBoard $record): void {
+                        $record->bumpVersionIfUnchanged(max((int) ($record->version ?? 1), 1));
+                    }),
             ]);
     }
 }

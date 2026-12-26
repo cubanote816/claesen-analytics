@@ -9,10 +9,13 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Mockery;
 use Modules\Prospects\DataObjects\NormalizedClub;
 use Modules\Prospects\DataSource\RbfaGraphqlSource;
 use Modules\Prospects\Models\Prospect;
+use Modules\Prospects\Models\ProspectLocation;
+use Modules\Prospects\Models\Region;
 use Modules\Prospects\Models\SyncHistory;
 use Tests\TestCase;
 
@@ -373,5 +376,285 @@ class SyncRbfaGraphqlCommandTest extends TestCase
         $this->assertSame('Surviving Club '.self::CLUB_OK, $survivor->name);
 
         $this->assertSame('failed', $this->history()->status);
+    }
+
+    // -------------------------------------------------------------------------
+    // CLA-655 — reconcile with existing clubs, fill-only
+    // -------------------------------------------------------------------------
+
+    /** @param array<string, array<string, mixed>> $infoByClub */
+    private function fakeClubs(array $infoByClub): void
+    {
+        Http::fake([
+            'datalake-prod2018.rbfa.be/*' => function (Request $request) use ($infoByClub) {
+                $body = json_decode($request->body(), true) ?: [];
+
+                if (($body['operationName'] ?? null) === 'GetSeriesRankings') {
+                    return Http::response($this->seriesRankingsPayload(array_keys($infoByClub)));
+                }
+
+                return Http::response($this->clubInfoPayload($infoByClub[$body['variables']['clubId']]));
+            },
+        ]);
+    }
+
+    private function legacyProspect(array $attributes): Prospect
+    {
+        return Prospect::create(array_replace([
+            'type' => 'football_club', 'federation' => 'VL-VV', 'language' => 'nl', 'external_id' => null,
+            'region_id' => Region::firstOrCreate(['name' => 'Overige'], ['slug' => 'overige'])->id,
+        ], $attributes));
+    }
+
+    private function snapshot(): array
+    {
+        return [
+            Prospect::query()->orderBy('id')->get()->toArray(),
+            ProspectLocation::query()->orderBy('id')->get()->toArray(),
+        ];
+    }
+
+    private function warningMessages(): string
+    {
+        $warnings = array_filter($this->history()->logs ?? [], fn (array $e) => $e['type'] === 'warning');
+
+        return implode("\n", array_column($warnings, 'message'));
+    }
+
+    public function test_s4_province_hint_sets_region_when_postal_code_is_missing(): void
+    {
+        config(['rbfa.provinces' => ['Limburg' => ['CHP_TEST1']]]);
+        $this->fakeClubs([self::CLUB_OK => ['name' => 'No Postal Club']]);
+
+        $this->runCommand();
+
+        $this->assertSame('Limburg', Prospect::query()->where('name', 'No Postal Club')->firstOrFail()->region->name);
+    }
+
+    public function test_s1_legacy_club_is_reused_not_duplicated_and_keeps_null_external_id(): void
+    {
+        $legacy = $this->legacyProspect(['name' => 'Legacy Club', 'vat_number' => '0123.456.789']);
+        $this->fakeClubs([self::CLUB_OK => [
+            'name' => 'Renamed Upstream', 'vatNumber' => 'BE0123456789', 'postalCode' => '2000',
+            'contacts' => [['mail' => 'club@legacy.test']],
+        ]]);
+
+        $this->runCommand();
+
+        $this->assertDatabaseCount('prospects_prospects', 1);
+        $fresh = $legacy->fresh();
+        $this->assertNull($fresh->external_id);
+        $this->assertSame('Legacy Club', $fresh->name);
+        $this->assertSame('Antwerpen', $fresh->region->name);
+        $this->assertDatabaseHas('prospects_locations', ['prospect_id' => $legacy->id, 'email' => 'club@legacy.test']);
+    }
+
+    public function test_s6_ambiguous_legacy_and_skipped_location_are_recorded_as_sync_events(): void
+    {
+        $this->legacyProspect(['name' => 'Twin Club']);
+        $this->legacyProspect(['name' => 'Twin Club']);
+        $holder = $this->legacyProspect(['name' => 'Holder']);
+        ProspectLocation::create(['prospect_id' => $holder->id, 'contact_type' => 'headquarters', 'address' => 'x', 'email' => 'taken@club.test']);
+        $this->fakeClubs([
+            self::CLUB_FAIL => ['name' => 'Twin Club'],
+            self::CLUB_OK => ['name' => 'Colliding Club', 'contacts' => [['mail' => 'taken@club.test']]],
+        ]);
+
+        $this->runCommand();
+
+        $warnings = $this->warningMessages();
+        $this->assertStringContainsString('VL-RBFA-'.self::CLUB_FAIL, $warnings);
+        $this->assertStringContainsString('VL-RBFA-'.self::CLUB_OK.'::hq', $warnings);
+        $this->assertStringContainsString('taken@club.test', $warnings);
+        $this->assertDatabaseHas('prospects_prospects', ['external_id' => 'VL-RBFA-'.self::CLUB_OK]);
+        $this->assertDatabaseMissing('prospects_prospects', ['external_id' => 'VL-RBFA-'.self::CLUB_FAIL]);
+        $this->assertDatabaseCount('prospects_prospects', 4);
+
+        // An ambiguous club is neither persisted nor failed.
+        $messages = array_column($this->history()->logs ?? [], 'message');
+        $this->assertStringContainsString('processed 1 | persisted 1 | failed 0', implode("\n", $messages));
+    }
+
+    public function test_s5_existing_location_email_collision_is_recorded_as_email_skipped(): void
+    {
+        $holder = $this->legacyProspect(['name' => 'Holder']);
+        ProspectLocation::create(['prospect_id' => $holder->id, 'contact_type' => 'headquarters', 'address' => 'x', 'email' => 'taken@club.test']);
+        $existing = $this->legacyProspect(['name' => 'Known Club', 'external_id' => 'VL-RBFA-'.self::CLUB_OK]);
+        ProspectLocation::create([
+            'prospect_id' => $existing->id, 'external_id' => 'VL-RBFA-'.self::CLUB_OK.'::hq',
+            'contact_type' => 'headquarters', 'address' => 'Kept 1',
+        ]);
+        $this->fakeClubs([self::CLUB_OK => ['name' => 'Known Club', 'contacts' => [['mail' => 'taken@club.test', 'phone' => '012']]]]);
+
+        $this->runCommand();
+
+        $warnings = $this->warningMessages();
+        $this->assertStringContainsString('Email taken@club.test skipped', $warnings);
+        $this->assertStringContainsString('VL-RBFA-'.self::CLUB_OK.'::hq', $warnings);
+        $this->assertStringNotContainsString('Location VL-RBFA', $warnings);
+        $this->assertDatabaseHas('prospects_locations', ['prospect_id' => $existing->id, 'email' => null, 'phone' => '012']);
+    }
+
+    public function test_s8_running_the_same_sync_twice_creates_and_changes_nothing(): void
+    {
+        $this->legacyProspect(['name' => 'Legacy Club', 'vat_number' => '0123456789']);
+        $this->fakeClubs([
+            self::CLUB_FAIL => ['name' => 'Legacy Club', 'vatNumber' => '0123456789', 'postalCode' => '2000', 'contacts' => [['mail' => 'a@club.test']]],
+            self::CLUB_OK => ['name' => 'Fresh Club', 'contacts' => [['mail' => 'b@club.test', 'phone' => '012']]],
+        ]);
+
+        $this->runCommand();
+        $first = $this->snapshot();
+        $this->assertCount(2, $first[0]);
+
+        $this->runCommand();
+
+        $this->assertSame($first, $this->snapshot());
+    }
+
+    // -------------------------------------------------------------------------
+    // CLA-663 — the stored sync history says why each series failed
+    // -------------------------------------------------------------------------
+
+    private const ACCESS_DENIED_HTML = '<HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> '
+        .'You don\'t have permission to access "http&#58;&#47;&#47;datalake&#45;prod2018.rbfa.be&#47;graphql" on this server.<P> '
+        .'Reference&#32;&#35;18&#46;abc123 </BODY></HTML>';
+
+    private const ACCESS_DENIED_REASON = 'HTTP 200 text/html: Access Denied Access Denied You don\'t have permission to access '
+        .'"http://datalake-prod2018.rbfa.be/graphql" on this server. Reference #…';
+
+    private function fakeAccessDenied(): void
+    {
+        Http::fake([
+            'datalake-prod2018.rbfa.be/*' => Http::response(self::ACCESS_DENIED_HTML, 200, ['Content-Type' => 'text/html']),
+        ]);
+    }
+
+    public function test_s3_all_series_failing_stores_grouped_reasons_before_the_final_error(): void
+    {
+        config(['rbfa.provinces' => ['Antwerpen' => ['CHP_A', 'CHP_B'], 'Limburg' => ['CHP_C']]]);
+        $this->fakeAccessDenied();
+
+        $this->artisan('prospects:sync-rbfa-graphql')->assertExitCode(1);
+
+        $history = $this->history();
+        $this->assertSame('failed', $history->status);
+        $messages = array_column($history->logs, 'message');
+        $reasonIndex = array_search('3 series failed: '.self::ACCESS_DENIED_REASON, $messages, true);
+        $finalIndex = array_search('Error: All RBFA discovery series failed.', $messages, true);
+        $this->assertNotFalse($reasonIndex, 'Grouped reason line missing: '.implode(' | ', $messages));
+        $this->assertNotFalse($finalIndex);
+        $this->assertLessThan($finalIndex, $reasonIndex);
+        $this->assertSame(['error', '❌'], [$history->logs[$reasonIndex]['type'], $history->logs[$reasonIndex]['icon']]);
+    }
+
+    public function test_s3_distinct_reasons_are_grouped_with_their_own_counts(): void
+    {
+        config(['rbfa.provinces' => ['Antwerpen' => ['CHP_A', 'CHP_B', 'CHP_C']]]);
+        Http::fake([
+            'datalake-prod2018.rbfa.be/*' => function (Request $request) {
+                $series = json_decode($request->body(), true)['variables']['seriesId'];
+
+                return $series === 'CHP_C'
+                    ? Http::response(['errors' => [['message' => 'PersistedQueryNotFound']]])
+                    : Http::response(self::ACCESS_DENIED_HTML, 200, ['Content-Type' => 'text/html']);
+            },
+        ]);
+
+        $this->artisan('prospects:sync-rbfa-graphql')->assertExitCode(1);
+
+        $messages = array_column($this->history()->logs, 'message');
+        $this->assertContains('2 series failed: '.self::ACCESS_DENIED_REASON, $messages);
+        $this->assertContains('1 series failed: HTTP 200 application/json: PersistedQueryNotFound', $messages);
+    }
+
+    public function test_s3_akamai_reference_ids_do_not_split_the_grouped_reason(): void
+    {
+        config(['rbfa.provinces' => ['Antwerpen' => ['CHP_A', 'CHP_B']]]);
+        $page = fn (string $ref) => '<HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> '
+            .'You don\'t have permission to access "http&#58;&#47;&#47;datalake&#45;prod2018&#46;rbfa&#46;be&#47;graphql" on this server.<P> '
+            .'Reference&#32;&#35;'.str_replace('.', '&#46;', $ref).' <P>https&#58;&#47;&#47;errors&#46;edgesuite&#46;net&#47;'
+            .str_replace('.', '&#46;', $ref).'</BODY></HTML>';
+        Http::fake([
+            'datalake-prod2018.rbfa.be/*' => function (Request $request) use ($page) {
+                $series = json_decode($request->body(), true)['variables']['seriesId'];
+                $ref = $series === 'CHP_A' ? '18.458a1402.1794173441.251facdb' : '18.512b3302.1794173450.9c0fdbad';
+
+                return Http::response($page($ref), 200, ['Content-Type' => 'text/html']);
+            },
+        ]);
+
+        $this->artisan('prospects:sync-rbfa-graphql')->assertExitCode(1);
+
+        $grouped = array_values(array_filter(
+            array_column($this->history()->logs, 'message'),
+            fn (string $message) => str_contains($message, 'series failed:'),
+        ));
+        $this->assertCount(1, $grouped, implode(' | ', $grouped));
+        $this->assertStringStartsWith('2 series failed: HTTP 200 text/html: Access Denied', $grouped[0]);
+        $this->assertStringNotContainsString('458a1402', $grouped[0]);
+    }
+
+    public function test_s4_all_series_failing_writes_exactly_one_warning_with_reasons_and_counts(): void
+    {
+        config(['rbfa.provinces' => ['Antwerpen' => ['CHP_A', 'CHP_B'], 'Limburg' => ['CHP_C']]]);
+        $this->fakeAccessDenied();
+        Log::spy();
+
+        $this->artisan('prospects:sync-rbfa-graphql')->assertExitCode(1);
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(
+            fn (string $message, array $context = []) => str_contains($message, 'All RBFA discovery series failed')
+                && ($context['reasons'] ?? null) === [self::ACCESS_DENIED_REASON => 3]
+        );
+    }
+
+    public function test_s5_partial_failure_uses_the_new_reason_and_still_persists_survivors(): void
+    {
+        config(['rbfa.provinces' => ['Antwerpen' => ['CHP_BAD', 'CHP_OK']]]);
+        Log::spy();
+        Http::fake([
+            'datalake-prod2018.rbfa.be/*' => function (Request $request) {
+                $body = json_decode($request->body(), true);
+
+                if (($body['variables']['seriesId'] ?? null) === 'CHP_BAD') {
+                    return Http::response(self::ACCESS_DENIED_HTML, 200, ['Content-Type' => 'text/html']);
+                }
+
+                return ($body['operationName'] ?? null) === 'GetSeriesRankings'
+                    ? Http::response($this->seriesRankingsPayload([self::CLUB_OK]))
+                    : Http::response($this->clubInfoPayload(['name' => 'Survivor']));
+            },
+        ]);
+
+        $this->artisan('prospects:sync-rbfa-graphql')->assertExitCode(1);
+
+        $history = $this->history();
+        $this->assertSame('failed', $history->status);
+        $this->assertSame(1, $history->records_count);
+        $this->assertContains(
+            'Series CHP_BAD (Antwerpen) failed: '.self::ACCESS_DENIED_REASON,
+            array_column($this->errorLogs($history), 'message')
+        );
+        $this->assertContains('RBFA source completed with 1 failure(s).', array_map(
+            fn (string $m) => str_replace('Error: ', '', $m),
+            array_column($this->errorLogs($history), 'message')
+        ));
+        Log::shouldNotHaveReceived('warning');
+        $this->assertDatabaseHas('prospects_prospects', ['external_id' => 'VL-RBFA-'.self::CLUB_OK, 'name' => 'Survivor']);
+    }
+
+    public function test_s5_successful_run_still_persists_clubs_and_completes(): void
+    {
+        $this->fakeRbfa(fn () => Http::response($this->clubInfoPayload()));
+
+        $this->artisan('prospects:sync-rbfa-graphql')->assertExitCode(0);
+
+        $history = $this->history();
+        $this->assertSame('completed', $history->status);
+        $this->assertSame(2, $history->records_count);
+        $this->assertSame([], $this->errorLogs($history));
+        $this->assertDatabaseHas('prospects_prospects', ['external_id' => 'VL-RBFA-'.self::CLUB_OK, 'name' => 'Surviving Club '.self::CLUB_OK]);
+        $this->assertDatabaseHas('prospects_prospects', ['external_id' => 'VL-RBFA-'.self::CLUB_FAIL, 'name' => 'Test Club']);
     }
 }

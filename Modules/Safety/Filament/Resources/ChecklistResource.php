@@ -64,10 +64,10 @@ class ChecklistResource extends Resource
                             ->required()
                             ->maxLength(255),
                         \Filament\Forms\Components\Select::make('type')
-                            ->label('Type Checklist / Groep')
+                            ->label(__('safety::checklists.fields.type'))
                             ->options([
-                                'inspection' => 'Site Inspection (VCA)',
-                                'incident' => 'Incident Report',
+                                'inspection' => __('safety::checklists.types.inspection'),
+                                'incident' => __('safety::checklists.types.incident'),
                             ])
                             ->required()
                             ->default('inspection'),
@@ -81,7 +81,7 @@ class ChecklistResource extends Resource
                 Section::make(__('safety::checklists.sections.questions'))
                     ->headerActions([
                         \Filament\Actions\Action::make('add_question_header')
-                            ->label('Nieuwe Vraag Toevoegen')
+                            ->label(__('safety::checklists.actions.add_question'))
                             ->icon('heroicon-o-plus')
                             ->color('primary')
                             ->action(function ($set, $get) {
@@ -99,43 +99,43 @@ class ChecklistResource extends Resource
                             ->label(__('safety::checklists.plural_model_label'))
                             ->schema([
                                 Textarea::make('text_nl')
-                                    ->label('Vraag (Nederlands)')
+                                    ->label(__('safety::checklists.fields.question_nl'))
                                     ->required()
                                     ->rows(2)
                                     ->columnSpanFull(),
-                                Section::make('Toegestane Antwoorden')
-                                    ->description('Selecteer welke antwoordopties beschikbaar zijn voor deze vraag.')
+                                Section::make(__('safety::checklists.sections.allowed_answers'))
+                                    ->description(__('safety::checklists.sections.allowed_answers_hint'))
                                     ->schema([
                                         Toggle::make('allow_yes')
-                                            ->label('Ja')
+                                            ->label(__('safety::checklists.fields.allow_yes'))
                                             ->default(true)
                                             ->inline(false)
                                             ->rules([
                                                 fn (Get $get): \Closure => function (string $attribute, $value, \Closure $fail) use ($get) {
                                                     if (!$value && !$get('allow_no') && !$get('allow_na')) {
-                                                        $fail('Minstens één antwoordmogelijkheid moet zijn toegestaan.');
+                                                        $fail(__('safety::checklists.validation.at_least_one_answer'));
                                                     }
                                                 },
                                             ]),
                                         Toggle::make('allow_no')
-                                            ->label('Nee')
+                                            ->label(__('safety::checklists.fields.allow_no'))
                                             ->default(true)
                                             ->inline(false)
                                             ->rules([
                                                 fn (Get $get): \Closure => function (string $attribute, $value, \Closure $fail) use ($get) {
                                                     if (!$value && !$get('allow_yes') && !$get('allow_na')) {
-                                                        $fail('Minstens één antwoordmogelijkheid moet zijn toegestaan.');
+                                                        $fail(__('safety::checklists.validation.at_least_one_answer'));
                                                     }
                                                 },
                                             ]),
                                         Toggle::make('allow_na')
-                                            ->label('N.V.T.')
+                                            ->label(__('safety::checklists.fields.allow_na'))
                                             ->default(true)
                                             ->inline(false)
                                             ->rules([
                                                 fn (Get $get): \Closure => function (string $attribute, $value, \Closure $fail) use ($get) {
                                                     if (!$value && !$get('allow_yes') && !$get('allow_no')) {
-                                                        $fail('Minstens één antwoordmogelijkheid moet zijn toegestaan.');
+                                                        $fail(__('safety::checklists.validation.at_least_one_answer'));
                                                     }
                                                 },
                                             ]),
@@ -144,13 +144,13 @@ class ChecklistResource extends Resource
                                     ->compact()
                                     ->columnSpanFull(),
                                 TextInput::make('order')
-                                    ->label('Volgorde')
+                                    ->label(__('safety::checklists.fields.order'))
                                     ->numeric()
                                     ->default(0)
                                     ->hidden(),
                             ])
                             ->orderColumn('order')
-                            ->addActionLabel('Nieuwe Vraag Toevoegen')
+                            ->addActionLabel(__('safety::checklists.actions.add_question'))
                             ->collapsible()
                             ->itemLabel(fn (array $state): ?string => $state['text_nl'] ?? null)
                             ->grid(3) // Gallery format
@@ -165,14 +165,14 @@ class ChecklistResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('name')
-                    ->label('Naam')
+                    ->label(__('safety::checklists.fields.name'))
                     ->searchable(),
                 Tables\Columns\TextColumn::make('type')
-                    ->label('Type / Groep')
+                    ->label(__('safety::checklists.fields.type_column'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
-                        'inspection' => 'Site Inspection',
-                        'incident' => 'Incident Report',
+                        'inspection' => __('safety::checklists.types.inspection'),
+                        'incident' => __('safety::checklists.types.incident'),
                         default => $state,
                     })
                     ->color(fn (string $state): string => match ($state) {
@@ -181,18 +181,18 @@ class ChecklistResource extends Resource
                         default => 'gray',
                     }),
                 Tables\Columns\IconColumn::make('is_active')
-                    ->label('Actief')
+                    ->label(__('safety::checklists.fields.is_active'))
                     ->boolean(),
                 Tables\Columns\TextColumn::make('questions_count')
                     ->counts('questions')
-                    ->label('Aantal Vragen'),
+                    ->label(__('safety::checklists.fields.questions_count')),
                 Tables\Columns\TextColumn::make('created_at')
-                    ->label('Aangemaakt op')
+                    ->label(__('safety::checklists.fields.created_at'))
                     ->dateTime('d-m-Y H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('updated_at')
-                    ->label('Laatst gewijzigd')
+                    ->label(__('safety::checklists.fields.updated_at'))
                     ->dateTime('d-m-Y H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),

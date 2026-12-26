@@ -115,13 +115,7 @@ Los documentos de módulo contienen el contexto técnico profundo de cada sprint
 
 ## Protocolo al inicio de sesión
 
-```
-1. Leer CLAUDE.md        → reglas permanentes, estado macro
-2. Leer handoff.md       → estado global vivo, próximo paso
-3. Leer docs/ai/README.md → qué documento consultar según la tarea
-4. Leer doc del módulo   → contexto técnico profundo del sprint activo
-5. (Antigravity) Leer AGENTS.md y .agents/rules/00-project-startup.md
-```
+El orden de lectura vive en `AGENTS.md` (fuente única — no se duplica aquí).
 
 No asumir que la sesión anterior terminó limpiamente. Verificar siempre `handoff.md` para el estado real.
 
@@ -160,6 +154,16 @@ y Fase 3 está en Backlog pendiente de datos reales.
 - Secretos, tokens o credenciales
 - Descripción detallada de implementación (eso va en el documento del módulo)
 - Historial de más de los últimos 5–10 tickets (usar `git log` para historia larga)
+
+## Regla de umbral (archivado automático)
+
+Si al cerrar un ticket `handoff.md` (raíz) supera **150 líneas** o `CLAUDE.md` supera **300 líneas**, antes de añadir la entrada nueva hay que archivar las entradas/secciones más antiguas a `docs/ai/archive/` (copia literal, sin editar contenido) y dejar solo una referencia de una línea en el documento vivo. Ver CLA-537 para el precedente de cómo se hizo la primera vez (`docs/ai/archive/handoff-2026-h2-full-history.md`, `docs/ai/archive/laravel-13-migration-log.md`).
+
+**La misma regla aplica a cada documento de módulo** (`docs/Mailing/mailing-platform-master.md`, `docs/website-sprint-handoff.md`, `docs/safety-sprint-linear-tickets.md`, `docs/FieldOps/fieldops-sprint-handoff.md`): si uno supera **~500 líneas** o deja de reflejar solo el sprint activo del módulo, archivar las sesiones/tickets cerrados a `docs/{Módulo}/archive/` y dejar el documento vivo con el estado actual + un índice de una línea por hito cerrado. Ver CLA-538 para el precedente de FieldOps (`docs/FieldOps/fieldops-sprint-handoff.md`).
+
+## Selección del documento de módulo
+
+Se hace por **prefijo/módulo del ticket Linear** (o por el módulo que indique explícitamente el usuario al arrancar la sesión) — **nunca por nombre de rama**. Los nombres de rama de este repo son inconsistentes (`fieldops-backend-fixes`, `cubanote816/cla-532-...`, `release/laravel-13-rc1`) y no son una señal fiable para inferir el módulo activo.
 
 ---
 

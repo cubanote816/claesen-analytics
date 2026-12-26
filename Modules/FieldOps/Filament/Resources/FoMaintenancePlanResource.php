@@ -23,7 +23,7 @@ use Modules\Cafca\Models\Employee;
 use Modules\FieldOps\Filament\Resources\MaintenancePlans\Pages\EditMaintenancePlan;
 use Modules\FieldOps\Filament\Resources\MaintenancePlans\Pages\ListMaintenancePlans;
 use Modules\FieldOps\Models\FoMaintenancePlan;
-use Modules\FieldOps\Models\Luminaire;
+use Modules\FieldOps\Support\MaintainableType;
 
 class FoMaintenancePlanResource extends Resource
 {
@@ -101,9 +101,7 @@ class FoMaintenancePlanResource extends Resource
             IconColumn::make('is_active')->label(__('fieldops::resource.maintenance_plans.fields.active'))->boolean(),
             TextColumn::make('maintainable_type')
                 ->label(__('fieldops::resource.work_orders.fields.equipment'))
-                ->formatStateUsing(fn ($state, FoMaintenancePlan $record) => $state === Luminaire::class
-                    ? __('fieldops::resource.luminaires.model_label').' #'.$record->maintainable_id
-                    : __('fieldops::resource.electrical_boards.model_label').' #'.$record->maintainable_id),
+                ->formatStateUsing(fn ($state, FoMaintenancePlan $record) => (MaintainableType::label($state) ?? $state).' #'.$record->maintainable_id),
             TextColumn::make('maintenanceType.name')
                 ->label(__('fieldops::resource.maintenance_records.fields.maintenance_type'))
                 ->formatStateUsing(fn ($record) => $record->maintenanceType?->getTranslation('name', app()->getLocale(), false)),

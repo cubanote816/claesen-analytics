@@ -3,6 +3,7 @@
 namespace Modules\FieldOps\Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Modules\FieldOps\Database\Seeders\Data\FieldOpsCatalogValues;
 use Modules\FieldOps\Models\ElectricalBoardType;
 
 // Ported from the deprecated satellite (api-claesen-sport-app) — original data
@@ -12,11 +13,7 @@ class ElectricalBoardTypeSeeder extends Seeder
 {
     public function run(): void
     {
-        $types = [
-            ['en' => 'Cabinet', 'nl' => 'Kabinet', 'fr' => 'Cabinet', 'de' => 'Schrank'],
-            ['en' => 'Plate in pole', 'nl' => 'Plaat in paal', 'fr' => 'Plaque en poteau', 'de' => 'Platte im Mast'],
-            ['en' => 'Street cabinet', 'nl' => 'Straatkast', 'fr' => 'Armoire de rue', 'de' => 'Straßenschrank'],
-        ];
+        $types = FieldOpsCatalogValues::electricalBoardTypes();
 
         foreach ($types as $name) {
             ElectricalBoardType::firstOrCreate(['name->en' => $name['en']], ['name' => $name]);

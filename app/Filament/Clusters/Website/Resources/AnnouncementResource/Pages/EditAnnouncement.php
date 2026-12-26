@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Filament\Clusters\Website\Resources\AnnouncementResource\Pages;
 
+use App\Filament\Clusters\Website\Actions\PublishSiteNowAction;
+use App\Filament\Clusters\Website\Concerns\ShowsSitePublicationState;
 use App\Filament\Clusters\Website\Resources\AnnouncementResource;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
 
 class EditAnnouncement extends EditRecord
 {
+    use ShowsSitePublicationState;
+
     protected static string $resource = AnnouncementResource::class;
 
     /**
@@ -32,9 +36,11 @@ class EditAnnouncement extends EditRecord
         return $data;
     }
 
+    /** Publish + delete written out explicitly: overriding this method is how Delete gets dropped. */
     protected function getHeaderActions(): array
     {
         return [
+            PublishSiteNowAction::make(),
             Actions\DeleteAction::make(),
         ];
     }

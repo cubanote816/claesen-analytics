@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\FieldOps\Filament\Resources\StructureResource;
 use Modules\FieldOps\Filament\Support\FieldOpsBreadcrumbs;
 use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Support\FieldOpsIdempotency;
 
 class ViewStructure extends ViewRecord
 {
@@ -79,9 +80,14 @@ class ViewStructure extends ViewRecord
                             ->all()),
                 ])
                 ->action(function (array $data): void {
-                    $this->record->terrains()->syncWithoutDetaching([
+                    $versionBefore = (int) ($this->record->version ?? 1);
+                    $changes = $this->record->terrains()->syncWithoutDetaching([
                         $data['recordId'],
                     ]);
+
+                    if (FieldOpsIdempotency::syncChanged($changes)) {
+                        $this->record->bumpVersionIfUnchanged($versionBefore);
+                    }
 
                     $this->dispatch('structure-terrains-updated');
                 }),

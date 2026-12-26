@@ -1,0 +1,107 @@
+# Módulo `Magazijn` (KNX-77)
+
+Recuento de stock por código de barras para el almacén de Electro Bertels. Copia los artículos de CAFCA Bertels (solo lectura) a un espejo MySQL y guarda los conteos que se hacen en el almacén. Entregado aparte y probado en un Laravel 13 limpio; integrado en este backoffice con KNX-77. La pantalla Filament es KNX-78.
+
+## Qué hay que configurar en un entorno
+
+1. `php artisan migrate`. Crea las tablas con el prefijo `magazijn_` (`magazijn_sync_runs`, `magazijn_products`, `magazijn_stock_levels`, `magazijn_stock_counts`, …). Las migraciones posteriores solo añaden columnas o tablas (KNX-83: columnas `cafca_position` y `app_*` en `magazijn_products` y la tabla `magazijn_location_changes`).
+2. Variables de `.env` (opcionales):
+
+| Variable | Para qué |
+| --- | --- |
+| `MAGAZIJN_CAFCA_CONNECTION` | Conexión SQL Server de CAFCA Bertels. Por defecto `sqlsrv_bertels`, la misma que usa `BertelsCafca` (necesita `DB_DATABASE_SQLSRV_BERTELS`). |
+| `MAGAZIJN_CAFCA_BARCODE_COLUMN` | Columna de `stock` con el código de barras (por defecto `ref`, donde la sonda de solo lectura encontró el EAN-13 de 2236 artículos; `call_id2` no). |
+
+3. `php artisan magazijn:sync`. Después corre sola cada hora, de 6:00 a 18:00 (la de las 19:00 no se dispara) (`withoutOverlapping`).
+
+El módulo lee a través de su propia copia de la conexión (`magazijn_cafca`), idéntica a la configurada. Así el bloqueo de escrituras no afecta a la conexión compartida.
+
+## Acceso a la API
+
+`/api/v1/magazijn/*` exige `auth:sanctum` y la regla `Modules/Magazijn/Support/MagazijnAccess` (vía `EnsureBertelsPanelAccess`), la misma que usan las pantallas del panel `bertels`: cualquier `super_admin` activo, sea de la organización que sea (KNX-81), o una persona activa de Electro Bertels con acceso al panel. Cualquier otro usuario de Claesen recibe 403. La lista está en `config('magazijn.middleware')`.
+
+| Método | Ruta | Para qué |
+| --- | --- | --- |
+| GET | `me` | Usuario con sesión: `{ id, name, email }` |
+| GET | `summary` | Totales: activos, contados, contados hoy, último sync |
+| GET | `products` | Lista del espejo (`search`, `filter=all\|counted\|pending`), 30 por página |
+| GET | `products/lookup?barcode=` | Busca por código de barras (UPC-A y EAN-13 equivalen); si falta en el espejo, lo trae de CAFCA |
+| GET | `products/search?term=` | Búsqueda en vivo en CAFCA (`art_id-art_type`, referencia, palabras del nombre); si CAFCA no responde, usa el espejo |
+| POST | `products/{id}/counts` | Guarda un conteo (`quantity`, `expected_version`, `client_uuid`); reintentos con el mismo `client_uuid` no cuentan dos veces; versión vieja → 409 |
+| GET | `warehouses` | Almacenes de CAFCA conocidos por el espejo (`{ warehouses: [...] }`, orden natural) |
+| PUT | `products/{id}/location` | Asigna o cambia la ubicación desde la app (`warehouse`, `position`) a un artículo sin posición en CAFCA; 422 si tiene posición en CAFCA, el almacén no es de CAFCA o la posición está vacía o pasa de 100 caracteres |
+| DELETE | `products/{id}/location` | Quita la ubicación asignada desde la app (422 si el artículo tiene posición en CAFCA) |
+| GET | `export?scope=counted\|all` | Excel (`Inventaris <año>` + `Tellingen`), ver «Excel» abajo |
+
+## Ubicación asignada desde la app (KNX-83)
+
+Un artículo sin posición en CAFCA (`magazijn_products.cafca_position` nulo; hoy `location` guarda entonces el nombre del almacén) puede recibir una ubicación desde la app o el panel: almacén de CAFCA + posición (texto, máx. 100). Cualquiera con acceso a Magazijn (`MagazijnAccess`).
+
+- **Datos.** `app_warehouse`, `app_position`, `app_location_by`, `app_location_at` en `magazijn_products`; el sync **nunca** los escribe, salvo para borrarlos (ver abajo). Historial en `magazijn_location_changes` (`set`, `change`, `remove`, `cafca_override`; antes/después de almacén y posición, usuario nulo en `cafca_override`).
+- **Un solo servicio.** `Services/AppLocation` (asignar, quitar, lista de almacenes, elegibilidad, historial). La API y las acciones del panel lo usan; no hay otro camino de escritura. Guardar los mismos valores no escribe historial.
+- **Ubicación mostrada.** La posición de CAFCA si existe; si no, la de la app; si no, el comportamiento de antes (nombre del almacén). `ProductResource` mantiene `warehouse`/`location` como valores mostrados y añade `location_source` (`cafca` | `app` | null) y `app_location` (`{ warehouse, position, by, at }` o null). El Excel, el panel y `products?search=` (que también busca `app_position`/`app_warehouse`) usan la misma regla (`Product::effectiveLocation()`).
+- **CAFCA manda.** En `ProductMirror` (sync programado, «Sync now» y copias por consulta), si CAFCA trae posición para un producto con ubicación de la app, se vacían los campos `app_*` y se escribe una fila `cafca_override` (sin usuario) en la misma transacción. Sin posición en CAFCA, la ubicación de la app se mantiene.
+- **Panel.** Voorraad: insignia ámbar en la lista, filtro «Locatie uit de app», acciones asignar/cambiar y quitar (fila y página del producto) y el historial en la página del producto (`LocationChangesRelationManager`, solo lectura).
+- **Excel.** Las celdas Magazijn/Positie de esas filas llevan fondo ámbar claro y, bajo el subtítulo, una leyenda «Oranje = locatie toegewezen in de app, nog niet in CAFCA» (solo si hay alguna). Sin fórmulas.
+- **Flujo de oficina.** Filtro «Locatie uit de app» → escribir la posición en CAFCA → «Sync now».
+- `GET warehouses` devuelve los almacenes de los productos activos del espejo. `PUT`/`DELETE …/location` tienen su propio límite (`magazijn-location`, 60/min).
+
+## Asistente AI "Invullen met AI" (MAG-15)
+
+`POST /api/v1/magazijn/candidates/analyze` lee 1–3 fotos de una caja y propone `description` (neerlandés, estilo CAFCA), `brand`, `supplier_reference`, `unit` y `barcode` (solo con dígito de control EAN-8/UPC-A/EAN-13 válido). No guarda nada. Interruptor `MAGAZIJN_AI_ENABLED` (apagado por defecto); `GET /me` trae `ai_assistant`.
+
+- Magazijn solo conoce la interfaz `Ai\ProductPhotoReader` (enlazada en `MagazijnServiceProvider` a `Ai\IntelligenceProductPhotoReader`). Las reglas (prompt con el espejo, marca/unidad/código de barras) viven en `Services\ProductPhotoAnalyzer` y valen para cualquier proveedor.
+- **Cambiar de proveedor o modelo = configuración de Intelligence**, tarea `product_photo_analysis`: `AI_PRODUCT_PHOTO_ANALYSIS_PROVIDER` / `AI_PRODUCT_PHOTO_ANALYSIS_MODEL` o el panel AI providers. Un proveedor nuevo = un driver de Intelligence que acepte `TextGenerationRequest::$images` + `'vision' => true` en su config; sin cambios aquí.
+- Uso y coste: feature `product_photo_analysis`, módulo `magazijn`. Los tests usan el proveedor `fake` de Intelligence; jamás un proveedor real.
+
+## Datos que faltan: sugerencias y foto del producto (MAG-21 / MAG-22)
+
+Cuando a un producto le falta el código de barras o la marca, la app lo sugiere después del conteo, sin bloquear. Nada va a CAFCA ni cambia el producto.
+
+- `POST /api/v1/magazijn/products/{id}/suggestions` `{client_uuid, barcode?, brand?, source: scan|ai|manual}` → 201 `{suggestions:[{id, field, value, source, status, suggested_at}]}` (200 si es el reintento de la misma petición; 409 sin cuerpo si el uuid es de otro usuario). 422 si ambos vacíos, dígito de control inválido (`Barcode::isValid`), fuente desconocida o marca > 100. 409 `{"error":"barcode_taken","product":{id,reference,name}}` si el código ya es de otro producto del espejo (UPC-A y EAN-13 con 0 delante cuentan igual).
+- `POST /api/v1/magazijn/products/{id}/photos` multipart `photo` (jpeg/png/webp ≤ 5 MB) → 201 con el producto. Colección `photos` de `Product` (Media Library).
+- El producto de la API gana `photo_url` (última foto o `null`) y `pending_suggestions` (`{barcode?, brand?}`, `{}` si no hay).
+- `Services\ProductSuggestions` es el único punto que crea o cierra sugerencias. Marca: se normaliza a la grafía ya usada en el espejo (sin distinguir mayúsculas ni espacios), si no se guarda como se escribió (recortada). Hay una sola sugerencia `pending` por producto y campo: una nueva **actualiza esa fila** (valor, fuente, usuario, atribución de invitado, `suggested_at`); `created_at` queda como la primera vez. Una fila ya tratada no se toca y la siguiente sugerencia es una fila nueva.
+- Estados: `pending`, `entered` (oficina), `rejected` (oficina, con motivo) y `filled_by_sync`: `ProductMirror::upsert` llama a `ProductSuggestions::closeFilledBySync` y cierra la pendiente de cada campo que CAFCA ya trae (cualquiera sea el valor; `resolved_by` queda null). Solo lee el espejo.
+- Panel: Magazijn → Aanvullingen (`ProductSuggestionResource`, patrón B1: pestañas Waiting/Entered/Rejected/Filled by sync/All, columnas ordenables con vacíos al final, acciones "Ingevoerd in CAFCA" y "Afwijzen"). Stock muestra la miniatura de la foto.
+
+## Excel (KNX-78 S8)
+
+`Services/StockExport` genera el mismo archivo para la API y para el panel (`bertels-voorraad-<Y-m-d-Hi>.xlsx`).
+
+- Hoja `Inventaris <año>`: título, línea «Geëxporteerd … · n artikelen», cabecera fija con filtro y columnas Magazijn, Positie, Artikelnummer, Barcode (texto), Omschrijving, EP, Aantal, Totaal (EP × Aantal, valor y no fórmula), Eenheid, Geteld door, Geteld op. Agrupado por magazijn (sin magazijn al final, «Zonder magazijn»), por posición en orden natural y referencia, con «Subtotaal <magazijn>» y «TOTAAL» al final. `scope=counted` solo lo contado; `scope=all` todos los activos, con Aantal/Totaal vacíos si no están contados.
+- Hoja `Tellingen`: cada conteo o corrección (fecha, artículo, anterior, nuevo, diferencia, usuario), el más reciente primero.
+- EP viene de `stock.costprice` de CAFCA, copiado por el sync a `magazijn_products.unit_price` (nullable, nunca expuesto en la API de la app). Sin precio, el total queda vacío.
+
+## Confirmar la columna del código de barras
+
+Ninguna columna de `stock` se llama "barcode". Por defecto se usa `ref`: una sonda de solo lectura contra CAFCA encontró el EAN-13 en `stock.ref` de 2236 artículos, y `call_id2` no lo tiene. Para confirmarlo con un artículo cuya etiqueta tengas delante:
+
+```sql
+SELECT TOP 5 art_id, art_type, call_id, call_id2, ref, supp_ref, descr_l1
+FROM stock
+WHERE '<CODIGO_DE_LA_ETIQUETA>' IN (call_id, call_id2, ref, supp_ref);
+```
+
+Si el código sale en `ref`, no hay que cambiar nada. Si sale en otra columna, ponla en `MAGAZIJN_CAFCA_BARCODE_COLUMN`. Si no aparece nada, puede estar en `mat_supplier.supp_ref` y habrá que adaptar la consulta. Tras cambiar de columna, `php artisan magazijn:sync` vuelve a leer los códigos.
+
+## Qué lee de CAFCA
+
+`stock` (artículos), `vendor` (marca), `stock_location` (posición) y `location` (almacén). Si un artículo está en varios sitios, el preferido va primero y el resto en "Ligt ook op". Solo ejecuta `SELECT`; cualquier otra consulta en esa conexión se bloquea.
+
+## Tests
+
+`bin/wt-test Modules/Magazijn/tests`. Usan un CAFCA simulado en SQLite (`tests/FakeCafca.php`). Falta probarlo contra un SQL Server real.
+
+## Último conteo y último movimiento (MAG-23)
+
+- **Origen.** `last_counted` = lo más reciente entre nuestro último conteo (`magazijn_stock_levels`: app, panel, invitado) y el último inventario de CAFCA (`stock_history.source = 11`), con `source` `app`|`cafca`. Una fila de inventario creada por nuestro write-back (su id está en `magazijn_cafca_writes.cafca_history_id`) cuenta como conteo de la app, nunca como de CAFCA. Empate = app. Regla única en `Services/LastCounted` (PHP para un producto, SQL para listas, filtros y orden del API y del panel).
+- **Lectura incremental** (`Services/StockHistorySync`, dentro de `magazijn:sync`): solo `SELECT` por rangos de `id` (`magazijn.history.chunk` 25 000 ids por consulta, `magazijn.history.cap` 500 000 ids por corrida), cursor en `magazijn_cafca_history_state`, agregados por artículo en `magazijn_cafca_activity`. `magazijn:sync --dry-run` solo informa. Detalle y consultas: `docs/ai/commands-runbook.md`.
+- **API.** `products` y `summary` aceptan `counted_since=YYYY-MM-DD`; el producto lleva `last_counted` y `last_movement_at`.
+
+## Zonas y presencia (MAG-24, MAG-26)
+
+- **Zona** = un nombre. Zonas CAFCA = los almacenes distintos del espejo (`AppLocation::cafcaWarehouses()`); zonas propias = `magazijn_zones` (nombre único sin distinguir mayúsculas y nunca el de un almacén CAFCA; activa o no). Un producto pertenece a la zona de su almacén mostrado (`Zones::zoneSql()` = `Product::effectiveWarehouse()`). `AppLocation::warehouses()` = CAFCA + zonas propias activas, así `GET warehouses` y la validación de «Locatie toewijzen» las aceptan.
+- **Presencia (MAG-26, sustituye al claim blando de MAG-24)** (`Services/Zones`, tabla `magazijn_zone_presences`, una fila por zona + persona; la tabla `magazijn_zone_claims` ya no se usa): varias personas a la vez; persona = el usuario o, para el invitado, el usuario CAFCA elegido (`holder_key` `user:ID` / `guest:ID`). Se muestra `magazijn.zones.presence_minutes` (`MAGAZIJN_ZONE_PRESENCE_MINUTES`, 15) minutos tras su última actividad (se evalúa al leer); `StockCounter::record` la renueva cuando esa persona cuenta en la zona. Nunca 409.
+- **API.** `GET zones` (`present[]`), `POST|DELETE zones/{name}/presence`, `POST|DELETE zones/{name}/claim` (obsoletos, alias de presence), `GET my-counts`, `GET products?zone=`; `last_counted.mine`. Nada se escribe en CAFCA.
+- **Panel.** Warehouse > Zones (`ZonesPage`): progreso de todas las zonas y CRUD de las propias.

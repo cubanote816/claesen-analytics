@@ -1,11 +1,6 @@
 # Project Startup Protocol — Always On
 
-Before answering, planning, editing files, running commands, creating tickets, reviewing code, or making commits, read in this order:
-
-1. `CLAUDE.md`
-2. `handoff.md`
-3. `docs/ai/README.md`
-4. The active module document indicated by `handoff.md` or `docs/ai/README.md`
+Before answering, planning, editing files, running commands, creating tickets, reviewing code, or making commits, read in the order defined in `AGENTS.md` (single source of truth for the startup reading order — do not duplicate the list here).
 
 After reading context, respond briefly with:
 
@@ -17,6 +12,8 @@ After reading context, respond briefly with:
 - whether file edits are allowed yet.
 
 Workflow: full 10-step ticket flow (create/move ticket → plan → approval → implement → tests → commit → GO → Done) is defined once in `docs/ai/project-protocol.md` — follow it there, do not re-derive it here.
+
+Before closing a feature, follow `.agents/rules/10-feature-documentation.md`.
 
 Never print, copy, summarize, or commit secrets.
 

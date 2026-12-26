@@ -34,11 +34,17 @@ return [
             'street' => 'Straat',
             'city' => 'Stad',
             'zipcode' => 'Postcode',
+            'country_code' => 'Landcode',
             'client' => 'Klant',
             'lat' => 'Breedtegraad',
             'lng' => 'Lengtegraad',
             'zoom' => 'Zoomniveau',
+            'location_confirmed' => 'Locatiestatus',
             'terrains_count' => 'Terreinen',
+        ],
+        'status' => [
+            'location_confirmed' => 'Locatie bevestigd',
+            'location_unconfirmed' => 'Locatie niet bevestigd',
         ],
     ],
 
@@ -48,10 +54,13 @@ return [
         'plural_label' => 'Terreinen',
         'empty_state_heading' => 'Nog geen terreinen',
         'empty_state_description' => 'Maak meteen het eerste terrein aan voor dit complex zonder de pagina te verlaten.',
+        'outline_conflict' => 'De terreincontour is door een andere gebruiker gewijzigd. Laad de nieuwste versie en probeer opnieuw.',
         'actions' => [
             'attach' => 'Terrein koppelen',
             'detach' => 'Terrein ontkoppelen',
             'create' => 'Terrein aanmaken',
+            'archive' => 'Terrein archiveren',
+            'restore_archive' => 'Terrein herstellen',
         ],
         'fields' => [
             'name' => 'Naam',
@@ -64,6 +73,18 @@ return [
             'lat' => 'Breedtegraad',
             'lng' => 'Lengtegraad',
             'structures_count' => 'Structuren',
+            'status' => 'Status',
+            'archived_at' => 'Gearchiveerd op',
+        ],
+        'status' => [
+            'active' => 'Actief',
+            'archived' => 'Gearchiveerd',
+        ],
+        'filters' => [
+            'archived' => 'Archiefstatus',
+            'active_only' => 'Alleen actief',
+            'archived_only' => 'Alleen gearchiveerd',
+            'all' => 'Alle terreinen',
         ],
     ],
 
@@ -76,6 +97,7 @@ return [
             'attach' => 'Structuur koppelen',
         ],
         'fields' => [
+            'code' => 'Code',
             'structure_type' => 'Structuurtype',
             'height' => 'Hoogte (cm)',
             'lat' => 'Breedtegraad',
@@ -102,6 +124,8 @@ return [
             'terrain_helper' => 'Kies één of meer terreinen. Alle terreinen moeten tot hetzelfde complex behoren.',
             'min_terrain' => 'Een structuur moet altijd gekoppeld blijven aan minstens één terrein.',
             'terrain_same_complex' => 'Alle geselecteerde terreinen moeten tot hetzelfde complex behoren.',
+            'complex_or_terrain_required' => 'Een structuur moet tot een complex of minstens één terrein behoren.',
+            'terrain_required_without_complex' => 'Een structuur zonder complex moet gekoppeld blijven aan minstens één terrein.',
             'proximity_warning_title' => 'Mogelijke dubbele structuur',
             'proximity_warning_body' => 'Een bestaande structuur ligt binnen :distance m van de ingevoerde positie. Het kan om dezelfde structuur gaan. Bekijk ze, koppel de geselecteerde terreinen eraan of ga verder met een nieuwe structuur.',
             'proximity_review' => 'Structuur bekijken',
@@ -139,14 +163,16 @@ return [
             'structures_count' => 'Structuren',
             'complex' => 'Complex',
             'terrain' => 'Terrein',
+            'default_terrain' => 'Standaardterrein',
+            'sort_order' => 'Volgorde',
             'structures' => 'Structuren',
         ],
         'sections' => [
             'location' => 'Locatie',
-            'location_description' => 'Een verlichtingsframe moet aan een echte fysieke structuur gekoppeld zijn — kies het complex en terrein om te bepalen op welke structuren het gemonteerd kan worden.',
+            'location_description' => 'Een verlichtingsframe moet aan een echte fysieke structuur gekoppeld zijn — kies het complex en de structuren waarop het gemonteerd is.',
         ],
         'validation' => [
-            'structure_capacity_exceeded' => 'Deze structuur heeft al het maximum van 2 verlichtingsframes.',
+            'terrain_not_on_structures' => 'Het gekozen terrein moet gekoppeld zijn aan minstens één van de structuren van dit frame.',
         ],
         'view' => [
             'eyebrow' => 'Ruimtelijke framelay-out',
@@ -228,6 +254,9 @@ return [
         'no_maintenance' => 'Nog geen onderhoud geregistreerd.',
         'view_full_history' => 'Volledige geschiedenis bekijken',
         'position_conflict' => 'Een andere gebruiker heeft deze positie gewijzigd. De laatst opgeslagen positie is hersteld.',
+        'validation' => [
+            'terrain_override_not_on_frame' => 'De terreinuitzondering moet gekoppeld zijn aan een van de structuren van dit frame.',
+        ],
         'sections' => [
             'identity' => 'Product en identificatie',
             'identity_description' => 'Identificeer het geïnstalleerde product en beheer de operationele notities op één plaats.',
@@ -303,6 +332,8 @@ return [
             'frame_position_free' => 'Er zijn nog geen posities bezet op dit frame.',
             'frame_position_occupied' => 'Posities die al bezet zijn op dit frame: :positions.',
             'frame_position_conflict' => 'Deze positie is al bezet op dit frame. Gebruik "Armatuur vervangen" om het geïnstalleerde armatuur te vervangen.',
+            'terrain_override' => 'Terreinuitzondering',
+            'terrain_override_helper' => 'Optioneel: verlicht een ander terrein van deze structuur dan het standaardterrein van het frame. Blijft behouden bij vervanging.',
             'serial_number' => 'Serienummer',
             'frame_x' => 'X-positie',
             'frame_y' => 'Y-positie',
@@ -462,6 +493,8 @@ return [
             'from_status' => 'Vorige status',
             'to_status' => 'Nieuwe status',
             'reason' => 'Reden',
+            'notice_message' => 'Bericht aan de klant (optioneel)',
+            'notice_message_help' => 'Wordt samen met de datum van het bezoek aan de klant getoond. Maximaal 1000 tekens.',
         ],
         'tasks' => [
             'inspection' => 'Visuele inspectie',
@@ -501,15 +534,20 @@ return [
             'override' => 'Uitzonderlijke backoffice-afsluiting',
             'cancel' => 'Werkorder annuleren',
             'return_for_correction' => 'Terugsturen voor correctie',
+            'notify_client' => 'Klant informeren',
+            'notify_client_description' => 'De actieve contactpersonen van de klant ontvangen een e-mail en een portaalmelding met de datum van het bezoek. De toegewezen technicus wordt nooit vermeld.',
         ],
         'notifications' => [
             'closed' => 'Werkorder afgesloten en toegevoegd aan de onderhoudsgeschiedenis.',
             'cancelled' => 'Werkorder geannuleerd.',
             'returned' => 'Werkorder is voor correctie teruggestuurd naar de terreinmedewerker.',
+            'client_notified' => 'De klant is geïnformeerd. Bereikte contactpersonen: :count.',
+            'client_not_notified' => 'De klant kon niet worden geïnformeerd',
         ],
         'validation' => [
             'invalid_equipment' => 'Dit uitrustingstype kan geen onderhoudswerkorders ontvangen.',
-            'context_required' => 'Start de onderhoudsplanning vanuit een armatuur of elektrisch bord.',
+            'terrain_archived' => 'Dit terrein is gearchiveerd en kan geen nieuwe onderhoudsmeldingen of werkorders meer ontvangen.',
+            'context_required' => 'Start de onderhoudsplanning vanuit een armatuur, elektrisch bord, structuur of terrein.',
             'missing_client' => 'Deze uitrusting is niet gekoppeld aan een klantlocatie. Corrigeer eerst de FieldOps-topologie.',
             'multiple_clients' => 'Deze uitrusting is gekoppeld aan meer dan één klant. Corrigeer eerst de FieldOps-topologie.',
             'cannot_start' => 'Alleen gepland of toegewezen werk kan worden gestart.',
@@ -527,6 +565,9 @@ return [
             'return_reason' => 'Leg uit wat de terreinmedewerker moet corrigeren.',
             'cannot_return' => 'Alleen werk dat op validatie wacht kan worden teruggestuurd.',
             'cannot_review' => 'Alleen werk dat op validatie wacht kan een beoordeeld terreinrapport hebben.',
+            'notice_status' => 'Alleen geplande, toegewezen of lopende werkorders kunnen aan de klant worden aangekondigd.',
+            'notice_date_past' => 'De geplande datum is al verstreken, dus er is geen bezoek om aan te kondigen.',
+            'notice_no_contacts' => 'Deze klant heeft geen actieve contactpersonen om te informeren.',
         ],
         'events' => [
             'created' => 'Aangemaakt',
@@ -540,6 +581,7 @@ return [
             'validated' => 'Gevalideerd',
             'overridden' => 'Uitzonderlijk afgesloten',
             'cancelled' => 'Geannuleerd',
+            'client_notified' => 'Klant geïnformeerd',
         ],
     ],
 
@@ -557,6 +599,23 @@ return [
             'completed' => ['title' => 'Werkorder #:order voltooid', 'body' => 'De werkorder is gevalideerd en toegevoegd aan de onderhoudsgeschiedenis.'],
             'cancelled' => ['title' => 'Werkorder #:order geannuleerd', 'body' => 'De werkorder is geannuleerd.'],
         ],
+    ],
+
+    'client_visit_notifications' => [
+        'planned' => [
+            'title' => 'Onderhoudsbezoek gepland',
+            'body' => 'Er is een onderhoudsbezoek gepland voor uw installatie op :date.',
+        ],
+        'rescheduled' => [
+            'title' => 'Onderhoudsbezoek verplaatst',
+            'body' => 'Het onderhoudsbezoek voor uw installatie is verplaatst van :previous naar :date.',
+        ],
+        'site' => 'Locatie: :site',
+        'equipment' => 'Onderdeel: :equipment',
+        'message' => 'Bericht: :message',
+        'footer' => 'U ontvangt dit bericht omdat u contactpersoon bent van :client.',
+        'open_request' => 'Uw melding bekijken',
+        'open_portal' => 'Klantenportaal openen',
     ],
 
     'maintenance_plans' => [
@@ -604,6 +663,8 @@ return [
             'name_fr' => 'Naam (FR)',
             'name_de' => 'Naam (DE)',
             'pin_color' => 'Markeringskleur',
+            'default_length_m' => 'Standaardlengte (m)',
+            'default_width_m' => 'Standaardbreedte (m)',
             'source' => 'Bron',
             'verified_by' => 'Geverifieerd door',
         ],
@@ -651,7 +712,8 @@ return [
         ],
         'structure_pin_catalog' => [
             'conical' => 'Conische mast',
-            'hinged' => 'Vakwerkmast',
+            'lattice' => 'Vakwerkmast',
+            'hinged' => 'Kantelmast',
             'roof' => 'Dakmontage',
         ],
         'frame_type_editor' => [
@@ -693,7 +755,78 @@ return [
         'no_photos' => "Nog geen foto's geüpload.",
         'no_videos' => "Nog geen video's geüpload.",
         'no_documents' => 'Nog geen documenten geüpload.',
+        'client_uuid_conflict' => 'Er bestaat al een bestand met deze client-UUID voor een ander record of een andere gebruiker.',
     ],
+
+    'maintenance_requests' => [
+        'navigation_label' => 'Servicemeldingen',
+        'model_label' => 'Servicemelding',
+        'plural_model_label' => 'Servicemeldingen',
+        'sections' => [
+            'request' => 'Melding',
+            'context' => 'Context',
+            'public_conversation' => 'Publiek gesprek',
+            'internal_notes' => 'Interne notities',
+            'attachments' => 'Bijlagen',
+        ],
+        'fields' => [
+            'number' => '#',
+            'client' => 'Klant',
+            'asset' => 'Installatie',
+        ],
+        'empty' => [
+            'no_attachments' => 'Geen bijlagen.',
+            'no_messages' => 'Geen berichten.',
+            'system' => 'Systeem',
+        ],
+        'status' => [
+            'received' => 'Ontvangen',
+            'in_review' => 'In behandeling',
+            'planned' => 'Gepland',
+            'in_progress' => 'Bezig',
+            'resolved' => 'Opgelost',
+            'reopened' => 'Heropend',
+            'closed' => 'Afgesloten',
+            'rejected' => 'Afgewezen',
+            'duplicate' => 'Dubbel',
+            'cancelled' => 'Geannuleerd',
+        ],
+        'actions' => [
+            'respond' => 'Antwoorden / notitie toevoegen',
+            'convert' => 'Werkorder aanmaken',
+            'open_work_order' => 'Werkorder openen',
+            'cancel' => 'Melding annuleren',
+        ],
+        'form' => [
+            'public_response' => 'Publiek antwoord',
+            'internal_note' => 'Interne notitie',
+            'cancellation_reason' => 'Reden voor annulering',
+        ],
+        'notifications' => [
+            'updated' => 'Servicemelding bijgewerkt',
+            'work_order_created' => 'Werkorder aangemaakt',
+            'cancelled' => 'Servicemelding geannuleerd',
+        ],
+        'widget' => [
+            'received' => 'Ontvangen meldingen (30d)',
+            'received_description' => 'Nieuwe meldingen van klanten',
+            'first_response' => 'Gem. eerste reactie',
+            'first_response_description' => 'Ontvangst → bevestiging door backoffice',
+            'assignment' => 'Gem. tijd tot toewijzing',
+            'assignment_description' => 'Ontvangst → werkorder toegewezen',
+            'resolution' => 'Gem. tijd tot oplossing',
+            'resolution_description' => 'Ontvangst → opgelost',
+            'confirmation' => 'Gem. tijd tot bevestiging',
+            'confirmation_description' => 'Opgelost → bevestigd door klant',
+            'reopen_rate' => 'Heropeningsgraad',
+            'reopen_rate_description' => ':reopened van :received heropend',
+            'open_alerts' => 'Open waarschuwingen',
+            'open_alerts_description' => 'Geen eerste reactie / wacht op bevestiging',
+        ],
+    ],
+
+    'version_conflict' => 'Dit record is gewijzigd door een andere gebruiker of een ander apparaat. Vernieuw en probeer opnieuw.',
+    'client_uuid_conflict' => 'Er bestaat al een record met deze client-UUID en deze kan niet worden hergebruikt.',
 
     'validation' => [
         'out_of_tenant_scope' => 'Het geselecteerde item behoort niet tot een klant waartoe u toegang heeft.',

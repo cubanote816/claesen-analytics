@@ -1,0 +1,204 @@
+{
+    "id": "99ba0a3b-2f33-48dc-b39c-e18982050401",
+    "organisationId": 4961,
+    "organisationNames": [
+        {
+            "text": "citydev",
+            "language": "EN"
+        },
+        {
+            "text": "citydev",
+            "language": "FR"
+        },
+        {
+            "text": "citydev",
+            "language": "NL"
+        },
+        {
+            "text": "citydev",
+            "language": "DE"
+        }
+    ],
+    "noticeSubType": "16",
+    "noticeType": "cn-general",
+    "formType": "COMPETITION",
+    "versions": [
+        {
+            "id": "402f384a-b0db-4d22-93c7-f3a9eafbc312",
+            "dispatchDate": "2026-09-23",
+            "submissionDeadline": "2026-11-23T08:00:00",
+            "activationDate": "2026-09-24",
+            "createdAt": "2026-09-23T10:47:32.185296",
+            "sentAt": "2026-09-23T11:12:01.194185",
+            "publishAsap": true,
+            "publicationPolicy": "BDA_AFTER_TED",
+            "version": 18,
+            "status": "PUBLISHED",
+            "notice": {
+                "id": "8ea11459-ee38-40af-ac8a-20e156e9326b",
+                "xmlContent": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><ContractNotice xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\" xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:ContractNotice-2\" xmlns:ns7=\"urn:oasis:names:specification:ubl:schema:xsd:ContractAwardNotice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ns9=\"urn:oasis:names:specification:ubl:schema:xsd:PriorInformationNotice-2\" xmlns:efac=\"http://data.europa.eu/p27/eforms-ubl-extension-aggregate-components/1\" xmlns:efbc=\"http://data.europa.eu/p27/eforms-ubl-extension-basic-components/1\" xmlns:efext=\"http://data.europa.eu/p27/eforms-ubl-extensions/1\"><ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension><efbc:TransmissionDate>2026-09-23+02:00</efbc:TransmissionDate><efbc:TransmissionTime>00:00:00+02:00</efbc:TransmissionTime><efac:NoticeSubType><cbc:SubTypeCode listName=\"notice-subtype\">16</cbc:SubTypeCode></efac:NoticeSubType><efac:Organizations><efac:Organization><efac:Company><cbc:WebsiteURI>http://www.citydev.be</cbc:WebsiteURI><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0001</cbc:ID></cac:PartyIdentification><cac:PartyName><cbc:Name languageID=\"FRA\">citydev</cbc:Name></cac:PartyName><cac:PartyName><cbc:Name languageID=\"NLD\">citydev</cbc:Name></cac:PartyName><cac:PostalAddress><cbc:StreetName>Gabrielle Petitstraat 6</cbc:StreetName><cbc:CityName>Sint-Jans-Molenbeek</cbc:CityName><cbc:PostalZone>1080</cbc:PostalZone><cbc:CountrySubentityCode listName=\"nuts\">BE100</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:PostalAddress><cac:PartyLegalEntity><cbc:CompanyID>0215984554_4961</cbc:CompanyID></cac:PartyLegalEntity><cac:Contact><cbc:Telephone>+32 000 00 00 01</cbc:Telephone><cbc:ElectronicMail>contact-1@example.invalid</cbc:ElectronicMail></cac:Contact></efac:Company></efac:Organization><efac:Organization><efac:Company><cbc:WebsiteURI>https://bosa.belgium.be</cbc:WebsiteURI><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0002</cbc:ID></cac:PartyIdentification><cac:PartyName><cbc:Name languageID=\"FRA\">SPF Stratégie et Appui</cbc:Name></cac:PartyName><cac:PartyName><cbc:Name languageID=\"NLD\">FOD Beleid en Ondersteuning</cbc:Name></cac:PartyName><cac:PostalAddress><cbc:StreetName>Simon Bolivarlaan 30, bus 1</cbc:StreetName><cbc:CityName>Brussel</cbc:CityName><cbc:PostalZone>1000</cbc:PostalZone><cbc:CountrySubentityCode listName=\"nuts\">BE100</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:PostalAddress><cac:PartyLegalEntity><cbc:CompanyID>BE001</cbc:CompanyID></cac:PartyLegalEntity><cac:Contact><cbc:Telephone>+32 000 00 00 02</cbc:Telephone><cbc:ElectronicMail>contact-2@example.invalid</cbc:ElectronicMail></cac:Contact></efac:Company></efac:Organization></efac:Organizations></efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions><cbc:UBLVersionID>2.3</cbc:UBLVersionID><cbc:CustomizationID>eforms-sdk-1.13</cbc:CustomizationID><cbc:ID schemeName=\"notice-id\">8ea11459-ee38-40af-ac8a-20e156e9326b</cbc:ID><cbc:ContractFolderID>e6793d64-2c75-45d6-8324-127121fcfd3b</cbc:ContractFolderID><cbc:IssueDate>2026-09-23+02:00</cbc:IssueDate><cbc:IssueTime>00:00:00+02:00</cbc:IssueTime><cbc:VersionID>01</cbc:VersionID><cbc:RequestedPublicationDate>2026-09-24+02:00</cbc:RequestedPublicationDate><cbc:RegulatoryDomain>32014L0024</cbc:RegulatoryDomain><cbc:NoticeTypeCode listName=\"competition\">cn-standard</cbc:NoticeTypeCode><cbc:NoticeLanguageCode listName=\"language\">NLD</cbc:NoticeLanguageCode><cac:AdditionalNoticeLanguage><cbc:ID>FRA</cbc:ID></cac:AdditionalNoticeLanguage><cac:ContractingParty><cbc:BuyerProfileURI>https://www.publicprocurement.be/bda?organisationIds=4961&amp;includeOrganisationChildren=true</cbc:BuyerProfileURI><cac:ContractingPartyType><cbc:PartyTypeCode listName=\"buyer-legal-type\">cga</cbc:PartyTypeCode></cac:ContractingPartyType><cac:ContractingActivity><cbc:ActivityTypeCode listName=\"authority-activity\">gen-pub</cbc:ActivityTypeCode></cac:ContractingActivity><cac:Party><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0001</cbc:ID></cac:PartyIdentification><cac:ServiceProviderParty><cbc:ServiceTypeCode listName=\"organisation-role\">ted-esen</cbc:ServiceTypeCode><cac:Party><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0002</cbc:ID></cac:PartyIdentification></cac:Party></cac:ServiceProviderParty></cac:Party></cac:ContractingParty><cac:TenderingTerms><cac:TendererQualificationRequest><cac:SpecificTendererRequirement><cbc:TendererRequirementTypeCode listName=\"exclusion-grounds-source\">epo-procurement-document</cbc:TendererRequirementTypeCode></cac:SpecificTendererRequirement><cac:SpecificTendererRequirement><cbc:TendererRequirementTypeCode listName=\"exclusion-grounds-source\">epo-procurement-document</cbc:TendererRequirementTypeCode></cac:SpecificTendererRequirement></cac:TendererQualificationRequest><cac:LotDistribution><cbc:MaximumLotsAwardedNumeric>2</cbc:MaximumLotsAwardedNumeric><cbc:MaximumLotsSubmittedNumeric>2</cbc:MaximumLotsSubmittedNumeric></cac:LotDistribution></cac:TenderingTerms><cac:TenderingProcess><cbc:ProcedureCode listName=\"procurement-procedure-type\">open</cbc:ProcedureCode><cac:ProcessJustification><cbc:ProcessReasonCode listName=\"accelerated-procedure\">false</cbc:ProcessReasonCode></cac:ProcessJustification></cac:TenderingProcess><cac:ProcurementProject><cbc:ID schemeName=\"InternalID\">IB230926</cbc:ID><cbc:Name languageID=\"FRA\">Marché public de services portant sur la maintenance de l’éclairage public sur les sites d’activités économiques de citydev.brussels (lot 1) et des 2 pompes de relevage du site Da Vinci (lot 2) 2027 - 2030</cbc:Name><cbc:Name languageID=\"NLD\">Overheidsopdracht voor het onderhoud van de openbare verlichting op de bedrijfsterreinen van citydev.brussels (Perceel 1) en van de twee opvoerpompen op de site Da Vinci (Perceel 2), 2027–2030.</cbc:Name><cbc:Description languageID=\"FRA\">Marché public de services portant sur la maintenance de l’éclairage public sur les sites d’activités économiques de citydev.brussels (lot 1) et des 2 pompes de relevage du site Da Vinci (lot 2) 2027 - 2030</cbc:Description><cbc:Description languageID=\"NLD\">Overheidsopdracht voor het onderhoud van de openbare verlichting op de bedrijfsterreinen van citydev.brussels (Perceel 1) en van de twee opvoerpompen op de site Da Vinci (Perceel 2), 2027–2030.</cbc:Description><cbc:ProcurementTypeCode listName=\"contract-nature\">services</cbc:ProcurementTypeCode><cac:MainCommodityClassification><cbc:ItemClassificationCode listName=\"cpv\">50232100</cbc:ItemClassificationCode></cac:MainCommodityClassification><cac:RealizedLocation><cac:Address><cbc:CountrySubentityCode listName=\"nuts\">BE100</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:Address></cac:RealizedLocation></cac:ProcurementProject><cac:ProcurementProjectLot><cbc:ID schemeName=\"Lot\">LOT-0001</cbc:ID><cac:TenderingTerms><ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension><efac:StrategicProcurement><efbc:ApplicableLegalBasis listName=\"cvd-scope\">false</efbc:ApplicableLegalBasis></efac:StrategicProcurement></efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions><cbc:FundingProgramCode listName=\"eu-funded\">no-eu-funds</cbc:FundingProgramCode><cac:CallForTendersDocumentReference><cbc:ID>TenderDocumentRef-LOT-0001</cbc:ID><cbc:DocumentType>non-restricted-document</cbc:DocumentType><cac:Attachment><cac:ExternalReference><cbc:URI>https://www.publicprocurement.be/publication-workspaces/99ba0a3b-2f33-48dc-b39c-e18982050401/documents</cbc:URI></cac:ExternalReference></cac:Attachment></cac:CallForTendersDocumentReference><cac:TendererQualificationRequest><cac:SpecificTendererRequirement><cbc:TendererRequirementTypeCode listName=\"selection-criteria-source\">epo-procurement-document</cbc:TendererRequirementTypeCode></cac:SpecificTendererRequirement></cac:TendererQualificationRequest><cac:TendererQualificationRequest><cac:SpecificTendererRequirement><cbc:TendererRequirementTypeCode listName=\"reserved-procurement\">none</cbc:TendererRequirementTypeCode></cac:SpecificTendererRequirement></cac:TendererQualificationRequest><cac:ContractExecutionRequirement><cbc:ExecutionRequirementCode listName=\"reserved-execution\">no</cbc:ExecutionRequirementCode></cac:ContractExecutionRequirement><cac:ContractExecutionRequirement><cbc:ExecutionRequirementCode listName=\"einvoicing\">required</cbc:ExecutionRequirementCode></cac:ContractExecutionRequirement><cac:ContractExecutionRequirement><cbc:ExecutionRequirementCode listName=\"ecatalog-submission\">not-allowed</cbc:ExecutionRequirementCode></cac:ContractExecutionRequirement><cac:ContractExecutionRequirement><cbc:ExecutionRequirementCode listName=\"esignature-submission\">true</cbc:ExecutionRequirementCode></cac:ContractExecutionRequirement><cac:TenderRecipientParty><cbc:EndpointID>https://www.publicprocurement.be/supplier/enterprises/0/tendering-workspaces/publication-workspace-detail/99ba0a3b-2f33-48dc-b39c-e18982050401/general</cbc:EndpointID></cac:TenderRecipientParty><cac:TenderValidityPeriod><cbc:DurationMeasure unitCode=\"DAY\">160</cbc:DurationMeasure></cac:TenderValidityPeriod><cac:AppealTerms><cac:PresentationPeriod><cbc:Description languageID=\"NLD\">...</cbc:Description><cbc:Description languageID=\"FRA\">...</cbc:Description></cac:PresentationPeriod><cac:AppealReceiverParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0001</cbc:ID></cac:PartyIdentification></cac:AppealReceiverParty></cac:AppealTerms><cac:Language><cbc:ID>FRA</cbc:ID></cac:Language><cac:Language><cbc:ID>NLD</cbc:ID></cac:Language><cac:PostAwardProcess><cbc:ElectronicOrderUsageIndicator>false</cbc:ElectronicOrderUsageIndicator><cbc:ElectronicPaymentUsageIndicator>false</cbc:ElectronicPaymentUsageIndicator></cac:PostAwardProcess></cac:TenderingTerms><cac:TenderingProcess><cbc:SubmissionMethodCode listName=\"esubmission\">required</cbc:SubmissionMethodCode><cbc:GovernmentAgreementConstraintIndicator>true</cbc:GovernmentAgreementConstraintIndicator><cbc:AccessToolsURI>https://www.publicprocurement.be/publication-workspaces/99ba0a3b-2f33-48dc-b39c-e18982050401/forum</cbc:AccessToolsURI><cac:TenderSubmissionDeadlinePeriod><cbc:EndDate>2026-11-23+01:00</cbc:EndDate><cbc:EndTime>08:00:00+01:00</cbc:EndTime></cac:TenderSubmissionDeadlinePeriod><cac:AuctionTerms><cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator></cac:AuctionTerms><cac:FrameworkAgreement><cac:SubsequentProcessTenderRequirement><cbc:Name>buyer-categories</cbc:Name></cac:SubsequentProcessTenderRequirement></cac:FrameworkAgreement><cac:ContractingSystem><cbc:ContractingSystemTypeCode listName=\"framework-agreement\">none</cbc:ContractingSystemTypeCode></cac:ContractingSystem><cac:ContractingSystem><cbc:ContractingSystemTypeCode listName=\"dps-usage\">none</cbc:ContractingSystemTypeCode></cac:ContractingSystem></cac:TenderingProcess><cac:ProcurementProject><cbc:ID schemeName=\"InternalID\">1</cbc:ID><cbc:Name languageID=\"NLD\">IB230926 - Overheidsopdracht voor het onderhoud van de openbare verlichting op de terreinen voor economische activiteiten van citydev.brussels.</cbc:Name><cbc:Name languageID=\"FRA\">IB230926 - Marché public de services portant sur la maintenance de l’éclairage public sur les sites d’activités économiques de citydev.brussels</cbc:Name><cbc:Description languageID=\"NLD\">Perceel 1 omvat het onderhoud van de installaties, evenals het opsporen en verhelpen van defecten aan de openbare verlichting op de bedrijfsterreinen van citydev.brussels, op basis van één bezoek per halfjaar.</cbc:Description><cbc:Description languageID=\"FRA\">le lot 1 concerne l’entretien et la maintenance des installations ainsi que la détection et la réparation de défectuosités relatives aux éclairages publics situés sur les sites d’activités économiques de citydev.brussels, à raison de 1 passage semestriel.</cbc:Description><cbc:ProcurementTypeCode listName=\"contract-nature\">services</cbc:ProcurementTypeCode><cac:MainCommodityClassification><cbc:ItemClassificationCode listName=\"cpv\">50232100</cbc:ItemClassificationCode></cac:MainCommodityClassification><cac:RealizedLocation><cac:Address><cbc:CountrySubentityCode listName=\"nuts\">BE100</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:Address></cac:RealizedLocation><cac:PlannedPeriod><cbc:DurationMeasure unitCode=\"YEAR\">4</cbc:DurationMeasure></cac:PlannedPeriod></cac:ProcurementProject></cac:ProcurementProjectLot><cac:ProcurementProjectLot><cbc:ID schemeName=\"Lot\">LOT-0002</cbc:ID><cac:TenderingTerms><ext:UBLExtensions><ext:UBLExtension><ext:ExtensionContent><efext:EformsExtension><efac:StrategicProcurement><efbc:ApplicableLegalBasis listName=\"cvd-scope\">false</efbc:ApplicableLegalBasis></efac:StrategicProcurement></efext:EformsExtension></ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions><cbc:FundingProgramCode listName=\"eu-funded\">no-eu-funds</cbc:FundingProgramCode><cac:CallForTendersDocumentReference><cbc:ID>TenderDocumentRef-LOT-0002</cbc:ID><cbc:DocumentType>non-restricted-document</cbc:DocumentType><cac:Attachment><cac:ExternalReference><cbc:URI>https://www.publicprocurement.be/publication-workspaces/99ba0a3b-2f33-48dc-b39c-e18982050401/documents</cbc:URI></cac:ExternalReference></cac:Attachment></cac:CallForTendersDocumentReference><cac:TendererQualificationRequest><cac:SpecificTendererRequirement><cbc:TendererRequirementTypeCode listName=\"selection-criteria-source\">epo-procurement-document</cbc:TendererRequirementTypeCode></cac:SpecificTendererRequirement></cac:TendererQualificationRequest><cac:TendererQualificationRequest><cac:SpecificTendererRequirement><cbc:TendererRequirementTypeCode listName=\"reserved-procurement\">none</cbc:TendererRequirementTypeCode></cac:SpecificTendererRequirement></cac:TendererQualificationRequest><cac:ContractExecutionRequirement><cbc:ExecutionRequirementCode listName=\"reserved-execution\">no</cbc:ExecutionRequirementCode></cac:ContractExecutionRequirement><cac:ContractExecutionRequirement><cbc:ExecutionRequirementCode listName=\"einvoicing\">required</cbc:ExecutionRequirementCode></cac:ContractExecutionRequirement><cac:ContractExecutionRequirement><cbc:ExecutionRequirementCode listName=\"ecatalog-submission\">not-allowed</cbc:ExecutionRequirementCode></cac:ContractExecutionRequirement><cac:ContractExecutionRequirement><cbc:ExecutionRequirementCode listName=\"esignature-submission\">true</cbc:ExecutionRequirementCode></cac:ContractExecutionRequirement><cac:TenderRecipientParty><cbc:EndpointID>https://www.publicprocurement.be/supplier/enterprises/0/tendering-workspaces/publication-workspace-detail/99ba0a3b-2f33-48dc-b39c-e18982050401/general</cbc:EndpointID></cac:TenderRecipientParty><cac:TenderValidityPeriod><cbc:DurationMeasure unitCode=\"DAY\">160</cbc:DurationMeasure></cac:TenderValidityPeriod><cac:AppealTerms><cac:PresentationPeriod><cbc:Description languageID=\"NLD\">...</cbc:Description><cbc:Description languageID=\"FRA\">...</cbc:Description></cac:PresentationPeriod><cac:AppealReceiverParty><cac:PartyIdentification><cbc:ID schemeName=\"organization\">ORG-0001</cbc:ID></cac:PartyIdentification></cac:AppealReceiverParty></cac:AppealTerms><cac:Language><cbc:ID>FRA</cbc:ID></cac:Language><cac:Language><cbc:ID>NLD</cbc:ID></cac:Language><cac:PostAwardProcess><cbc:ElectronicOrderUsageIndicator>false</cbc:ElectronicOrderUsageIndicator><cbc:ElectronicPaymentUsageIndicator>false</cbc:ElectronicPaymentUsageIndicator></cac:PostAwardProcess></cac:TenderingTerms><cac:TenderingProcess><cbc:SubmissionMethodCode listName=\"esubmission\">required</cbc:SubmissionMethodCode><cbc:GovernmentAgreementConstraintIndicator>true</cbc:GovernmentAgreementConstraintIndicator><cbc:AccessToolsURI>https://www.publicprocurement.be/publication-workspaces/99ba0a3b-2f33-48dc-b39c-e18982050401/forum</cbc:AccessToolsURI><cac:TenderSubmissionDeadlinePeriod><cbc:EndDate>2026-11-23+01:00</cbc:EndDate><cbc:EndTime>08:00:00+01:00</cbc:EndTime></cac:TenderSubmissionDeadlinePeriod><cac:AuctionTerms><cbc:AuctionConstraintIndicator>false</cbc:AuctionConstraintIndicator></cac:AuctionTerms><cac:FrameworkAgreement><cac:SubsequentProcessTenderRequirement><cbc:Name>buyer-categories</cbc:Name></cac:SubsequentProcessTenderRequirement></cac:FrameworkAgreement><cac:ContractingSystem><cbc:ContractingSystemTypeCode listName=\"framework-agreement\">none</cbc:ContractingSystemTypeCode></cac:ContractingSystem><cac:ContractingSystem><cbc:ContractingSystemTypeCode listName=\"dps-usage\">none</cbc:ContractingSystemTypeCode></cac:ContractingSystem></cac:TenderingProcess><cac:ProcurementProject><cbc:ID schemeName=\"InternalID\">2</cbc:ID><cbc:Name languageID=\"NLD\">IB230926 - Overheidsopdracht voor het onderhoud van de twee opvoerpompen op de site Da Vinci (Perceel 2) 2027–2030</cbc:Name><cbc:Name languageID=\"FRA\">IB230926 - Marché public de services portant sur la maintenance des 2 pompes de relevage du site Da Vinci (lot 2) 2027 - 2030</cbc:Name><cbc:Description languageID=\"NLD\">Onderhoud van de twee opvoerpompen; de werkzaamheden omvatten een tweejaarlijks bezoek voor: - Het reinigen van de technische kast en het controleren of alle mechanische en elektronische componenten naar behoren functioneren. - Het controleren van de werking van de pompen en het reinigen van de buitenzijde (met behulp van een kraanwagen). - Het leegpompen van water en andere reststoffen uit het pompstation en het afvoeren daarvan naar een erkende verwerkingslocatie (inclusief overlegging van een afvoerbewijs). - Inspectie van de installatie door een geaccrediteerde instantie (eenmaal tijdens de contractperiode, namelijk in 2030).</cbc:Description><cbc:Description languageID=\"FRA\">l’entretien des 2 pompes de relevage, le travail consiste en un passage tous les deux ans visant à : - Nettoyer l’armoire technique et s’assurer que tous les composants mécaniques et électroniques sont fonctionnels. - Vérifier le bon fonctionnement des pompes et leur nettoyage en surface (utilisation d’un camion-grue). - Pompage d’eau et d’autres résidus de la station et évacuer celles-ci vers un site agréé (fourniture du bon de versage). - Contrôle de l’installation par un organisme agrée (1 fois sur la durée du contrat soit en 2030)</cbc:Description><cbc:ProcurementTypeCode listName=\"contract-nature\">services</cbc:ProcurementTypeCode><cac:MainCommodityClassification><cbc:ItemClassificationCode listName=\"cpv\">50511000</cbc:ItemClassificationCode></cac:MainCommodityClassification><cac:RealizedLocation><cac:Address><cbc:CountrySubentityCode listName=\"nuts\">BE100</cbc:CountrySubentityCode><cac:Country><cbc:IdentificationCode listName=\"country\">BEL</cbc:IdentificationCode></cac:Country></cac:Address></cac:RealizedLocation><cac:PlannedPeriod><cbc:DurationMeasure unitCode=\"YEAR\">4</cbc:DurationMeasure></cac:PlannedPeriod></cac:ProcurementProject></cac:ProcurementProjectLot></ContractNotice>",
+                "version": 121,
+                "noticeVersion": 1,
+                "createdAt": "2026-09-23T10:47:32.185364",
+                "sdkVersion": "1.13",
+                "validityReport": {
+                    "level": "VALID"
+                },
+                "subType": "16",
+                "publicationId": "657097-2026"
+            },
+            "preferredPublicationDateOnTed": "2026-09-24",
+            "dossierSnapshot": {
+                "id": "8a432c40-716f-4929-ac12-d30f32b9740c",
+                "createdAt": "2026-09-24T04:08:27.405647",
+                "dossierId": 1735176,
+                "referenceNumber": "IB230926",
+                "titles": [
+                    {
+                        "text": "Overheidsopdracht voor het onderhoud van de openbare verlichting op de bedrijfsterreinen van citydev.brussels (Perceel 1) en van de twee opvoerpompen op de site Da Vinci (Perceel 2), 2027–2030.",
+                        "language": "NL"
+                    },
+                    {
+                        "text": "Marché public de services portant sur la maintenance de l’éclairage public sur les sites d’activités économiques de citydev.brussels (lot 1) et des 2 pompes de relevage du site Da Vinci (lot 2) 2027 - 2030",
+                        "language": "FR"
+                    }
+                ],
+                "descriptions": [
+                    {
+                        "text": "Overheidsopdracht voor het onderhoud van de openbare verlichting op de bedrijfsterreinen van citydev.brussels (Perceel 1) en van de twee opvoerpompen op de site Da Vinci (Perceel 2), 2027–2030.",
+                        "language": "NL"
+                    },
+                    {
+                        "text": "Marché public de services portant sur la maintenance de l’éclairage public sur les sites d’activités économiques de citydev.brussels (lot 1) et des 2 pompes de relevage du site Da Vinci (lot 2) 2027 - 2030",
+                        "language": "FR"
+                    }
+                ],
+                "mainNature": 3,
+                "mainCpvId": 7435,
+                "legalBasis": "32014L0024",
+                "procurementProcedureType": "open",
+                "languages": [
+                    "NL",
+                    "FR"
+                ],
+                "procedureIdentifier": "e6793d64-2c75-45d6-8324-127121fcfd3b",
+                "lotSnapshots": [
+                    {
+                        "id": "b6ff2757-33fa-4014-acad-fcc9fc343a1d",
+                        "lotId": 2156954,
+                        "lotNumber": 1,
+                        "lotIdentifier": "LOT-0001",
+                        "status": "ACTIVE",
+                        "titles": [
+                            {
+                                "text": "IB230926 - Marché public de services portant sur la maintenance de l’éclairage public sur les sites d’activités économiques de citydev.brussels",
+                                "language": "FR"
+                            },
+                            {
+                                "text": "IB230926 - Overheidsopdracht voor het onderhoud van de openbare verlichting op de terreinen voor economische activiteiten van citydev.brussels.",
+                                "language": "NL"
+                            }
+                        ],
+                        "descriptions": [
+                            {
+                                "text": "Perceel 1 omvat het onderhoud van de installaties, evenals het opsporen en verhelpen van defecten aan de openbare verlichting op de bedrijfsterreinen van citydev.brussels, op basis van één bezoek per halfjaar.",
+                                "language": "NL"
+                            },
+                            {
+                                "text": "le lot 1 concerne l’entretien et la maintenance des installations ainsi que la détection et la réparation de défectuosités relatives aux éclairages publics situés sur les sites d’activités économiques de citydev.brussels, à raison de 1 passage semestriel.",
+                                "language": "FR"
+                            }
+                        ],
+                        "mainNature": 3,
+                        "mainCpvId": 7435,
+                        "placesOfPerformance": [
+                            {
+                                "nutsId": 16,
+                                "countryId": 19
+                            }
+                        ],
+                        "reservedExecution": [
+                            "NO"
+                        ],
+                        "reservedParticipation": [
+                            "NONE"
+                        ]
+                    },
+                    {
+                        "id": "3dcad056-b372-4326-957e-44b8649a8672",
+                        "lotId": 2156997,
+                        "lotNumber": 2,
+                        "lotIdentifier": "LOT-0002",
+                        "status": "ACTIVE",
+                        "titles": [
+                            {
+                                "text": "IB230926 - Overheidsopdracht voor het onderhoud van de twee opvoerpompen op de site Da Vinci (Perceel 2) 2027–2030",
+                                "language": "NL"
+                            },
+                            {
+                                "text": "IB230926 - Marché public de services portant sur la maintenance des 2 pompes de relevage du site Da Vinci (lot 2) 2027 - 2030",
+                                "language": "FR"
+                            }
+                        ],
+                        "descriptions": [
+                            {
+                                "text": "l’entretien des 2 pompes de relevage, le travail consiste en un passage tous les deux ans visant à : - Nettoyer l’armoire technique et s’assurer que tous les composants mécaniques et électroniques sont fonctionnels. - Vérifier le bon fonctionnement des pompes et leur nettoyage en surface (utilisation d’un camion-grue). - Pompage d’eau et d’autres résidus de la station et évacuer celles-ci vers un site agréé (fourniture du bon de versage). - Contrôle de l’installation par un organisme agrée (1 fois sur la durée du contrat soit en 2030)",
+                                "language": "FR"
+                            },
+                            {
+                                "text": "Onderhoud van de twee opvoerpompen; de werkzaamheden omvatten een tweejaarlijks bezoek voor: - Het reinigen van de technische kast en het controleren of alle mechanische en elektronische componenten naar behoren functioneren. - Het controleren van de werking van de pompen en het reinigen van de buitenzijde (met behulp van een kraanwagen). - Het leegpompen van water en andere reststoffen uit het pompstation en het afvoeren daarvan naar een erkende verwerkingslocatie (inclusief overlegging van een afvoerbewijs). - Inspectie van de installatie door een geaccrediteerde instantie (eenmaal tijdens de contractperiode, namelijk in 2030).",
+                                "language": "NL"
+                            }
+                        ],
+                        "mainNature": 3,
+                        "mainCpvId": 7534,
+                        "placesOfPerformance": [
+                            {
+                                "nutsId": 16,
+                                "countryId": 19
+                            }
+                        ],
+                        "reservedExecution": [
+                            "NO"
+                        ],
+                        "reservedParticipation": [
+                            "NONE"
+                        ]
+                    }
+                ]
+            },
+            "espdRequestId": "9b744950-9e42-4763-aee0-5d884f789424"
+        }
+    ],
+    "version": 1,
+    "referenceNumber": "pub01",
+    "dossierId": 1735176,
+    "dossierReferenceNumber": "IB230926",
+    "dossierStatus": "DRAFT",
+    "createdAt": "2026-09-23T10:47:32.185079",
+    "status": "PUBLISHED",
+    "vault": {
+        "id": "ed88a0df-ac32-43cc-a1bb-631e3ea5d9da",
+        "version": 3,
+        "type": "STANDARD",
+        "dossierStatus": "DRAFT",
+        "allowPrices": false,
+        "hashCodeOnly": false,
+        "submissionReportSignatureMandatory": true,
+        "closesAutomatically": true,
+        "delayBeforeOpening": 1,
+        "buyersRequiredForOpening": 1,
+        "createdAt": "2026-09-23T10:47:32.810689",
+        "activatedAt": "2026-09-24T04:08:28.455125",
+        "submissionDeadline": "2026-11-23T08:00:00",
+        "endsAt": "2026-11-23T08:00:00"
+    },
+    "forum": {
+        "id": "ea4dc163-0cd3-40ea-8772-e993d3adba43",
+        "version": 2,
+        "opensOn": "2026-09-25",
+        "closesOn": "2026-11-16",
+        "questionVisibility": "IMMEDIATELY"
+    },
+    "migrated": false
+}

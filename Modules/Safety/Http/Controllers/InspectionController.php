@@ -154,7 +154,9 @@ class InspectionController extends Controller
                             ->url(\Modules\Safety\Filament\Resources\InspectionResource::getUrl('view', ['record' => $inspection]))
                     ]);
 
-                $notification->send($admins);
+                // CLA-743: send() takes no recipients and only flashes into this (API) session;
+                // the super admins get it in the admin panel's notification bell.
+                $notification->sendToDatabase($admins);
             }
         } catch (\Exception $e) {
             Log::error("Post-inspection tasks failed: " . $e->getMessage());
@@ -350,6 +352,7 @@ class InspectionController extends Controller
             'incidentWorker',
             'presentWorkers',
             'answers.question',
+            'project',
         ]);
 
         $disk = config('safety.disk');
@@ -387,6 +390,8 @@ class InspectionController extends Controller
                 'id'              => $inspection->id,
                 'type'            => $inspection->type,
                 'project_id'      => $inspection->project_id,
+                // CLA-830: optional, additive; null when the project is not in the mirror.
+                'project_name'    => $inspection->project?->display_name,
                 'completed_at'    => $inspection->completed_at?->toIso8601String(),
                 'pdf_status'      => $pdfStatus,
                 'pdf_url'         => $pdfUrl,
@@ -420,7 +425,7 @@ class InspectionController extends Controller
             config('safety.per_page_max')
         );
 
-        $query = Inspection::with('answers')->orderBy('completed_at', 'desc');
+        $query = Inspection::with(['answers', 'project'])->orderBy('completed_at', 'desc');
 
         if (! $request->user()->hasRole('super_admin')) {
             $query->where('user_id', $request->user()->id);
@@ -453,6 +458,8 @@ class InspectionController extends Controller
             return [
                 'id'       => $inspection->id,
                 'project'  => $inspection->project_id,
+                // CLA-830: optional, additive; null when the project is not in the mirror.
+                'project_name' => $inspection->project?->display_name,
                 'category' => $inspection->type,
                 'date'     => $inspection->completed_at
                     ? $inspection->completed_at->format('Y-m-d H:i')

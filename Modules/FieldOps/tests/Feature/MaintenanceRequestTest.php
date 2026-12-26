@@ -8,6 +8,8 @@ use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -34,7 +36,11 @@ use Modules\FieldOps\Notifications\ClientContactInvitationNotification;
 use Modules\FieldOps\Notifications\ClientRequestNotification;
 use Modules\FieldOps\Services\MaintenanceRequestService;
 use Modules\FieldOps\Services\MaintenanceWorkOrderService;
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationResult;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -55,7 +61,17 @@ class MaintenanceRequestTest extends TestCase
                 'translations' => [],
                 'detected_locale' => 'nl',
             ]);
-            $mock->shouldReceive('generateStructuredResponse')->byDefault()->andReturn([]);
+        });
+        $this->mock(TextGenerationManager::class, function ($mock): void {
+            $mock->shouldReceive('generate')->byDefault()->andReturn(new TextGenerationResult(
+                text: '{}',
+                json: null,
+                provider: 'gemini',
+                model: 'gemini-2.5-flash',
+                inputTokens: null,
+                outputTokens: null,
+                durationMs: 0,
+            ));
         });
     }
 
@@ -117,7 +133,7 @@ class MaintenanceRequestTest extends TestCase
         $worker->assignRole('project_manager');
         // CLA-369: incidental backoffice actor in this test (it's about client
         // tenant isolation, not worker scoping) — broad access keeps it that way.
-        $worker->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate('fieldops.view-all-clients', 'web'));
+        $worker->givePermissionTo(Permission::findOrCreate('fieldops.view-all-clients', 'web'));
 
         // Mirrors Claesen-Client's actual flow: the portal never has the luminaire ID
         // ahead of time, it reads it off the infrastructure explorer response
@@ -188,17 +204,19 @@ class MaintenanceRequestTest extends TestCase
     {
         $topology = $this->topology('Board Client');
         [, $token] = $this->clientUser($topology['client']);
-        $gemini = Mockery::mock(GeminiService::class);
-        $gemini->shouldReceive('generateStructuredResponse')->once()->withArgs(
-            fn (string $prompt): bool => str_contains($prompt, 'Cabinet makes a buzzing sound'),
-        )->andReturn([
-            'category' => 'electrical_issue',
-            'impact' => 'high',
-            'summary' => 'Buzzing electrical cabinet',
-            'clarification_questions' => ['Is there smoke?', 'Is power still on?'],
-            'client_id' => 999999,
-        ]);
-        $this->app->instance(GeminiService::class, $gemini);
+        $manager = Mockery::mock(TextGenerationManager::class);
+        $manager->shouldReceive('generate')->once()->withArgs(
+            fn ($request): bool => str_contains($request->prompt, 'Cabinet makes a buzzing sound'),
+        )->andReturn(new TextGenerationResult(
+            text: '{"category":"electrical_issue","impact":"high","summary":"Buzzing electrical cabinet","clarification_questions":["Is there smoke?","Is power still on?"],"client_id":999999}',
+            json: null,
+            provider: 'gemini',
+            model: 'gemini-2.5-flash',
+            inputTokens: null,
+            outputTokens: null,
+            durationMs: 100,
+        ));
+        $this->app->instance(TextGenerationManager::class, $manager);
 
         $this->withToken($token)->postJson('/api/v1/fieldops/maintenance-requests/intake/suggest', [
             'maintainable_type' => ElectricalBoard::class,
@@ -216,6 +234,61 @@ class MaintenanceRequestTest extends TestCase
         ])->assertCreated()
             ->assertJsonPath('data.installation_snapshot.kind', 'electrical_board')
             ->assertJsonPath('data.maintainable_id', $topology['board']->id);
+    }
+
+    public function test_ai_intake_attributes_the_call_to_the_maintenance_intake_feature(): void
+    {
+        $topology = $this->topology('Feature Client');
+        [, $token] = $this->clientUser($topology['client']);
+        $manager = Mockery::mock(TextGenerationManager::class);
+        $manager->shouldReceive('generate')->once()->withArgs(
+            fn ($request): bool => $request->task === AiFeature::MaintenanceIntake->task(),
+        )->andReturn(new TextGenerationResult(
+            text: '{}',
+            json: null,
+            provider: 'gemini',
+            model: 'gemini-2.5-flash',
+            inputTokens: null,
+            outputTokens: null,
+            durationMs: 0,
+        ));
+        $this->app->instance(TextGenerationManager::class, $manager);
+
+        $this->withToken($token)->postJson('/api/v1/fieldops/maintenance-requests/intake/suggest', [
+            'maintainable_type' => ElectricalBoard::class,
+            'maintainable_id' => $topology['board']->id,
+            'description' => 'Cabinet makes a buzzing sound',
+        ])->assertOk();
+    }
+
+    public function test_ai_intake_failure_falls_back_and_logs_the_exception_class_only(): void
+    {
+        $topology = $this->topology('Failing Intake Client');
+        [, $token] = $this->clientUser($topology['client']);
+        $manager = Mockery::mock(TextGenerationManager::class);
+        $manager->shouldReceive('generate')->once()->andThrow(new \RuntimeException('secret-msg-xyz'));
+        $this->app->instance(TextGenerationManager::class, $manager);
+
+        Exceptions::fake();
+        $logged = [];
+        foreach (['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug'] as $level) {
+            Log::shouldReceive($level)->zeroOrMoreTimes()->andReturnUsing(function (...$arguments) use (&$logged): void {
+                $logged[] = (string) json_encode($arguments);
+            });
+        }
+
+        $this->withToken($token)->postJson('/api/v1/fieldops/maintenance-requests/intake/suggest', [
+            'maintainable_type' => ElectricalBoard::class,
+            'maintainable_id' => $topology['board']->id,
+            'description' => 'Cabinet makes a buzzing sound',
+        ])->assertOk()
+            ->assertJsonPath('data.category', 'other')
+            ->assertJsonPath('data.impact', 'unknown');
+
+        Exceptions::assertNothingReported();
+        $all = implode("\n", $logged);
+        $this->assertStringContainsString('RuntimeException', $all);
+        $this->assertStringNotContainsString('secret-msg-xyz', $all);
     }
 
     public function test_public_conversation_and_internal_notes_are_strictly_separated(): void
@@ -779,7 +852,7 @@ class MaintenanceRequestTest extends TestCase
         $user = UserFactory::new()->create();
         $user->assignRole('admin');
         // CLA-369: broad FieldOps access needs the permission explicitly now.
-        $user->givePermissionTo(\Spatie\Permission\Models\Permission::findOrCreate('fieldops.view-all-clients', 'web'));
+        $user->givePermissionTo(Permission::findOrCreate('fieldops.view-all-clients', 'web'));
 
         return [$user, $user->createToken('backoffice')->plainTextToken];
     }

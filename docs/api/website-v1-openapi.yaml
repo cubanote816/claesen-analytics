@@ -13,6 +13,9 @@ info:
     SiteContentApiTest.php, not by this document — this file freezes shape
     and examples, the tests freeze behaviour.
     F3/CLA-471 of docs/ai/adr-multi-organization.md.
+    CLA-706: on EVERY route, a non-string `site` (for example `site[]=x`)
+    answers 400 {"message":"Invalid site parameter."} before any handler
+    runs — never a 500 and never the Claesen fallback.
 servers:
   - url: /v1/website
 paths:
@@ -107,6 +110,18 @@ paths:
       description: >-
         Only config('website.site_settings.allowed_keys') keys ever appear.
         Never exposes id/site_id/type or any Site model field.
+        Translatable keys (`hours`, `address_country`) are typed once in the
+        backoffice; the AI detects the language, places the text in its locale
+        and translates the other three (CLA-823). Such a key is served in the
+        `Accept-Language` locale only when that locale is the human source text,
+        an approved translation (reviewed/published in Translation review) or a
+        text typed by a person (no translation state). A locale that still holds
+        an unapproved AI draft (machine, stale, needs_review, failed) counts as
+        missing under the site's locale policy: Claesen (tolerant) falls back to
+        nl, then en, then the first served locale; Electro Bertels (strict)
+        omits the key, also when the requested locale has no text yet (e.g.
+        before its translation lands). Every other key, and the shape of the response, are
+        unchanged.
       responses:
         "200":
           content:
@@ -116,19 +131,210 @@ paths:
                   phone: "+32 123 45 67"
                   hours: "Mon-Fri: 9am-5pm"
                   social_links: [{ platform: "facebook", url: "https://..." }]
-  /announcements:
+  /content:
     get:
-      summary: Currently-active announcements (published AND within their date window) — F3/CLA-469
+      summary: Editable page copy (page > section > field) in the request locale — CLA-798
+      description: >-
+        The copy registered in ContentSchema, for the resolved site. `data` is
+        `{page: {section: {field: value, repeater: [{field: value}, ...]}}}`
+        (an object, `{}` when nothing is served). Repeater items keep their
+        position (item index 1 is element 0): an item with nothing served is
+        sent as `{}` so the consumer keeps its local item at that position;
+        empty items after the last served one are not sent. Empty values, empty sections and empty pages are
+        omitted so the consumer falls back to its local copy key by key. Values
+        are PLAIN TEXT. `locale` is the resolved request locale
+        (`Accept-Language`: nl, fr, en, de). A translatable field is served only
+        in the requested locale, on every site: no fallback to nl or any other
+        locale (unlike the other endpoints), because the website has a complete
+        local copy and keeps it for every omitted key. Entries in review mode
+        whose AI translation for the locale is not reviewed/published are NOT
+        served (same rule as announcements); a locale without a review state was
+        typed by a person and is served. Non-translatable fields (url, number, enum, ids)
+        are served as stored in every locale. Rows whose address is no longer in
+        ContentSchema are never served. `translation_mode` is not exposed.
+        Placeholders (T8): the filter applies only to fields with registered placeholders
+        (today the `ui` fields that use `{n}`, `{title}`, ...), not to whole pages; any other
+        field is served as stored and may contain braces freely. A translation (not the source text) of
+        such a field whose set of tokens differs from the source text (the locale typed by a person, nl for imported copy; a token lost, added or renamed; order is free) is
+        treated like an unapproved translation: it is NOT served and the consumer
+        keeps its local copy. The source text is served as stored (the editor already
+        rejects a value that changes the field's tokens).
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Only this page. Omitted = every page.
+          schema: { type: string, enum: [home, over-ons, kennis, sector-sport, sector-stadions, sector-industrie, sector-publiek, sectoren, privacy, ui, notfound] }
+        - name: Accept-Language
+          in: header
+          required: false
+          schema: { type: string, enum: [nl, fr, en, de] }
       responses:
         "200":
           content:
             application/json:
               example:
                 data:
+                  home:
+                    hero: { kicker: "Veilige buitenverlichting" }
+                    faq:
+                      title: "Veelgestelde vragen"
+                      questions:
+                        - { question: "Hoe lang duurt een project?", answer: "Meestal enkele weken." }
+                locale: nl
+        "404":
+          description: Unknown `page`.
+          content:
+            application/json:
+              example: { message: "Not found." }
+  /announcements:
+    get:
+      summary: Announcement feed (published, not expired) — F3/CLA-469, CLA-790
+      description: >-
+        Published announcements that have not expired (`ends_at` null or in the
+        future). A future `starts_at` IS included — the browser filters by
+        `starts_at`/`ends_at`. Draft and archived announcements never appear.
+        Ordered by `priority` (highest first), then `id`. `title`, `message`
+        and `cta_label` are resolved in the `Accept-Language` locale
+        (nl, fr, en, de). Optional fields (`title`, `image`, `cta_label`,
+        `cta_url`) are omitted when empty; `cta_new_tab` is only present when the
+        announcement has a button (`cta_label` and `cta_url`); `trigger_scroll` is only present on
+        `modal`. Image URLs are conversions only, never the original.
+        Announcements are AI-translated to the other locales; the per-announcement
+        `translation_mode` is NOT served. In review mode a locale whose AI
+        translation is not yet approved falls back to the source language.
+      parameters:
+        - name: Accept-Language
+          in: header
+          required: false
+          schema: { type: string, enum: [nl, fr, en, de] }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Announcement"
+              example:
+                data:
                   - id: 3
-                    message: "Closed for the holidays"
+                    type: bar
+                    message: "<p>Gesloten tijdens de feestdagen</p>"
                     starts_at: null
                     ends_at: "2026-12-31T23:59:59+00:00"
+                    dismissible: true
+                  - id: 7
+                    type: modal
+                    title: "Subsidie 2027"
+                    message: "<p>Vraag nu je lichtstudie aan…</p>"
+                    image:
+                      optimized: "https://example.test/storage/7/promo-optimized.webp"
+                      optimized_avif: "https://example.test/storage/7/promo-optimized_avif.avif"
+                      thumb: "https://example.test/storage/7/promo-thumb.webp"
+                    cta_label: "Gratis lichtstudie"
+                    cta_url: "/contact/"
+                    cta_new_tab: false
+                    trigger_scroll: 40
+                    dismissible: true
+                    starts_at: "2027-01-05T00:00:00+01:00"
+                    ends_at: "2027-02-28T23:59:59+01:00"
+  /publication-manifest:
+    get:
+      summary: What the static site's build may index, per page and locale — CLA-611
+      description: >-
+        The publication state of the content pages, keyed by page and locale.
+        Only `published` entries appear; an absent (page, locale) pair means
+        nothing has been approved for it, and the site's build emits noindex for
+        it. The body is written VERBATIM to the site's
+        src/content/publication.json by its sync, so it is deliberately not
+        wrapped in the usual `{data: ...}` envelope and carries no timestamps:
+        the committed snapshot should change when the state changes, and not
+        because a build ran at a different minute. An empty `published` map is a
+        valid answer and a dangerous one — the sync must refuse to overwrite a
+        non-empty snapshot with it.
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                version: 1
+                published:
+                  home: ["nl"]
+                  contact: ["nl", "fr"]
+  /legal/{docId}:
+    get:
+      summary: A per-site legal document (privacy | cookies | terms) — CLA-479 dynamic part
+      description: >-
+        doc_id is a stable identifier (slugs are copy and live in the
+        frontend). title/body resolve per request locale under
+        Modules\Website\Services\PublicLocalePolicy: strict sites get null
+        for an untranslated locale (never another locale's text, CLA-611
+        G9); tolerant sites keep the historical locale→nl→en fallback.
+        body is PLAIN TEXT — paragraphs separated by \n\n, no HTML.
+        translation_status ∈ missing|machine|stale|needs_review|reviewed|published;
+        consumers publish a locale only in reviewed|published.
+        A row with NO title and NO body text in any locale (it only carries
+        version/effective_date; the privacy text is CMS content, CLA-798 S5)
+        is served as 200 with title "" and body "" (never null, in every
+        locale, strict or tolerant) and translation_status "missing"; the
+        consumer keeps its local copy. Rows with text are unchanged.
+      parameters:
+        - name: docId
+          in: path
+          required: true
+          schema: { type: string, enum: [privacy, cookies, terms] }
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  doc_id: privacy
+                  version: "2026-10-01"
+                  effective_date: "2026-10-01"
+                  locale: nl
+                  title: "Privacyverklaring"
+                  body: "Paragraph one.\n\nParagraph two."
+                  translation_status: reviewed
+        "404":
+          description: Unknown doc_id, or no such document for the resolved site.
+          content:
+            application/json:
+              example: { message: "Not found." }
+  /media/slots:
+    get:
+      summary: Named media slots for the resolved site — CLA-481
+      description: >-
+        Slots bind stable keys (home.hero, over-ons.team, ...) to site media
+        items. Only PUBLIC conversion URLs are served — the original file is
+        private (CLA-467) and never serialized. width/height describe the
+        optimized conversion (CLS-safe); checksum is sha256 of that file
+        (stable per file version — the build skips re-downloading unchanged
+        binaries). alt/caption are per-locale maps containing ONLY locales
+        with an actual value — a missing locale is absent, never coalesced
+        (CLA-611 G9). Slots whose media lacks a confirmed usage-rights
+        record (website:confirm-media-usage-rights) are omitted.
+      responses:
+        "200":
+          content:
+            application/json:
+              example:
+                data:
+                  - slot: over-ons.team
+                    url: "https://.../conversions/7-optimized.webp"
+                    width: 1200
+                    height: 800
+                    checksum: "sha256:..."
+                    mime_type: image/webp
+                    alt:
+                      nl: "Het team van Electro Bertels"
+                      fr: "L'équipe d'Electro Bertels"
+                    caption:
+                      nl: "Ons team op kantoor"
   /consultations:
     post:
       summary: >-
@@ -151,12 +357,23 @@ paths:
         - name: utm_campaign
           in: query
           schema: { type: string }
+        - name: site
+          in: query
+          schema: { type: string, example: electro-bertels }
+          description: >-
+            CLA-705: names the site the lead belongs to. When present it must
+            resolve to an active site, otherwise the request fails closed with
+            503 (no Claesen fallback, nothing stored). Omitted: the site is
+            resolved from the Host, falling back to Claesen.
         - name: Idempotency-Key
           in: header
           schema: { type: string }
           description: >-
-            Optional. A repeated request with the same key returns the same
-            201 response instead of creating a second lead (10-minute TTL).
+            Optional. A repeated request with the same key ON THE SAME SITE
+            returns the same 201 response instead of creating a second lead
+            (10-minute TTL). Any non-empty value is a key ("0" included).
+            CLA-706: the key is scoped per site — the same key on another
+            site creates its own lead and never replays another site's.
             Omitted => not idempotent (CLA-532's original guarantee: two
             deliberate POSTs create two rows).
       requestBody:
@@ -174,10 +391,15 @@ paths:
                   type: string
                   nullable: true
                   description: >-
-                    F4/CLA-475: Cloudflare Turnstile response token. Optional
-                    and currently ignored — verification only runs once
-                    services.turnstile.secret_key AND services.turnstile.enforce
-                    are both set, which they are not in any environment today.
+                    F4/CLA-475 + CLA-731: Cloudflare Turnstile response token.
+                    Required only when the global switch is on
+                    (services.turnstile.secret_key AND services.turnstile.enforce)
+                    AND the resolved site is listed in
+                    website.intake_hardening.turnstile_required_site_keys
+                    (electro-bertels; Claesen is not listed and needs none).
+                    Missing or rejected → 422 on turnstile_token, nothing stored.
+                    Only an unreachable Cloudflare (no connection) fails open; a 5xx or any answer without a boolean success=true rejects. Same rule on /contact-email,
+                    whose 422 body is {success:false, errors:{turnstile_token}}.
                 consent:
                   type: boolean
                   nullable: true
@@ -217,6 +439,22 @@ paths:
           content:
             application/json:
               example: { message: "Failed to create consultation request." }
+        "400":
+          description: >-
+            CLA-706 — `site` is not a string (for example `site[]=x`). Returned
+            by every /v1/website route; nothing is read or stored.
+          content:
+            application/json:
+              example: { message: "Invalid site parameter." }
+        "503":
+          description: >-
+            CLA-705 — the `site` query parameter is present but does not
+            resolve to one active site: unknown, inactive, blank, or repeated
+            (also when PHP normalizes the name, e.g. ` site`). Nothing is
+            stored, queued or replayed.
+          content:
+            application/json:
+              example: { message: "Intake temporarily unavailable." }
   /contact-email:
     post:
       summary: >-
@@ -225,11 +463,90 @@ paths:
         Prospects behaviour, and the same F4/CLA-475 rate limit/honeypot/
         Turnstile/consent handling), kept for backward compatibility with
         its simpler name/email/message-only request shape.
+      parameters:
+        - name: site
+          in: query
+          schema: { type: string }
+          description: >-
+            CLA-706: same rule as /consultations. When present it must resolve
+            to an active site, otherwise 503 (no Claesen fallback, nothing
+            stored). Omitted: resolved from the Host, falling back to Claesen.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, message]
+              properties:
+                name: { type: string, maxLength: 255 }
+                email: { type: string, format: email, maxLength: 255 }
+                message: { type: string, maxLength: 5000 }
+                turnstile_token:
+                  type: string
+                  nullable: true
+                  description: >-
+                    CLA-731: same rule as /consultations — required only when
+                    the global Turnstile switch is on AND the resolved site is
+                    in website.intake_hardening.turnstile_required_site_keys.
+                    Rejected → 422 {success:false, errors:{turnstile_token:[…]}}.
       responses:
         "201": { description: Created }
+        "400":
+          description: >-
+            CLA-706 — `site` is not a string (for example `site[]=x`). Returned
+            by every /v1/website route; nothing is read or stored.
+          content:
+            application/json:
+              example: { message: "Invalid site parameter." }
         "422": { description: Validation error }
         "429": { description: F4/CLA-475 — per-IP rate limit exceeded. }
+        "503":
+          description: >-
+            CLA-706 — same rule as /consultations: `site` is present but
+            does not resolve to one active site (unknown, inactive, blank or
+            repeated). Nothing is stored, queued or replayed.
+          content:
+            application/json:
+              example: { message: "Intake temporarily unavailable." }
 components:
+  schemas:
+    Announcement:
+      type: object
+      required: [id, type, message, starts_at, ends_at, dismissible]
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [bar, modal] }
+        title:
+          type: string
+          description: Only present when non-empty (required for modals in the CMS).
+        message:
+          type: string
+          description: Basic rich-text HTML (p, br, strong, em, b, i, ul, ol, li, a[href] with http/https/mailto or a site-relative path), sanitized by the backend; any other tag is dropped (its text kept). Plain text is returned as-is.
+        image:
+          type: object
+          description: Only present when an image is set. Conversion URLs only.
+          properties:
+            optimized: { type: string, format: uri }
+            optimized_avif: { type: string, format: uri }
+            thumb: { type: string, format: uri }
+        cta_label:
+          type: string
+          description: Only present when non-empty.
+        cta_url:
+          type: string
+          description: http/https/mailto URL or site-relative path. Only present when non-empty.
+        cta_new_tab:
+          type: boolean
+          description: Open `cta_url` in a new tab (`target="_blank" rel="noopener noreferrer"`). Only present together with `cta_label` and `cta_url`; absent means same tab.
+        trigger_scroll:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Modal only. Scroll percentage at which to show the modal.
+        dismissible: { type: boolean }
+        starts_at: { type: string, format: date-time, nullable: true }
+        ends_at: { type: string, format: date-time, nullable: true }
   headers:
     ETag:
       description: >-

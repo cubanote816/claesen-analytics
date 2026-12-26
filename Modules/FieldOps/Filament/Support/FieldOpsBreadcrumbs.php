@@ -45,7 +45,7 @@ use Modules\FieldOps\Models\Terrain;
  * a flat, unscoped index of every Terrain/Structure/Frame/Luminaire in the system
  * isn't a page this app wants reachable at all, sidebar or breadcrumb. Only
  * Complexes (still in the sidebar, a real browsable index) and the specific
- * record segments (e.g. "#6 — Hinged") stay clickable.
+ * record segments (e.g. "#6 — Lattice") stay clickable.
  */
 class FieldOpsBreadcrumbs
 {
@@ -259,7 +259,7 @@ class FieldOpsBreadcrumbs
 
     /**
      * Maintenance work orders aren't part of the Complex→Terrain→Structure→Frame
-     * hierarchy — they hang off a Luminaire or an ElectricalBoard directly (see
+     * hierarchy — they hang off a Luminaire, an ElectricalBoard, a Structure or a Terrain directly (see
      * MaintenanceEquipmentContextService).
      *
      * @return array<string, string>
@@ -278,6 +278,12 @@ class FieldOpsBreadcrumbs
                     $viaComplexId ? Complex::find($viaComplexId) : null,
                     $viaTerrainId,
                 )
+                : [],
+            Structure::class => ($structure = Structure::find($maintainableId))
+                ? static::structureTrail($structure, $viaTerrainId)
+                : [],
+            Terrain::class => ($terrain = Terrain::find($maintainableId))
+                ? static::terrainTrail($terrain)
                 : [],
             default => [],
         };

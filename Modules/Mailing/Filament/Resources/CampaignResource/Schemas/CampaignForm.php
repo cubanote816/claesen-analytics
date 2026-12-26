@@ -3,6 +3,7 @@
 namespace Modules\Mailing\Filament\Resources\CampaignResource\Schemas;
 
 use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
 use Filament\Actions\Action as FormAction;
 use Filament\Schemas\Components\Actions;
 use Filament\Forms\Components\DateTimePicker;
@@ -22,6 +23,7 @@ use Modules\Mailing\Enums\MessageEventType;
 use Modules\Mailing\Models\Campaign;
 use Modules\Mailing\Models\EmailTemplate;
 use Modules\Mailing\Services\SegmentResolverService;
+use Modules\Prospects\Models\Prospect;
 
 class CampaignForm
 {
@@ -110,7 +112,7 @@ class CampaignForm
                         Select::make('audience_type')
                             ->label(__('mailing::resource.fields.audience_type'))
                             ->options(collect(AudienceType::cases())->mapWithKeys(
-                                fn (AudienceType $t) => [$t->value => $t->label()]
+                                fn (AudienceType $t) => [$t->value => $t->label(app()->getLocale())]
                             ))
                             ->default(AudienceType::ALL_SUBSCRIBED->value)
                             ->required()
@@ -132,6 +134,28 @@ class CampaignForm
                             ->defaultItems(0)
                             ->collapsible()
                             ->visible(fn (Get $get): bool => $get('audience_type') === AudienceType::SEGMENT->value),
+
+                        Select::make('audience_filters.prospect_ids')
+                            ->label(__('mailing::resource.fields.manual_prospects'))
+                            ->helperText(__('mailing::resource.fields.manual_prospects_helper'))
+                            ->multiple()
+                            ->searchable()
+                            ->required(fn (Get $get): bool => $get('audience_type') === AudienceType::MANUAL->value)
+                            ->getSearchResultsUsing(fn (string $search): array => self::searchProspects($search))
+                            ->getOptionLabelsUsing(fn (array $values): array => Prospect::query()
+                                ->with('region')
+                                ->whereIn('id', $values)
+                                ->get()
+                                ->mapWithKeys(fn (Prospect $p) => [$p->id => self::prospectLabel($p)])
+                                ->all())
+                            // CLA-674: reject anything that is not an existing prospect id before intval() runs.
+                            ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
+                                if (! self::isValidProspectSelection($value)) {
+                                    $fail(__('mailing::resource.fields.manual_prospects_invalid'));
+                                }
+                            })
+                            ->dehydrateStateUsing(fn (?array $state): array => array_map('intval', $state ?? []))
+                            ->visible(fn (Get $get): bool => $get('audience_type') === AudienceType::MANUAL->value),
 
                         DateTimePicker::make('scheduled_at')
                             ->label(__('mailing::resource.fields.scheduled_at'))
@@ -159,29 +183,12 @@ class CampaignForm
                                 ->label(__('mailing::resource.actions.preview_audience'))
                                 ->icon('heroicon-o-users')
                                 ->color('gray')
-                                ->action(function (Get $get): void {
-                                    $filters = [
-                                        'operator' => $get('audience_filters.operator') ?? 'AND',
-                                        'rules'    => $get('audience_filters.rules') ?? [],
-                                    ];
-
-                                    try {
-                                        $count = app(SegmentResolverService::class)->count($filters);
-
-                                        Notification::make()
-                                            ->title(__('mailing::resource.notifications.audience_preview', ['count' => $count]))
-                                            ->success()
-                                            ->send();
-                                    } catch (\InvalidArgumentException $e) {
-                                        Notification::make()
-                                            ->title(__('mailing::resource.notifications.segment_error'))
-                                            ->body($e->getMessage())
-                                            ->danger()
-                                            ->send();
-                                    }
-                                }),
-                        ])
-                        ->visible(fn (Get $get): bool => $get('audience_type') === AudienceType::SEGMENT->value),
+                                ->modalHeading(__('mailing::resource.preview.heading'))
+                                ->modalWidth('7xl')
+                                ->modalSubmitAction(false)
+                                ->modalCancelActionLabel(__('mailing::resource.actions.close'))
+                                ->modalContent(fn (Get $get): View => self::previewContent(self::previewFilters($get))),
+                        ]),
                     ]),
 
                 Section::make(__('mailing::resource.sections.followup'))
@@ -203,7 +210,7 @@ class CampaignForm
                         Select::make('followup_trigger')
                             ->label(__('mailing::resource.fields.followup_trigger'))
                             ->options(collect(FollowUpTrigger::cases())
-                                ->mapWithKeys(fn (FollowUpTrigger $t) => [$t->value => $t->label()])
+                                ->mapWithKeys(fn (FollowUpTrigger $t) => [$t->value => $t->label(app()->getLocale())])
                             )
                             ->nullable()
                             ->visible(fn (Get $get): bool => (bool) $get('followup_campaign_id')),
@@ -225,13 +232,117 @@ class CampaignForm
     }
 
     // -------------------------------------------------------------------------
+    // Audience preview
+    // -------------------------------------------------------------------------
+
+    /**
+     * Filters for the preview, mirroring Campaign::resolveAudience(): all subscribed has no
+     * filters, a segment never gets prospect_ids, manual carries only prospect_ids.
+     *
+     * @param  callable(string): mixed  $get  form state getter (Filament's Get)
+     */
+    public static function previewFilters(callable $get): array
+    {
+        return match ($get('audience_type')) {
+            AudienceType::MANUAL->value => ['prospect_ids' => $get('audience_filters.prospect_ids') ?? []],
+            AudienceType::SEGMENT->value => [
+                'operator' => $get('audience_filters.operator') ?? 'AND',
+                'rules'    => $get('audience_filters.rules') ?? [],
+            ],
+            default => [],
+        };
+    }
+
+    public static function previewContent(array $filters, int $limit = 100): View
+    {
+        $total = 0;
+        $prospects = collect();
+        $error = null;
+
+        try {
+            ['total' => $total, 'prospects' => $prospects] = app(SegmentResolverService::class)->preview($filters, $limit);
+        } catch (\InvalidArgumentException $e) {
+            $error = $e->getMessage();
+        }
+
+        return view('mailing::filament.audience-preview', [
+            'total'     => $total,
+            'prospects' => $prospects,
+            'remaining' => max(0, $total - $prospects->count()),
+            'error'     => $error,
+        ]);
+    }
+
+    // -------------------------------------------------------------------------
+    // Manual audience prospect search
+    // -------------------------------------------------------------------------
+
+    /**
+     * Subscribed prospects with at least one non-empty location email, matching the
+     * search on name or location email. Max 50. Returns [id => label].
+     *
+     * @return array<int,string>
+     */
+    public static function searchProspects(string $search): array
+    {
+        $term = '%'.addcslashes($search, '\\%_').'%';
+
+        return Prospect::query()
+            ->with('region')
+            ->whereNull('unsubscribed_at')
+            ->whereHas('locations', fn ($q) => $q->whereNotNull('email')->where('email', '!=', ''))
+            ->where(function ($q) use ($term): void {
+                $q->where('name', 'like', $term)
+                    ->orWhereHas('locations', fn ($l) => $l->where('email', 'like', $term));
+            })
+            ->orderBy('name')
+            ->limit(50)
+            ->get()
+            ->mapWithKeys(fn (Prospect $p) => [$p->id => self::prospectLabel($p)])
+            ->all();
+    }
+
+    /**
+     * True when every value is a positive int (or digit-only string) of an existing prospect.
+     * intval() would otherwise turn true, [2] or "2oops" into a real prospect id.
+     */
+    public static function isValidProspectSelection(mixed $value): bool
+    {
+        if (! is_array($value)) {
+            return false;
+        }
+
+        $ids = [];
+        foreach ($value as $item) {
+            if (is_int($item) && $item > 0) {
+                $ids[] = $item;
+            } elseif (is_string($item) && ctype_digit($item) && (int) $item > 0) {
+                $ids[] = (int) $item;
+            } else {
+                return false;
+            }
+        }
+
+        $ids = array_values(array_unique($ids));
+
+        return $ids === [] || Prospect::query()->whereIn('id', $ids)->count() === count($ids);
+    }
+
+    public static function prospectLabel(Prospect $prospect): string
+    {
+        return collect([$prospect->name, $prospect->type, $prospect->federation, $prospect->region?->name])
+            ->filter(fn ($part) => filled($part))
+            ->implode(' · ');
+    }
+
+    // -------------------------------------------------------------------------
     // Repeater rule schema
     // -------------------------------------------------------------------------
 
     private static function ruleSchema(): array
     {
         $eventTypeOptions = collect(MessageEventType::cases())
-            ->mapWithKeys(fn (MessageEventType $t) => [$t->value => $t->label()])
+            ->mapWithKeys(fn (MessageEventType $t) => [$t->value => $t->label(app()->getLocale())])
             ->toArray();
 
         $campaignOptions = Campaign::orderByDesc('created_at')

@@ -1,0 +1,21 @@
+{
+  "title": "Belgische markt (Mercado belga)",
+  "brief": "Read-only page 'Belgische markt' in the Claesen back-office panel (Filament V5) for management: contracts won, BOSA vs TED visibility, ranked open tenders, top competitors. Dutch UI, BETA.",
+  "feature": "odd/tasks/belgian-market-page.md",
+  "artboards": [
+    {
+      "file": "01-executive-summary.html",
+      "title": "Executive summary",
+      "tradeoff": "Fast 'why it matters' via KPI cards first; less room for the open-tenders list",
+      "width": 1440,
+      "height": 1960
+    },
+    {
+      "file": "02-action-list-first.html",
+      "title": "Action list first",
+      "tradeoff": "Action-oriented: ranked open tenders dominate with deadline emphasis and erkenning chips; the value story sits in a compact right rail and is secondary",
+      "width": 1440,
+      "height": 1580
+    }
+  ]
+}

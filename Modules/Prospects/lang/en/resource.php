@@ -12,6 +12,7 @@ return [
     ],
 
     'sections' => [
+        'contact_history' => 'Contact history',
         'club_info' => 'Club Information',
         'marketing_targets' => 'Marketing Targets',
         'sync_details' => 'Sync Details',
@@ -26,6 +27,8 @@ return [
     ],
 
     'fields' => [
+        'last_contacted_at' => 'Last contact',
+        'contacted' => 'Contacted',
         'name' => 'Club Name',
         'region' => 'Region',
         'federation' => 'Federation',
@@ -47,6 +50,7 @@ return [
         'command' => 'Command',
         'status' => 'Status',
         'started_by' => 'Started by',
+        'logged_by' => 'Logged by',
         'items' => 'Items',
         'started_at' => 'Started at',
         'finished_at' => 'Finished at',
@@ -71,6 +75,22 @@ return [
     ],
 
     'options' => [
+        'contact_directions' => [
+            'inbound' => 'Inbound (they contacted us)',
+            'outbound' => 'Outbound (we contacted them)',
+        ],
+        'contact_methods' => [
+            'phone' => 'Phone',
+            'email' => 'Email',
+            'in_person' => 'In person',
+            'website_form' => 'Website form',
+            'other' => 'Other',
+        ],
+        'contact_status' => [
+            'contacted' => 'Contacted',
+            'not_contacted' => 'Not contacted',
+            'never' => 'Never',
+        ],
         'contact_types' => [
             'headquarters' => 'Headquarters',
             'stadium' => 'Stadium',
@@ -83,6 +103,7 @@ return [
             'nl' => 'Dutch',
             'fr' => 'French',
             'en' => 'English',
+            'de' => 'German',
         ],
         'status' => [
             'pending' => 'Queued...',
@@ -100,12 +121,31 @@ return [
             'athletics_club' => 'Athletics',
             'tennis_padel_club' => 'Tennis & Padel',
             'hockey_club' => 'Hockey',
+            'table_tennis_club' => 'Table tennis',
+            'sports_infrastructure' => 'Sports infrastructure',
         ],
     ],
 
     'actions' => [
+        'mark_contacted' => [
+            'label' => 'Log contact',
+            'form' => [
+                'contacted_at' => 'Date and time',
+                'direction' => 'Direction',
+                'method' => 'Method',
+                'note' => 'Note',
+            ],
+        ],
+        'remove_contact' => [
+            'label' => 'Remove contact entry',
+            'form' => [
+                'entry' => 'Entry to remove',
+            ],
+            'confirm' => 'Only the selected entry is removed. The other contact entries stay untouched.',
+        ],
         'execute_campaign' => [
             'label' => 'Start Mailing Campaign',
+            'view_campaign' => 'View campaign',
             'form' => [
                 'template' => 'Choose Email Template',
                 'description' => 'Campaign Description',
@@ -135,6 +175,12 @@ return [
     ],
 
     'notifications' => [
+        'contact_logged' => [
+            'title' => 'Contact logged',
+        ],
+        'contact_removed' => [
+            'title' => 'Contact entry removed',
+        ],
         'no_prospects_selected' => [
             'title' => 'No prospects selected',
             'body' => 'Please select at least one prospect to start the mailing.',
@@ -144,8 +190,16 @@ return [
             'body' => 'None of the selected prospects can receive emails. Remove them from the suppression list first.',
         ],
         'campaign_started' => [
-            'title' => 'Campaign Started',
-            'body' => 'Emails are being sent in the background using the selected template.',
+            'title' => 'Sending in the background',
+            'body' => 'Sending :count emails in the background. You can keep working; we will let you know when it finishes.',
+        ],
+        'campaign_sent_to_review' => [
+            'title' => 'Campaign Sent for Review',
+            'body' => 'The campaign was created and sent for review. An approver must approve it before it is sent.',
+        ],
+        'campaign_template_invalid' => [
+            'title' => 'Campaign Not Created',
+            'body' => ':reason',
         ],
         'partial_skip' => [
             'title' => 'Campaign Started',
@@ -167,20 +221,24 @@ return [
         ],
         'sync_blocked_master' => [
             'title' => 'Master sync is active',
-            'body'  => 'Wait for the master sync to finish before triggering an individual sync.',
+            'body' => 'Wait for the master sync to finish before triggering an individual sync.',
         ],
         'sync_already_running' => [
             'title' => 'Sync already in progress',
         ],
         'sync_blocked_any' => [
             'title' => 'Syncs already running',
-            'body'  => 'Wait for all active synchronizations to finish before launching a master sync.',
+            'body' => 'Wait for all active synchronizations to finish before launching a master sync.',
         ],
         'no_emails_found' => [
             'title' => 'No email addresses found',
             'body' => 'The selected prospects do not have any locations with registered email addresses.',
         ],
         'error_mailer' => 'Error sending campaign via mailer service.',
+    ],
+
+    'contact_history' => [
+        'empty' => 'No contact has been logged for this prospect yet.',
     ],
 
     'sync_history' => [
@@ -205,5 +263,59 @@ return [
 
     'defaults' => [
         'region' => 'Flanders',
+    ],
+
+    'unsubscribe' => [
+        'link' => 'Unsubscribe',
+        'text' => 'No longer want to receive these emails?',
+        'success_title' => 'Unsubscribed',
+        'success_body' => 'You have been successfully unsubscribed from our mailing list.',
+        'confirmation_button' => 'Confirm unsubscribe',
+    ],
+
+    // CLA-613 (OPP-023): the call list. Its own block on purpose, not part of
+    // 'Prospects' -- these companies are not subscribers and must never be
+    // treated as a campaign audience.
+    'works_lead' => [
+        'navigation' => 'Works leads',
+        'model_label' => 'Works lead',
+        'plural_model_label' => 'Works leads',
+        'no_identifier' => 'No identifier published',
+        'beta_tooltip' => 'In development (BETA). The data and the promotion step may still change. :count companies on the list.',
+        'boundary_notice' => 'These companies are not campaign subscribers and never opted in. This is a call list: contractors, architects and engineers who have just won a contract. Promote a lead to a prospect before contacting them.',
+        'actions' => [
+            'promote' => 'Promote to prospect',
+            'promote_heading' => 'Add this company as a prospect?',
+            'promote_confirmation' => 'This stores the winning party\'s contact person — name, email address and phone number — from the tender documents into the CRM. Do it only if you intend to get in touch. The provenance (which contract, when it was read, by whom) is recorded.',
+            'promote_confirm' => 'Yes, add as prospect',
+            'promoted' => 'Added as a prospect',
+            'promoted_from' => 'Contact details read from contract :award.',
+            'promote_failed' => 'Promotion failed',
+            'view_contract' => 'View contract',
+            'close' => 'Close',
+            'view_on_ted' => 'View this contract on TED',
+            'view_on_ted_help' => 'The source: the notice as TED publishes it.',
+            'language_help' => 'Emails to this company go out in this language — the prospect\'s, not the system\'s.',
+        ],
+        'sections' => [
+            'company' => 'Company',
+            'projects' => 'Contracts won',
+            'boundary' => 'Separation from prospects',
+        ],
+        'fields' => [
+            'company_name' => 'Company',
+            'company_identifier' => 'Identifier',
+            'country' => 'Country',
+            'projects_count' => 'Contracts',
+            'first_seen_at' => 'First seen',
+            'last_seen_at' => 'Last seen',
+            'publication_number' => 'Publication number',
+            'title' => 'Contract',
+            'buyer' => 'Buyer',
+            'value' => 'Value',
+            'published_at' => 'Published',
+            'cpv_codes' => 'CPV codes',
+            'observed_at' => 'Read at',
+        ],
     ],
 ];

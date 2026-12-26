@@ -10,6 +10,8 @@ use Modules\Website\Database\Factories\ProjectFactory;
 use Spatie\Translatable\HasTranslations;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 use Modules\Intelligence\Traits\HasAiTranslations;
 
 class Project extends Model implements HasMedia
@@ -22,9 +24,28 @@ class Project extends Model implements HasMedia
      * diverge again the way they had (the form offered video/mp4 uploads
      * that registerMediaCollections() below always rejected).
      */
-    public const MEDIA_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
     use HasFactory, SoftDeletes, HasTranslations, InteractsWithMedia, HasAiTranslations, BelongsToSite;
+    use LogsActivity;
+    use \Modules\Core\Models\Concerns\SiteImageConversions;
+
+    /**
+     * WU4: un cambio de proyecto es contenido del sitio, así que tiene que quedar en el rastro
+     * que responde «¿qué cambió desde la última publicación?». El default de spatie **no
+     * registra nada** (sin atributos seleccionados no hay cambio que anotar), así que esto no
+     * es opcional: es lo que hace que el trait sirva de algo.
+     *
+     * `logOnlyDirty` mantiene el coste proporcional al cambio: se anotan los atributos que se
+     * movieron, no el modelo entero; `dontLogEmptyChanges` evita el ruido de un guardado sin
+     * cambios.
+     */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logAll()
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges();
+    }
 
     protected static function newFactory(): ProjectFactory
     {
@@ -135,6 +156,11 @@ class Project extends Model implements HasMedia
      * Modules\Website\App\Http\Resources\ProjectResource, which no longer
      * expose $media->getUrl() — the original's URL — at all).
      */
+    public function registerMediaConversions(?\Spatie\MediaLibrary\MediaCollections\Models\Media $media = null): void
+    {
+        $this->registerSiteImageConversions();
+    }
+
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('featured_image')
@@ -162,44 +188,6 @@ class Project extends Model implements HasMedia
      * expected to fall back to the WebP source for any browser/decoder
      * that doesn't support AVIF, so both must exist.
      */
-    public function registerMediaConversions(?\Spatie\MediaLibrary\MediaCollections\Models\Media $media = null): void
-    {
-        $this->addMediaConversion('thumb')
-            ->format('webp')
-            ->width(300)
-            ->height(200)
-            ->quality(85);
-
-        $this->addMediaConversion('thumb_avif')
-            ->format('avif')
-            ->width(300)
-            ->height(200)
-            ->quality(85);
-
-        $this->addMediaConversion('optimized')
-            ->format('webp')
-            ->width(1200)
-            ->height(1200)
-            ->quality(80);
-
-        $this->addMediaConversion('optimized_avif')
-            ->format('avif')
-            ->width(1200)
-            ->height(1200)
-            ->quality(80);
-
-        $this->addMediaConversion('gallery')
-            ->format('webp')
-            ->width(1200)
-            ->height(800)
-            ->quality(80);
-
-        $this->addMediaConversion('gallery_avif')
-            ->format('avif')
-            ->width(1200)
-            ->height(800)
-            ->quality(80);
-    }
 
     /**
      * Never $media->getUrl() (the original, private-disk file — see

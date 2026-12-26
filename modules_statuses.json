@@ -4,11 +4,14 @@
     "Cafca": true,
     "Analytics": true,
     "Mailing": true,
+    "Opportunities": true,
     "Prospects": true,
     "Intelligence": true,
     "Performance": true,
     "Safety": true,
     "FieldOps": true,
     "Employee": true,
-    "Knx": true
+    "Knx": true,
+    "BertelsCafca": true,
+    "Magazijn": true
 }

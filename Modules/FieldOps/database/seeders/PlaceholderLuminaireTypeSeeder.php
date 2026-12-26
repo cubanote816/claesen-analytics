@@ -3,6 +3,7 @@
 namespace Modules\FieldOps\Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Modules\FieldOps\Database\Seeders\Data\FieldOpsCatalogValues;
 use Modules\FieldOps\Models\LuminaireSubgroup;
 use Modules\FieldOps\Models\LuminaireType;
 
@@ -18,40 +19,40 @@ use Modules\FieldOps\Models\LuminaireType;
  */
 class PlaceholderLuminaireTypeSeeder extends Seeder
 {
-    public const SUBGROUP_BRAND = 'Unknown';
+    public const SUBGROUP_BRAND = FieldOpsCatalogValues::PLACEHOLDER_BRAND;
 
-    public const TYPE_NAME = 'Unidentified fixture — pending replacement';
+    public const TYPE_NAME = FieldOpsCatalogValues::PLACEHOLDER_TYPE_NAME;
 
     public function run(): void
     {
-        $subgroup = LuminaireSubgroup::updateOrCreate(
-            ['group_name' => 'Other', 'brand' => self::SUBGROUP_BRAND],
-            ['group_name' => 'Other', 'brand' => self::SUBGROUP_BRAND],
-        );
+        $subgroupValues = FieldOpsCatalogValues::placeholderLuminaireSubgroup();
+        $subgroup = LuminaireSubgroup::updateOrCreate($subgroupValues, $subgroupValues);
+
+        $typeValues = FieldOpsCatalogValues::placeholderLuminaireType();
 
         LuminaireType::updateOrCreate(
             [
                 'luminaire_subgroup_id' => $subgroup->id,
-                'name' => self::TYPE_NAME,
+                'name' => $typeValues['name'],
             ],
             [
-                'product_family' => null,
-                'model_reference' => null,
-                'typical_application' => null,
-                'image' => null,
-                'image_source_url' => null,
+                'product_family' => $typeValues['product_family'],
+                'model_reference' => $typeValues['model_reference'],
+                'typical_application' => $typeValues['typical_application'],
+                'image' => $typeValues['image'],
+                'image_source_url' => $typeValues['image_source_url'],
             ],
         );
     }
 
     /**
      * @return array{luminaire_type_id: int, luminaire_subgroup_id: int}|null
-     *               Null when the one-time seed hasn't run yet in this environment.
+     *                                                                        Null when the one-time seed hasn't run yet in this environment.
      */
     public static function resolveIds(): ?array
     {
         $type = LuminaireType::whereHas('subgroup', function ($query): void {
-            $query->where('group_name', 'Other')->where('brand', self::SUBGROUP_BRAND);
+            $query->where('group_name', FieldOpsCatalogValues::PLACEHOLDER_GROUP_NAME)->where('brand', self::SUBGROUP_BRAND);
         })
             ->where('name', self::TYPE_NAME)
             ->first();

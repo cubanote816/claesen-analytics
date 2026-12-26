@@ -34,11 +34,17 @@ return [
             'street' => 'Street',
             'city' => 'City',
             'zipcode' => 'Zip code',
+            'country_code' => 'Country code',
             'client' => 'Client',
             'lat' => 'Latitude',
             'lng' => 'Longitude',
             'zoom' => 'Zoom level',
+            'location_confirmed' => 'Location status',
             'terrains_count' => 'Terrains',
+        ],
+        'status' => [
+            'location_confirmed' => 'Location confirmed',
+            'location_unconfirmed' => 'Location unconfirmed',
         ],
     ],
 
@@ -48,10 +54,13 @@ return [
         'plural_label' => 'Terrains',
         'empty_state_heading' => 'No terrains yet',
         'empty_state_description' => 'Create the first terrain for this complex without leaving the page.',
+        'outline_conflict' => 'The terrain outline was updated by another user. Reload the latest version and try again.',
         'actions' => [
             'attach' => 'Attach terrain',
             'detach' => 'Detach terrain',
             'create' => 'Create terrain',
+            'archive' => 'Archive terrain',
+            'restore_archive' => 'Restore terrain',
         ],
         'fields' => [
             'name' => 'Name',
@@ -64,6 +73,18 @@ return [
             'lat' => 'Latitude',
             'lng' => 'Longitude',
             'structures_count' => 'Structures',
+            'status' => 'Status',
+            'archived_at' => 'Archived at',
+        ],
+        'status' => [
+            'active' => 'Active',
+            'archived' => 'Archived',
+        ],
+        'filters' => [
+            'archived' => 'Archive status',
+            'active_only' => 'Active only',
+            'archived_only' => 'Archived only',
+            'all' => 'All terrains',
         ],
     ],
 
@@ -76,6 +97,7 @@ return [
             'attach' => 'Attach structure',
         ],
         'fields' => [
+            'code' => 'Code',
             'structure_type' => 'Structure type',
             'height' => 'Height (cm)',
             'lat' => 'Latitude',
@@ -102,6 +124,8 @@ return [
             'terrain_helper' => 'Choose one or more terrains. All terrains must belong to the same complex.',
             'min_terrain' => 'A structure must always stay attached to at least one terrain.',
             'terrain_same_complex' => 'All selected terrains must belong to the same complex.',
+            'complex_or_terrain_required' => 'A structure must belong to a complex or at least one terrain.',
+            'terrain_required_without_complex' => 'A structure without a complex must stay attached to at least one terrain.',
             'proximity_warning_title' => 'Possible duplicate structure',
             'proximity_warning_body' => 'An existing structure is within :distance m of the position you entered. It may be the same structure. Review it, attach the selected terrains to it, or continue creating a new structure.',
             'proximity_review' => 'Review structure',
@@ -139,14 +163,16 @@ return [
             'structures_count' => 'Structures',
             'complex' => 'Complex',
             'terrain' => 'Terrain',
+            'default_terrain' => 'Default terrain',
+            'sort_order' => 'Order',
             'structures' => 'Structures',
         ],
         'sections' => [
             'location' => 'Location',
-            'location_description' => 'A luminaire frame must resolve to a real physical structure — choose the complex and terrain to narrow down which structures it can be mounted on.',
+            'location_description' => 'A luminaire frame must resolve to a real physical structure — choose the complex and the structures it is mounted on.',
         ],
         'validation' => [
-            'structure_capacity_exceeded' => 'This structure already has the maximum of 2 luminaire frames.',
+            'terrain_not_on_structures' => 'The selected terrain must belong to at least one of the frame\'s structures.',
         ],
         'view' => [
             'eyebrow' => 'Luminaire frame layout',
@@ -228,6 +254,9 @@ return [
         'no_maintenance' => 'No maintenance recorded yet.',
         'view_full_history' => 'View full history',
         'position_conflict' => 'Another user changed this position. The latest saved position has been restored.',
+        'validation' => [
+            'terrain_override_not_on_frame' => 'The terrain override must belong to one of the frame\'s structures.',
+        ],
         'sections' => [
             'identity' => 'Product and identification',
             'identity_description' => 'Identify the installed product and keep its operational notes together.',
@@ -303,6 +332,8 @@ return [
             'frame_position_free' => 'No positions are taken on this frame yet.',
             'frame_position_occupied' => 'Positions already in use on this frame: :positions.',
             'frame_position_conflict' => 'This position is already in use on this frame. To replace the installed luminaire, use "Replace luminaire" instead.',
+            'terrain_override' => 'Terrain override',
+            'terrain_override_helper' => 'Optional: lights a different terrain of this pole than the frame\'s default terrain. Stored on the position so it survives replacements.',
             'serial_number' => 'Serial number',
             'frame_x' => 'X position',
             'frame_y' => 'Y position',
@@ -462,6 +493,8 @@ return [
             'from_status' => 'Previous status',
             'to_status' => 'New status',
             'reason' => 'Reason',
+            'notice_message' => 'Message to the client (optional)',
+            'notice_message_help' => 'Shown to the client together with the date of the visit. Maximum 1000 characters.',
         ],
         // Mismas claves que Claesen-Sport-updateing (TaskChecklistCard.tsx) — deliberadamente
         // constantes propias del backoffice, no un catálogo compartido (completion_details no
@@ -504,15 +537,20 @@ return [
             'override' => 'Exceptional backoffice closure',
             'cancel' => 'Cancel work order',
             'return_for_correction' => 'Return for correction',
+            'notify_client' => 'Notify client',
+            'notify_client_description' => 'The active contacts of the client receive an e-mail and a portal notification with the date of the visit. The assigned technician is never mentioned.',
         ],
         'notifications' => [
             'closed' => 'Work order closed and added to maintenance history.',
             'cancelled' => 'Work order cancelled.',
             'returned' => 'Work order returned to the field worker for correction.',
+            'client_notified' => 'The client has been notified. Contacts reached: :count.',
+            'client_not_notified' => 'The client could not be notified',
         ],
         'validation' => [
             'invalid_equipment' => 'This equipment type cannot receive maintenance work orders.',
-            'context_required' => 'Start maintenance planning from a luminaire or electrical board.',
+            'terrain_archived' => 'This terrain is archived and cannot receive new maintenance requests or work orders.',
+            'context_required' => 'Start maintenance planning from a luminaire, electrical board, structure or terrain.',
             'missing_client' => 'This equipment is not connected to a client site. Correct its FieldOps topology before scheduling maintenance.',
             'multiple_clients' => 'This equipment is connected to more than one client. Correct its FieldOps topology before scheduling maintenance.',
             'cannot_start' => 'Only planned or assigned work can be started.',
@@ -530,6 +568,9 @@ return [
             'return_reason' => 'Explain what the field worker must correct.',
             'cannot_return' => 'Only work awaiting validation can be returned for correction.',
             'cannot_review' => 'Only work awaiting validation can have its field report reviewed.',
+            'notice_status' => 'Only planned, assigned or in-progress work orders can be announced to the client.',
+            'notice_date_past' => 'The scheduled date has already passed, so there is no visit to announce.',
+            'notice_no_contacts' => 'This client has no active contacts to notify.',
         ],
         'events' => [
             'created' => 'Created',
@@ -543,6 +584,7 @@ return [
             'validated' => 'Validated',
             'overridden' => 'Closed exceptionally',
             'cancelled' => 'Cancelled',
+            'client_notified' => 'Client notified',
         ],
     ],
 
@@ -560,6 +602,23 @@ return [
             'completed' => ['title' => 'Work order #:order completed', 'body' => 'The work order was validated and added to maintenance history.'],
             'cancelled' => ['title' => 'Work order #:order cancelled', 'body' => 'The work order was cancelled.'],
         ],
+    ],
+
+    'client_visit_notifications' => [
+        'planned' => [
+            'title' => 'Maintenance visit planned',
+            'body' => 'A maintenance visit has been planned for your installation on :date.',
+        ],
+        'rescheduled' => [
+            'title' => 'Maintenance visit rescheduled',
+            'body' => 'The maintenance visit for your installation has been moved from :previous to :date.',
+        ],
+        'site' => 'Site: :site',
+        'equipment' => 'Equipment: :equipment',
+        'message' => 'Message: :message',
+        'footer' => 'You receive this message because you are a contact of :client.',
+        'open_request' => 'View your request',
+        'open_portal' => 'Open the client portal',
     ],
 
     'maintenance_plans' => [
@@ -607,6 +666,8 @@ return [
             'name_fr' => 'Name (FR)',
             'name_de' => 'Name (DE)',
             'pin_color' => 'Marker color',
+            'default_length_m' => 'Default length (m)',
+            'default_width_m' => 'Default width (m)',
             'source' => 'Source',
             'verified_by' => 'Verified by',
         ],
@@ -654,6 +715,7 @@ return [
         ],
         'structure_pin_catalog' => [
             'conical' => 'Conical mast',
+            'lattice' => 'Lattice mast',
             'hinged' => 'Hinged mast',
             'roof' => 'Roof mount',
         ],
@@ -696,7 +758,78 @@ return [
         'no_photos' => 'No photos uploaded yet.',
         'no_videos' => 'No videos uploaded yet.',
         'no_documents' => 'No documents uploaded yet.',
+        'client_uuid_conflict' => 'A file with this client UUID already exists for another record or user.',
     ],
+
+    'maintenance_requests' => [
+        'navigation_label' => 'Service requests',
+        'model_label' => 'Service request',
+        'plural_model_label' => 'Service requests',
+        'sections' => [
+            'request' => 'Request',
+            'context' => 'Context',
+            'public_conversation' => 'Public conversation',
+            'internal_notes' => 'Internal notes',
+            'attachments' => 'Attachments',
+        ],
+        'fields' => [
+            'number' => '#',
+            'client' => 'Client',
+            'asset' => 'Asset',
+        ],
+        'empty' => [
+            'no_attachments' => 'No attachments.',
+            'no_messages' => 'No messages.',
+            'system' => 'System',
+        ],
+        'status' => [
+            'received' => 'Received',
+            'in_review' => 'In Review',
+            'planned' => 'Planned',
+            'in_progress' => 'In Progress',
+            'resolved' => 'Resolved',
+            'reopened' => 'Reopened',
+            'closed' => 'Closed',
+            'rejected' => 'Rejected',
+            'duplicate' => 'Duplicate',
+            'cancelled' => 'Cancelled',
+        ],
+        'actions' => [
+            'respond' => 'Respond / add note',
+            'convert' => 'Create work order',
+            'open_work_order' => 'Open work order',
+            'cancel' => 'Cancel request',
+        ],
+        'form' => [
+            'public_response' => 'Public response',
+            'internal_note' => 'Internal note',
+            'cancellation_reason' => 'Cancellation reason',
+        ],
+        'notifications' => [
+            'updated' => 'Service request updated',
+            'work_order_created' => 'Work order created',
+            'cancelled' => 'Service request cancelled',
+        ],
+        'widget' => [
+            'received' => 'Requests received (30d)',
+            'received_description' => 'New client-reported requests',
+            'first_response' => 'Avg. first response',
+            'first_response_description' => 'Reception → backoffice acknowledgement',
+            'assignment' => 'Avg. time to assignment',
+            'assignment_description' => 'Reception → work order assigned',
+            'resolution' => 'Avg. time to resolution',
+            'resolution_description' => 'Reception → resolved',
+            'confirmation' => 'Avg. time to confirmation',
+            'confirmation_description' => 'Resolved → client confirmed',
+            'reopen_rate' => 'Reopen rate',
+            'reopen_rate_description' => ':reopened of :received reopened',
+            'open_alerts' => 'Open alerts',
+            'open_alerts_description' => 'No first response / awaiting confirmation',
+        ],
+    ],
+
+    'version_conflict' => 'The record was modified by another user or device. Refresh and retry.',
+    'client_uuid_conflict' => 'A record with this client UUID already exists and cannot be reused.',
 
     'validation' => [
         'out_of_tenant_scope' => 'The selected item does not belong to a client you have access to.',

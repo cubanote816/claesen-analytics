@@ -63,6 +63,9 @@ return [
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         'url' => env('GEMINI_API_URL'),
+        // CLA-702 — explicit HTTP timeouts (seconds) for every Gemini call.
+        'timeout' => (int) env('GEMINI_TIMEOUT', 30),
+        'connect_timeout' => (int) env('GEMINI_CONNECT_TIMEOUT', 10),
         // CLA-407 — org policy blocks simple API keys for Gemini; auth is via
         // a dedicated service account's JSON credentials instead (OAuth2
         // JWT-bearer flow), see GoogleServiceAccountAuthService.
@@ -70,6 +73,18 @@ return [
             'GEMINI_SERVICE_ACCOUNT_PATH',
             storage_path('app/private/credentials/gemini-service-account.json')
         ),
+        // CLA-786 — docs search embeddings (Vertex). Off by default: without the switch the docs
+        // index and search behave as keyword-only. The location is its own setting (EU residency)
+        // and is never derived from the chat URL above, which may point at another region.
+        // `project` defaults to the one in `url` (projects/<P>/). See docs/rag/README.md.
+        'embedding' => [
+            'enabled' => (bool) env('DOCS_SEARCH_EMBEDDINGS', false),
+            'model' => env('DOCS_EMBEDDING_MODEL', 'gemini-embedding-001'), // CLA-792: text-multilingual-embedding-002 retires 2027-04-01
+            'location' => env('DOCS_EMBEDDING_LOCATION', 'europe-west1'), // enforced: VertexEmbeddingClient rejects anything but europe-west1
+            'project' => env('DOCS_EMBEDDING_PROJECT'),
+            'dimensions' => (int) env('DOCS_EMBEDDING_DIMENSIONS', 768),
+            'semantic_ratio' => (float) env('DOCS_SEARCH_SEMANTIC_RATIO', 0.5),
+        ],
     ],
 
     'anthropic' => [
@@ -108,6 +123,13 @@ return [
         'public_redirect' => env('MICROSOFT_AUTH_PUBLIC_REDIRECT'),
         'tenant' => env('MICROSOFT_GRAPH_TENANT_ID'),
         'proxy' => env('PROXY'),
+    ],
+
+    // CLA-784: docs search index. Null host = not configured; the docs:* index commands then fail.
+    'meilisearch' => [
+        'host' => env('MEILISEARCH_HOST'),
+        'key' => env('MEILISEARCH_KEY'),
+        'docs_index' => env('MEILISEARCH_DOCS_INDEX', 'docs_chunks'),
     ],
 
 ];

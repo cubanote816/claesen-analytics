@@ -1,0 +1,49 @@
+{
+    "notices": [
+        {
+            "publication-number": "331891-2016",
+            "classification-cpv": ["34928510"],
+            "notice-title": {
+                "eng": "United Kingdom-Birkenhead: Street-lighting columns"
+            },
+            "publication-date": "2016-09-23+02:00",
+            "total-value": 245000,
+            "total-value-cur": ["EUR"],
+            "buyer-name": {
+                "eng": ["Wirral Borough Council"]
+            },
+            "buyer-identifier": ["GB-LGO-11223344"],
+            "buyer-country": ["GBR"],
+            "links": {
+                "htmlDirect": {
+                    "ENG": "https://ted.europa.eu/en/notice/331891-2016/html"
+                }
+            }
+        },
+        {
+            "notice-title": {
+                "eng": "Malformed notice missing its publication number"
+            }
+        },
+        {
+            "publication-number": "345229-2016",
+            "classification-cpv": ["34928500", "34928510", "50232100"],
+            "notice-title": {
+                "eng": "Ireland-Clonmel: Maintenance services of public-lighting installations and traffic lights"
+            },
+            "publication-date": "2016-09-30+02:00",
+            "buyer-name": {
+                "eng": ["Tipperary County Council"]
+            },
+            "buyer-country": ["IRL"],
+            "links": {
+                "htmlDirect": {
+                    "ENG": "https://ted.europa.eu/en/notice/345229-2016/html"
+                }
+            }
+        }
+    ],
+    "totalNoticeCount": 3,
+    "iterationNextToken": null,
+    "timedOut": false
+}

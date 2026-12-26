@@ -1,0 +1,13 @@
+{
+    "candidates": [
+        {
+            "content": {
+                "parts": [
+                    {
+                        "text": "not valid json at all {{{"
+                    }
+                ]
+            }
+        }
+    ]
+}

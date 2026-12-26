@@ -5,8 +5,8 @@ namespace Modules\FieldOps\Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Modules\Core\Models\User;
-use Modules\Intelligence\Services\OpenAiImageGenerationService;
 use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\Services\OpenAiImageGenerationService;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -27,8 +27,11 @@ class FrameTypeVisionGenerateControllerTest extends TestCase
         $this->mock(GeminiService::class, fn ($m) => $m->shouldReceive('translateAndDetect')->andReturn(['translations' => [], 'detected_locale' => 'nl']));
 
         $this->user = User::factory()->create();
-        // CLA-502: the endpoint now requires this explicitly.
-        $this->user->givePermissionTo(Permission::findOrCreate('fieldops.ai', 'web'));
+        // CLA-502 + CLA-847: requires fieldops.ai plus active FieldOps scope.
+        $this->user->givePermissionTo([
+            Permission::findOrCreate('fieldops.view-all-clients', 'web'),
+            Permission::findOrCreate('fieldops.ai', 'web'),
+        ]);
     }
 
     public function test_generate_requires_auth(): void

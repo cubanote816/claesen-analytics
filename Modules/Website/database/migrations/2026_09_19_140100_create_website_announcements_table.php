@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
  * `starts_at`/`ends_at` bound when the API considers it active; `status`
  * is the separate editorial gate ("Estados publicado/archivado" in the
  * ticket) — a published announcement outside its date window still never
- * appears in the public API (see Announcement::scopeActive()).
+ * appears in the public API (see Announcement::scopeInPublicFeed()).
  */
 return new class extends Migration
 {

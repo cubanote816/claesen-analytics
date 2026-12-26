@@ -2,23 +2,22 @@
 
 namespace Modules\Performance\Services;
 
+use Modules\Intelligence\Enums\AiFeature;
 use Modules\Cafca\Models\Project;
 use Modules\Performance\Models\Mirror\MirrorProject;
+use Modules\Performance\Models\Mirror\MirrorRelation;
 use Modules\Performance\Models\Mirror\MirrorInvoice;
 use Modules\Performance\Models\Mirror\MirrorCost;
 use Modules\Performance\Models\Mirror\MirrorLabor;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
-use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 
 class ProjectStrategyService
 {
-    protected GeminiService $gemini;
-
-    public function __construct(GeminiService $gemini)
+    public function __construct(protected TextGenerationManager $manager)
     {
-        $this->gemini = $gemini;
     }
 
     /**
@@ -41,13 +40,18 @@ class ProjectStrategyService
         // 3. Gather Operational Context (Hours, categories)
         $operational = $this->getOperationalMetrics($projectId);
 
+        // CLA-688: `project.name` is the client in CAFCA; the project name is `descr`.
+        $projectName = trim($project->descr ?? '') ?: $project->name;
+        $clientName = $project->relation_id ? (MirrorRelation::find($project->relation_id)?->name ?? '-') : '-';
+
         // 4. Build Prompt
         $prompt = <<<PROMPT
 ROLE: Senior Project Strateeg voor Claesen Verlichting (Technische installaties).
 TASK: Genereer een post-mortem SWOT-analyse (DAFO) voor een AFGEROND project.
 
 PROJECT CONFIGURATIE (Geheim/Intern):
-- Naam: {$project->name}
+- Naam: {$projectName}
+- Klant: {$clientName}
 - Type: {$project->type}
 - Totale Opbrengst: €{$financials['total_invoiced']}
 - Totale Kosten: €{$financials['total_costs']}
@@ -76,14 +80,17 @@ INSTRUCTIES:
 PROMPT;
 
         try {
-            $result = $this->gemini->generateStructuredResponse($prompt);
-            
+            $text = $this->manager->generate(
+                new TextGenerationRequest(task: AiFeature::ProjectStrategy->task(), prompt: $prompt)
+            )->text ?? '';
+            $result = json_decode(str_replace(['```json', '```'], '', $text), true) ?? [];
+
             return [
                 'success' => true,
-                'data' => $result
+                'data' => $result,
             ];
         } catch (\Exception $e) {
-            Log::error("ProjectStrategyService SWOT Error: " . $e->getMessage());
+            Log::error('ProjectStrategyService SWOT Error: '.class_basename($e));
             return $this->fallbackResponse("Fout tijdens AI-generatie.");
         }
     }

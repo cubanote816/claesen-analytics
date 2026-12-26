@@ -69,6 +69,7 @@ class EnforceFieldOpsTenantAccess
         if ($this->tenants->isClientUser($user)) {
             abort_unless($request->isMethodSafe() || $this->isAllowedClientMutation($request), 403);
             abort_if($request->is('api/v1/fieldops/maintenance-work-orders*'), 403);
+            abort_if($request->is('api/v1/fieldops/assignable-employees'), 403);
             abort_if($request->is('api/v1/fieldops/maintenance-records/stats/*'), 403);
             abort_if($request->is('api/v1/fieldops/maintenance-records/client-reported/*'), 403);
         }
@@ -94,7 +95,7 @@ class EnforceFieldOpsTenantAccess
                 if (in_array($parameter::class, self::INFRASTRUCTURE_MODELS, true)) {
                     $ability = match ($request->method()) {
                         'PUT', 'PATCH' => 'update',
-                        'DELETE' => 'delete',
+                        'DELETE' => $request->is('api/v1/fieldops/structures/*/terrains/*') ? 'update' : 'delete',
                         default => 'view', // GET/HEAD/POST unchanged — POST sub-actions
                         // (vision-suggestions, replacement, etc.) keep the same 'view'
                         // baseline they had before this ticket; any additional

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Modules\FieldOps\Tests\Feature;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\FieldOps\Models\FoClient;
 use Modules\FieldOps\Models\FoMaintenanceRecord;
+use Modules\FieldOps\Models\FoMaintenanceType;
 use Modules\FieldOps\Models\Luminaire;
+use Modules\FieldOps\Services\FieldOpsClientAssignmentService;
 use Modules\Intelligence\Services\GeminiService;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -48,7 +51,7 @@ class MaintenanceRecordTenantScopeTest extends TestCase
     {
         $clientA = FoClient::factory()->create();
         $clientB = FoClient::factory()->create();
-        $type = \Modules\FieldOps\Models\FoMaintenanceType::factory()->corrective()->create();
+        $type = FoMaintenanceType::factory()->corrective()->create();
 
         FoMaintenanceRecord::factory()->create(['client_id' => $clientA->id, 'fo_maintenance_type_id' => $type->id]);
         FoMaintenanceRecord::factory()->count(2)->create(['client_id' => $clientB->id, 'fo_maintenance_type_id' => $type->id]);
@@ -120,7 +123,7 @@ class MaintenanceRecordTenantScopeTest extends TestCase
 
     public function test_technician_without_any_client_membership_gets_empty_shape_not_an_error(): void
     {
-        $type = \Modules\FieldOps\Models\FoMaintenanceType::factory()->corrective()->create();
+        $type = FoMaintenanceType::factory()->corrective()->create();
         $client = FoClient::factory()->create();
         FoMaintenanceRecord::factory()->create(['client_id' => $client->id, 'fo_maintenance_type_id' => $type->id]);
         FoMaintenanceRecord::factory()->clientReported()->create(['client_id' => $client->id]);
@@ -174,7 +177,7 @@ class MaintenanceRecordTenantScopeTest extends TestCase
     {
         $clientA = FoClient::factory()->create();
         $clientB = FoClient::factory()->create();
-        $type = \Modules\FieldOps\Models\FoMaintenanceType::factory()->corrective()->create();
+        $type = FoMaintenanceType::factory()->corrective()->create();
         FoMaintenanceRecord::factory()->create(['client_id' => $clientA->id, 'fo_maintenance_type_id' => $type->id]);
         FoMaintenanceRecord::factory()->create(['client_id' => $clientB->id, 'fo_maintenance_type_id' => $type->id]);
 
@@ -201,8 +204,12 @@ class MaintenanceRecordTenantScopeTest extends TestCase
     {
         $clientA = FoClient::factory()->create();
         $clientB = FoClient::factory()->create();
+        // Pin the clock: the app stores naive Europe/Brussels timestamps, so fixtures that
+        // straddle a DST change read back an hour off (docs/ai/known-risks.md, DST). A
+        // mid-June anchor keeps the hour offsets below exact on every run date.
+        $this->travelTo(CarbonImmutable::parse('2026-06-15 12:00:00', 'Europe/Brussels'));
         $anchor = now();
-        $correctiveType = \Modules\FieldOps\Models\FoMaintenanceType::factory()->corrective()->create();
+        $correctiveType = FoMaintenanceType::factory()->corrective()->create();
 
         // corrective stats fixtures — 3 corrective records (2 for A, 1 for B).
         FoMaintenanceRecord::factory()->create([
@@ -350,6 +357,36 @@ class MaintenanceRecordTenantScopeTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/fieldops/maintenance-records/stats/corrective')->assertForbidden();
         $this->withToken($token)->getJson('/api/v1/fieldops/maintenance-records/client-reported/pending')->assertForbidden();
         $this->withToken($token)->getJson('/api/v1/fieldops/maintenance-records/client-reported/statistics')->assertForbidden();
+    }
+
+    // CLA-814 (B2, L22): «globales» means across all clients — a technician keeps these
+    // statistics, scoped to the clients assigned through FieldOpsClientAssignmentService.
+    public function test_technician_assigned_through_the_assignment_service_never_sees_client_b_in_the_statistics(): void
+    {
+        $clientA = FoClient::factory()->create();
+        $clientB = FoClient::factory()->create();
+        $type = FoMaintenanceType::factory()->corrective()->create();
+        FoMaintenanceRecord::factory()->create(['client_id' => $clientA->id, 'fo_maintenance_type_id' => $type->id]);
+        FoMaintenanceRecord::factory()->count(2)->create(['client_id' => $clientB->id, 'fo_maintenance_type_id' => $type->id]);
+        FoMaintenanceRecord::factory()->clientReported()->create(['client_id' => $clientA->id, 'contact_person' => 'Alice Aardvark']);
+        FoMaintenanceRecord::factory()->clientReported()->create(['client_id' => $clientB->id, 'contact_person' => 'Bob Badger']);
+
+        $user = UserFactory::new()->create();
+        $user->assignRole('technician');
+        app(FieldOpsClientAssignmentService::class)->sync($user, [$clientA->id]);
+        $token = $user->createToken('field')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/fieldops/maintenance-records/stats/corrective')
+            ->assertOk()->assertJsonPath('data.total_corrective', 1);
+
+        $statistics = $this->withToken($token)->getJson('/api/v1/fieldops/maintenance-records/client-reported/statistics')
+            ->assertOk()->assertJsonPath('data.total_reported', 1);
+        $this->assertSame([(string) $clientA->id], array_map('strval', array_keys($statistics->json('data.by_client'))));
+
+        $this->withToken($token)->getJson('/api/v1/fieldops/maintenance-records/client-reported/pending')
+            ->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.contact_person', 'Alice Aardvark')
+            ->assertJsonMissing(['contact_person' => 'Bob Badger']);
     }
 
     private function technicianScopedTo(FoClient $client): string

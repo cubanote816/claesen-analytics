@@ -8,6 +8,7 @@
 
 namespace Modules\Mailing\Mail\Transport;
 
+use Modules\Mailing\Exceptions\MailDeliveryException;
 use Modules\Mailing\Services\MicrosoftGraphService;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
@@ -32,10 +33,15 @@ class MicrosoftGraphTransport extends AbstractTransport
     {
         $email = MessageConverter::toEmail($message->getOriginalMessage());
         $payload = $this->getPayload($email);
-        $from = $this->getSenderEmail($email);
+        $mailbox = $this->resolveMailbox($this->getSenderEmail($email));
 
-        if (!$this->graphService->sendMail($from, $payload)) {
+        if (!$this->graphService->sendMail($mailbox, $payload)) {
             Log::error("Microsoft Graph Transport: Failed to send email via Graph API.");
+            // CLA-681: carry the structured Graph reason (status + code) up to the caller.
+            $reason = $this->graphService->lastFailureReason();
+            if ($reason !== null) {
+                throw new MailDeliveryException($reason);
+            }
             throw new \Exception("Failed to send email via Microsoft Graph API.");
         }
     }
@@ -126,6 +132,18 @@ class MicrosoftGraphTransport extends AbstractTransport
             }
         }
 
+        // List-Unsubscribe: Graph JSON `internetMessageHeaders` only accepts
+        // `x-` names and MIME sendMail strips custom headers, so the header is
+        // delivered through the MAPI property PidTagListUnsubscribe (0x1045),
+        // which Exchange emits as the List-Unsubscribe header
+        // (Microsoft Q&A 2128545). List-Unsubscribe-Post cannot be sent via Graph.
+        $headers = $email->getHeaders();
+        if ($headers->has('List-Unsubscribe')) {
+            $payload['message']['singleValueExtendedProperties'] = [
+                ['id' => 'String 0x1045', 'value' => $headers->get('List-Unsubscribe')->getBodyAsString()],
+            ];
+        }
+
         return $payload;
     }
 
@@ -136,6 +154,22 @@ class MicrosoftGraphTransport extends AbstractTransport
     {
         $from = $email->getFrom();
         return count($from) > 0 ? $from[0]->getAddress() : config('mail.from.address');
+    }
+
+    /**
+     * CLA-699: mailbox used in /users/{mailbox}/sendMail. A configured alias
+     * (case-insensitive) maps to its real mailbox; message.from/sender keep the
+     * alias. Unmapped senders use their own address.
+     */
+    protected function resolveMailbox(string $from): string
+    {
+        $aliases = config('mail.mailers.microsoft-graph.mailbox_aliases');
+
+        if (!is_array($aliases) || $aliases === []) {
+            return $from;
+        }
+
+        return $aliases[strtolower($from)] ?? $from;
     }
 
     /**

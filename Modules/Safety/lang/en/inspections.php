@@ -6,6 +6,7 @@ return [
     'plural_model_label' => 'Inspections',
     'columns' => [
         'project_id'      => 'Project ID',
+        'project'         => 'Project',
         'inspector'       => 'Inspector',
         'checklist'       => 'Checklist',
         'date'            => 'Date',
@@ -23,7 +24,7 @@ return [
         'until' => 'Until',
     ],
     'actions' => [
-        'regenerate_pdf'      => 'PDF',
+        'regenerate_pdf'      => 'Regenerate PDF',
         'download_pdf'        => 'PDF',
         'regenerate_success'  => 'PDF regeneration started in background.',
         'regenerate_error'    => 'Error generating PDF',

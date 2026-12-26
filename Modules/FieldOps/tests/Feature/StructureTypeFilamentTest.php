@@ -41,7 +41,7 @@ class StructureTypeFilamentTest extends TestCase
         return $user;
     }
 
-    public function test_create_page_renders_the_pin_selector_with_the_three_mast_icons(): void
+    public function test_create_page_renders_the_pin_selector_with_the_four_mast_icons(): void
     {
         $this->actingAsSuperAdmin();
 
@@ -49,6 +49,7 @@ class StructureTypeFilamentTest extends TestCase
             ->assertOk()
             ->assertSee('fieldops-structure-pin-selector', false)
             ->assertSee(__('fieldops::resource.catalogs.structure_pin_catalog.conical'))
+            ->assertSee(__('fieldops::resource.catalogs.structure_pin_catalog.lattice'))
             ->assertSee(__('fieldops::resource.catalogs.structure_pin_catalog.hinged'))
             ->assertSee(__('fieldops::resource.catalogs.structure_pin_catalog.roof'))
             ->assertSee(__('fieldops::resource.catalogs.structure_pin_selector.generic_label'));

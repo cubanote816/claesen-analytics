@@ -83,6 +83,61 @@ class FieldOpsTenantService
     }
 
     /**
+     * CLA-866 (B8): roles that plan work — assign and schedule orders, triage requests and
+     * pick assignees. Whether they may act on one concrete order or request is decided
+     * separately by the client scope (WorkOrderReportingService::canPlan(), canTriageRequest()).
+     */
+    public function isBackofficePlanner(User $user): bool
+    {
+        return $user->hasAnyRole(['super_admin', 'admin', 'project_manager']);
+    }
+
+    /**
+     * CLA-866 (B8): convert and respond on a maintenance request. Admins always; a project
+     * manager only for the clients he may see (technicians, viewers and clients never; a
+     * user who also holds the technician role is a technician: own work only).
+     */
+    public function canTriageRequest(User $user, FoMaintenanceRequest $request): bool
+    {
+        if ($user->hasAnyRole(['super_admin', 'admin'])) {
+            return true;
+        }
+
+        return $user->hasRole('project_manager') && ! $user->hasRole('technician') && $this->canView($user, $request);
+    }
+
+    /**
+     * CLA-847: global catalog AI endpoints have no route-bound equipment model
+     * for EnforceFieldOpsTenantAccess to authorize. Non-broad-access users
+     * (e.g. technicians) must hold at least one active assigned client or an
+     * open assigned work order (CLA-500) before invoking paid AI providers or
+     * persisting global catalog types.
+     */
+    public function hasActiveFieldOpsScope(User $user): bool
+    {
+        if ($this->isClientUser($user)) {
+            return false;
+        }
+
+        if ($this->hasBroadAccess($user)) {
+            return true;
+        }
+
+        if ($this->allowedClientIds($user)->isNotEmpty()) {
+            return true;
+        }
+
+        if (! $user->employee_id) {
+            return false;
+        }
+
+        return FoMaintenanceWorkOrder::query()
+            ->where('assigned_employee_id', $user->employee_id)
+            ->whereNotIn('status', [MaintenanceWorkOrderStatus::COMPLETED, MaintenanceWorkOrderStatus::CANCELLED])
+            ->exists();
+    }
+
+    /**
      * Whether $user's own organization is the one FieldOps belongs to
      * (config('organizations.owned_modules'), D9) — same derivation
      * Gate::before (app/Providers/AppServiceProvider.php, D5) and
@@ -134,7 +189,7 @@ class FieldOpsTenantService
             FoClient::class => $query->whereIn('fo_clients.id', $clientIds),
             Complex::class => $query->whereIn('client_id', $clientIds),
             Terrain::class => $query->whereHas('complex', fn (Builder $builder) => $builder->whereIn('client_id', $clientIds)),
-            Structure::class => $this->scopeThroughTerrains($query, $clientIds),
+            Structure::class => $this->scopeStructures($query, $clientIds),
             LuminaireFrame::class => $this->scopeFrames($query, $clientIds),
             Luminaire::class => $this->scopeLuminaires($query, $clientIds),
             ElectricalBoard::class => $this->scopeElectricalBoards($query, $clientIds),
@@ -168,6 +223,13 @@ class FieldOpsTenantService
         // expires. Before CLA-500 this instead merged the employee's client_id
         // into the general allowed set, which also (incorrectly) let them view
         // every other work order/record for that client, not just their own.
+        // CLA-814 (S22): a technician sees only their own work orders. Having a client
+        // assigned (fo_client_user) opens that client's equipment, requests and history
+        // for reading, never the colleagues' work orders.
+        if ($model instanceof FoMaintenanceWorkOrder && $user->hasRole('technician')) {
+            return $user->employee_id && (string) $model->assigned_employee_id === (string) $user->employee_id;
+        }
+
         if ($model instanceof FoMaintenanceWorkOrder) {
             return $this->allowedClientIds($user)->contains((int) $model->client_id)
                 || ($user->employee_id && (string) $model->assigned_employee_id === (string) $user->employee_id);
@@ -261,6 +323,10 @@ class FieldOpsTenantService
     {
         $chain = collect();
 
+        if ($structure->complex_id !== null) {
+            $chain->push(['class' => Complex::class, 'id' => (int) $structure->complex_id]);
+        }
+
         foreach ($structure->terrains as $terrain) {
             $chain->push(['class' => Terrain::class, 'id' => $terrain->id]);
             $chain->push(['class' => Complex::class, 'id' => $terrain->complex_id]);
@@ -276,17 +342,17 @@ class FieldOpsTenantService
             $model instanceof FoClient => collect([$model->getKey()]),
             $model instanceof Complex => collect([$model->client_id]),
             $model instanceof Terrain => collect([$model->complex()->value('client_id')]),
-            $model instanceof Structure => $model->terrains()->with('complex:id,client_id')->get()->pluck('complex.client_id'),
+            $model instanceof Structure => $this->structureOwnerClientIds($model),
             $model instanceof LuminaireFrame => $model->structures()
-                ->with('terrains.complex:id,client_id')->get()
-                ->flatMap(fn (Structure $structure) => $structure->terrains->pluck('complex.client_id')),
+                ->with(['complex:id,client_id', 'terrains.complex:id,client_id'])->get()
+                ->flatMap(fn (Structure $structure): Collection => $this->structureOwnerClientIds($structure)),
             $model instanceof Luminaire => $model->luminaireFrame
                 ? $this->ownerClientIds($model->luminaireFrame)
                 : collect(),
             $model instanceof ElectricalBoard => $model->complexes()->pluck('fo_complexes.client_id')
                 ->merge($model->terrains()->with('complex:id,client_id')->get()->pluck('complex.client_id'))
-                ->merge($model->structures()->with('terrains.complex:id,client_id')->get()
-                    ->flatMap(fn (Structure $structure) => $structure->terrains->pluck('complex.client_id'))),
+                ->merge($model->structures()->with(['complex:id,client_id', 'terrains.complex:id,client_id'])->get()
+                    ->flatMap(fn (Structure $structure): Collection => $this->structureOwnerClientIds($structure))),
             $model instanceof FoMaintenanceRecord => collect([$model->client_id]),
             $model instanceof FoMaintenanceRequest => collect([$model->client_id]),
             $model instanceof FoMaintenanceWorkOrder => collect([$model->client_id]),
@@ -296,25 +362,67 @@ class FieldOpsTenantService
         return collect($ids)->filter()->map(fn ($id): int => (int) $id)->unique()->values();
     }
 
-    private function scopeThroughTerrains(Builder $query, array $clientIds): Builder
+    private function structureOwnerClientIds(Structure $structure): Collection
     {
-        return $query
-            ->whereHas('terrains.complex', fn (Builder $builder) => $builder->whereIn('client_id', $clientIds))
-            ->whereDoesntHave('terrains.complex', fn (Builder $builder) => $builder->whereNotIn('client_id', $clientIds));
+        if ($structure->complex_id !== null) {
+            $clientId = $structure->relationLoaded('complex')
+                ? $structure->complex?->client_id
+                : $structure->complex()->value('client_id');
+
+            return collect([$clientId]);
+        }
+
+        $terrains = $structure->relationLoaded('terrains')
+            ? $structure->terrains
+            : $structure->terrains()->with('complex:id,client_id')->get();
+
+        return $terrains->pluck('complex.client_id');
+    }
+
+    private function applyStructureBelongsToClients(Builder $query, array $clientIds): Builder
+    {
+        return $query->where(function (Builder $builder) use ($clientIds): void {
+            $builder->where(function (Builder $owned) use ($clientIds): void {
+                $owned->whereNotNull('fo_structures.complex_id')
+                    ->whereHas('complex', fn (Builder $complex) => $complex->whereIn('client_id', $clientIds));
+            })->orWhere(function (Builder $legacy) use ($clientIds): void {
+                $legacy->whereNull('fo_structures.complex_id')
+                    ->whereHas('terrains.complex', fn (Builder $complex) => $complex->whereIn('client_id', $clientIds))
+                    ->whereDoesntHave('terrains.complex', fn (Builder $complex) => $complex->whereNotIn('client_id', $clientIds));
+            });
+        });
+    }
+
+    private function applyStructureBelongsOutsideClients(Builder $query, array $clientIds): Builder
+    {
+        return $query->where(function (Builder $builder) use ($clientIds): void {
+            $builder->where(function (Builder $owned) use ($clientIds): void {
+                $owned->whereNotNull('fo_structures.complex_id')
+                    ->whereHas('complex', fn (Builder $complex) => $complex->whereNotIn('client_id', $clientIds));
+            })->orWhere(function (Builder $legacy) use ($clientIds): void {
+                $legacy->whereNull('fo_structures.complex_id')
+                    ->whereHas('terrains.complex', fn (Builder $complex) => $complex->whereNotIn('client_id', $clientIds));
+            });
+        });
+    }
+
+    private function scopeStructures(Builder $query, array $clientIds): Builder
+    {
+        return $this->applyStructureBelongsToClients($query, $clientIds);
     }
 
     private function scopeFrames(Builder $query, array $clientIds): Builder
     {
         return $query
-            ->whereHas('structures.terrains.complex', fn (Builder $builder) => $builder->whereIn('client_id', $clientIds))
-            ->whereDoesntHave('structures.terrains.complex', fn (Builder $builder) => $builder->whereNotIn('client_id', $clientIds));
+            ->whereHas('structures', fn (Builder $builder) => $this->applyStructureBelongsToClients($builder, $clientIds))
+            ->whereDoesntHave('structures', fn (Builder $builder) => $this->applyStructureBelongsOutsideClients($builder, $clientIds));
     }
 
     private function scopeLuminaires(Builder $query, array $clientIds): Builder
     {
         return $query
-            ->whereHas('luminaireFrame.structures.terrains.complex', fn (Builder $builder) => $builder->whereIn('client_id', $clientIds))
-            ->whereDoesntHave('luminaireFrame.structures.terrains.complex', fn (Builder $builder) => $builder->whereNotIn('client_id', $clientIds));
+            ->whereHas('luminaireFrame.structures', fn (Builder $builder) => $this->applyStructureBelongsToClients($builder, $clientIds))
+            ->whereDoesntHave('luminaireFrame.structures', fn (Builder $builder) => $this->applyStructureBelongsOutsideClients($builder, $clientIds));
     }
 
     private function scopeElectricalBoards(Builder $query, array $clientIds): Builder
@@ -323,10 +431,10 @@ class FieldOpsTenantService
             ->where(function (Builder $builder) use ($clientIds): void {
                 $builder->whereHas('complexes', fn (Builder $related) => $related->whereIn('client_id', $clientIds))
                     ->orWhereHas('terrains.complex', fn (Builder $related) => $related->whereIn('client_id', $clientIds))
-                    ->orWhereHas('structures.terrains.complex', fn (Builder $related) => $related->whereIn('client_id', $clientIds));
+                    ->orWhereHas('structures', fn (Builder $related) => $this->applyStructureBelongsToClients($related, $clientIds));
             })
             ->whereDoesntHave('complexes', fn (Builder $builder) => $builder->whereNotIn('client_id', $clientIds))
             ->whereDoesntHave('terrains.complex', fn (Builder $builder) => $builder->whereNotIn('client_id', $clientIds))
-            ->whereDoesntHave('structures.terrains.complex', fn (Builder $builder) => $builder->whereNotIn('client_id', $clientIds));
+            ->whereDoesntHave('structures', fn (Builder $builder) => $this->applyStructureBelongsOutsideClients($builder, $clientIds));
     }
 }

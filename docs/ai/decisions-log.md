@@ -301,3 +301,11 @@ Hallazgo de CLA-517, deuda de higiene (no un problema de Laravel 13). Los 11 mó
 
 ---
 
+## CLA-879 — Auditoría AI nocturna apagada (2026-12-26)
+
+- **Hallazgo (producción, solo lectura):** `jobs` tenía 103 076 filas, todas `Modules\Performance\Jobs\AuditProjectJob` en la cola `analysis`, con 0 intentos; unas 1 600 por noche desde el 2026-04-21, más un lote «Project Intelligence Audit» por noche sin terminar. Los workers (`claesen-worker_00/_01`) ejecutan `queue:work database --queue=default,mailing`: nadie escucha `analysis`. Las colas `default` y `mailing` estaban vacías.
+- **Causa:** `performance:sync-all` (diario 02:00) → `PerformanceSyncMasterService::runAll()` → `CafcaSyncService::auditProjects()` encola una auditoría por **cada** proyecto de CAFCA (sin filtro, aunque un comentario decía «solo activos») en `analysis`.
+- **Decisión del propietario:** apagar la auditoría nocturna. Nuevo interruptor `performance.nightly_audit.enabled` (`PERFORMANCE_NIGHTLY_AUDIT_ENABLED`, `false` por defecto): `runAll()` sigue sincronizando empleados y facturas y no encola auditorías; el comando lo informa. La auditoría manual desde la ficha del insight (cola `default`) no cambia.
+- **Cola vieja:** se borra después del deploy, con un GO aparte del propietario y ejecutada por una persona (`queue:clear` solo de `analysis` y los lotes «Project Intelligence Audit» sin terminar).
+- **Pruebas:** `Modules/Performance/tests/Feature/NightlyAuditSwitchTest.php` (por defecto apagado; apagado no llama a `auditProjects()`; encendido mantiene el comportamiento). Rojo observado: 2 fallos antes del cambio.
+

@@ -41,9 +41,10 @@ php artisan test --testsuite=Feature
 - Suite `Unit` → `tests/Unit/`
 - Suite `Feature` → `tests/Feature/`
 - Suite `Modules` → todos los `*Test.php` bajo `Modules/`
-- `DB_DATABASE=testing` (MySQL de test)
+- `DB_DATABASE=claesen_analytics_web_testing` (MySQL de test, sin `force`: el entorno del proceso lo sobrescribe). Desde un worktree, correr con `bin/wt-test`, que usa una base propia `testing_<worktree>` (CLA-690, ver `commands-runbook.md` → Tests)
 - `QUEUE_CONNECTION=sync` (jobs síncronos en tests)
 - `MAIL_MAILER=array` (correos en memoria)
+- `MICROSOFT_GRAPH_*` vacías con `force` (solo frena valores del `.env`; una variable del entorno real del proceso gana) y, sobre todo, `tests/TestCase.php` las borra del config y le pone al mailer `microsoft-graph` un transport que se arma desde el config en cada envío (CLA-692). El mailer con nombre `Mail::mailer('microsoft-graph')` ignora `MAIL_MAILER=array`: sin esta guarda, las credenciales reales del `.env` mandaban mails reales desde la suite. Un test que ejercita el transport de Graph pone sus propias credenciales en config por caso y usa `Http::fake()`. Lo cubren `tests/Feature/TestSuiteMailIsolationTest.php` y `TestSuiteMailIsolationWithAlwaysToTest.php`.
 
 **Nota:** los tests de módulos requieren MySQL (no SQLite). Necesita `sail up -d mysql` o un servidor MySQL disponible.
 

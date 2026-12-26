@@ -1,0 +1,39 @@
+{"question": "How do I create a new email campaign?", "expected": ["Mailing:en:action-campaign-create"], "source": "draft"}
+{"question": "Who has to approve a campaign before it can be sent?", "expected": ["Mailing:en:action-campaign-submit", "Mailing:en:action-campaign-approve"], "source": "draft"}
+{"question": "Can I test two subject lines against each other?", "expected": ["Mailing:en:ab-test"], "source": "draft"}
+{"question": "Where do I see which recipients are interested and should be called?", "expected": ["Mailing:en:hot-leads"], "source": "draft"}
+{"question": "How do I put the recipient's name in the email?", "expected": ["Mailing:en:template-tokens"], "source": "draft"}
+{"question": "How do I add a new user to the backoffice?", "expected": ["Core:en:action-user-create", "Core:en:account-types"], "source": "draft"}
+{"question": "I forgot my password, what do I do?", "expected": ["Core:en:password-reset"], "source": "draft"}
+{"question": "How do I sign someone out on all their devices?", "expected": ["Core:en:action-user-revokeSessions"], "source": "draft"}
+{"question": "How do I give a user another role?", "expected": ["Core:en:action-user-changeRoles", "Core:en:roles"], "source": "draft"}
+{"question": "A new colleague did not receive the activation email.", "expected": ["Core:en:action-user-resendActivationEmail"], "source": "draft"}
+{"question": "How do I add a reference project to the public website?", "expected": ["Website:en:action-project-create", "Website:en:projects"], "source": "draft"}
+{"question": "My change is not visible on the website yet. How do I publish it?", "expected": ["Website:en:action-general-settings-page-publish_now", "Website:en:action-project-publish_now"], "source": "draft"}
+{"question": "How do I check the automatic translations of a page?", "expected": ["Website:en:action-translation-review-page-approve", "Website:en:action-translation-review-page-retranslate"], "source": "draft"}
+{"question": "A customer asks us to delete their data from a consultation request.", "expected": ["Website:en:action-consultation-request-erase"], "source": "draft"}
+{"question": "Where do I change the opening hours shown on the site?", "expected": ["Website:en:action-opening-hours-settings-page-save"], "source": "draft"}
+{"question": "How do I make a new safety checklist?", "expected": ["Safety:en:action-checklist-create", "Safety:en:checklists"], "source": "draft"}
+{"question": "Which projects are missing an inspection?", "expected": ["Safety:en:compliance"], "source": "draft"}
+{"question": "The PDF of an inspection is wrong or missing.", "expected": ["Safety:en:action-inspection-regenerate_pdf"], "source": "draft"}
+{"question": "Can I archive an inspection and bring it back later?", "expected": ["Safety:en:action-inspection-archive", "Safety:en:action-inspection-restore"], "source": "draft"}
+{"question": "How do I check which projects still have to be invoiced this month?", "expected": ["Intelligence:en:action-monthly-billing-control-page-run_guardian", "Intelligence:en:billing-guardian"], "source": "draft"}
+{"question": "What do I do with a billing alert?", "expected": ["Intelligence:en:alert-workflow"], "source": "draft"}
+{"question": "How much do we spend on AI and can I set a limit?", "expected": ["Intelligence:en:action-ai-usage-costs-page-set_budget", "Intelligence:en:ai-usage"], "source": "draft"}
+{"question": "The data from Cafca looks out of date.", "expected": ["Intelligence:en:action-mirror-sync-status-page-sync_all_manual", "Intelligence:en:mirror-sync"], "source": "draft"}
+{"question": "A client reported a broken light. How do I turn it into a work order?", "expected": ["FieldOps:en:service-requests", "FieldOps:en:action-fo-maintenance-request-convert"], "source": "draft"}
+{"question": "How do I close a work order the technician has finished?", "expected": ["FieldOps:en:action-fo-maintenance-work-order-validateAndClose"], "source": "draft"}
+{"question": "As a technician, how do I report that a job is done?", "expected": ["FieldOps:en:action-my-work-orders-complete"], "source": "draft"}
+{"question": "How do I register that a luminaire was replaced?", "expected": ["FieldOps:en:action-luminaire-replaceLuminaire"], "source": "draft"}
+{"question": "What does Unverified mean next to a luminaire type?", "expected": ["FieldOps:en:ai-verification"], "source": "draft"}
+{"question": "What happens to the client's request if I cancel a work order?", "expected": ["FieldOps:en:action-fo-maintenance-work-order-cancel"], "source": "draft"}
+{"question": "How do I create an account for someone at Electro Bertels?", "expected": ["BertelsUsers:en:account-types", "BertelsUsers:en:action-bertels-user-create"], "source": "draft"}
+{"question": "A Bertels user never set a password. Can I send the link again?", "expected": ["BertelsUsers:en:action-bertels-user-resendActivationEmail"], "source": "draft"}
+{"question": "How do I block a Bertels account right away?", "expected": ["BertelsUsers:en:action-bertels-user-edit", "BertelsUsers:en:action-bertels-user-revokeSessions"], "source": "draft"}
+{"question": "Why did the phone number I entered for an employee change?", "expected": ["Employee:en:erp", "Employee:en:action-employee-sync"], "source": "draft"}
+{"question": "Where do I see how many hours an employee worked last month?", "expected": ["Employee:en:hours"], "source": "draft"}
+{"question": "Why can't I recalculate the AI analysis of an employee?", "expected": ["Employee:en:action-employee-refreshAi"], "source": "draft"}
+{"question": "How do I delete an employee who left?", "expected": ["Employee:en:action-employee-delete"], "source": "draft"}
+{"question": "When are the project analyses updated?", "expected": ["Performance:en:schedule"], "source": "draft"}
+{"question": "How do I start a new AI analysis for a project?", "expected": ["Performance:en:action-project-insight-ai_analysis"], "source": "draft"}
+{"question": "Can I trust the efficiency score of a project?", "expected": ["Performance:en:overview"], "source": "draft"}

@@ -3,7 +3,11 @@
 namespace Modules\Prospects\Filament\Resources\Prospects;
 
 use Modules\Prospects\Filament\Resources\Prospects\Pages\ManageProspects;
+use Modules\Prospects\Enums\ContactDirection;
+use Modules\Prospects\Enums\ContactMethod;
+use Modules\Prospects\Models\ContactLog;
 use Modules\Prospects\Models\Prospect;
+use Modules\Prospects\Support\ProspectLanguage;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -12,15 +16,24 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Actions\BulkAction;
 use Modules\Mailing\Jobs\ExecuteCampaignJob;
+use Modules\Mailing\Support\CampaignSendTracker;
+use Modules\Mailing\Enums\AudienceType;
+use Modules\Mailing\Enums\CampaignStatus;
+use Modules\Mailing\Enums\TemplateCategory;
+use Modules\Mailing\Filament\Resources\CampaignResource;
+use Modules\Mailing\Models\Campaign;
+use Modules\Mailing\Models\EmailTemplate;
 use Illuminate\Database\Eloquent\Collection;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Text;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ImageEntry;
@@ -34,6 +47,10 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 use Filament\Actions\Action;
 use Filament\Tables\Enums\FiltersLayout;
 use Illuminate\Database\Eloquent\Builder;
@@ -101,11 +118,11 @@ class ProspectResource extends Resource
                             ->required(),
                         Select::make('language')
                             ->label(__('prospects::resource.fields.language'))
-                            ->options([
-                                'nl' => __('prospects::resource.options.languages.nl'),
-                                'fr' => __('prospects::resource.options.languages.fr'),
-                                'en' => __('prospects::resource.options.languages.en'),
-                            ])
+                            // CLA-621 (OPP-030) — one list, built from
+                            // ProspectLanguage::LANGUAGES. `de` was missing from
+                            // the copy that used to live here, so a German
+                            // prospect had no way to receive German.
+                            ->options(ProspectLanguage::options())
                             ->required(),
                         TextInput::make('contact_person')
                             ->label(__('prospects::resource.fields.contact_person')),
@@ -147,6 +164,15 @@ class ProspectResource extends Resource
                                 TextInput::make('email')
                                     ->label(__('prospects::resource.fields.email'))
                                     ->email()
+                                    // prospects_locations.email is uniquely indexed; validate it
+                                    // here so a duplicate shows a form error instead of a 500
+                                    // UniqueConstraintViolation. ignoreRecord lets a location keep
+                                    // its own email on edit.
+                                    ->unique(
+                                        table: 'prospects_locations',
+                                        column: 'email',
+                                        ignoreRecord: true,
+                                    )
                                     ->columnSpanFull(),
                                 TextInput::make('phone')
                                     ->label(__('prospects::resource.fields.phone'))
@@ -268,7 +294,90 @@ class ProspectResource extends Resource
                             ])
                             ->columns(1),
                     ]),
+                Section::make(__('prospects::resource.sections.contact_history'))
+                    ->components([
+                        RepeatableEntry::make('contact_history')
+                            ->hiddenLabel()
+                            ->state(fn (Prospect $record) => $record->contactLogs()->with('user')->orderByDesc('contacted_at')->orderByDesc('id')->get())
+                            ->visible(fn (Prospect $record): bool => $record->contactLogs()->exists())
+                            ->components([
+                                TextEntry::make('contacted_at')
+                                    ->label(__('prospects::resource.actions.mark_contacted.form.contacted_at'))
+                                    ->dateTime(),
+                                TextEntry::make('direction')
+                                    ->label(__('prospects::resource.actions.mark_contacted.form.direction'))
+                                    ->badge()
+                                    ->color(fn (ContactDirection $state): string => $state->color())
+                                    ->formatStateUsing(fn (ContactDirection $state): string => $state->label()),
+                                TextEntry::make('method')
+                                    ->label(__('prospects::resource.actions.mark_contacted.form.method'))
+                                    ->formatStateUsing(fn (ContactMethod $state): string => $state->label()),
+                                TextEntry::make('user.name')
+                                    ->label(__('prospects::resource.fields.logged_by'))
+                                    ->placeholder('—'),
+                                TextEntry::make('note')
+                                    ->label(__('prospects::resource.actions.mark_contacted.form.note'))
+                                    ->visible(fn ($state) => filled($state))
+                                    ->columnSpanFull(),
+                            ])
+                            ->columns(4),
+                        Text::make(fn (): string => __('prospects::resource.contact_history.empty'))
+                            ->visible(fn (Prospect $record): bool => ! $record->contactLogs()->exists()),
+                    ]),
             ]);
+    }
+
+    /** CLA-668: federation code → readable label. Unknown codes are shown as-is. */
+    private const FEDERATION_LABELS = [
+        'RBFA' => 'Voetbal (RBFA)',
+        'VL-VV' => 'Voetbal Vlaanderen (VL-VV)',
+        'FR-ACFF' => 'Football ACFF (FR-ACFF)',
+        'VAL' => 'Vlaamse Atletiekliga (VAL)',
+        'VL-VAL' => 'Vlaamse Atletiekliga (VL-VAL)',
+        'LBFA' => 'Ligue Belge Francophone d\'Athlétisme (LBFA)',
+        'FR-LBFA' => 'Ligue Belge Francophone d\'Athlétisme (FR-LBFA)',
+        'TPV' => 'Tennis & Padel Vlaanderen (TPV)',
+        'VL-TPV' => 'Tennis & Padel Vlaanderen (VL-TPV)',
+        'AFT' => 'Association Francophone de Tennis (AFT)',
+        'FR-AFT' => 'Association Francophone de Tennis (FR-AFT)',
+        'FR-AFTT' => 'Association Francophone de Tennis de Table (FR-AFTT)',
+        'VHL' => 'Vlaamse Hockey Liga (VHL)',
+        'VL-VHL' => 'Vlaamse Hockey Liga (VL-VHL)',
+        'LFH' => 'Ligue Francophone de Hockey (LFH)',
+        'FR-LFH' => 'Ligue Francophone de Hockey (FR-LFH)',
+        'ARBH-KBHB' => 'Koninklijke Belgische Hockeybond (ARBH-KBHB)',
+        'BR-CAD' => 'Brussels Cadastre (BR-CAD)',
+    ];
+
+    public static function sportLabel(string $type): string
+    {
+        $key = "prospects::resource.options.sport_types.{$type}";
+
+        return Lang::has($key) ? __($key) : Str::of($type)->replace('_', ' ')->lower()->ucfirst()->toString();
+    }
+
+    public static function federationLabel(string $code): string
+    {
+        return self::FEDERATION_LABELS[$code] ?? $code;
+    }
+
+    /** @return array<string, string> sport types present in the data, keyed by raw value. */
+    public static function sportFilterOptions(): array
+    {
+        return Prospect::query()->whereNotNull('type')->where('type', '!=', '')
+            ->distinct()->orderBy('type')->pluck('type')
+            ->mapWithKeys(fn (string $type): array => [$type => static::sportLabel($type)])
+            ->all();
+    }
+
+    /** @return array<string, string> federations present in the data (for the given sport, if any). */
+    public static function federationFilterOptions(?string $type = null): array
+    {
+        return Prospect::query()->whereNotNull('federation')->where('federation', '!=', '')
+            ->when(filled($type), fn (Builder $query): Builder => $query->where('type', $type))
+            ->distinct()->orderBy('federation')->pluck('federation')
+            ->mapWithKeys(fn (string $code): array => [$code => static::federationLabel($code)])
+            ->all();
     }
 
     public static function table(Table $table): Table
@@ -318,6 +427,14 @@ class ProspectResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('website')
                     ->label(__('prospects::resource.fields.website')),
+                // Searchable by a location's email (stored on the locations relationship,
+                // not on the prospect row). Hidden by default to keep the table compact;
+                // the global search box still matches it via the whereHas query.
+                TextColumn::make('primary_email')
+                    ->label(__('prospects::resource.fields.email'))
+                    ->state(fn (Prospect $record): ?string => $record->locations->firstWhere(fn ($loc): bool => filled($loc->email))?->email)
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereHas('locations', fn (Builder $q) => $q->where('email', 'like', "%{$search}%"))),
                 IconColumn::make('has_email')
                     ->label(__('prospects::resource.fields.email'))
                     ->boolean()
@@ -332,6 +449,11 @@ class ProspectResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->color('danger')
                     ->placeholder(__('prospects::resource.options.status.active')),
+                TextColumn::make('contact_logs_max_contacted_at')
+                    ->label(__('prospects::resource.fields.last_contacted_at'))
+                    ->dateTime()
+                    ->sortable()
+                    ->placeholder(__('prospects::resource.options.contact_status.never')),
                 ToggleColumn::make('is_tester')
                     ->label(__('prospects::resource.fields.tester'))
                     ->sortable()
@@ -357,6 +479,17 @@ class ProspectResource extends Resource
                         blank: fn(Builder $query) => $query,
                     )
                     ->native(false),
+                TernaryFilter::make('contacted')
+                    ->label(__('prospects::resource.fields.contacted'))
+                    ->placeholder(__('prospects::resource.options.status.all'))
+                    ->trueLabel(__('prospects::resource.options.contact_status.contacted'))
+                    ->falseLabel(__('prospects::resource.options.contact_status.not_contacted'))
+                    ->queries(
+                        true: fn(Builder $query) => $query->whereHas('contactLogs'),
+                        false: fn(Builder $query) => $query->whereDoesntHave('contactLogs'),
+                        blank: fn(Builder $query) => $query,
+                    )
+                    ->native(false),
                 Filter::make('region_filter')
                     ->form([
                         Select::make('region_id')
@@ -379,85 +512,54 @@ class ProspectResource extends Resource
                         }
                         return $indicators;
                     }),
-                Filter::make('type_filter')
+                Filter::make('sport_federation')
+                    ->columnSpanFull()
                     ->form([
                         Select::make('type')
                             ->label(__('prospects::resource.fields.type_sport'))
-                            ->options([
-                                'football_club' => __('prospects::resource.options.sport_types.football_club'),
-                                'athletics_club' => __('prospects::resource.options.sport_types.athletics_club'),
-                                'tennis_padel_club' => __('prospects::resource.options.sport_types.tennis_padel_club'),
-                                'hockey_club' => __('prospects::resource.options.sport_types.hockey_club'),
-                            ])
-                            ->live(),
-                    ])
-                    ->query(function (Builder $query, array $data): Builder {
-                        return $query
-                            ->when(
-                                $data['type'],
-                                fn(Builder $query, $type): Builder => $query->where('type', $type),
-                            );
-                    })
-                    ->indicateUsing(function (array $data): array {
-                        $indicators = [];
-                        if ($data['type'] ?? null) {
-                            $label = match ($data['type']) {
-                                'football_club' => __('prospects::resource.options.sport_types.football_club'),
-                                'athletics_club' => __('prospects::resource.options.sport_types.athletics_club'),
-                                'tennis_padel_club' => __('prospects::resource.options.sport_types.tennis_padel_club'),
-                                'hockey_club' => __('prospects::resource.options.sport_types.hockey_club'),
-                                default => $data['type'],
-                            };
-                            $indicators['type'] = __('prospects::resource.fields.type_sport') . ': ' . $label;
-                        }
-                        return $indicators;
-                    }),
-                Filter::make('federation_filter')
-                    ->form([
+                            ->options(fn (): array => static::sportFilterOptions())
+                            ->live()
+                            ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                                // A federation only makes sense for the sport it belongs to.
+                                $federation = $get('federation');
+                                if (filled($federation) && ! array_key_exists($federation, static::federationFilterOptions($state))) {
+                                    $set('federation', null);
+                                }
+                            }),
                         Select::make('federation')
                             ->label(__('prospects::resource.fields.federation'))
-                            ->options([
-                                'RBFA' => 'RBFA (Voetbal)',
-                                'VL-VV' => 'Voetbal (VL-VV)',
-                                'FR-ACFF' => 'Football (FR-ACFF)',
-                                'VAL' => 'VAL (Atletiek NL)',
-                                'VL-VAL' => 'Atletiek (VAL)',
-                                'LBFA' => 'LBFA (Atletiek FR)',
-                                'FR-LBFA' => 'Atletiek (LBFA)',
-                                'TPV' => 'Tennis & Padel VL.',
-                                'VL-TPV' => 'Tennis & Padel (TPV)',
-                                'AFT' => 'AFT (Tennis FR)',
-                                'FR-AFT' => 'Tennis (AFT)',
-                                'VHL' => 'VHL (Hockey NL)',
-                                'VL-VHL' => 'Hockey (VHL)',
-                                'LFH' => 'LFH (Hockey FR)',
-                                'FR-LFH' => 'Hockey (LFH)',
-                                'ARBH-KBHB' => 'ARBH (Koninklijk)',
-                            ])
-                            ->live(),
+                            ->options(fn (Get $get): array => static::federationFilterOptions($get('type')))
+                            ->live()
+                            ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                                if (blank($state) || filled($get('type'))) {
+                                    return;
+                                }
+
+                                $types = Prospect::query()->where('federation', $state)->whereNotNull('type')->distinct()->pluck('type');
+                                if ($types->count() === 1) {
+                                    $set('type', $types->first());
+                                }
+                            }),
                     ])
                     ->query(function (Builder $query, array $data): Builder {
                         return $query
-                            ->when(
-                                $data['federation'],
-                                fn(Builder $query, $fed): Builder => $query->where('federation', $fed),
-                            );
+                            ->when(filled($data['type'] ?? null), fn (Builder $query): Builder => $query->where('type', $data['type']))
+                            ->when(filled($data['federation'] ?? null), fn (Builder $query): Builder => $query->where('federation', $data['federation']));
                     })
                     ->indicateUsing(function (array $data): array {
                         $indicators = [];
-                        if ($data['federation'] ?? null) {
-                            $indicators['federation'] = __('prospects::resource.fields.federation') . ': ' . $data['federation'];
+                        if (filled($data['type'] ?? null)) {
+                            $indicators['type'] = __('prospects::resource.fields.type_sport') . ': ' . static::sportLabel($data['type']);
+                        }
+                        if (filled($data['federation'] ?? null)) {
+                            $indicators['federation'] = __('prospects::resource.fields.federation') . ': ' . static::federationLabel($data['federation']);
                         }
                         return $indicators;
                     }),
             ])
             ->filtersLayout(FiltersLayout::Dropdown)
             ->filtersFormColumns(1)
-            ->filtersApplyAction(
-                fn(Action $action) => $action
-                    ->label(__('prospects::resource.actions.apply_filters'))
-                    ->close(),
-            )
+            ->deferFilters(false)
             ->recordActions([
                 ViewAction::make()
                     ->label(fn () => new \Illuminate\Support\HtmlString('<span class="hidden xl:inline">' . __('filament-actions::view.single.label') . '</span>')),
@@ -465,6 +567,8 @@ class ProspectResource extends Resource
                     ->label(fn () => new \Illuminate\Support\HtmlString('<span class="hidden xl:inline">' . __('filament-actions::edit.single.label') . '</span>')),
                 DeleteAction::make()
                     ->label(fn () => new \Illuminate\Support\HtmlString('<span class="hidden xl:inline">' . __('filament-actions::delete.single.label') . '</span>')),
+                static::markContactedAction(),
+                static::removeContactAction(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -473,6 +577,7 @@ class ProspectResource extends Resource
                         ->label(__('prospects::resource.actions.execute_campaign.label'))
                         ->icon('heroicon-o-rocket-launch')
                         ->color('primary')
+                        ->visible(fn (): bool => auth()->user()?->can('create', Campaign::class) ?? false)
                         ->form([
                             TextInput::make('description')
                                 ->label(__('prospects::resource.actions.execute_campaign.form.description'))
@@ -537,24 +642,14 @@ class ProspectResource extends Resource
                                     ->send();
                             }
 
-                            \Illuminate\Support\Facades\Log::info("Dispatching Prospect Mailing Job", [
-                                'user_id' => $userId,
-                                'prospect_count' => $records->count(),
-                                'description' => $data['description'],
-                            ]);
-
-                            ExecuteCampaignJob::dispatch(
-                                $records->pluck('id')->toArray(), 
-                                $data['template_id'], 
-                                $userId,
-                                $data['description']
-                            );
-
-                            Notification::make()
-                                ->title(__('prospects::resource.notifications.campaign_started.title'))
-                                ->success()
-                                ->body(__('prospects::resource.notifications.campaign_started.body'))
-                                ->send();
+                            if (auth()->user()?->can('sendImmediately', Campaign::class)) {
+                                static::sendCampaignNow($records, $data, $userId);
+                                // Wake the panel-wide watcher so it starts polling without a page reload (CLA-680).
+                                $livewire->dispatch('campaign-send-tracked');
+                            } elseif (! static::sendCampaignToReview($records, $data, $userId)) {
+                                $livewire->deselectAllTableRecords();
+                                return;
+                            }
 
                             // Asegurar la limpieza inmediata para el FAB
                             $livewire->deselectAllTableRecords();
@@ -564,10 +659,198 @@ class ProspectResource extends Resource
             ]);
     }
 
+    /** CLA-711: log a manual contact (S2). Only super_admin/admin, see ContactLogPolicy. */
+    private static function markContactedAction(): Action
+    {
+        return Action::make('mark_contacted')
+            ->label(fn () => new \Illuminate\Support\HtmlString('<span class="hidden xl:inline">' . __('prospects::resource.actions.mark_contacted.label') . '</span>'))
+            ->icon('heroicon-o-chat-bubble-left-right')
+            ->modalHeading(__('prospects::resource.actions.mark_contacted.label'))
+            ->visible(fn (): bool => auth()->user()?->can('create', ContactLog::class) ?? false)
+            ->schema([
+                DateTimePicker::make('contacted_at')
+                    ->label(__('prospects::resource.actions.mark_contacted.form.contacted_at'))
+                    ->required()
+                    ->default(fn () => now())
+                    ->maxDate(fn () => now())
+                    ->rule('before_or_equal:now'),
+                Select::make('direction')
+                    ->label(__('prospects::resource.actions.mark_contacted.form.direction'))
+                    ->options(ContactDirection::options())
+                    ->default(ContactDirection::Inbound->value)
+                    ->required(),
+                Select::make('method')
+                    ->label(__('prospects::resource.actions.mark_contacted.form.method'))
+                    ->options(ContactMethod::options())
+                    ->required(),
+                Textarea::make('note')
+                    ->label(__('prospects::resource.actions.mark_contacted.form.note'))
+                    ->maxLength(1000),
+            ])
+            ->action(function (Prospect $record, array $data): void {
+                abort_unless(auth()->user()?->can('create', ContactLog::class), 403);
+
+                $record->contactLogs()->create([
+                    'user_id' => auth()->id(),
+                    'contacted_at' => $data['contacted_at'],
+                    'direction' => $data['direction'],
+                    'method' => $data['method'],
+                    'note' => filled($data['note'] ?? null) ? $data['note'] : null,
+                ]);
+
+                Notification::make()
+                    ->title(__('prospects::resource.notifications.contact_logged.title'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    /** Uses the withMax() aggregate when the table query loaded it, so table rows add no extra query. */
+    private static function hasContactLogs(Prospect $record): bool
+    {
+        if (array_key_exists('contact_logs_max_contacted_at', $record->getAttributes())) {
+            return $record->getAttribute('contact_logs_max_contacted_at') !== null;
+        }
+
+        return $record->contactLogs()->exists();
+    }
+
+    /** CLA-711: remove one contact entry of this prospect (S5). */
+    private static function removeContactAction(): Action
+    {
+        return Action::make('remove_contact')
+            ->label(fn () => new \Illuminate\Support\HtmlString('<span class="hidden xl:inline">' . __('prospects::resource.actions.remove_contact.label') . '</span>'))
+            ->icon('heroicon-o-trash')
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading(__('prospects::resource.actions.remove_contact.label'))
+            ->modalDescription(__('prospects::resource.actions.remove_contact.confirm'))
+            ->visible(fn (Prospect $record): bool => (auth()->user()?->can('create', ContactLog::class) ?? false)
+                && static::hasContactLogs($record))
+            ->schema([
+                Select::make('contact_log_id')
+                    ->label(__('prospects::resource.actions.remove_contact.form.entry'))
+                    ->options(fn (Prospect $record): array => $record->contactLogs()
+                        ->orderByDesc('contacted_at')->orderByDesc('id')->get()
+                        ->mapWithKeys(fn (ContactLog $log): array => [
+                            $log->id => $log->contacted_at->format('Y-m-d H:i') . ' · ' . $log->direction->label() . ' · ' . $log->method->label(),
+                        ])->all())
+                    ->required(),
+            ])
+            ->action(function (Prospect $record, array $data): void {
+                // Server-side re-check: the entry must belong to THIS prospect and the user must be allowed to delete it.
+                $log = $record->contactLogs()->whereKey($data['contact_log_id'])->first();
+
+                abort_unless($log !== null && (auth()->user()?->can('delete', $log) ?? false), 403);
+
+                $log->delete();
+
+                Notification::make()
+                    ->title(__('prospects::resource.notifications.contact_removed.title'))
+                    ->success()
+                    ->send();
+            });
+    }
+
+    /**
+     * Approver path: mail the selected prospects right away (inline ExecuteCampaignJob).
+     */
+    private static function sendCampaignNow(Collection $records, array $data, $userId): void
+    {
+        \Illuminate\Support\Facades\Log::info("Dispatching Prospect Mailing Job", [
+            'user_id' => $userId,
+            'prospect_count' => $records->count(),
+            'description' => $data['description'],
+        ]);
+
+        $job = new ExecuteCampaignJob(
+            $records->pluck('id')->toArray(),
+            $data['template_id'],
+            $userId,
+            $data['description']
+        );
+        dispatch($job);
+
+        // CLA-680: the job creates the campaign, so track it by its dispatch key.
+        CampaignSendTracker::trackDispatch($job->dispatchKey);
+
+        Notification::make()
+            ->title(__('prospects::resource.notifications.campaign_started.title'))
+            ->success()
+            ->persistent()
+            ->body(__('prospects::resource.notifications.campaign_started.body', [
+                'count' => $records->filter(fn ($p) => empty($p->unsubscribed_at))->count(),
+            ]))
+            ->send();
+    }
+
+    /**
+     * Review path: create a manual-audience campaign in REVIEW; nothing is sent.
+     * Returns false (and creates nothing) when the template cannot be used.
+     */
+    private static function sendCampaignToReview(Collection $records, array $data, $userId): bool
+    {
+        $template = EmailTemplate::findOrFail($data['template_id']);
+
+        try {
+            $snapshot = Campaign::buildSnapshotFrom($template);
+
+            // Mirrors the APPROVED check in Campaign::transitionTo
+            if ($snapshot['template_category_snapshot'] === TemplateCategory::COMMERCIAL->value
+                && ! in_array($snapshot['preference_category_snapshot'], array_keys(config('mailing.preference_categories', [])), true)) {
+                throw new \InvalidArgumentException(
+                    "Commercial campaigns require a valid preference category. Edit template '{$template->name}' to assign one."
+                );
+            }
+        } catch (\InvalidArgumentException $e) {
+            Notification::make()
+                ->title(__('prospects::resource.notifications.campaign_template_invalid.title'))
+                ->body(__('prospects::resource.notifications.campaign_template_invalid.body', ['reason' => $e->getMessage()]))
+                ->danger()
+                ->send();
+
+            return false;
+        }
+
+        $campaign = DB::transaction(function () use ($records, $data, $userId, $template, $snapshot) {
+            $campaign = Campaign::create([
+                ...$snapshot,
+                'description' => $data['description'],
+                'template_id' => $template->id,
+                'audience_type' => AudienceType::MANUAL,
+                'audience_filters' => [
+                    'prospect_ids' => $records->filter(fn ($p) => empty($p->unsubscribed_at))
+                        ->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+                ],
+                'status' => CampaignStatus::DRAFT,
+                'created_by' => $userId,
+                'total_count' => 0,
+            ]);
+
+            $campaign->transitionTo(CampaignStatus::REVIEW);
+
+            return $campaign;
+        });
+
+        Notification::make()
+            ->title(__('prospects::resource.notifications.campaign_sent_to_review.title'))
+            ->body(__('prospects::resource.notifications.campaign_sent_to_review.body'))
+            ->success()
+            ->actions([
+                Action::make('view')
+                    ->label(__('prospects::resource.actions.execute_campaign.view_campaign'))
+                    ->url(CampaignResource::getUrl('view', ['record' => $campaign])),
+            ])
+            ->send();
+
+        return true;
+    }
+
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
             ->with(['region'])
+            ->withMax('contactLogs', 'contacted_at')
             ->withExists(['locations as locations_exists_with_email' => function (Builder $query) {
                 $query->whereNotNull('email')->where('email', '!=', '');
             }]);

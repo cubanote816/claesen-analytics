@@ -57,7 +57,7 @@ class EmployeeAnalytics extends ViewRecord
     {
         return [
             Action::make('refreshAi')
-                ->label(app()->getLocale() === 'nl' ? 'IA Analyse Herberekenen' : 'Recalculate AI Analysis')
+                ->label(fn (): string => __('employees/resource.actions.refresh_ai.label'))
                 ->icon('heroicon-m-sparkles')
                 ->color('success')
                 ->outlined()
@@ -65,15 +65,12 @@ class EmployeeAnalytics extends ViewRecord
                 ->action(function () {
                     $employee = $this->getRecord();
                     $insight  = $employee->insight;
-                    $isNl     = app()->getLocale() === 'nl';
 
                     if ($insight && $insight->last_audited_at && $insight->last_audited_at->gt(now()->subDay())) {
                         \Filament\Notifications\Notification::make()
-                            ->title($isNl ? 'Limiet Bereikt' : 'Limit Reached')
+                            ->title(__('employees/resource.actions.refresh_ai.limit_title'))
                             ->warning()
-                            ->body($isNl
-                                ? 'De AI-analyse kan slechts eenmaal per 24 uur worden vernieuwd.'
-                                : 'AI analysis can only be refreshed once every 24 hours.')
+                            ->body(__('employees/resource.actions.refresh_ai.limit_body'))
                             ->send();
                         return;
                     }
@@ -83,17 +80,15 @@ class EmployeeAnalytics extends ViewRecord
                         $service->analyzeTechnician($employee->id, $employee->name);
 
                         \Filament\Notifications\Notification::make()
-                            ->title($isNl ? 'IA Analyse Voltooid' : 'AI Analysis Completed')
+                            ->title(__('employees/resource.actions.refresh_ai.done_title'))
                             ->success()
-                            ->body($isNl
-                                ? 'De prestatie-insights zijn succesvol bijgewerkt.'
-                                : 'Performance insights have been successfully updated.')
+                            ->body(__('employees/resource.actions.refresh_ai.done_body'))
                             ->send();
 
                         return redirect(request()->header('Referer'));
                     } catch (\Exception $e) {
                         \Filament\Notifications\Notification::make()
-                            ->title('Error')
+                            ->title(__('employees/resource.actions.refresh_ai.error_title'))
                             ->danger()
                             ->body($e->getMessage())
                             ->send();
@@ -101,7 +96,7 @@ class EmployeeAnalytics extends ViewRecord
                 }),
 
             Action::make('downloadPdf')
-                ->label(app()->getLocale() === 'nl' ? 'Rapport Downloaden' : 'Download Report')
+                ->label(fn (): string => __('employees/resource.actions.download_pdf.label'))
                 ->icon('heroicon-m-document-arrow-down')
                 ->color('primary')
                 ->outlined()

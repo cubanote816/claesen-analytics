@@ -77,8 +77,29 @@ final class PanelRegistrySnapshotTest extends TestCase
     {
         // Declared inversion (CLA-598, supersedes the CLA-549 spike's empty panel):
         // Bertels manages its own Website content — exactly the Website cluster's
-        // three resources and its site-settings page — and nothing else. Any other
+        // three resources and its site-settings pages — and nothing else. Any other
         // resource appearing here without a phase ticket is the regression this guards.
+        //
+        // WU-S2 (2026-10-07): the single site-settings page became six, one per section of
+        // the approved prototype. It is a declared change of the same surface, not a new one.
+        //
+        // Guides & Procedures (2026-10-28): the internal ETS6 Project Archive guide, shared with
+        // the admin panel and gated to super_admin (Ets6ProjectArchiveGuide::canAccess()).
+        //
+        // CLA-704: the Users section (App\Filament\Bertels\Resources\Users\BertelsUserResource),
+        // super_admin only and scoped to the Bertels organization, is registered by hand.
+        //
+        // CLA-720: the Website user guide (Modules\Website\Filament\Pages\WebsiteDocumentation),
+        // the same page the admin panel discovers, registered by hand with its Documentation group.
+        //
+        // CLA-735: the Bertels users guide (App\Filament\Bertels\Pages\BertelsUsersDocumentation),
+        // registered by hand on this panel only.
+        //
+        // KNX-75: the KNX staff section (App\Filament\Bertels\Resources\KnxStaff\KnxStaffResource),
+        // super_admin only and scoped to the Bertels organization, registered by hand.
+        //
+        // KNX-78: the Magazijn section (App\Filament\Bertels\Magazijn): the stock resource, the CAFCA
+        // sync page and the guide, registered by hand, open only to the Electro Bertels warehouse users.
         $panel = Filament::getPanel('bertels');
 
         $this->assertSame('bertels', $panel->getId());
@@ -86,8 +107,15 @@ final class PanelRegistrySnapshotTest extends TestCase
         $this->assertFalse($panel->isDefault());
         $this->assertSame(
             $this->sorted([
+                \App\Filament\Bertels\Magazijn\Resources\ArchiveResource::class,
+                \App\Filament\Bertels\Magazijn\Resources\CandidateResource::class,
+                \App\Filament\Bertels\Magazijn\Resources\ProductSuggestionResource::class,
+                \App\Filament\Bertels\Magazijn\Resources\StockResource::class,
+                \App\Filament\Bertels\Resources\KnxStaff\KnxStaffResource::class,
+                \App\Filament\Bertels\Resources\Users\BertelsUserResource::class,
                 \App\Filament\Clusters\Website\Resources\AnnouncementResource::class,
                 \App\Filament\Clusters\Website\Resources\ConsultationRequestResource::class,
+                \App\Filament\Clusters\Website\Resources\MediaSlotResource::class,
                 \App\Filament\Clusters\Website\Resources\ProjectResource::class,
             ]),
             $this->sorted($panel->getResources()),
@@ -95,8 +123,44 @@ final class PanelRegistrySnapshotTest extends TestCase
         $this->assertSame(
             $this->sorted([
                 Dashboard::class,
-                \App\Filament\Clusters\Website\Pages\SiteSettingsPage::class,
+                \App\Filament\Guides\Ets6ProjectArchiveGuide::class,
+                // CLA-798: discovered with the cluster, but canAccess() closes it on this panel (D-F).
+                \App\Filament\Clusters\Website\Pages\AboutContentPage::class,
+                \App\Filament\Clusters\Website\Pages\AddressSettingsPage::class,
+                \App\Filament\Clusters\Website\Pages\ContactSettingsPage::class,
+                \App\Filament\Clusters\Website\Pages\GeneralSettingsPage::class,
+                // CLA-798: discovered with the cluster, but canAccess() closes it on this panel (D-F).
+                \App\Filament\Clusters\Website\Pages\HomeContentPage::class,
+                // CLA-798: discovered with the cluster, but canAccess() closes it on this panel (D-F).
+                \App\Filament\Clusters\Website\Pages\KennisContentPage::class,
+                // CLA-798: discovered with the cluster, but canAccess() closes it on this panel (D-F).
+                \App\Filament\Clusters\Website\Pages\SectorSportContentPage::class,
+                // CLA-798: discovered with the cluster, but canAccess() closes it on this panel (D-F).
+                \App\Filament\Clusters\Website\Pages\SectorStadionsContentPage::class,
+                // CLA-798: discovered with the cluster, but canAccess() closes it on this panel (D-F).
+                \App\Filament\Clusters\Website\Pages\SectorIndustrieContentPage::class,
+                // CLA-798: discovered with the cluster, but canAccess() closes it on this panel (D-F).
+                \App\Filament\Clusters\Website\Pages\SectorPubliekContentPage::class,
+                // CLA-798: discovered with the cluster, but canAccess() closes it on this panel (D-F).
+                \App\Filament\Clusters\Website\Pages\SectorenContentPage::class,
+                // CLA-798: discovered with the cluster, but canAccess() closes it on this panel (D-F).
+                \App\Filament\Clusters\Website\Pages\PrivacyContentPage::class,
+                // CLA-798: discovered with the cluster, but canAccess() closes it on this panel (D-F).
+                \App\Filament\Clusters\Website\Pages\UiContentPage::class,
+                // CLA-798: discovered with the cluster, but canAccess() closes it on this panel (D-F).
+                \App\Filament\Clusters\Website\Pages\NotFoundContentPage::class,
+                \App\Filament\Clusters\Website\Pages\OpeningHoursSettingsPage::class,
+                \App\Filament\Clusters\Website\Pages\PagePublicationReviewPage::class,
+                \App\Filament\Clusters\Website\Pages\PrivacyConsentSettingsPage::class,
+                \App\Filament\Clusters\Website\Pages\PublicationHistoryPage::class,
+                \App\Filament\Clusters\Website\Pages\SocialLinksSettingsPage::class,
+                \App\Filament\Clusters\Website\Pages\TranslationReviewPage::class,
                 \App\Filament\Clusters\Website\WebsiteCluster::class, // a cluster is itself a page
+                \Modules\Website\Filament\Pages\WebsiteDocumentation::class,
+                \App\Filament\Bertels\Pages\BertelsUsersDocumentation::class,
+                \App\Filament\Bertels\Magazijn\Pages\CafcaSyncPage::class,
+                \App\Filament\Bertels\Magazijn\Pages\MagazijnDocumentation::class,
+                \App\Filament\Bertels\Magazijn\Pages\ZonesPage::class, // MAG-24
             ]),
             $this->sorted($panel->getPages()),
         );

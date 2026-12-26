@@ -1,0 +1,49 @@
+# CLA-881: copy the MySQL image the test suite uses to this repository's GitHub Container Registry.
+# The test job pulled it from public.ecr.aws, whose per-IP data quota is shared by every GitHub runner:
+# PRs #221 and #235 failed before any test ran ("Data limit exceeded"). Pulls from ghcr.io with the
+# workflow token have no such shared quota. Run it by hand after changing the version, or let the
+# monthly schedule refresh security patches of the same major/minor tag.
+name: Mirror MySQL image
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 1 * *'  # 04:17 UTC on the 1st of each month
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  mirror:
+    name: Copy mysql:8.4 to ghcr.io
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      SOURCE: public.ecr.aws/docker/library/mysql:8.4
+      TARGET: ghcr.io/${{ github.repository_owner }}/mysql:8.4
+
+    steps:
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      # The source registry can still refuse a pull ("Data limit exceeded"): retry a few times, then fail loudly.
+      - name: Pull the official image
+        run: |
+          for attempt in 1 2 3 4 5; do
+            docker pull "$SOURCE" && exit 0
+            echo "Pull failed (attempt $attempt); retrying in $((attempt * 30)) s"
+            sleep $((attempt * 30))
+          done
+          echo "::error::Could not pull $SOURCE after 5 attempts"
+          exit 1
+
+      # The source label links the package to this repository, so this repository's workflow token can read it.
+      - name: Tag with the repository link and push
+        run: |
+          printf 'FROM %s\nLABEL org.opencontainers.image.source="https://github.com/%s"\nLABEL org.opencontainers.image.description="Mirror of %s for the CI test suite (CLA-881)"\n' \
+            "$SOURCE" "${{ github.repository }}" "$SOURCE" > Dockerfile.mirror
+          docker build --file Dockerfile.mirror --tag "$TARGET" .
+          docker push "$TARGET"
+          docker image inspect "$TARGET" --format 'Pushed {{index .RepoDigests 0}}'

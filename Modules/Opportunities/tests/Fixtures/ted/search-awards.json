@@ -1,0 +1,595 @@
+{
+  "notices": [
+    {
+      "publication-number": "418276-2026",
+      "classification-cpv": [
+        "50232000",
+        "45316110",
+        "50232000",
+        "50232000",
+        "45316110",
+        "50232000"
+      ],
+      "publication-date": "2026-06-18+02:00",
+      "total-value-cur": [
+        "EUR"
+      ],
+      "buyer-name": {
+        "nld": [
+          "Gemeente Velsen"
+        ]
+      },
+      "links": {
+        "xml": {
+          "MUL": "https://ted.europa.eu/en/notice/418276-2026/xml"
+        },
+        "pdf": {
+          "BUL": "https://ted.europa.eu/bg/notice/418276-2026/pdf",
+          "SPA": "https://ted.europa.eu/es/notice/418276-2026/pdf",
+          "CES": "https://ted.europa.eu/cs/notice/418276-2026/pdf",
+          "DAN": "https://ted.europa.eu/da/notice/418276-2026/pdf",
+          "DEU": "https://ted.europa.eu/de/notice/418276-2026/pdf",
+          "EST": "https://ted.europa.eu/et/notice/418276-2026/pdf",
+          "ELL": "https://ted.europa.eu/el/notice/418276-2026/pdf",
+          "ENG": "https://ted.europa.eu/en/notice/418276-2026/pdf",
+          "FRA": "https://ted.europa.eu/fr/notice/418276-2026/pdf",
+          "GLE": "https://ted.europa.eu/ga/notice/418276-2026/pdf",
+          "HRV": "https://ted.europa.eu/hr/notice/418276-2026/pdf",
+          "ITA": "https://ted.europa.eu/it/notice/418276-2026/pdf",
+          "LAV": "https://ted.europa.eu/lv/notice/418276-2026/pdf",
+          "LIT": "https://ted.europa.eu/lt/notice/418276-2026/pdf",
+          "HUN": "https://ted.europa.eu/hu/notice/418276-2026/pdf",
+          "MLT": "https://ted.europa.eu/mt/notice/418276-2026/pdf",
+          "NLD": "https://ted.europa.eu/nl/notice/418276-2026/pdf",
+          "POL": "https://ted.europa.eu/pl/notice/418276-2026/pdf",
+          "POR": "https://ted.europa.eu/pt/notice/418276-2026/pdf",
+          "RON": "https://ted.europa.eu/ro/notice/418276-2026/pdf",
+          "SLK": "https://ted.europa.eu/sk/notice/418276-2026/pdf",
+          "SLV": "https://ted.europa.eu/sl/notice/418276-2026/pdf",
+          "FIN": "https://ted.europa.eu/fi/notice/418276-2026/pdf",
+          "SWE": "https://ted.europa.eu/sv/notice/418276-2026/pdf"
+        },
+        "pdfs": {
+          "NLD": "https://ted.europa.eu/nl/notice/418276-2026/pdfs"
+        },
+        "html": {
+          "BUL": "https://ted.europa.eu/bg/notice/-/detail/418276-2026",
+          "SPA": "https://ted.europa.eu/es/notice/-/detail/418276-2026",
+          "CES": "https://ted.europa.eu/cs/notice/-/detail/418276-2026",
+          "DAN": "https://ted.europa.eu/da/notice/-/detail/418276-2026",
+          "DEU": "https://ted.europa.eu/de/notice/-/detail/418276-2026",
+          "EST": "https://ted.europa.eu/et/notice/-/detail/418276-2026",
+          "ELL": "https://ted.europa.eu/el/notice/-/detail/418276-2026",
+          "ENG": "https://ted.europa.eu/en/notice/-/detail/418276-2026",
+          "FRA": "https://ted.europa.eu/fr/notice/-/detail/418276-2026",
+          "GLE": "https://ted.europa.eu/ga/notice/-/detail/418276-2026",
+          "HRV": "https://ted.europa.eu/hr/notice/-/detail/418276-2026",
+          "ITA": "https://ted.europa.eu/it/notice/-/detail/418276-2026",
+          "LAV": "https://ted.europa.eu/lv/notice/-/detail/418276-2026",
+          "LIT": "https://ted.europa.eu/lt/notice/-/detail/418276-2026",
+          "HUN": "https://ted.europa.eu/hu/notice/-/detail/418276-2026",
+          "MLT": "https://ted.europa.eu/mt/notice/-/detail/418276-2026",
+          "NLD": "https://ted.europa.eu/nl/notice/-/detail/418276-2026",
+          "POL": "https://ted.europa.eu/pl/notice/-/detail/418276-2026",
+          "POR": "https://ted.europa.eu/pt/notice/-/detail/418276-2026",
+          "RON": "https://ted.europa.eu/ro/notice/-/detail/418276-2026",
+          "SLK": "https://ted.europa.eu/sk/notice/-/detail/418276-2026",
+          "SLV": "https://ted.europa.eu/sl/notice/-/detail/418276-2026",
+          "FIN": "https://ted.europa.eu/fi/notice/-/detail/418276-2026",
+          "SWE": "https://ted.europa.eu/sv/notice/-/detail/418276-2026"
+        },
+        "htmlDirect": {
+          "BUL": "https://ted.europa.eu/bg/notice/418276-2026/html",
+          "SPA": "https://ted.europa.eu/es/notice/418276-2026/html",
+          "CES": "https://ted.europa.eu/cs/notice/418276-2026/html",
+          "DAN": "https://ted.europa.eu/da/notice/418276-2026/html",
+          "DEU": "https://ted.europa.eu/de/notice/418276-2026/html",
+          "EST": "https://ted.europa.eu/et/notice/418276-2026/html",
+          "ELL": "https://ted.europa.eu/el/notice/418276-2026/html",
+          "ENG": "https://ted.europa.eu/en/notice/418276-2026/html",
+          "FRA": "https://ted.europa.eu/fr/notice/418276-2026/html",
+          "GLE": "https://ted.europa.eu/ga/notice/418276-2026/html",
+          "HRV": "https://ted.europa.eu/hr/notice/418276-2026/html",
+          "ITA": "https://ted.europa.eu/it/notice/418276-2026/html",
+          "LAV": "https://ted.europa.eu/lv/notice/418276-2026/html",
+          "LIT": "https://ted.europa.eu/lt/notice/418276-2026/html",
+          "HUN": "https://ted.europa.eu/hu/notice/418276-2026/html",
+          "MLT": "https://ted.europa.eu/mt/notice/418276-2026/html",
+          "NLD": "https://ted.europa.eu/nl/notice/418276-2026/html",
+          "POL": "https://ted.europa.eu/pl/notice/418276-2026/html",
+          "POR": "https://ted.europa.eu/pt/notice/418276-2026/html",
+          "RON": "https://ted.europa.eu/ro/notice/418276-2026/html",
+          "SLK": "https://ted.europa.eu/sk/notice/418276-2026/html",
+          "SLV": "https://ted.europa.eu/sl/notice/418276-2026/html",
+          "FIN": "https://ted.europa.eu/fi/notice/418276-2026/html",
+          "SWE": "https://ted.europa.eu/sv/notice/418276-2026/html"
+        }
+      },
+      "winner-name": {
+        "nld": [
+          "Klaver Infratechniek B.V."
+        ]
+      },
+      "notice-title": {
+        "hun": "Hollandia – Közvilágítási és forgalomirányító lámpák karbantartása – Onderhoud en vervanging OVL & VRI",
+        "lav": "Nīderlande – Sabiedrisko vietu apgaismes ierīču un luksoforu tehniskās apkopes pakalpojumi – Onderhoud en vervanging OVL & VRI",
+        "swe": "Nederländerna – Underhåll av offentlig belysning och trafikljus – Onderhoud en vervanging OVL & VRI",
+        "gle": "An Ísiltír – Maintenance services of public-lighting installations and traffic lights – Onderhoud en vervanging OVL & VRI",
+        "ell": "Κάτω Χώρες – Συντήρηση εγκαταστάσεων δημόσιου φωτισμού και φωτεινών σηματοδοτών – Onderhoud en vervanging OVL & VRI",
+        "spa": "Países Bajos – Servicios de mantenimiento de instalaciones de alumbrado público y semáforos – Onderhoud en vervanging OVL & VRI",
+        "est": "Madalmaad – Avalike valgustusseadmete ja valgusfooride hooldusteenused – Onderhoud en vervanging OVL & VRI",
+        "nld": "Nederland – Onderhoud van installaties voor straatverlichting en verkeerslichten – Onderhoud en vervanging OVL & VRI",
+        "fin": "Alankomaat – Katu- ja liikennevalojen huolto – Onderhoud en vervanging OVL & VRI",
+        "pol": "Niderlandy – Usługi w zakresie konserwacji publicznych instalacji oświetleniowych i sygnalizatorów – Onderhoud en vervanging OVL & VRI",
+        "hrv": "Nizozemska – Usluge održavanja naprava javne rasvjete i semafora – Onderhoud en vervanging OVL & VRI",
+        "ces": "Nizozemsko – Údržba zařízení veřejného osvětlení a dopravních semaforů – Onderhoud en vervanging OVL & VRI",
+        "dan": "Nederlandene – Vedligeholdelse af vejbelysning og trafikfyr – Onderhoud en vervanging OVL & VRI",
+        "ron": "Ţările de Jos – Servicii de întreţinere a instalaţiilor de iluminare publică şi a semafoarelor – Onderhoud en vervanging OVL & VRI",
+        "por": "Países Baixos – Serviços de manutenção de dispositivos para iluminação pública e de semáforos – Onderhoud en vervanging OVL & VRI",
+        "slk": "Holandsko – Údržba verejného osvetlenia a dopravných signalizácií (semaforov) – Onderhoud en vervanging OVL & VRI",
+        "fra": "Pays-Bas – Entretien d'installations d'éclairage public et de feux de signalisation – Onderhoud en vervanging OVL & VRI",
+        "mlt": "In-Netherlands – Servizzi ta’ manutenzjoni ta’ stallazzjonijiet tad-dwal pubbliċi u tad-dwal tat-traffiku – Onderhoud en vervanging OVL & VRI",
+        "deu": "Niederlande – Wartung von öffentlichen Beleuchtungseinrichtungen und Verkehrsampeln – Onderhoud en vervanging OVL & VRI",
+        "lit": "Nyderlandai – Viešosios apšvietimo įrangos ir šviesoforų priežiūros paslaugos – Onderhoud en vervanging OVL & VRI",
+        "ita": "Paesi Bassi – Manutenzione di impianti di illuminazione pubblica e semafori – Onderhoud en vervanging OVL & VRI",
+        "bul": "Нидерландия – Услуги по поддържане на общественото осветление и светофарите – Onderhoud en vervanging OVL & VRI",
+        "slv": "Nizozemska – Storitve vzdrževanja naprav javne razsvetljave in semaforjev – Onderhoud en vervanging OVL & VRI",
+        "eng": "Netherlands – Maintenance services of public-lighting installations and traffic lights – Onderhoud en vervanging OVL & VRI"
+      },
+      "total-value": 5000000,
+      "buyer-country": [
+        "NLD"
+      ],
+      "form-type": "result",
+      "buyer-identifier": [
+        "251945316"
+      ]
+    },
+    {
+      "publication-number": "420847-2026",
+      "classification-cpv": [
+        "45400000",
+        "39150000",
+        "45316000",
+        "71221000",
+        "79932000",
+        "92521100",
+        "45400000",
+        "39151300",
+        "39171000",
+        "45316000",
+        "71221000"
+      ],
+      "publication-date": "2026-06-18+02:00",
+      "total-value-cur": [
+        "EUR"
+      ],
+      "buyer-name": {
+        "nld": [
+          "Gemeente Heerlen"
+        ]
+      },
+      "links": {
+        "xml": {
+          "MUL": "https://ted.europa.eu/en/notice/420847-2026/xml"
+        },
+        "pdf": {
+          "BUL": "https://ted.europa.eu/bg/notice/420847-2026/pdf",
+          "SPA": "https://ted.europa.eu/es/notice/420847-2026/pdf",
+          "CES": "https://ted.europa.eu/cs/notice/420847-2026/pdf",
+          "DAN": "https://ted.europa.eu/da/notice/420847-2026/pdf",
+          "DEU": "https://ted.europa.eu/de/notice/420847-2026/pdf",
+          "EST": "https://ted.europa.eu/et/notice/420847-2026/pdf",
+          "ELL": "https://ted.europa.eu/el/notice/420847-2026/pdf",
+          "ENG": "https://ted.europa.eu/en/notice/420847-2026/pdf",
+          "FRA": "https://ted.europa.eu/fr/notice/420847-2026/pdf",
+          "GLE": "https://ted.europa.eu/ga/notice/420847-2026/pdf",
+          "HRV": "https://ted.europa.eu/hr/notice/420847-2026/pdf",
+          "ITA": "https://ted.europa.eu/it/notice/420847-2026/pdf",
+          "LAV": "https://ted.europa.eu/lv/notice/420847-2026/pdf",
+          "LIT": "https://ted.europa.eu/lt/notice/420847-2026/pdf",
+          "HUN": "https://ted.europa.eu/hu/notice/420847-2026/pdf",
+          "MLT": "https://ted.europa.eu/mt/notice/420847-2026/pdf",
+          "NLD": "https://ted.europa.eu/nl/notice/420847-2026/pdf",
+          "POL": "https://ted.europa.eu/pl/notice/420847-2026/pdf",
+          "POR": "https://ted.europa.eu/pt/notice/420847-2026/pdf",
+          "RON": "https://ted.europa.eu/ro/notice/420847-2026/pdf",
+          "SLK": "https://ted.europa.eu/sk/notice/420847-2026/pdf",
+          "SLV": "https://ted.europa.eu/sl/notice/420847-2026/pdf",
+          "FIN": "https://ted.europa.eu/fi/notice/420847-2026/pdf",
+          "SWE": "https://ted.europa.eu/sv/notice/420847-2026/pdf"
+        },
+        "pdfs": {
+          "NLD": "https://ted.europa.eu/nl/notice/420847-2026/pdfs"
+        },
+        "html": {
+          "BUL": "https://ted.europa.eu/bg/notice/-/detail/420847-2026",
+          "SPA": "https://ted.europa.eu/es/notice/-/detail/420847-2026",
+          "CES": "https://ted.europa.eu/cs/notice/-/detail/420847-2026",
+          "DAN": "https://ted.europa.eu/da/notice/-/detail/420847-2026",
+          "DEU": "https://ted.europa.eu/de/notice/-/detail/420847-2026",
+          "EST": "https://ted.europa.eu/et/notice/-/detail/420847-2026",
+          "ELL": "https://ted.europa.eu/el/notice/-/detail/420847-2026",
+          "ENG": "https://ted.europa.eu/en/notice/-/detail/420847-2026",
+          "FRA": "https://ted.europa.eu/fr/notice/-/detail/420847-2026",
+          "GLE": "https://ted.europa.eu/ga/notice/-/detail/420847-2026",
+          "HRV": "https://ted.europa.eu/hr/notice/-/detail/420847-2026",
+          "ITA": "https://ted.europa.eu/it/notice/-/detail/420847-2026",
+          "LAV": "https://ted.europa.eu/lv/notice/-/detail/420847-2026",
+          "LIT": "https://ted.europa.eu/lt/notice/-/detail/420847-2026",
+          "HUN": "https://ted.europa.eu/hu/notice/-/detail/420847-2026",
+          "MLT": "https://ted.europa.eu/mt/notice/-/detail/420847-2026",
+          "NLD": "https://ted.europa.eu/nl/notice/-/detail/420847-2026",
+          "POL": "https://ted.europa.eu/pl/notice/-/detail/420847-2026",
+          "POR": "https://ted.europa.eu/pt/notice/-/detail/420847-2026",
+          "RON": "https://ted.europa.eu/ro/notice/-/detail/420847-2026",
+          "SLK": "https://ted.europa.eu/sk/notice/-/detail/420847-2026",
+          "SLV": "https://ted.europa.eu/sl/notice/-/detail/420847-2026",
+          "FIN": "https://ted.europa.eu/fi/notice/-/detail/420847-2026",
+          "SWE": "https://ted.europa.eu/sv/notice/-/detail/420847-2026"
+        },
+        "htmlDirect": {
+          "BUL": "https://ted.europa.eu/bg/notice/420847-2026/html",
+          "SPA": "https://ted.europa.eu/es/notice/420847-2026/html",
+          "CES": "https://ted.europa.eu/cs/notice/420847-2026/html",
+          "DAN": "https://ted.europa.eu/da/notice/420847-2026/html",
+          "DEU": "https://ted.europa.eu/de/notice/420847-2026/html",
+          "EST": "https://ted.europa.eu/et/notice/420847-2026/html",
+          "ELL": "https://ted.europa.eu/el/notice/420847-2026/html",
+          "ENG": "https://ted.europa.eu/en/notice/420847-2026/html",
+          "FRA": "https://ted.europa.eu/fr/notice/420847-2026/html",
+          "GLE": "https://ted.europa.eu/ga/notice/420847-2026/html",
+          "HRV": "https://ted.europa.eu/hr/notice/420847-2026/html",
+          "ITA": "https://ted.europa.eu/it/notice/420847-2026/html",
+          "LAV": "https://ted.europa.eu/lv/notice/420847-2026/html",
+          "LIT": "https://ted.europa.eu/lt/notice/420847-2026/html",
+          "HUN": "https://ted.europa.eu/hu/notice/420847-2026/html",
+          "MLT": "https://ted.europa.eu/mt/notice/420847-2026/html",
+          "NLD": "https://ted.europa.eu/nl/notice/420847-2026/html",
+          "POL": "https://ted.europa.eu/pl/notice/420847-2026/html",
+          "POR": "https://ted.europa.eu/pt/notice/420847-2026/html",
+          "RON": "https://ted.europa.eu/ro/notice/420847-2026/html",
+          "SLK": "https://ted.europa.eu/sk/notice/420847-2026/html",
+          "SLV": "https://ted.europa.eu/sl/notice/420847-2026/html",
+          "FIN": "https://ted.europa.eu/fi/notice/420847-2026/html",
+          "SWE": "https://ted.europa.eu/sv/notice/420847-2026/html"
+        }
+      },
+      "winner-name": {
+        "nld": [
+          "Brandwacht en Meijer"
+        ]
+      },
+      "notice-title": {
+        "hun": "Hollandia – Épületbefejezési munka – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "lav": "Nīderlande – Ēku celtniecības pabeigšanas darbi – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "swe": "Nederländerna – Färdigställande byggnadsarbeten – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "gle": "An Ísiltír – Building completion work – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "ell": "Κάτω Χώρες – Εργασίες αποπεράτωσης κτιρίων – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "spa": "Países Bajos – Acabado de edificios – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "est": "Madalmaad – Ehituse viimistlustööd – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "nld": "Nederland – Afwerking van gebouwen – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "fin": "Alankomaat – Rakennusten lopputyöt – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "pol": "Niderlandy – Roboty wykończeniowe w zakresie obiektów budowlanych – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "hrv": "Nizozemska – Završni građevinski radovi – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "ces": "Nizozemsko – Práce při dokončování budov – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "dan": "Nederlandene – Færdiggørelse af bygninger – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "ron": "Ţările de Jos – Lucrări de finisare a construcţiilor – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "por": "Países Baixos – Obras de acabamento de edifícios – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "slk": "Holandsko – Kompletizačné (dokončovacie) práce – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "fra": "Pays-Bas – Travaux de parachèvement de bâtiment – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "mlt": "In-Netherlands – Xogħol tat-tkomplija ta’ bini – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "deu": "Niederlande – Baufertigstellung – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "lit": "Nyderlandai – Pastato užbaigimo darbai – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "ita": "Paesi Bassi – Lavori di completamento degli edifici – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "bul": "Нидерландия – Довършителни строителни работи – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "slv": "Nizozemska – Zaključna gradbena dela – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen",
+        "eng": "Netherlands – Building completion work – Design & Build van tentoonstellingen (interieur) van Het Romeins Museum (HRM) te Heerlen"
+      },
+      "total-value": 3224550,
+      "buyer-country": [
+        "NLD"
+      ],
+      "form-type": "result",
+      "buyer-identifier": [
+        "281696588"
+      ]
+    },
+    {
+      "publication-number": "423005-2026",
+      "classification-cpv": [
+        "45000000",
+        "45311200",
+        "45316000",
+        "45317000",
+        "45316110",
+        "45000000",
+        "45311200",
+        "45316000",
+        "45317000",
+        "45316110"
+      ],
+      "publication-date": "2026-06-19+02:00",
+      "total-value-cur": [
+        "EUR"
+      ],
+      "buyer-name": {
+        "deu": [
+          "Magistrat der Kreisstadt Limburg a. d. Lahn"
+        ]
+      },
+      "links": {
+        "xml": {
+          "MUL": "https://ted.europa.eu/en/notice/423005-2026/xml"
+        },
+        "pdf": {
+          "BUL": "https://ted.europa.eu/bg/notice/423005-2026/pdf",
+          "SPA": "https://ted.europa.eu/es/notice/423005-2026/pdf",
+          "CES": "https://ted.europa.eu/cs/notice/423005-2026/pdf",
+          "DAN": "https://ted.europa.eu/da/notice/423005-2026/pdf",
+          "DEU": "https://ted.europa.eu/de/notice/423005-2026/pdf",
+          "EST": "https://ted.europa.eu/et/notice/423005-2026/pdf",
+          "ELL": "https://ted.europa.eu/el/notice/423005-2026/pdf",
+          "ENG": "https://ted.europa.eu/en/notice/423005-2026/pdf",
+          "FRA": "https://ted.europa.eu/fr/notice/423005-2026/pdf",
+          "GLE": "https://ted.europa.eu/ga/notice/423005-2026/pdf",
+          "HRV": "https://ted.europa.eu/hr/notice/423005-2026/pdf",
+          "ITA": "https://ted.europa.eu/it/notice/423005-2026/pdf",
+          "LAV": "https://ted.europa.eu/lv/notice/423005-2026/pdf",
+          "LIT": "https://ted.europa.eu/lt/notice/423005-2026/pdf",
+          "HUN": "https://ted.europa.eu/hu/notice/423005-2026/pdf",
+          "MLT": "https://ted.europa.eu/mt/notice/423005-2026/pdf",
+          "NLD": "https://ted.europa.eu/nl/notice/423005-2026/pdf",
+          "POL": "https://ted.europa.eu/pl/notice/423005-2026/pdf",
+          "POR": "https://ted.europa.eu/pt/notice/423005-2026/pdf",
+          "RON": "https://ted.europa.eu/ro/notice/423005-2026/pdf",
+          "SLK": "https://ted.europa.eu/sk/notice/423005-2026/pdf",
+          "SLV": "https://ted.europa.eu/sl/notice/423005-2026/pdf",
+          "FIN": "https://ted.europa.eu/fi/notice/423005-2026/pdf",
+          "SWE": "https://ted.europa.eu/sv/notice/423005-2026/pdf"
+        },
+        "pdfs": {
+          "DEU": "https://ted.europa.eu/de/notice/423005-2026/pdfs"
+        },
+        "html": {
+          "BUL": "https://ted.europa.eu/bg/notice/-/detail/423005-2026",
+          "SPA": "https://ted.europa.eu/es/notice/-/detail/423005-2026",
+          "CES": "https://ted.europa.eu/cs/notice/-/detail/423005-2026",
+          "DAN": "https://ted.europa.eu/da/notice/-/detail/423005-2026",
+          "DEU": "https://ted.europa.eu/de/notice/-/detail/423005-2026",
+          "EST": "https://ted.europa.eu/et/notice/-/detail/423005-2026",
+          "ELL": "https://ted.europa.eu/el/notice/-/detail/423005-2026",
+          "ENG": "https://ted.europa.eu/en/notice/-/detail/423005-2026",
+          "FRA": "https://ted.europa.eu/fr/notice/-/detail/423005-2026",
+          "GLE": "https://ted.europa.eu/ga/notice/-/detail/423005-2026",
+          "HRV": "https://ted.europa.eu/hr/notice/-/detail/423005-2026",
+          "ITA": "https://ted.europa.eu/it/notice/-/detail/423005-2026",
+          "LAV": "https://ted.europa.eu/lv/notice/-/detail/423005-2026",
+          "LIT": "https://ted.europa.eu/lt/notice/-/detail/423005-2026",
+          "HUN": "https://ted.europa.eu/hu/notice/-/detail/423005-2026",
+          "MLT": "https://ted.europa.eu/mt/notice/-/detail/423005-2026",
+          "NLD": "https://ted.europa.eu/nl/notice/-/detail/423005-2026",
+          "POL": "https://ted.europa.eu/pl/notice/-/detail/423005-2026",
+          "POR": "https://ted.europa.eu/pt/notice/-/detail/423005-2026",
+          "RON": "https://ted.europa.eu/ro/notice/-/detail/423005-2026",
+          "SLK": "https://ted.europa.eu/sk/notice/-/detail/423005-2026",
+          "SLV": "https://ted.europa.eu/sl/notice/-/detail/423005-2026",
+          "FIN": "https://ted.europa.eu/fi/notice/-/detail/423005-2026",
+          "SWE": "https://ted.europa.eu/sv/notice/-/detail/423005-2026"
+        },
+        "htmlDirect": {
+          "BUL": "https://ted.europa.eu/bg/notice/423005-2026/html",
+          "SPA": "https://ted.europa.eu/es/notice/423005-2026/html",
+          "CES": "https://ted.europa.eu/cs/notice/423005-2026/html",
+          "DAN": "https://ted.europa.eu/da/notice/423005-2026/html",
+          "DEU": "https://ted.europa.eu/de/notice/423005-2026/html",
+          "EST": "https://ted.europa.eu/et/notice/423005-2026/html",
+          "ELL": "https://ted.europa.eu/el/notice/423005-2026/html",
+          "ENG": "https://ted.europa.eu/en/notice/423005-2026/html",
+          "FRA": "https://ted.europa.eu/fr/notice/423005-2026/html",
+          "GLE": "https://ted.europa.eu/ga/notice/423005-2026/html",
+          "HRV": "https://ted.europa.eu/hr/notice/423005-2026/html",
+          "ITA": "https://ted.europa.eu/it/notice/423005-2026/html",
+          "LAV": "https://ted.europa.eu/lv/notice/423005-2026/html",
+          "LIT": "https://ted.europa.eu/lt/notice/423005-2026/html",
+          "HUN": "https://ted.europa.eu/hu/notice/423005-2026/html",
+          "MLT": "https://ted.europa.eu/mt/notice/423005-2026/html",
+          "NLD": "https://ted.europa.eu/nl/notice/423005-2026/html",
+          "POL": "https://ted.europa.eu/pl/notice/423005-2026/html",
+          "POR": "https://ted.europa.eu/pt/notice/423005-2026/html",
+          "RON": "https://ted.europa.eu/ro/notice/423005-2026/html",
+          "SLK": "https://ted.europa.eu/sk/notice/423005-2026/html",
+          "SLV": "https://ted.europa.eu/sl/notice/423005-2026/html",
+          "FIN": "https://ted.europa.eu/fi/notice/423005-2026/html",
+          "SWE": "https://ted.europa.eu/sv/notice/423005-2026/html"
+        }
+      },
+      "winner-name": {
+        "deu": [
+          "Christian Lenz C.L. Elektroniks"
+        ]
+      },
+      "notice-title": {
+        "hun": "Németország – Építési munkák – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "lav": "Vācija – Celtniecības darbi – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "swe": "Tyskland – Anläggningsarbete – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "gle": "An Ghearmáin – Construction work – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "ell": "Γερμανία – Κατασκευαστικές εργασίες – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "spa": "Alemania – Trabajos de construcción – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "est": "Saksamaa – Ehitustööd – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "nld": "Duitsland – Bouwwerkzaamheden – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "fin": "Saksa – Rakennustyöt – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "pol": "Niemcy – Roboty budowlane – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "hrv": "Njemačka – Građevinski radovi – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "ces": "Německo – Stavební práce – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "dan": "Tyskland – Bygge- og anlægsarbejder – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "ron": "Germania – Lucrări de construcţii – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "por": "Alemanha – Construção – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "slk": "Nemecko – Stavebné práce – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "fra": "Allemagne – Travaux de construction – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "mlt": "Il-Ġermanja – Xogħol tal-kostruzzjoni – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "deu": "Deutschland – Bauarbeiten – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "lit": "Vokietija – Statybos darbai – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "ita": "Germania – Lavori di costruzione – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "bul": "Гepмaния – Строителни и монтажни работи – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "slv": "Nemčija – Gradbena dela – Sportpark Limburg -Elektroinstallation / Mastleuchten-",
+        "eng": "Germany – Construction work – Sportpark Limburg -Elektroinstallation / Mastleuchten-"
+      },
+      "total-value": 58787,
+      "buyer-country": [
+        "DEU"
+      ],
+      "form-type": "result",
+      "buyer-identifier": [
+        "DE113823544"
+      ]
+    },
+    {
+      "publication-number": "424036-2026",
+      "classification-cpv": [
+        "45212000",
+        "45212230",
+        "45420000",
+        "45212000",
+        "45212230",
+        "45420000"
+      ],
+      "publication-date": "2026-06-19+02:00",
+      "total-value-cur": [
+        "EUR"
+      ],
+      "buyer-name": {
+        "deu": [
+          "Schwimmerbund BAYERN 07 e.V."
+        ]
+      },
+      "links": {
+        "xml": {
+          "MUL": "https://ted.europa.eu/en/notice/424036-2026/xml"
+        },
+        "pdf": {
+          "BUL": "https://ted.europa.eu/bg/notice/424036-2026/pdf",
+          "SPA": "https://ted.europa.eu/es/notice/424036-2026/pdf",
+          "CES": "https://ted.europa.eu/cs/notice/424036-2026/pdf",
+          "DAN": "https://ted.europa.eu/da/notice/424036-2026/pdf",
+          "DEU": "https://ted.europa.eu/de/notice/424036-2026/pdf",
+          "EST": "https://ted.europa.eu/et/notice/424036-2026/pdf",
+          "ELL": "https://ted.europa.eu/el/notice/424036-2026/pdf",
+          "ENG": "https://ted.europa.eu/en/notice/424036-2026/pdf",
+          "FRA": "https://ted.europa.eu/fr/notice/424036-2026/pdf",
+          "GLE": "https://ted.europa.eu/ga/notice/424036-2026/pdf",
+          "HRV": "https://ted.europa.eu/hr/notice/424036-2026/pdf",
+          "ITA": "https://ted.europa.eu/it/notice/424036-2026/pdf",
+          "LAV": "https://ted.europa.eu/lv/notice/424036-2026/pdf",
+          "LIT": "https://ted.europa.eu/lt/notice/424036-2026/pdf",
+          "HUN": "https://ted.europa.eu/hu/notice/424036-2026/pdf",
+          "MLT": "https://ted.europa.eu/mt/notice/424036-2026/pdf",
+          "NLD": "https://ted.europa.eu/nl/notice/424036-2026/pdf",
+          "POL": "https://ted.europa.eu/pl/notice/424036-2026/pdf",
+          "POR": "https://ted.europa.eu/pt/notice/424036-2026/pdf",
+          "RON": "https://ted.europa.eu/ro/notice/424036-2026/pdf",
+          "SLK": "https://ted.europa.eu/sk/notice/424036-2026/pdf",
+          "SLV": "https://ted.europa.eu/sl/notice/424036-2026/pdf",
+          "FIN": "https://ted.europa.eu/fi/notice/424036-2026/pdf",
+          "SWE": "https://ted.europa.eu/sv/notice/424036-2026/pdf"
+        },
+        "pdfs": {
+          "DEU": "https://ted.europa.eu/de/notice/424036-2026/pdfs"
+        },
+        "html": {
+          "BUL": "https://ted.europa.eu/bg/notice/-/detail/424036-2026",
+          "SPA": "https://ted.europa.eu/es/notice/-/detail/424036-2026",
+          "CES": "https://ted.europa.eu/cs/notice/-/detail/424036-2026",
+          "DAN": "https://ted.europa.eu/da/notice/-/detail/424036-2026",
+          "DEU": "https://ted.europa.eu/de/notice/-/detail/424036-2026",
+          "EST": "https://ted.europa.eu/et/notice/-/detail/424036-2026",
+          "ELL": "https://ted.europa.eu/el/notice/-/detail/424036-2026",
+          "ENG": "https://ted.europa.eu/en/notice/-/detail/424036-2026",
+          "FRA": "https://ted.europa.eu/fr/notice/-/detail/424036-2026",
+          "GLE": "https://ted.europa.eu/ga/notice/-/detail/424036-2026",
+          "HRV": "https://ted.europa.eu/hr/notice/-/detail/424036-2026",
+          "ITA": "https://ted.europa.eu/it/notice/-/detail/424036-2026",
+          "LAV": "https://ted.europa.eu/lv/notice/-/detail/424036-2026",
+          "LIT": "https://ted.europa.eu/lt/notice/-/detail/424036-2026",
+          "HUN": "https://ted.europa.eu/hu/notice/-/detail/424036-2026",
+          "MLT": "https://ted.europa.eu/mt/notice/-/detail/424036-2026",
+          "NLD": "https://ted.europa.eu/nl/notice/-/detail/424036-2026",
+          "POL": "https://ted.europa.eu/pl/notice/-/detail/424036-2026",
+          "POR": "https://ted.europa.eu/pt/notice/-/detail/424036-2026",
+          "RON": "https://ted.europa.eu/ro/notice/-/detail/424036-2026",
+          "SLK": "https://ted.europa.eu/sk/notice/-/detail/424036-2026",
+          "SLV": "https://ted.europa.eu/sl/notice/-/detail/424036-2026",
+          "FIN": "https://ted.europa.eu/fi/notice/-/detail/424036-2026",
+          "SWE": "https://ted.europa.eu/sv/notice/-/detail/424036-2026"
+        },
+        "htmlDirect": {
+          "BUL": "https://ted.europa.eu/bg/notice/424036-2026/html",
+          "SPA": "https://ted.europa.eu/es/notice/424036-2026/html",
+          "CES": "https://ted.europa.eu/cs/notice/424036-2026/html",
+          "DAN": "https://ted.europa.eu/da/notice/424036-2026/html",
+          "DEU": "https://ted.europa.eu/de/notice/424036-2026/html",
+          "EST": "https://ted.europa.eu/et/notice/424036-2026/html",
+          "ELL": "https://ted.europa.eu/el/notice/424036-2026/html",
+          "ENG": "https://ted.europa.eu/en/notice/424036-2026/html",
+          "FRA": "https://ted.europa.eu/fr/notice/424036-2026/html",
+          "GLE": "https://ted.europa.eu/ga/notice/424036-2026/html",
+          "HRV": "https://ted.europa.eu/hr/notice/424036-2026/html",
+          "ITA": "https://ted.europa.eu/it/notice/424036-2026/html",
+          "LAV": "https://ted.europa.eu/lv/notice/424036-2026/html",
+          "LIT": "https://ted.europa.eu/lt/notice/424036-2026/html",
+          "HUN": "https://ted.europa.eu/hu/notice/424036-2026/html",
+          "MLT": "https://ted.europa.eu/mt/notice/424036-2026/html",
+          "NLD": "https://ted.europa.eu/nl/notice/424036-2026/html",
+          "POL": "https://ted.europa.eu/pl/notice/424036-2026/html",
+          "POR": "https://ted.europa.eu/pt/notice/424036-2026/html",
+          "RON": "https://ted.europa.eu/ro/notice/424036-2026/html",
+          "SLK": "https://ted.europa.eu/sk/notice/424036-2026/html",
+          "SLV": "https://ted.europa.eu/sl/notice/424036-2026/html",
+          "FIN": "https://ted.europa.eu/fi/notice/424036-2026/html",
+          "SWE": "https://ted.europa.eu/sv/notice/424036-2026/html"
+        }
+      },
+      "winner-name": {
+        "deu": [
+          "NOVUS Objekteinrichtung GmbH & Co.KG"
+        ]
+      },
+      "notice-title": {
+        "hun": "Németország – Szabadidő, sport, kultúra, szállás és étterem céljára szolgáló épületek kivitelezése – F07-001-13 Garderoben- und Trennwandanlagen",
+        "lav": "Vācija – Ar atpūtu, sportu, kultūru, nakšņošanu un ēdināšanu saistītu ēku būvniecība – F07-001-13 Garderoben- und Trennwandanlagen",
+        "swe": "Tyskland – Bygg- och anläggningsarbeten: byggnader för fritidsaktiviteter, idrott, kultur, inkvartering och restaurangverksamhet – F07-001-13 Garderoben- und Trennwandanlagen",
+        "gle": "An Ghearmáin – Construction work for buildings relating to leisure, sports, culture, lodging and restaurants – F07-001-13 Garderoben- und Trennwandanlagen",
+        "ell": "Γερμανία – Κατασκευαστικές εργασίες για κτίρια αναψυχής, αθλητισμού, πολιτιστικών εκδηλώσεων, στέγασης και εστιατορίων – F07-001-13 Garderoben- und Trennwandanlagen",
+        "spa": "Alemania – Trabajos de construcción de edificios relacionados con el ocio, los deportes, la cultura y el alojamiento y restaurantes – F07-001-13 Garderoben- und Trennwandanlagen",
+        "est": "Saksamaa – Vaba ajaga, spordiga, kultuuriga, majutusega ja restoranidega seotud hoonete ehitustööd – F07-001-13 Garderoben- und Trennwandanlagen",
+        "nld": "Duitsland – Gebouwen voor vrijetijdsbesteding, sport, cultuur, logies en restaurant – F07-001-13 Garderoben- und Trennwandanlagen",
+        "fin": "Saksa – Vapaa-ajan-, urheilu-, kulttuuri-, majoitus- ja ravintolarakennusten rakentamistyöt – F07-001-13 Garderoben- und Trennwandanlagen",
+        "pol": "Niemcy – Roboty budowlane w zakresie budowy wypoczynkowych, sportowych, kulturalnych, hotelowych i restauracyjnych obiektów budowlanych – F07-001-13 Garderoben- und Trennwandanlagen",
+        "hrv": "Njemačka – Građevinski radovi na zgradama u vezi s odmorom i razonodom, sportom, kulturom, smještajem i restoranima – F07-001-13 Garderoben- und Trennwandanlagen",
+        "ces": "Německo – Stavební úpravy budov sloužících pro volný čas, sporty, kulturu, ubytování a restaurace – F07-001-13 Garderoben- und Trennwandanlagen",
+        "dan": "Tyskland – Bygge- og anlægsarbejde i forbindelse med bygninger til fritidsaktiviteter, sport, kultur, indkvartering og restauranter – F07-001-13 Garderoben- und Trennwandanlagen",
+        "ron": "Germania – Lucrări de construcţii de clădiri destinate activităţilor de recreere, sportive, culturale, de cazare şi restaurante – F07-001-13 Garderoben- und Trennwandanlagen",
+        "por": "Alemanha – Obras de construção de edifícios relacionados com recreio, desporto, cultura, alojamento e restauração – F07-001-13 Garderoben- und Trennwandanlagen",
+        "slk": "Nemecko – Stavebné práce na stavbe budov pre voľný čas, šport, kultúru, ubytovanie a reštauračné stravovanie – F07-001-13 Garderoben- und Trennwandanlagen",
+        "fra": "Allemagne – Travaux de construction de bâtiments destinés aux loisirs, aux sports, à la culture, à l'hébergement et de restaurants – F07-001-13 Garderoben- und Trennwandanlagen",
+        "mlt": "Il-Ġermanja – Xogħol tal-kostruzzjoni tal-bini trelatat mas-serħan, sports, kultura, lukandi u resturanti – F07-001-13 Garderoben- und Trennwandanlagen",
+        "deu": "Deutschland – Bauarbeiten für Gebäude, die der Freizeitgestaltung, dem Sport, der Kultur, der Unterbringung und Verpflegung dienen – F07-001-13 Garderoben- und Trennwandanlagen",
+        "lit": "Vokietija – Laisvalaikio, sporto, kultūros, laikino apsigyvenimo pastatų bei restoranų statybos darbai – F07-001-13 Garderoben- und Trennwandanlagen",
+        "ita": "Germania – Lavori di costruzione di centri ricreativi, sportivi, culturali, alberghi e ristoranti – F07-001-13 Garderoben- und Trennwandanlagen",
+        "bul": "Гepмaния – Строителни и монтажни работи по общо изграждане на други сгради – F07-001-13 Garderoben- und Trennwandanlagen",
+        "slv": "Nemčija – Gradbena dela na stavbah, ki so namenjene prostemu času, športu, kulturi, nastanitvi in prehrani – F07-001-13 Garderoben- und Trennwandanlagen",
+        "eng": "Germany – Construction work for buildings relating to leisure, sports, culture, lodging and restaurants – F07-001-13 Garderoben- und Trennwandanlagen"
+      },
+      "total-value": 7430,
+      "buyer-country": [
+        "DEU"
+      ],
+      "form-type": "result",
+      "buyer-identifier": [
+        "VR 412"
+      ]
+    }
+  ],
+  "totalNoticeCount": 195,
+  "timedOut": false
+}

@@ -1,16 +1,18 @@
 <?php
- 
+
 namespace Modules\Cafca\Services\Cafca;
- 
-use Modules\Cafca\Services\CafcaSyncService;
+
 use Illuminate\Support\Facades\Log;
- 
+use Modules\Cafca\Services\CafcaSyncService;
+
 class PerformanceSyncMasterService
 {
     protected $employeeSync;
+
     protected $invoiceSync;
+
     protected $cafcaSync;
- 
+
     public function __construct(
         EmployeeSyncService $employeeSync,
         InvoiceSyncService $invoiceSync,
@@ -20,26 +22,33 @@ class PerformanceSyncMasterService
         $this->invoiceSync = $invoiceSync;
         $this->cafcaSync = $cafcaSync;
     }
- 
+
     /**
      * Run the complete synchronization pipeline.
-     * 
-     * @return array
      */
     public function runAll(): array
     {
-        Log::info("Starting Performance Sync Master...");
- 
+        Log::info('Starting Performance Sync Master...');
+
         $results = [
             'employees' => $this->employeeSync->sync(),
             'invoices' => $this->invoiceSync->sync(),
             'audit' => null,
         ];
- 
-        // Trigger Project AI Audits (Active projects only for safety/performance)
-        // Note: The audit process is dispatched as a Batch job
+
+        // CLA-879: the nightly AI audit queues one AuditProjectJob per CAFCA
+        // project (all projects, no filter) on the `analysis` queue, which no
+        // worker processes. It only runs when performance.nightly_audit.enabled.
+        if (! config('performance.nightly_audit.enabled')) {
+            $results['audit'] = ['status' => 'disabled'];
+            Log::info('Performance Sync Master: nightly AI audit disabled (performance.nightly_audit.enabled).');
+            Log::info('Performance Sync Master finished.');
+
+            return $results;
+        }
+
         $batch = $this->cafcaSync->auditProjects();
-        
+
         if ($batch) {
             $results['audit'] = [
                 'batch_id' => $batch->id,
@@ -47,9 +56,9 @@ class PerformanceSyncMasterService
                 'status' => 'dispatched',
             ];
         }
- 
-        Log::info("Performance Sync Master finished.");
- 
+
+        Log::info('Performance Sync Master finished.');
+
         return $results;
     }
 }

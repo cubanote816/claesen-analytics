@@ -8,12 +8,15 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Modules\Core\Models\User;
+use Modules\FieldOps\Filament\Resources\Catalogs\TerrainTypes\Pages\EditTerrainType;
 use Modules\FieldOps\Filament\Resources\ElectricalBoardResource;
 use Modules\FieldOps\Filament\Resources\ElectricalBoards\Pages\CreateElectricalBoard;
 use Modules\FieldOps\Filament\Resources\StructureResource;
 use Modules\FieldOps\Filament\Resources\Structures\Pages\CreateStructure;
 use Modules\FieldOps\Filament\Resources\Terrains\Pages\CreateTerrain;
 use Modules\FieldOps\Filament\Resources\Terrains\Pages\EditTerrain;
+use Modules\FieldOps\Filament\Resources\Terrains\Pages\ListTerrains;
+use Modules\FieldOps\Filament\Resources\Terrains\Pages\ViewTerrain;
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\ElectricalBoard;
 use Modules\FieldOps\Models\ElectricalBoardType;
@@ -168,14 +171,15 @@ class TerrainFilamentTest extends TestCase
         Livewire::test(CreateStructure::class)
             ->set('terrainIds', [$terrain->id])
             ->set('data.structure_type_id', $type->id)
-            ->set('data.height', 900)
+            ->set('data.height_cm', 900)
             ->call('create')
             ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('fo_structures', [
             'created_by_user_id' => $user->id,
             'structure_type_id' => $type->id,
-            'height' => 900,
+            'height' => 9,
+            'height_cm' => 900,
         ]);
 
         $this->assertDatabaseHas('fo_structure_terrain', [
@@ -251,5 +255,66 @@ class TerrainFilamentTest extends TestCase
         $this->get("/terrains/{$terrain->id}")
             ->assertOk()
             ->assertSee('data-fieldops-map-panel', false);
+    }
+
+    public function test_terrain_archive_and_restore_actions_work_in_filament(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $complex = Complex::factory()->create();
+        $terrain = Terrain::factory()->create(['complex_id' => $complex->id]);
+
+        Livewire::test(ViewTerrain::class, ['record' => $terrain->getRouteKey()])
+            ->assertActionVisible('archive')
+            ->assertActionHidden('restoreArchive')
+            ->callAction('archive');
+
+        $this->assertNotNull($terrain->fresh()->archived_at);
+
+        // Hidden by default in ListTerrains because archive filter defaults to active-only
+        Livewire::test(ListTerrains::class)
+            ->assertCanNotSeeTableRecords([$terrain]);
+
+        Livewire::test(ViewTerrain::class, ['record' => $terrain->getRouteKey()])
+            ->assertActionHidden('archive')
+            ->assertActionVisible('restoreArchive')
+            ->callAction('restoreArchive');
+
+        $this->assertNull($terrain->fresh()->archived_at);
+
+        Livewire::test(ListTerrains::class)
+            ->assertCanSeeTableRecords([$terrain]);
+    }
+
+    public function test_terrain_type_default_dimensions_can_be_edited_and_validated(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $type = TerrainType::factory()->create([
+            'code' => 'soccer',
+            'default_length_m' => 105.0,
+            'default_width_m' => 68.0,
+        ]);
+
+        Livewire::test(EditTerrainType::class, ['record' => $type->getRouteKey()])
+            ->set('data.default_length_m', 0)
+            ->call('save')
+            ->assertHasFormErrors(['default_length_m']);
+
+        Livewire::test(EditTerrainType::class, ['record' => $type->getRouteKey()])
+            ->set('data.default_length_m', 100.5)
+            ->set('data.default_width_m', 64.25)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $type->refresh();
+        $this->assertEquals(100.5, $type->default_length_m);
+        $this->assertEquals(64.25, $type->default_width_m);
     }
 }

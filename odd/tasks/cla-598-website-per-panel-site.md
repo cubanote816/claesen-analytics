@@ -43,3 +43,15 @@ Revisión del diff; push de las ramas `website-per-panel-site` → `org-in-users
 ## CLA-601/602 (2026-09-24, en el repo principal y esta rama respectivamente)
 - CLA-601 (login dual-brand): implementado en `/home/totti/claesen_api_web_oficial` (main), commit `2d98b8c`. No es parte de esta rama/worktree.
 - CLA-602 (KNX punto de entrada, Fase 1): `electrobertels/knx-entry-point` (sobre `org-indicator`), commit `3a68244`. Ambos verificados visualmente y con suite completa en verde.
+
+## Verificación independiente (2026-09-25, Pi)
+- Worktree aislado `/home/totti/claesen/electrobertels-cla599-600` sobre `electrobertels/org-indicator` (HEAD `fed0eec`). El checkout `main` no se tocó.
+- Suite completa reproducida de cero: **1902 passed, 2 skipped, 0 failed (6103 assertions)**, 2589.80s. Los 5 tests de CLA-599/CLA-600 pasan.
+- Arnés requerido para reproducir (son condiciones del entorno, no defectos del branch):
+  - `public/build` debe existir — los tests de paneles Filament compilan el theme. Un worktree nuevo no lo tiene y 87 tests caen con 500 por Vite manifest ausente.
+  - `APP_LOCALE=en` — los snapshots `ClaesenBaseline` capturan etiquetas de grupos de navegación en inglés; el `.env` de `main` es `nl`.
+  - `MICROSOFT_GRAPH_CLIENT_ID/TENANT_ID/CLIENT_SECRET` sin definir (= intención de CI), ver hallazgo 1.
+- Hallazgos pre-existentes, ajenos a CLA-599/600 (no corregidos aquí):
+  1. `Modules/Website/tests/Feature/ConsultationEndpoint201Test` — `Http::assertNothingSent()` quedó obsoleto al añadir CLA-473 el email de confirmación al cliente: con el mailer `microsoft-graph` configurado en local se envía esa confirmación y el assert falla. En CI (sin credenciales) pasa; en `main` pasa porque ese email no existe todavía. Procede de `trunk-merge-main`.
+  2. `Tests/Feature/ClaesenBaseline/PanelRegistrySnapshotTest` — acoplado al locale: solo pasa con `APP_LOCALE=en` (snapshot con etiquetas inglesas). Procede del arnés multiempresa.
+- Diff de CLA-599/CLA-600 revisado: sin hallazgos bloqueantes. El `Placeholder` de solo lectura replica el patrón ya existente del campo `roles`; el badge usa el componente nativo de Filament a propósito (el panel Bertels no tiene theme Vite propio).

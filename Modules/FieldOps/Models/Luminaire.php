@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Schema;
 use Modules\Core\Models\User;
+use Modules\FieldOps\Database\Factories\LuminaireFactory;
 use Modules\FieldOps\Traits\HasFieldOpsMedia;
+use Modules\FieldOps\Traits\HasOptimisticVersion;
 use Modules\Intelligence\Traits\HasAiTranslations;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -15,14 +17,14 @@ use Spatie\Translatable\HasTranslations;
 
 class Luminaire extends Model implements HasMedia
 {
-    use HasAiTranslations, HasFactory, HasTranslations, InteractsWithMedia, HasFieldOpsMedia, SoftDeletes {
+    use HasAiTranslations, HasFactory, HasFieldOpsMedia, HasOptimisticVersion, HasTranslations, InteractsWithMedia, SoftDeletes {
         HasFieldOpsMedia::registerMediaCollections insteadof InteractsWithMedia;
         HasFieldOpsMedia::registerMediaConversions insteadof InteractsWithMedia;
     }
 
     protected static function newFactory()
     {
-        return \Modules\FieldOps\Database\Factories\LuminaireFactory::new();
+        return LuminaireFactory::new();
     }
 
     protected $table = 'fo_luminaires';
@@ -57,6 +59,7 @@ class Luminaire extends Model implements HasMedia
         'removed_at',
         'removal_reason',
         'replaced_by_luminaire_id',
+        'client_uuid',
         'ai_translation_status',
     ];
 
@@ -67,6 +70,7 @@ class Luminaire extends Model implements HasMedia
         'scale_y' => 'float',
         'position_version' => 'integer',
         'frame_position' => 'integer',
+        'version' => 'integer',
         'position_verified_at' => 'datetime',
         'installed_at' => 'datetime',
         'removed_at' => 'datetime',

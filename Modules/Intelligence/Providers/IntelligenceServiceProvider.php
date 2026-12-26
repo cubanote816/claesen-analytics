@@ -41,6 +41,18 @@ class IntelligenceServiceProvider extends ServiceProvider
             \Modules\Intelligence\Services\BiConfigService::class,
             \Modules\Intelligence\Services\BiConfigService::class
         );
+
+        // CLA-714: AI provider and model per task: the screen setting, then config.
+        $this->app->singleton(\Modules\Intelligence\TextGeneration\Drivers\FakeTextGenerationDriver::class);
+        $this->app->singleton(
+            \Modules\Intelligence\TextGeneration\TextGenerationManager::class,
+            fn ($app) => new \Modules\Intelligence\TextGeneration\TextGenerationManager($app, [
+                new \Modules\Intelligence\TextGeneration\ScreenTaskSettingsSource,    // per-task (most specific)
+                new \Modules\Intelligence\TextGeneration\ScreenModuleSettingsSource,  // per-module (CLA-805)
+                new \Modules\Intelligence\TextGeneration\ScreenGlobalSettingsSource,  // global (CLA-805)
+                new \Modules\Intelligence\TextGeneration\ConfigTaskSettingsSource,    // task config from code
+            ])
+        );
     }
 
     /**
@@ -54,6 +66,10 @@ class IntelligenceServiceProvider extends ServiceProvider
             \Modules\Intelligence\Console\Commands\BuildMaterialBrain::class,
             \Modules\Intelligence\Console\Commands\BillingGuardianCommand::class,
             \Modules\Intelligence\Console\Commands\DismissPartialPaymentAlerts::class,
+            \Modules\Intelligence\Console\Commands\TranslatePendingTranslationsCommand::class,
+            \Modules\Intelligence\Console\Commands\RepriceAiUsageCommand::class,
+            \Modules\Intelligence\Console\Commands\AiBalanceCommand::class,
+            \Modules\Intelligence\Console\Commands\SendAiAlertsCommand::class,
         ]);
     }
 
@@ -81,6 +97,19 @@ class IntelligenceServiceProvider extends ServiceProvider
             // Analyses the previous month so all data has settled.
             $schedule->command('intelligence:billing-guardian --previous-month')
                 ->monthlyOn(2, '07:00')
+                ->timezone('Europe/Brussels')
+                ->withoutOverlapping();
+            // CLA-746: daily AI alert (budget 80/100%, expiring credit, failing credentials)
+            // to the active super_admin users, once per threshold, provider and period.
+            $schedule->command('intelligence:ai-alerts')
+                ->dailyAt('07:30')
+                ->timezone('Europe/Brussels')
+                ->withoutOverlapping();
+            // CLA-780 S7: retry the `failed` translation states every night (they were never
+            // retried). Capped at 200 provider calls per run so a provider outage cannot turn
+            // into an unbounded bill; the next night continues with what is left.
+            $schedule->command('intelligence:translate-pending --only-failed --max-calls=200')
+                ->dailyAt('03:15')
                 ->timezone('Europe/Brussels')
                 ->withoutOverlapping();
         });

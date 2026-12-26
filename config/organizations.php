@@ -1,5 +1,10 @@
 <?php
 
+use Modules\BertelsCafca\Models\BertelsMirrorCafcaUser;
+use Modules\BertelsCafca\Models\BertelsMirrorEmployee;
+use Modules\BertelsCafca\Models\BertelsMirrorProject;
+use Modules\BertelsCafca\Models\BertelsMirrorRelation;
+use Modules\BertelsCafca\Models\BertelsMirrorSyncRun;
 use Modules\Cafca\Models\Employee;
 use Modules\Cafca\Models\EstimateItem;
 use Modules\Cafca\Models\FollowupCost;
@@ -39,6 +44,15 @@ use Modules\Intelligence\Models\BillingAlert;
 use Modules\Intelligence\Models\MirrorSyncRun;
 use Modules\Intelligence\Models\OfferSimulation;
 use Modules\Intelligence\Models\PriceIndex;
+use Modules\Magazijn\Models\CafcaWrite as MagazijnCafcaWrite;
+use Modules\Magazijn\Models\Candidate as MagazijnCandidate;
+use Modules\Magazijn\Models\CandidateCount as MagazijnCandidateCount;
+use Modules\Magazijn\Models\InventoryArchiveLine as MagazijnInventoryArchiveLine;
+use Modules\Magazijn\Models\LocationChange as MagazijnLocationChange;
+use Modules\Magazijn\Models\Product as MagazijnProduct;
+use Modules\Magazijn\Models\StockCount as MagazijnStockCount;
+use Modules\Magazijn\Models\StockLevel as MagazijnStockLevel;
+use Modules\Magazijn\Models\SyncRun as MagazijnSyncRun;
 use Modules\Mailing\Models\Campaign;
 use Modules\Mailing\Models\CampaignMessage;
 use Modules\Mailing\Models\ContactPreference;
@@ -147,6 +161,47 @@ return [
         'bertels' => 'electro-bertels',
     ],
 
+    /*
+    | CLA-704 — corporate e-mail domain of each company's own staff, per site key
+    | (same keys as `panel_sites`). An address on it is a Microsoft account (Entra
+    | sign-in, no password); any other address is a local account (password + app
+    | 2FA). Read by the Users section of the panel that manages that site. Never
+    | add a fallback: a site without an entry has no Microsoft accounts.
+    */
+    'microsoft_email_domains' => [
+        'electro-bertels' => 'electrobertels.be',
+    ],
+
+    /*
+    | CLA-603 — brand identity of the login screens, per site (the site a panel
+    | manages, same keys as `panel_sites` above). The login is one design for
+    | both companies; what changes per company is the logo and the brand accent.
+    |
+    | `accent_hue` is the OKLCH hue Filament itself derives for that panel's
+    | own ->colors()['primary'] (Claesen #00aeef → 234.363, Electro Bertels
+    | #EE7203 → 50.626) — keep the two in sync. Lightness/chroma stay at the
+    | approved mockup's 0.55/0.16, so every login keeps the mockup's exact
+    | contrast and only the brand hue changes.
+    |
+    | `logo` is relative to public/. Never add a fallback to Claesen here: a
+    | panel whose site has no entry must render the mockup's neutral defaults,
+    | not another company's logo (same rule as Site::forPanel()).
+    */
+    'login_brand' => [
+        'claesen-verlichting' => [
+            'accent_hue' => 234.363,
+            'logo' => 'img/claesen-logo-login.png',
+            'logo_alt' => 'Claesen',
+            'logo_height' => 65,
+        ],
+        'electro-bertels' => [
+            'accent_hue' => 50.626,
+            'logo' => 'img/bertels-brand-logo-dark.png',
+            'logo_alt' => 'Electro Bertels',
+            'logo_height' => 60,
+        ],
+    ],
+
     'owned_modules' => [
         'claesen' => [
             'fieldops',
@@ -157,6 +212,13 @@ return [
             'performance',
             'prospects',
             'cafca',
+        ],
+        // CLA-838: Electro Bertels' own CAFCA mirror (second database, same server).
+        // The key is the organization slug, as for 'claesen'.
+        'electro-bertels' => [
+            'bertels-cafca',
+            // KNX-77: warehouse stock counting on CAFCA Bertels.
+            'magazijn',
         ],
     ],
 
@@ -249,6 +311,24 @@ return [
             Project::class,
             ProjectEstimate::class,
         ], 'cafca'),
+        array_fill_keys([
+            BertelsMirrorCafcaUser::class,
+            BertelsMirrorEmployee::class,
+            BertelsMirrorProject::class,
+            BertelsMirrorRelation::class,
+            BertelsMirrorSyncRun::class,
+        ], 'bertels-cafca'),
+        array_fill_keys([
+            MagazijnCafcaWrite::class,
+            MagazijnCandidate::class,
+            MagazijnCandidateCount::class,
+            MagazijnInventoryArchiveLine::class,
+            MagazijnLocationChange::class,
+            MagazijnProduct::class,
+            MagazijnStockCount::class,
+            MagazijnStockLevel::class,
+            MagazijnSyncRun::class,
+        ], 'magazijn'),
     ),
 
     'platform_abilities' => [],

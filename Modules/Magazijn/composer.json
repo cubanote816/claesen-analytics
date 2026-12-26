@@ -1,0 +1,8 @@
+{
+    "name": "electrobertels/magazijn",
+    "description": "Voorraadtelling per barcode: CAFCA (alleen lezen) naar MySQL",
+    "require": { "openspout/openspout": "^4.32" },
+    "autoload": { "psr-4": { "Modules\\Magazijn\\": "" } },
+    "autoload-dev": { "psr-4": { "Modules\\Magazijn\\Tests\\": "tests/" } },
+    "extra": { "laravel": { "providers": ["Modules\\Magazijn\\Providers\\MagazijnServiceProvider"] } }
+}

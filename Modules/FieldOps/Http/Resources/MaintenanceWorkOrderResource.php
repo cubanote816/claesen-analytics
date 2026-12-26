@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Modules\FieldOps\Http\Resources;
 
 use Illuminate\Http\Resources\Json\JsonResource;
-use Modules\FieldOps\Models\ElectricalBoard;
+use Modules\FieldOps\Enums\MaintenanceWorkOrderEventType;
 use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Services\MaintenanceEquipmentContextService;
+use Modules\FieldOps\Support\MaintainableType;
 
 class MaintenanceWorkOrderResource extends JsonResource
 {
@@ -25,11 +26,7 @@ class MaintenanceWorkOrderResource extends JsonResource
             'maintainable_type' => $this->maintainable_type,
             'maintainable_id' => $this->maintainable_id,
             'equipment' => $equipment ? [
-                'kind' => match (true) {
-                    $equipment instanceof Luminaire => 'luminaire',
-                    $equipment instanceof ElectricalBoard => 'electrical_board',
-                    default => 'equipment',
-                },
+                'kind' => MaintainableType::alias($equipment) ?? 'equipment',
                 'id' => (string) $equipment->getKey(),
                 'label' => $context->equipmentLabel($equipment),
                 'site_label' => $context->siteLabel($equipment),
@@ -40,7 +37,8 @@ class MaintenanceWorkOrderResource extends JsonResource
                 // MaintenanceEquipmentContextService::resolveLocationIds) — juntos permiten al
                 // frontend reconstruir la URL completa de vuelta a la página de detalle de la
                 // luminaria (6 segmentos: complex/terrain/structure/lat/lng/frame+posición).
-                // null para ElectricalBoard por ahora.
+                // Structure y Terrain resuelven sus propios ids (structure_id / terrain_id / complex_id,
+                // lat/lng propios); null para ElectricalBoard por ahora.
                 'luminaire_frame_id' => $equipment instanceof Luminaire ? $equipment->luminaire_frame_id : null,
                 'structure_id' => $location['structure_id'] ?? null,
                 'terrain_id' => $location['terrain_id'] ?? null,
@@ -102,8 +100,23 @@ class MaintenanceWorkOrderResource extends JsonResource
                 'data' => $event->data,
                 'occurred_at' => $event->occurred_at?->toIso8601String(),
             ])->values()),
+            // Latest manual client visit notice (CLA-866, L61), read from the already loaded
+            // events: no query per order on lists. Absent when the events are not loaded.
+            'client_notice' => $this->whenLoaded('events', fn (): ?array => $this->clientNotice()),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
+    }
+
+    /** @return array{sent_at: ?string, scheduled_for: ?string, sent_by_user_id: ?int}|null */
+    private function clientNotice(): ?array
+    {
+        $event = $this->events->last(fn ($event): bool => $event->event_type === MaintenanceWorkOrderEventType::CLIENT_NOTIFIED);
+
+        return $event ? [
+            'sent_at' => $event->occurred_at?->toIso8601String(),
+            'scheduled_for' => $event->data['scheduled_for'] ?? null,
+            'sent_by_user_id' => $event->actor_user_id,
+        ] : null;
     }
 
     private function equipmentImageUrl(object $equipment): ?string

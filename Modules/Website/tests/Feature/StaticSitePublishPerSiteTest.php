@@ -152,6 +152,36 @@ final class StaticSitePublishPerSiteTest extends TestCase
         $this->assertNull($claesenState->fresh()->last_error);
     }
 
+    public function test_the_job_for_a_non_claesen_site_sends_keys_to_that_sites_webhook(): void
+    {
+        $bertelsSite = $this->bertelsFixtureSite(null, [
+            'static_site_webhook_url' => 'http://bertels-frontend:9100/rebuild',
+            'static_site_webhook_secret' => 'bertels-secret',
+        ]);
+
+        Http::fake([
+            'bertels-frontend:9100/*' => Http::response('', 202),
+            'claesen-frontend:9000/*' => Http::response('', 202),
+        ]);
+
+        $state = PublicationState::current($bertelsSite->id);
+        $state->markPending();
+        $state->recordDispatch('bertels-keys');
+
+        (new TriggerStaticSiteRebuildJob($bertelsSite->id, 'bertels-keys', 'content_changed', false, ['general']))
+            ->handle(app(StaticSitePublicationService::class));
+
+        $payloads = [];
+        Http::assertSent(function ($request) use (&$payloads) {
+            $payloads[$request->url()] = json_decode($request->body(), true);
+            return true;
+        });
+
+        // Keys reach Bertels' own endpoint only — Claesen's rebuild target is never hit.
+        $this->assertSame(['general'], $payloads['http://bertels-frontend:9100/rebuild']['keys']);
+        $this->assertArrayNotHasKey('http://claesen-frontend:9000/rebuild', $payloads);
+    }
+
     public function test_the_job_resolves_the_site_into_context_so_a_fresh_worker_process_can_run_it(): void
     {
         // Simulates the real worker scenario D6 describes: no HTTP request,
@@ -180,7 +210,13 @@ final class StaticSitePublishPerSiteTest extends TestCase
         $this->assertSame(PublicationStatus::ACCEPTED, $state->fresh()->status);
     }
 
-    public function test_saving_a_project_requests_a_rebuild_for_its_own_site_not_claesens(): void
+    /**
+     * What this test protected — per-site isolation, not Claesen by accident — is unchanged;
+     * only the observable is. It used to assert the observer asked for a rebuild for the
+     * project's own site and not for Claesen's. Now the observer marks dirty instead of
+     * publishing, so the property to assert is which site's state was marked.
+     */
+    public function test_saving_a_project_marks_its_own_site_dirty_not_claesens(): void
     {
         Queue::fake();
 
@@ -189,13 +225,16 @@ final class StaticSitePublishPerSiteTest extends TestCase
 
         (new ProjectObserver(app(StaticSitePublicationService::class)))->updated($project);
 
-        Queue::assertPushed(
-            TriggerStaticSiteRebuildJob::class,
-            fn (TriggerStaticSiteRebuildJob $job) => $job->siteId === $bertelsSite->id
+        Queue::assertNotPushed(TriggerStaticSiteRebuildJob::class);
+
+        $this->assertSame(
+            PublicationStatus::PENDING,
+            PublicationState::current($bertelsSite->id)->status,
         );
-        Queue::assertNotPushed(
-            TriggerStaticSiteRebuildJob::class,
-            fn (TriggerStaticSiteRebuildJob $job) => $job->siteId === Site::claesenId()
-        );
+
+        // Asserted as an absent row rather than as an idle one: PublicationState::current()
+        // creates an idle row on demand, so "Claesen is idle" would be true even if the
+        // observer had marked the wrong site.
+        $this->assertDatabaseMissing('website_publication_states', ['site_id' => Site::claesenId()]);
     }
 }

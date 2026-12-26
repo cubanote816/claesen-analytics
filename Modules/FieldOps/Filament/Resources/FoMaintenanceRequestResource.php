@@ -41,23 +41,23 @@ class FoMaintenanceRequestResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return 'Service requests';
+        return __('fieldops::resource.maintenance_requests.navigation_label');
     }
 
     public static function getModelLabel(): string
     {
-        return 'Service request';
+        return __('fieldops::resource.maintenance_requests.model_label');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return 'Service requests';
+        return __('fieldops::resource.maintenance_requests.plural_model_label');
     }
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Request')->schema([
+            Section::make(__('fieldops::resource.maintenance_requests.sections.request'))->schema([
                 Textarea::make('description')->disabled()->columnSpanFull(),
             ]),
         ]);
@@ -66,37 +66,37 @@ class FoMaintenanceRequestResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Context')->schema([
-                TextEntry::make('client.name')->label('Client'),
+            Section::make(__('fieldops::resource.maintenance_requests.sections.context'))->schema([
+                TextEntry::make('client.name')->label(fn (): string => __('fieldops::resource.maintenance_requests.fields.client')),
                 TextEntry::make('status')->badge(),
                 TextEntry::make('category')->placeholder('—'),
                 TextEntry::make('impact')->placeholder('—'),
                 TextEntry::make('maintainable_type')
-                    ->label('Asset')
+                    ->label(fn (): string => __('fieldops::resource.maintenance_requests.fields.asset'))
                     ->formatStateUsing(fn ($state, FoMaintenanceRequest $record): string => class_basename($state).' #'.$record->maintainable_id),
                 TextEntry::make('description')->columnSpanFull(),
                 TextEntry::make('installation_snapshot')->columnSpanFull(),
             ])->columns(2),
-            Section::make('Public conversation')->schema([
+            Section::make(__('fieldops::resource.maintenance_requests.sections.public_conversation'))->schema([
                 TextEntry::make('public_timeline')
                     ->hiddenLabel()
                     ->state(fn (FoMaintenanceRequest $record): string => self::timeline($record, FoMaintenanceRequestMessage::VISIBILITY_PUBLIC))
                     ->markdown()
                     ->columnSpanFull(),
             ]),
-            Section::make('Internal notes')->schema([
+            Section::make(__('fieldops::resource.maintenance_requests.sections.internal_notes'))->schema([
                 TextEntry::make('internal_timeline')
                     ->hiddenLabel()
                     ->state(fn (FoMaintenanceRequest $record): string => self::timeline($record, FoMaintenanceRequestMessage::VISIBILITY_INTERNAL))
                     ->markdown()
                     ->columnSpanFull(),
             ]),
-            Section::make('Attachments')->schema([
+            Section::make(__('fieldops::resource.maintenance_requests.sections.attachments'))->schema([
                 TextEntry::make('attachment_names')
                     ->hiddenLabel()
                     ->state(fn (FoMaintenanceRequest $record): string => $record->getMedia('attachments')
                         ->map(fn ($media): string => '- '.e($media->file_name).' ('.$media->human_readable_size.')')
-                        ->implode("\n") ?: 'No attachments.'),
+                        ->implode("\n") ?: __('fieldops::resource.maintenance_requests.empty.no_attachments')),
             ]),
         ]);
     }
@@ -104,11 +104,11 @@ class FoMaintenanceRequestResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->columns([
-            TextColumn::make('id')->label('#')->sortable(),
+            TextColumn::make('id')->label(fn (): string => __('fieldops::resource.maintenance_requests.fields.number'))->sortable(),
             TextColumn::make('status')->badge()->sortable(),
-            TextColumn::make('client.name')->label('Client')->searchable(),
+            TextColumn::make('client.name')->label(fn (): string => __('fieldops::resource.maintenance_requests.fields.client'))->searchable(),
             TextColumn::make('maintainable_type')
-                ->label('Asset')
+                ->label(fn (): string => __('fieldops::resource.maintenance_requests.fields.asset'))
                 ->formatStateUsing(fn ($state, FoMaintenanceRequest $record): string => class_basename($state).' #'.$record->maintainable_id),
             TextColumn::make('impact')->placeholder('—'),
             TextColumn::make('created_at')->dateTime()->sortable(),
@@ -131,7 +131,7 @@ class FoMaintenanceRequestResource extends Resource
     {
         return collect(MaintenanceRequestStatus::cases())
             ->mapWithKeys(fn ($status): array => [
-                $status->value => str($status->value)->replace('_', ' ')->title()->toString(),
+                $status->value => $status->getLabel(),
             ])->all();
     }
 
@@ -142,11 +142,11 @@ class FoMaintenanceRequestResource extends Resource
             ->where('visibility', $visibility)
             ->get()
             ->map(function ($message): string {
-                $author = $message->user?->name ?? 'System';
+                $author = $message->user?->name ?? __('fieldops::resource.maintenance_requests.empty.system');
                 $time = $message->created_at?->format('Y-m-d H:i') ?? '';
 
                 return "**{$author} · {$time}**\n\n{$message->body}";
             })
-            ->implode("\n\n---\n\n") ?: 'No messages.';
+            ->implode("\n\n---\n\n") ?: __('fieldops::resource.maintenance_requests.empty.no_messages');
     }
 }

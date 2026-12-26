@@ -1,0 +1,1430 @@
+openapi: 3.0.3
+info:
+  title: Electro Bertels Magazijn API (v1)
+  version: "1.0"
+  description: >-
+    Stock-counting API of the Magazijn module (KNX-77), consumed by the
+    electro-bertels-magazijn SPA. Hand-written; kept truthful by
+    Modules/Magazijn/tests/OpenApiContractTest.php (every path+method here is a
+    registered route and every registered /api/v1/magazijn/* route is here).
+    Shapes mirror Modules/Magazijn/Http/Resources/ProductResource.php.
+
+
+    Auth: Sanctum SPA cookie session (no bearer token). Mutating requests (POST, PUT, DELETE)
+    must send the X-XSRF-TOKEN header with the decoded XSRF-TOKEN cookie. Every
+    route requires a signed-in, active user who is either a super_admin (any
+    organization) or an electro-bertels user with access to the `bertels` panel
+    (MagazijnAccess): no session is 401, any other user is 403.
+    Each route has its own named rate limit; exceeding it is 429.
+
+
+    Guest mode (MAG-12): the four `/guest*` routes are public (no sign-in, no access
+    middleware) but still need the session cookie: the request must come from the
+    app's stateful origin (Sanctum), send `Origin`/`Referer`, and POST needs the
+    X-XSRF-TOKEN header (call `GET /sanctum/csrf-cookie` first). Without a session
+    they answer 419 `{error: "session_required"}`. Guest mode only works while
+    MAGAZIJN_GUEST_ENABLED=true; on every guest request the switch and the chosen
+    CAFCA user are re-checked, and when either fails the guest session ends and the
+    answer is 403 `{error: "guest_disabled"}` (also on every authenticated route).
+servers:
+  - url: /api/v1/magazijn
+security:
+  - sanctumCookie: []
+paths:
+  /guest:
+    get:
+      summary: Is guest mode available? (public, rate limit 60/min)
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [available]
+                properties:
+                  available: { type: boolean }
+              example: { available: true }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /guest/users:
+    get:
+      summary: CAFCA users a guest can be a guest of (public, rate limit 30/min)
+      description: >-
+        Active CAFCA (CAFCASYSTEM) users whose trimmed login is non-empty, at most
+        15 characters and not shared with another active user, sorted by name. No e-mail.
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/GuestCafcaUser" }
+              example: { data: [{ id: 6, name: "Jan Peeters", login: "JP" }] }
+        "403": { $ref: "#/components/responses/GuestDisabled" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /guest/login:
+    post:
+      summary: '"I am a guest of X" (public, rate limit 10/min)'
+      description: >-
+        Regenerates the session, signs it in as the technical guest account
+        (role warehouse_worker, never the panel) and remembers the chosen CAFCA user.
+        Everything the guest does afterwards is signed with X's login. Needs the
+        X-XSRF-TOKEN header.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cafca_user_id]
+              properties:
+                cafca_user_id: { type: integer, description: "`id` from GET /guest/users" }
+            example: { cafca_user_id: 6 }
+      responses:
+        "200":
+          description: The `/me` payload, with `guest` filled in.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+              example: { id: 12, name: "Gast", email: "gast@magazijn.invalid", can_write_cafca: true, ai_assistant: false, guest: { cafca_user: { id: 6, name: "Jan Peeters", login: "JP" } } }
+        "403": { $ref: "#/components/responses/GuestDisabled" }
+        "419":
+          description: No session (the request did not come from the app's stateful origin) or no XSRF token.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /guest/logout:
+    post:
+      summary: End the guest session (public, rate limit 30/min)
+      description: Ends a guest session; the session of a normal user is left alone. Needs the X-XSRF-TOKEN header.
+      security: []
+      responses:
+        "204": { description: Done. }
+        "419":
+          description: No session or no XSRF token.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /me:
+    get:
+      summary: Signed-in user
+      responses:
+        "200":
+          description: >-
+            The frontend `User` type plus `can_write_cafca` (KNX-85) — true only with the write-back switch on and the `magazijn.write_cafca` permission —
+            plus `guest` (MAG-12): null for a normal user, `{cafca_user: {id, name, login}}` for a guest session,
+            plus `ai_assistant` (MAG-15): true only when the AI kill switch (`MAGAZIJN_AI_ENABLED`) is on and the provider
+            chosen for the photo reading can read images and has its credentials — the app shows "Invullen met AI" only then,
+            plus `inventory_since` (MAG-25): the central «Inventory since» day (`YYYY-MM-DD`) the office set in the panel, or null. It is the default of
+            «Counted since» in the app when the user has not chosen a date on the device (the device choice wins; an explicit "Alles" means all time).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+              example: { id: 7, name: "Jan Peeters", email: "jan@bertels.test", can_write_cafca: false, ai_assistant: false, guest: null, inventory_since: "2026-01-12" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /summary:
+    get:
+      summary: Counting progress totals
+      parameters:
+        - $ref: "#/components/parameters/CountedSince"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Summary" }
+              example: { total: 2236, counted: 120, counted_today: 35, last_sync: "2026-12-22T10:00:04+00:00" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /products:
+    get:
+      summary: Paginated product list (30 per page, ordered by location, reference)
+      parameters:
+        - name: search
+          in: query
+          description: Matches id, reference, barcode, name, locations and the position or warehouse assigned from the app (wildcards are plain text).
+          schema: { type: string, maxLength: 100 }
+        - name: filter
+          in: query
+          description: >-
+            MAG-23: `counted` = the product has a `last_counted` (app or CAFCA), `pending` = it has none; with `counted_since`,
+            `counted` = `last_counted.at` on or after that day and `pending` = the rest.
+          schema: { type: string, enum: [all, counted, pending], default: all }
+        - $ref: "#/components/parameters/CountedSince"
+        - name: zone
+          in: query
+          description: >-
+            MAG-24: only the products of this zone (the name of a CAFCA warehouse or of an own zone, any case; see `GET /zones`).
+            A product belongs to the zone equal to its shown `warehouse`. Combines with `search`, `filter` and `counted_since`.
+            MAG-25: needs no presence — it is how the app lets somebody look at a zone («Bekijken») without taking it.
+            An unknown zone gives an empty list.
+          schema: { type: string, maxLength: 100 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Product" }
+                  meta:
+                    type: object
+                    description: Laravel pagination meta; the SPA reads these two fields.
+                    required: [current_page, last_page]
+                    properties:
+                      current_page: { type: integer }
+                      last_page: { type: integer }
+                    additionalProperties: true
+                additionalProperties: true
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+  /products/lookup:
+    get:
+      summary: Find products by scanned barcode (rate limit 120/min)
+      description: >-
+        Several products can come back when they share a barcode. When live CAFCA
+        is unreachable the local mirror answers and `cafca_available` is false.
+      parameters:
+        - name: barcode
+          in: query
+          required: true
+          schema: { type: string, maxLength: 64 }
+      responses:
+        "200": { $ref: "#/components/responses/ProductList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/search:
+    get:
+      summary: Live CAFCA search by name, reference or id (max 30; rate limit 40/min)
+      description: Same response as lookup. Needs two characters, or a single digit (an id).
+      parameters:
+        - name: term
+          in: query
+          required: true
+          schema: { type: string, maxLength: 100 }
+      responses:
+        "200": { $ref: "#/components/responses/ProductList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/{product}/counts:
+    post:
+      summary: Record a count (rate limit 120/min)
+      description: >-
+        Idempotent per `client_uuid`: repeating a saved uuid (same user, same
+        product) returns the stored count's product with 200 and records nothing.
+        A stale `expected_version` is 409 with `{error: "stock_changed", product}`.
+        A `client_uuid` already used by another user or on another product is a
+        bare 409 with no `product`. Needs the X-XSRF-TOKEN header.
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity, expected_version, client_uuid]
+              properties:
+                quantity:
+                  type: number
+                  minimum: 0
+                  maximum: 999999
+                  description: Up to 3 decimals (some material is counted by the metre).
+                expected_version:
+                  type: integer
+                  minimum: 0
+                  description: Version the user saw; 0 when never counted.
+                client_uuid: { type: string, format: uuid }
+            example: { quantity: 4, expected_version: 0, client_uuid: "6f1c0a2e-6a53-4f0e-9d6e-2f6a5d3c9b11" }
+      responses:
+        "200":
+          description: Retry of an already saved count; nothing duplicated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "201":
+          description: >-
+            Count recorded; the product with its new stock. For a guest session (MAG-12) the count is
+            sent to CAFCA straight away (same switch, allowlist and audit as `/products/{product}/cafca`,
+            signed with the chosen CAFCA user's login) and the body adds `cafca`; the count stays saved
+            whatever `cafca.status` says. Normal users get no `cafca` key.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Product"
+                  - type: object
+                    properties:
+                      cafca: { $ref: "#/components/schemas/GuestCafcaResult" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown product.
+        "409":
+          description: >-
+            Conflict. With a body `{error: "stock_changed", product}` when someone
+            counted first (product carries the current stock). With no `product`
+            when the client_uuid belongs to another user or product.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/StockChanged"
+                  - $ref: "#/components/schemas/Message"
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /zones:
+    get:
+      summary: The zones with their progress, who is present and last count (rate limit 120/min)
+      description: >-
+        MAG-24: a zone is identified by its `name`. `type` `cafca` = a warehouse of the CAFCA mirror (the list `GET /warehouses`
+        returns); `own` = a zone the office made in the panel (only the active ones; never the name of a CAFCA warehouse).
+        A product belongs to the zone equal to its shown `warehouse` (CAFCA's, or the one of its app location). `total` = the
+        active products of the zone; `counted` = how many have a `last_counted` (from `counted_since` on when it is given).
+        MAG-26: `present` = the people working in the zone now («Jan werkt hier»), active ones only (last activity within
+        `MAGAZIJN_ZONE_PRESENCE_MINUTES`, default 15), newest activity first; `[]` when nobody; replaces the MAG-24 `claim`.
+        `mine` is true for the current user (a guest: the CAFCA user the session chose). `last_counted` = the most recent count of
+        any product of the zone, else null; with `counted_since` only counts on or after that day (null when none since).
+        Sorted by name (natural order). Nothing here is written to CAFCA.
+      parameters:
+        - $ref: "#/components/parameters/CountedSince"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Zone" }
+              example:
+                data:
+                  - name: Hal 3
+                    type: own
+                    total: 12
+                    counted: 4
+                    present:
+                      - { by: "Jan", since: "2026-12-24T10:00:00+01:00", last_active: "2026-12-24T10:12:00+01:00", mine: false }
+                    last_counted: { at: "2026-12-24T10:12:00+01:00", by: "Jan" }
+                  - name: Magazijn
+                    type: cafca
+                    total: 310
+                    counted: 0
+                    present: []
+                    last_counted: null
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /zones/{name}/presence:
+    post:
+      summary: Mark me present in a zone ("Ik tel hier", rate limit 60/min)
+      description: >-
+        MAG-26: marks the current user (a guest: the chosen CAFCA user, so two guests are two people) as working in the zone, or
+        refreshes it. Several people can be in one zone at once; nothing is ever refused (no 409, no force). A presence is shown
+        while its last activity is at most `presence_minutes` (`MAGAZIJN_ZONE_PRESENCE_MINUTES`, default 15) old; every count the
+        person saves on a product of the zone refreshes it (a count never creates a presence by itself). `since` is when the person
+        came (kept while the presence is active). `name` is the zone name in any case (URL-encoded); an unknown or inactive zone is
+        404. Needs the X-XSRF-TOKEN header.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Everybody present in the zone now (active ones, newest activity first), me included.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [present]
+                properties:
+                  present:
+                    type: array
+                    items: { $ref: "#/components/schemas/ZonePresence" }
+              example:
+                present:
+                  - { by: "Jan", since: "2026-12-24T10:00:00+01:00", last_active: "2026-12-24T10:12:00+01:00", mine: true }
+                  - { by: "Ann", since: "2026-12-24T09:50:00+01:00", last_active: "2026-12-24T10:02:00+01:00", mine: false }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown (or inactive) zone.
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+    delete:
+      summary: Leave a zone ("Zone loslaten", rate limit 60/min)
+      description: >-
+        MAG-26: removes only the current user's presence. 204 also when there is none (or it already expired). Never 403; 404
+        unknown zone. Needs the X-XSRF-TOKEN header.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Left, or nothing to remove.
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown (or inactive) zone.
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /zones/{name}/claim:
+    post:
+      deprecated: true
+      summary: DEPRECATED — alias of `POST /zones/{name}/presence` (rate limit 60/min)
+      description: >-
+        MAG-26: the MAG-24 claim, kept for one release so an older app build does not break. It marks the current user present
+        exactly like `POST /zones/{name}/presence` and never answers 409 (`force` is accepted and ignored). The answer keeps the old
+        shape: `claim` = my own presence. Use `/presence`.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                force: { type: boolean, default: false, description: Ignored. }
+      responses:
+        "200":
+          description: I am present in the zone now.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [claim]
+                properties:
+                  claim: { $ref: "#/components/schemas/ZonePresence" }
+              example: { claim: { by: "Jan", since: "2026-12-24T10:00:00+01:00", last_active: "2026-12-24T10:00:00+01:00", mine: true } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown (or inactive) zone.
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+    delete:
+      deprecated: true
+      summary: DEPRECATED — alias of `DELETE /zones/{name}/presence` (rate limit 60/min)
+      description: >-
+        MAG-26: removes only the current user's presence; 204 also when there is none; never 403. Use `/presence`.
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Left, or nothing to remove.
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown (or inactive) zone.
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /my-counts:
+    get:
+      summary: 'Mijn tellingen: the counts of the current user on a day (rate limit 120/min)'
+      description: >-
+        MAG-24: every count the current user saved on the given day (default today) in the warehouse's time (Europe/Brussels),
+        newest first. For a guest session: the counts of the chosen CAFCA user (guest attribution). A product counted twice
+        appears twice.
+      parameters:
+        - name: date
+          in: query
+          description: A day, `YYYY-MM-DD` (warehouse time); 422 when it is not a real date. Default today.
+          schema: { type: string, format: date, example: "2026-12-24" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [product, quantity, counted_at]
+                      properties:
+                        product:
+                          type: object
+                          required: [id, reference, name, unit]
+                          properties:
+                            id: { type: integer }
+                            reference: { type: string, nullable: true }
+                            name: { type: string }
+                            unit: { type: string, nullable: true }
+                        quantity: { type: number }
+                        counted_at: { type: string, format: date-time }
+              example:
+                data:
+                  - { product: { id: 7, reference: "ARM-LED-400", name: "Led-armatuur sportveld 400 W", unit: "st" }, quantity: 12, counted_at: "2026-12-24T10:12:00+01:00" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /warehouses:
+    get:
+      summary: The warehouses an app location can be put in
+      description: >-
+        The distinct warehouse names of the active products of the mirror (the CAFCA
+        `location` names) plus, since MAG-24, the active own zones of the office (a zone CAFCA does not have),
+        sorted naturally ("Magazijn 2" before "Magazijn 10"). `PUT /products/{product}/location` accepts exactly these names.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [warehouses]
+                properties:
+                  warehouses:
+                    type: array
+                    items: { type: string }
+              example: { warehouses: ["Bestelwagen 1", "Magazijn", "Magazijn 2"] }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /products/{product}/location:
+    put:
+      summary: Assign or change the location of an article without a CAFCA position (rate limit 60/min)
+      description: >-
+        Only for an active product whose CAFCA data has no position (`location_source` is not
+        `cafca`). Sets (first time) or changes the location assigned from the app and writes a
+        history row (`set` or `change`) with the user. Saving the values already stored writes no
+        history. The product comes back with `location_source: "app"`, `location` and `warehouse`
+        showing the app location and `app_location` filled. Needs the X-XSRF-TOKEN header.
+        422 when the product has a CAFCA position or is inactive (error on `product`), the
+        `warehouse` is not one of `GET /warehouses`, or the `position` is empty, blank or longer
+        than 100 characters (it is trimmed first). The next CAFCA sync clears the app location
+        again when CAFCA gets a position for the product ("CAFCA wins").
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [warehouse, position]
+              properties:
+                warehouse: { type: string, description: "One of the names from GET /warehouses." }
+                position: { type: string, minLength: 1, maxLength: 100, description: "Free text, trimmed." }
+            example: { warehouse: "Magazijn", position: "Rek 7" }
+      responses:
+        "200":
+          description: The product with its new location.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown product.
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+    delete:
+      summary: Remove the location assigned from the app (rate limit 60/min)
+      description: >-
+        Clears the app location and writes a `remove` history row with the user; the product
+        shows its CAFCA location again. A product without an app location is returned unchanged
+        and nothing is written. 422 (error on `product`) when the product has a CAFCA position or
+        is inactive. Needs the X-XSRF-TOKEN header.
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The product without app location.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown product.
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/{product}/cafca:
+    post:
+      summary: Preview or send the count of an article to CAFCA, signed by the user (KNX-85; rate limit 20/min)
+      description: >-
+        Writes what CAFCA's own stock-take writes: one `stock_history` row (source 11, the counted
+        quantity) and the new `qty_on_stock` on the article's single `stock_location` row, signed with
+        the CAFCA login of the signed-in user (found by e-mail in CAFCASYSTEM, active users only), in
+        one transaction. For an article with no location row at all that got a location from the app
+        (position of at most 2 characters), the location row is created first. Existing location rows
+        are never changed beyond that quantity. Nothing is written when CAFCA no longer holds the
+        quantity Magazijn last copied (`changed`), when CAFCA booked a movement for the article after
+        the count (`moved`, unless `force`), or when the count was already sent (`already_sent`).
+        Requires the kill switch `MAGAZIJN_CAFCA_WRITEBACK` (off by default: 403
+        `cafca_writeback_disabled`) and the permission `magazijn.write_cafca` (403
+        `cafca_write_forbidden`). With `preview: true` nothing is written; the response is always 200
+        and carries the exact values and the status the send would have (`ready` or why not).
+        Statuses of a real send: 200 `sent`; 409 `changed`, `moved`, `already_sent`; 422
+        `no_signature` (reason `no_match`, `ambiguous`, `too_long`) or `refused` (reason for example
+        `not_counted`, `multiple_locations`, `no_location`, `position_too_long`,
+        `warehouse_unknown`, `not_synced`, `inactive`); 502 `failed` (nothing written). Needs the
+        X-XSRF-TOKEN header.
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                preview: { type: boolean, default: false, description: "Return the exact values without writing." }
+                force: { type: boolean, default: false, description: "Send even when CAFCA booked a movement after the count; audited as forced." }
+            example: { preview: true }
+      responses:
+        "200":
+          description: The preview, or the result of a successful send (with the refreshed product).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CafcaWrite" }
+              example: { preview: true, status: ready, reason: null, operation: stock, cafca_login: HG, warehouse: Magazijn, position: "A-01-3", quantity_before: 5, quantity_after: 8, history_id: null, forced: false, message: "Ready to send." }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403":
+          description: Not an Electro Bertels warehouse user, or `{error}` `cafca_writeback_disabled` / `cafca_write_forbidden`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string, enum: [cafca_writeback_disabled, cafca_write_forbidden] }
+                  message: { type: string }
+        "404":
+          description: Unknown product.
+        "409":
+          description: Changed in CAFCA, moved after the count, or already sent. Nothing was written.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CafcaWrite" }
+        "422":
+          description: No CAFCA login, product not sendable, or invalid body. Nothing was written.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/CafcaWrite"
+                  - type: object
+                    properties:
+                      message: { type: string }
+                      errors:
+                        type: object
+                        additionalProperties:
+                          type: array
+                          items: { type: string }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "502":
+          description: CAFCA failed or refused the write; the transaction was rolled back and nothing was written.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CafcaWrite" }
+  /candidates/suggest:
+    post:
+      summary: 'Is het een van deze: existing articles and pending candidates that look like a reported product (MAG-11; rate limit 60/min)'
+      description: >-
+        Searches the CAFCA mirror (active products) and the pending candidates by EAN (UPC-A and EAN-13 are the same
+        code), normalised reference (upper case, no spaces, dashes or dots), supplier reference (CAFCA `stock.supp_ref`)
+        and name similarity (numbers and measures weigh more; "4x16" is not "4x10"). Strong matches (EAN, reference,
+        supplier reference) have confidence 0.85 or more; a similar name is `weak` (at most 0.7); the same name with
+        another reference prefix and no shared EAN is only a `family` hint (0.2): a variant, not a duplicate.
+        Best first, at most 10, each article once. Needs at least one of the four fields. Writes nothing.
+        If the user picks an existing article, the app counts that article through `POST /products/{product}/counts`
+        and does not report a new product. Needs the X-XSRF-TOKEN header.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                barcode: { type: string, maxLength: 64 }
+                description: { type: string, maxLength: 255 }
+                reference: { type: string, maxLength: 100 }
+                supplier_reference: { type: string, maxLength: 100 }
+            example: { barcode: "2900000001015", description: "Led armatuur sportveld 400W", supplier_reference: "LT-400W-S" }
+      responses:
+        "200":
+          description: The ranked suggestions (an empty list when nothing looks alike).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [suggestions]
+                properties:
+                  suggestions:
+                    type: array
+                    items: { $ref: "#/components/schemas/Suggestion" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /candidates/analyze:
+    post:
+      summary: Read 1–3 photos of a product box with AI and propose the fields of a new product (MAG-15; rate limit 10/min)
+      description: >-
+        multipart/form-data with `photos[]`: 1 to 3 images (JPEG, PNG or WebP, at most 5 MB each). The photos go to the
+        AI provider chosen in configuration (Intelligence task `product_photo_analysis`; default Anthropic Claude) and
+        are NOT stored: after "Opslaan" the app uploads the same files with `POST /candidates/{candidate}/photos`.
+        Nothing is invented: a field that is not readable is null. `description` is Dutch, in the style of the
+        CAFCA descriptions (of the same brand when the brand is recognised); `brand` is written like the CAFCA mirror
+        writes it when it matches (case and spaces ignored); `unit` is a unit the mirror uses, else null; `barcode`
+        is only given with a valid EAN-8, UPC-A or EAN-13 check digit, else null. The result is a proposal: the user
+        reviews it. 503 `ai_disabled` while `MAGAZIJN_AI_ENABLED` is off (the default; `GET /me` then says
+        `ai_assistant: false`). Needs the X-XSRF-TOKEN header. Every call is logged in the AI usage and cost
+        tracking (feature `product_photo_analysis`, module magazijn).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photos]
+              properties:
+                photos:
+                  type: array
+                  minItems: 1
+                  maxItems: 3
+                  items: { type: string, format: binary }
+      responses:
+        "200":
+          description: The proposed fields and who produced them.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fields, provider, model]
+                properties:
+                  fields:
+                    type: object
+                    required: [description, brand, supplier_reference, unit, barcode]
+                    properties:
+                      description: { type: string, nullable: true, maxLength: 255 }
+                      brand: { type: string, nullable: true, maxLength: 100 }
+                      supplier_reference: { type: string, nullable: true, maxLength: 100 }
+                      unit: { type: string, nullable: true, maxLength: 20 }
+                      barcode: { type: string, nullable: true }
+                  provider: { type: string, example: anthropic }
+                  model: { type: string, example: claude-sonnet-5 }
+              example:
+                fields: { description: "Led-armatuur sportveld 400 W", brand: "Lumtec", supplier_reference: "LT-400W-S", unit: "st", barcode: null }
+                provider: anthropic
+                model: claude-sonnet-5
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "502":
+          description: The provider failed or answered something that is not the requested JSON. The form stays as it is.
+          content:
+            application/json:
+              schema: { type: object, required: [error], properties: { error: { type: string, enum: [ai_failed] } } }
+        "503":
+          description: The AI assistant is switched off (`MAGAZIJN_AI_ENABLED`).
+          content:
+            application/json:
+              schema: { type: object, required: [error], properties: { error: { type: string, enum: [ai_disabled] } } }
+  /candidates:
+    get:
+      summary: Products that are not in CAFCA yet, newest first (MAG-11; 30 per page; rate limit 120/min)
+      description: Every candidate, whoever reported it, so a duplicate can be seen.
+      parameters:
+        - name: search
+          in: query
+          description: Looks in description, barcode, brand and supplier reference.
+          schema: { type: string, maxLength: 100 }
+        - name: status
+          in: query
+          schema: { type: string, enum: [pending, existing, created_in_cafca, rejected] }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: A Laravel page of candidates.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Candidate" }
+                  links: { type: object }
+                  meta: { type: object }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+    post:
+      summary: Report a product that is not in CAFCA (MAG-11; rate limit 60/min)
+      description: >-
+        Creates a pending candidate under the signed-in user. Only `description` and `client_uuid` are required.
+        A `quantity` records the first count. Idempotent per `client_uuid`: repeating it (same user) returns the
+        candidate with 200 and records nothing again; a `client_uuid` used by another user is a bare 409.
+        CAFCA is never written. Needs the X-XSRF-TOKEN header.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [description, client_uuid]
+              properties:
+                client_uuid: { type: string, format: uuid }
+                description: { type: string, maxLength: 255 }
+                barcode: { type: string, maxLength: 64, nullable: true, description: "Scanned code; whitespace and control characters are removed." }
+                brand: { type: string, maxLength: 100, nullable: true }
+                supplier_reference: { type: string, maxLength: 100, nullable: true }
+                unit: { type: string, maxLength: 20, nullable: true }
+                warehouse: { type: string, maxLength: 50, nullable: true }
+                position: { type: string, maxLength: 100, nullable: true }
+                quantity: { type: number, minimum: 0, maximum: 999999, nullable: true, description: "Up to 3 decimals; records the first count." }
+            example: { client_uuid: "0b6f3f1c-5b1a-4c55-9d6e-2f6a5d3c9b11", description: "Spot buiten 20W zwart", barcode: "5400000000099", brand: "Lumtec", supplier_reference: "SP-20-B", unit: "st", warehouse: "Magazijn", position: "C-04-2", quantity: 8 }
+      responses:
+        "200":
+          description: Retry of a report that was already saved; nothing duplicated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Candidate" }
+        "201":
+          description: Candidate created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Candidate" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: The client_uuid belongs to another user.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /candidates/{candidate}/counts:
+    post:
+      summary: Count a candidate while it waits (MAG-11; rate limit 120/min)
+      description: >-
+        Only while the candidate is `pending`; otherwise 409 `{error: "candidate_not_pending"}`. Idempotent per
+        `client_uuid` (same user, same candidate returns 200); a uuid used by another user or on another candidate
+        is a bare 409. A candidate count never changes the stock of a product. Needs the X-XSRF-TOKEN header.
+      parameters:
+        - name: candidate
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity, client_uuid]
+              properties:
+                quantity: { type: number, minimum: 0, maximum: 999999, description: "Up to 3 decimals." }
+                client_uuid: { type: string, format: uuid }
+            example: { quantity: 7, client_uuid: "6f1c0a2e-6a53-4f0e-9d6e-2f6a5d3c9b11" }
+      responses:
+        "200":
+          description: Retry of an already saved count; nothing duplicated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Candidate" }
+        "201":
+          description: Count recorded; the candidate with its latest count.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Candidate" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown candidate.
+        "409":
+          description: >-
+            Not pending (`{error: "candidate_not_pending", message}`), or the client_uuid belongs to another user
+            or candidate (bare 409).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /candidates/{candidate}/photos:
+    post:
+      summary: Add a photo to a candidate — optional (MAG-11; rate limit 30/min)
+      description: >-
+        multipart/form-data with `photo`: a JPEG, PNG or WebP image of at most 5 MB. At most 5 photos per candidate,
+        only while it is `pending` (409 `candidate_not_pending` otherwise). Needs the X-XSRF-TOKEN header.
+      parameters:
+        - name: candidate
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo: { type: string, format: binary }
+      responses:
+        "201":
+          description: Photo stored; the candidate with all its photos.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Candidate" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown candidate.
+        "409":
+          description: The candidate is no longer pending.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/{product}/suggestions:
+    post:
+      summary: Suggest the barcode and/or brand of a product that lacks them (MAG-21; rate limit 120/min)
+      description: >-
+        What the warehouse found while counting: a barcode (read on the phone or by AI) and/or a brand. Nothing is
+        written to CAFCA or to the product: each value becomes a `pending` suggestion that the office enters in CAFCA
+        by hand (panel Warehouse > Missing data / Aanvullingen); the next CAFCA copy that brings the barcode or brand
+        closes it (`filled_by_sync`). Give at least one of `barcode` and `brand` (blank counts as empty; both empty is a
+        422). The barcode must be an EAN-8, UPC-A or EAN-13 with a correct check digit (spaces are removed) and must not
+        belong to another product of the mirror (UPC-A and EAN-13 with a leading 0 are the same code): 409
+        `barcode_taken` with that product. The brand is written like the brand already in the mirror (case and spaces
+        ignored), otherwise as typed (trimmed, at most 100 characters). There is one pending suggestion per product and
+        field: a newer one replaces the pending value (same row, new `source` and user). Idempotent per `client_uuid`:
+        the retry of a request that already made its suggestions returns them with 200; a uuid used by another user
+        is a bare 409. A guest's suggestion carries the chosen CAFCA user, IP and user agent (MAG-12). Needs the
+        X-XSRF-TOKEN header. A product count, stock or any other product field never changes here.
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client_uuid, source]
+              properties:
+                client_uuid: { type: string, format: uuid }
+                barcode: { type: string, nullable: true, maxLength: 64 }
+                brand: { type: string, nullable: true, maxLength: 100 }
+                source: { type: string, enum: [scan, ai, manual], description: "`scan` = decoded on the phone, `ai` = read by the AI assistant, `manual` = typed." }
+            example: { client_uuid: "6f1c0a2e-6a53-4f0e-9d6e-2f6a5d3c9b11", barcode: "4006381333931", brand: "Philips", source: "scan" }
+      responses:
+        "200":
+          description: Retry of a request that already made its suggestions; nothing written.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SuggestionList" }
+        "201":
+          description: The suggestions of the request (barcode first, then brand), `pending`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SuggestionList" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown product.
+        "409":
+          description: >-
+            `{error: "barcode_taken", product: {id, reference, name}}` - the barcode belongs to another product - or a
+            bare 409 when the client_uuid belongs to another user.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string, enum: [barcode_taken] }
+                  product:
+                    type: object
+                    required: [id, reference, name]
+                    properties:
+                      id: { type: integer }
+                      reference: { type: string }
+                      name: { type: string }
+              example: { error: "barcode_taken", product: { id: 12, reference: "ARM-LED-400", name: "Led-armatuur sportveld 400 W" } }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/{product}/photos:
+    post:
+      summary: Add a photo to a product (MAG-21/MAG-22; rate limit 30/min)
+      description: >-
+        multipart/form-data with `photo`: a JPEG, PNG or WebP image of at most 5 MB (the app shrinks it to 1600 px first).
+        It is the product's own photo: the product payload's `photo_url` is the latest one and the panel's Stock and
+        Missing data screens show it. Needs the X-XSRF-TOKEN header.
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo: { type: string, format: binary }
+      responses:
+        "201":
+          description: Photo stored; the product with its new `photo_url`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown product.
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /export:
+    get:
+      summary: Excel export (sheets "Inventaris <year>" and "Tellingen"; rate limit 10/min)
+      description: |
+        Sheet "Inventaris <year>": title, export line, a legend line ("Oranje = locatie toegewezen in de app, nog niet in CAFCA",
+        only when a row has a location assigned from the app; those Magazijn/Positie cells get a light amber fill), then columns Magazijn, Positie, Artikelnummer, Barcode,
+        Omschrijving, EP, Aantal, Totaal (EP x Aantal, a value), Eenheid, Geteld door, Geteld op, grouped by
+        magazijn with a "Subtotaal" row per group and a final "TOTAAL" row. `counted` exports only counted
+        products; `all` every active product (uncounted rows keep Aantal and Totaal empty).
+        Sheet "Tellingen": every count and correction, newest first. The prices (EP) appear only in this file;
+        no other endpoint returns them.
+      parameters:
+        - name: scope
+          in: query
+          schema: { type: string, enum: [counted, all], default: counted }
+      responses:
+        "200":
+          description: An .xlsx file.
+          headers:
+            Content-Disposition:
+              description: attachment; filename="bertels-voorraad-YYYY-MM-DD-HHmm.xlsx"
+              schema: { type: string }
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+components:
+  securitySchemes:
+    sanctumCookie:
+      type: apiKey
+      in: cookie
+      name: laravel_session
+      description: Sanctum SPA session cookie; POST also needs X-XSRF-TOKEN.
+  parameters:
+    CountedSince:
+      name: counted_since
+      in: query
+      description: >-
+        MAG-23: a day, `YYYY-MM-DD` (warehouse time). With it, "counted" means `last_counted.at` on or after that day
+        (our count or a CAFCA stock-take); without it, "counted" means any `last_counted`. 422 when it is not a real date.
+      schema: { type: string, format: date, example: "2026-12-01" }
+  responses:
+    Unauthenticated:
+      description: No session (expired).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Message" }
+          example: { message: "Unauthenticated." }
+    GuestDisabled:
+      description: Guest mode is off, or (authenticated routes) the guest session ended because the switch is off or the chosen CAFCA user is no longer eligible.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string, enum: [guest_disabled] }
+          example: { error: "guest_disabled" }
+    Forbidden:
+      description: Signed in but not an active Electro Bertels user with access to the bertels panel.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Message" }
+    Invalid:
+      description: Validation error.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message: { type: string }
+              errors:
+                type: object
+                additionalProperties:
+                  type: array
+                  items: { type: string }
+    TooManyRequests:
+      description: Too many attempts; retry after the Retry-After header.
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Message" }
+    ProductList:
+      description: Matching products and whether live CAFCA answered.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [products, cafca_available]
+            properties:
+              products:
+                type: array
+                items: { $ref: "#/components/schemas/Product" }
+              cafca_available: { type: boolean }
+  schemas:
+    Message:
+      type: object
+      properties:
+        message: { type: string }
+    User:
+      type: object
+      required: [id, name, email, can_write_cafca, ai_assistant]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        can_write_cafca: { type: boolean, description: "KNX-85: the app may offer Naar CAFCA" }
+        ai_assistant: { type: boolean, description: "MAG-15: the app may offer Invullen met AI (kill switch on and a provider ready)" }
+        inventory_since: { type: string, format: date, nullable: true, description: "MAG-25: the central «Inventory since» day, or null when the office set none." }
+        guest:
+          type: object
+          nullable: true
+          description: "MAG-12: null for a normal user; for a guest session the CAFCA user it acts as."
+          properties:
+            cafca_user: { $ref: "#/components/schemas/GuestCafcaUser" }
+    GuestCafcaUser:
+      type: object
+      required: [id, name, login]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        login: { type: string, maxLength: 15 }
+    GuestCafcaResult:
+      type: object
+      description: "MAG-12: what happened to a guest count in CAFCA (the same statuses as `/products/{product}/cafca`)."
+      required: [status, reason, message]
+      properties:
+        status: { type: string, enum: [sent, disabled, refused, changed, moved, no_signature, failed, already_sent] }
+        reason: { type: string, nullable: true, description: "e.g. multiple_locations, not_synced, no_location, quantity_changed, no_match" }
+        message: { type: string, description: "Sentence in the request locale." }
+    Summary:
+      type: object
+      required: [total, counted, counted_today, last_sync]
+      properties:
+        total: { type: integer, description: Active products. }
+        counted:
+          type: integer
+          description: >-
+            MAG-23: active products with a combined `last_counted` (our count or a CAFCA stock-take); with `counted_since`,
+            those whose `last_counted.at` is on or after that day.
+        counted_today: { type: integer }
+        last_sync: { type: string, format: date-time, nullable: true }
+    Stock:
+      type: object
+      required: [quantity, version, counted_at, counted_by]
+      properties:
+        quantity: { type: number }
+        version: { type: integer }
+        counted_at: { type: string, format: date-time }
+        counted_by: { type: string, nullable: true }
+    LastCounted:
+      type: object
+      required: [at, by, source, mine]
+      properties:
+        at: { type: string, format: date-time }
+        by:
+          type: string
+          nullable: true
+          description: >-
+            `source` `app`: the user's name, or the short "Guest (LOGIN)" for a guest count (MAG-12; MAG-25: "Gast (LOGIN)" in nl,
+            "Invité (LOGIN)" in fr, "Gast (LOGIN)" in de — the language of the request).
+            `source` `cafca`: the CAFCA login of the stock-take row (`user`, else `user_crea`).
+        source: { type: string, enum: [app, cafca] }
+        mine:
+          type: boolean
+          description: >-
+            MAG-24: true when the last count is an app count made by the current user, or, for a guest session, by the same
+            CAFCA user the guest chose (guest attribution). Always false for `source` `cafca`. The app uses it for the
+            "Already counted by ..." card instead of comparing the translated `by` text.
+    ZonePresence:
+      type: object
+      required: [by, since, last_active, mine]
+      properties:
+        by: { type: string, nullable: true, description: 'The user''s name, or the short "Guest (LOGIN)" for a guest (MAG-25).' }
+        since: { type: string, format: date-time, description: When the person came to the zone. }
+        last_active: { type: string, format: date-time, description: Their last activity in the zone (marking it or a count there). }
+        mine: { type: boolean }
+    Zone:
+      type: object
+      required: [name, type, total, counted, present, last_counted]
+      properties:
+        name: { type: string }
+        type: { type: string, enum: [cafca, own] }
+        total: { type: integer, description: Active products of the zone. }
+        counted: { type: integer, description: Products of the zone with a `last_counted` (on or after `counted_since` when given). }
+        present:
+          type: array
+          description: The people working in the zone now (active presences only, newest activity first); empty when nobody.
+          items: { $ref: "#/components/schemas/ZonePresence" }
+        last_counted:
+          type: object
+          nullable: true
+          description: The most recent count of any product of the zone.
+          required: [at, by]
+          properties:
+            at: { type: string, format: date-time }
+            by: { type: string, nullable: true }
+    Product:
+      type: object
+      required: [id, cafca_id, reference, barcode, name, brand, unit, warehouse, location, other_locations, location_source, app_location, cafca_quantity, last_counted, last_movement_at, stock, photo_url, pending_suggestions]
+      properties:
+        id: { type: integer }
+        cafca_id: { type: string, description: 'art_id-art_type, for example "10100-1".' }
+        reference: { type: string, nullable: true }
+        barcode: { type: string, nullable: true }
+        name: { type: string }
+        brand: { type: string, nullable: true }
+        unit: { type: string, nullable: true }
+        warehouse:
+          type: string
+          nullable: true
+          description: The shown warehouse - the app location's when `location_source` is `app`.
+        location:
+          type: string
+          nullable: true
+          description: >-
+            The shown location (KNX-83): the CAFCA position (`location_source` `cafca`); else the
+            position assigned from the app (`app`); else today's fallback, the warehouse name
+            (`location_source` null).
+        other_locations: { type: string, nullable: true }
+        location_source:
+          type: string
+          nullable: true
+          enum: [cafca, app]
+          description: >-
+            Where `location` comes from. `app` = assigned from the app, not yet in CAFCA (the app
+            shows it with an amber background). null = CAFCA has no position and none was assigned.
+            Every product that is not `cafca` accepts PUT /products/{product}/location.
+        cafca_quantity:
+          type: number
+          nullable: true
+          description: >-
+            MAG-14: the quantity in CAFCA at the shown CAFCA location, as of the last mirror sync
+            or CAFCA write from this module (0 is a real zero). null = CAFCA has no location row
+            for the product. The app shows it while the product has no count of its own.
+        app_location:
+          nullable: true
+          description: null unless `location_source` is `app`.
+          allOf:
+            - $ref: "#/components/schemas/AppLocation"
+        last_counted:
+          nullable: true
+          description: >-
+            MAG-23: the most recent of our last count (app, panel or guest) and the last CAFCA stock-take (`stock_history`,
+            source 11), with where it came from. A CAFCA stock-take row that our own write-back made is the app count, never
+            a CAFCA one. A tie goes to the app. null = never counted, here or in CAFCA. Unlike `stock`, it can be a CAFCA
+            count of a product that was never counted in the app.
+          allOf:
+            - $ref: "#/components/schemas/LastCounted"
+        last_movement_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            MAG-23: the date of the last `stock_history` row of the article, of any type (in, out, count...), as of the last
+            incremental read during the mirror sync. null = CAFCA has no movement for it (or it was not read yet).
+        stock:
+          nullable: true
+          description: null until the product has been counted.
+          allOf:
+            - $ref: "#/components/schemas/Stock"
+        photo_url:
+          type: string
+          nullable: true
+          description: "MAG-21: the URL of the latest photo of the product (POST /products/{product}/photos); null when it has none."
+        pending_suggestions:
+          type: object
+          description: >-
+            MAG-21: the suggestions that wait for the office, by field, so the app does not ask again for what is
+            already pending. An empty object `{}` when nothing is pending.
+          properties:
+            barcode: { type: string }
+            brand: { type: string }
+    SuggestionList:
+      type: object
+      required: [suggestions]
+      properties:
+        suggestions:
+          type: array
+          items:
+            type: object
+            required: [id, field, value, source, status, suggested_at]
+            properties:
+              id: { type: integer }
+              field: { type: string, enum: [barcode, brand] }
+              value: { type: string, description: "The barcode without spaces, or the brand as normalised." }
+              source: { type: string, enum: [scan, ai, manual] }
+              status: { type: string, enum: [pending, entered, rejected, filled_by_sync] }
+              suggested_at: { type: string, format: date-time }
+    CafcaWrite:
+      type: object
+      required: [preview, status, reason, operation, cafca_login, warehouse, position, quantity_before, quantity_after, history_id, forced, message]
+      properties:
+        preview: { type: boolean }
+        status:
+          type: string
+          enum: [ready, sent, changed, moved, no_signature, refused, failed, already_sent]
+          description: "`ready` only appears in a preview."
+        reason: { type: string, nullable: true, description: "Machine-readable cause, for example `quantity_changed`, `movement_after_count`, `no_match`." }
+        operation: { type: string, nullable: true, enum: [stock, location], description: "`location` also creates the location row first." }
+        cafca_login: { type: string, nullable: true, description: The CAFCA login that signs the write. }
+        warehouse: { type: string, nullable: true }
+        position: { type: string, nullable: true }
+        quantity_before: { type: number, nullable: true, description: The quantity Magazijn last copied from CAFCA; null for a new location. }
+        quantity_after: { type: number, nullable: true, description: The counted quantity that is (or would be) written. }
+        history_id: { type: integer, nullable: true, description: "The `stock_history.id` written; null in a preview or when nothing was written." }
+        forced: { type: boolean, description: True when a movement after the count was knowingly overridden. }
+        message: { type: string, description: A sentence in the user's locale. }
+        product:
+          description: Only after a successful send.
+          allOf:
+            - $ref: "#/components/schemas/Product"
+    AppLocation:
+      type: object
+      required: [warehouse, position, by, at]
+      properties:
+        warehouse: { type: string }
+        position: { type: string }
+        by: { type: string, nullable: true, description: "Name of the user who assigned it." }
+        at: { type: string, format: date-time }
+    Suggestion:
+      type: object
+      required: [type, id, label, reference, barcode, confidence, strength, reason]
+      properties:
+        type: { type: string, enum: [product, candidate], description: "`product` = an article of the CAFCA mirror (count it with /products/{id}/counts); `candidate` = a pending candidate (count it with /candidates/{id}/counts)." }
+        id: { type: integer }
+        label: { type: string, description: "The article name or the candidate description." }
+        reference: { type: string, nullable: true, description: "The CAFCA reference of a product, the supplier reference of a candidate." }
+        barcode: { type: string, nullable: true }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        strength: { type: string, enum: [strong, weak, family] }
+        reason: { type: string, enum: [ean, reference, supplier_reference, name, same_family] }
+    Candidate:
+      type: object
+      required: [id, description, status, source, photos, created_at]
+      properties:
+        id: { type: integer }
+        barcode: { type: string, nullable: true }
+        description: { type: string }
+        brand: { type: string, nullable: true }
+        supplier_reference: { type: string, nullable: true }
+        unit: { type: string, nullable: true }
+        warehouse: { type: string, nullable: true }
+        position: { type: string, nullable: true }
+        status: { type: string, enum: [pending, existing, created_in_cafca, rejected] }
+        reason: { type: string, nullable: true, description: "The reason of a rejection." }
+        source: { type: string, enum: [app, inventaris_2025, inventaris_2026] }
+        matched_product:
+          type: object
+          nullable: true
+          description: The article the office linked it to (status `existing`).
+          properties:
+            id: { type: integer }
+            reference: { type: string }
+            name: { type: string }
+        reported_by: { type: string, nullable: true, description: "Name of the reporting user." }
+        latest_count:
+          type: object
+          nullable: true
+          properties:
+            quantity: { type: number }
+            note: { type: string, nullable: true }
+            counted_at: { type: string, format: date-time }
+            counted_by: { type: string, nullable: true }
+        photos:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              url: { type: string }
+        suggestion:
+          type: object
+          nullable: true
+          description: The best "Lijkt op…" stored by the backend (refreshed on report and by the office).
+          properties:
+            type: { type: string, enum: [product, candidate] }
+            id: { type: integer }
+            label: { type: string }
+            reason: { type: string }
+            confidence: { type: number }
+        created_at: { type: string, format: date-time }
+    StockChanged:
+      type: object
+      required: [error, product]
+      properties:
+        error: { type: string, enum: [stock_changed] }
+        product: { $ref: "#/components/schemas/Product" }

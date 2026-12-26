@@ -33,6 +33,11 @@ class RolesAndPermissionsSeeder extends Seeder
             // knx_employees.knx_role, a business role, not a permission.
             'knx_office' => 9,
             'knx_field' => 10,
+            // KNX-84: Electro Bertels office seller (Bertels panel, like the other office roles)
+            // and warehouse worker (Magazijn app only — User::isWarehouseWorkerOnly() keeps the
+            // panels shut). Neither is in User::hasPanelAccess(), so neither enters Claesen's admin.
+            'seller' => 11,
+            'warehouse_worker' => 12,
         ];
 
         foreach ($roles as $roleName => $sort) {
@@ -90,6 +95,11 @@ class RolesAndPermissionsSeeder extends Seeder
         }
         Role::findByName('super_admin', 'web')->givePermissionTo($leadPrivacyPermissions);
         Role::findByName('admin', 'web')->givePermissionTo($leadPrivacyPermissions);
+
+        // KNX-85: writing a stock count to CAFCA. Admin by default (super_admin passes through the
+        // Gate); never warehouse_worker, but grantable per user or role. Same grant as the migration
+        // Modules/Magazijn/database/migrations/2026_12_24_120000_create_magazijn_write_cafca_permission.php.
+        Role::findByName('admin', 'web')->givePermissionTo(Permission::findOrCreate('magazijn.write_cafca', 'web'));
 
         $superAdminRole = Role::findByName('super_admin');
 

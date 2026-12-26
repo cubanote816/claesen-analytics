@@ -1,0 +1,14 @@
+{
+    "name": "claesen/opportunities",
+    "description": "Local persistence foundation for procurement opportunity discovery",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Opportunities\\": ""
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Opportunities\\Tests\\": "tests/"
+        }
+    }
+}

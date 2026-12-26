@@ -113,4 +113,28 @@ return [
      */
     'signature_tolerance_seconds' => (int) env('STATIC_SITE_SIGNATURE_TOLERANCE_SECONDS', 300),
 
+    /*
+     | Delivery driver (CLA-790). How a publication reaches the static site:
+     |  - 'webhook'         → HMAC-signed POST to webhook_url (default, 202 = accepted).
+     |  - 'github_dispatch' → GitHub repository_dispatch (event `backend_update`) on
+     |                        github_repo, authenticated with github_token (204 = accepted).
+     | A site's own `sites.static_site_driver` overrides this value.
+     | .env: STATIC_SITE_DRIVER
+     */
+    'driver' => env('STATIC_SITE_DRIVER', 'webhook'),
+
+    /*
+     | Target repository for the 'github_dispatch' driver, "owner/name".
+     | A site's own `sites.static_site_github_repo` overrides this value.
+     | .env: STATIC_SITE_GITHUB_REPO
+     */
+    'github_repo' => env('STATIC_SITE_GITHUB_REPO'),
+
+    /*
+     | Token for the 'github_dispatch' driver (fine-grained PAT limited to the target
+     | repository). Config/env ONLY: it is never stored in the database, logged or
+     | shown in the publication state. .env: STATIC_SITE_GITHUB_TOKEN
+     */
+    'github_token' => env('STATIC_SITE_GITHUB_TOKEN'),
+
 ];

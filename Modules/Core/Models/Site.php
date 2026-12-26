@@ -6,6 +6,9 @@ use Database\Factories\SiteFactory;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Core\Models\Concerns\SiteImageConversions;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -20,9 +23,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Not consulted by any authorization or scoping logic yet: as of phase P1
  * this model is pure structure. Enforcement lands in phase P5.
  */
-class Site extends Model
+class Site extends Model implements HasMedia
 {
     use HasFactory;
+    use InteractsWithMedia;
+    use SiteImageConversions;
 
     public const STATUS_ACTIVE = 'active';
 
@@ -46,6 +51,11 @@ class Site extends Model
         'static_site_webhook_timeout',
         'static_site_health_url',
         'static_site_debounce_seconds',
+        // CLA-790 S6: per-site delivery driver (`webhook` | `github_dispatch`) and the
+        // GitHub repo ("owner/name") for `github_dispatch`. The GitHub token is never
+        // stored here — it only comes from config('static_site.github_token').
+        'static_site_driver',
+        'static_site_github_repo',
         // F4/CLA-473: per-site override of the global mail sender identity
         // and the internal consultation-notification recipient. Null on
         // every existing site (Claesen included) — see mailFromAddress()/
@@ -57,6 +67,8 @@ class Site extends Model
 
     protected $hidden = [
         'static_site_webhook_secret',
+        'static_site_driver',
+        'static_site_github_repo',
     ];
 
     protected function casts(): array
@@ -117,6 +129,32 @@ class Site extends Model
      * resolves to exactly what NewConsultationRequestMail already sent
      * before this ticket.
      */
+    /**
+     * La imaginería del sitio: sus propias imágenes, no las de un registro suyo.
+     *
+     * Existe porque un slot de media (`website_media_slots`) apunta a una fila de `media`, y
+     * `media` exige dueño. El único modelo con media era `Project`, así que una foto de equipo o
+     * un certificado sólo podían colgarse de un proyecto — y eso las publicaba en la galería de
+     * ese proyecto, que el API sirve. El sitio es el dueño semánticamente correcto de su propia
+     * imaginería, y es aditivo: el `media` de Spatie es polimórfico, así que no toca el esquema
+     * ni cambia nada de Claesen.
+     *
+     * Mismo disco y mismos formatos que las colecciones de proyecto: el original en privado y las
+     * conversiones en público, que es lo único que el API serializa.
+     */
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('imagery')
+            ->useDisk('local')
+            ->storeConversionsOnDisk('public')
+            ->acceptsMimeTypes(self::MEDIA_MIME_TYPES);
+    }
+
+    public function registerMediaConversions(?\Spatie\MediaLibrary\MediaCollections\Models\Media $media = null): void
+    {
+        $this->registerSiteImageConversions();
+    }
+
     public function mailFromAddress(): ?string
     {
         return $this->mail_from_address ?? config('mail.from.address');
@@ -141,5 +179,19 @@ class Site extends Model
     public function notificationEmail(): ?string
     {
         return $this->mail_notification_email ?? config('website.consultation_notification_email');
+    }
+
+    /**
+     * CLA-603: the brand identity the auth screens use for this site's panel —
+     * the company logo plus the accent hue of the login's primary colour.
+     * Null when the site has no mapped brand, so callers fall back to the
+     * mockup's own neutral/blue defaults rather than to another company's
+     * identity (same rule as forPanel()).
+     *
+     * @return array{accent_hue: float|int, logo: string, logo_alt: string, logo_height: int}|null
+     */
+    public function loginBrand(): ?array
+    {
+        return config("organizations.login_brand.{$this->key}");
     }
 }

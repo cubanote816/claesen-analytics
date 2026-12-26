@@ -12,6 +12,7 @@ return [
     ],
 
     'sections' => [
+        'contact_history' => 'Contactgeschiedenis',
         'club_info' => 'Club Informatie',
         'marketing_targets' => 'Marketing Doelwitten',
         'sync_details' => 'Sync Details',
@@ -26,6 +27,8 @@ return [
     ],
 
     'fields' => [
+        'last_contacted_at' => 'Laatste contact',
+        'contacted' => 'Gecontacteerd',
         'name' => 'Naam van de Club',
         'region' => 'Regio',
         'federation' => 'Federatie',
@@ -47,6 +50,7 @@ return [
         'command' => 'Commando',
         'status' => 'Status',
         'started_by' => 'Gestart door',
+        'logged_by' => 'Geregistreerd door',
         'items' => 'Items',
         'started_at' => 'Gestart op',
         'finished_at' => 'Klaar op',
@@ -71,6 +75,22 @@ return [
     ],
 
     'options' => [
+        'contact_directions' => [
+            'inbound' => 'Inkomend (zij namen contact op)',
+            'outbound' => 'Uitgaand (wij namen contact op)',
+        ],
+        'contact_methods' => [
+            'phone' => 'Telefoon',
+            'email' => 'E-mail',
+            'in_person' => 'Persoonlijk',
+            'website_form' => 'Websiteformulier',
+            'other' => 'Andere',
+        ],
+        'contact_status' => [
+            'contacted' => 'Gecontacteerd',
+            'not_contacted' => 'Niet gecontacteerd',
+            'never' => 'Nooit',
+        ],
         'contact_types' => [
             'headquarters' => 'Hoofdkantoor',
             'stadium' => 'Stadion',
@@ -83,6 +103,7 @@ return [
             'nl' => 'Nederlands',
             'fr' => 'Frans',
             'en' => 'Engels',
+            'de' => 'Duits',
         ],
         'status' => [
             'pending' => 'In wachtrij...',
@@ -100,12 +121,31 @@ return [
             'athletics_club' => 'Atletiek',
             'tennis_padel_club' => 'Tennis & Padel',
             'hockey_club' => 'Hockey',
+            'table_tennis_club' => 'Tafeltennis',
+            'sports_infrastructure' => 'Sportinfrastructuur',
         ],
     ],
 
     'actions' => [
+        'mark_contacted' => [
+            'label' => 'Contact registreren',
+            'form' => [
+                'contacted_at' => 'Datum en tijd',
+                'direction' => 'Richting',
+                'method' => 'Methode',
+                'note' => 'Notitie',
+            ],
+        ],
+        'remove_contact' => [
+            'label' => 'Contactregistratie verwijderen',
+            'form' => [
+                'entry' => 'Te verwijderen registratie',
+            ],
+            'confirm' => 'Alleen de geselecteerde registratie wordt verwijderd. De overige contactregistraties blijven ongewijzigd.',
+        ],
         'execute_campaign' => [
             'label' => 'Start Mailing Campagne',
+            'view_campaign' => 'Campagne bekijken',
             'form' => [
                 'template' => 'Kies E-mail Sjabloon',
                 'description' => 'Campagne Beschrijving',
@@ -135,6 +175,12 @@ return [
     ],
 
     'notifications' => [
+        'contact_logged' => [
+            'title' => 'Contact geregistreerd',
+        ],
+        'contact_removed' => [
+            'title' => 'Contactregistratie verwijderd',
+        ],
         'no_prospects_selected' => [
             'title' => 'Geen prospecten geselecteerd',
             'body' => 'Selecteer minstens één prospect om een mailing te starten.',
@@ -144,8 +190,16 @@ return [
             'body' => 'Geen van de geselecteerde prospecten kan e-mails ontvangen. Verwijder ze eerst uit de onderdrukkingslijst.',
         ],
         'campaign_started' => [
-            'title' => 'Campagne Gestart',
-            'body' => 'De e-mails worden op de achtergrond verzonden met het gekozen sjabloon.',
+            'title' => 'Verzending op de achtergrond',
+            'body' => 'Er worden :count e-mails op de achtergrond verzonden. Je kunt gewoon doorwerken; we laten het weten als het klaar is.',
+        ],
+        'campaign_sent_to_review' => [
+            'title' => 'Campagne Ter Beoordeling Verzonden',
+            'body' => 'De campagne is aangemaakt en ter beoordeling verzonden. Een goedkeurder moet ze goedkeuren voordat ze wordt verzonden.',
+        ],
+        'campaign_template_invalid' => [
+            'title' => 'Campagne Niet Aangemaakt',
+            'body' => ':reason',
         ],
         'partial_skip' => [
             'title' => 'Campagne Gestart',
@@ -167,20 +221,24 @@ return [
         ],
         'sync_blocked_master' => [
             'title' => 'Master sync is actief',
-            'body'  => 'Wacht tot de master sync klaar is voordat je een individuele sync start.',
+            'body' => 'Wacht tot de master sync klaar is voordat je een individuele sync start.',
         ],
         'sync_already_running' => [
             'title' => 'Sync loopt al',
         ],
         'sync_blocked_any' => [
             'title' => 'Er lopen al syncs',
-            'body'  => 'Wacht tot alle actieve synchronisaties klaar zijn voordat je een master sync start.',
+            'body' => 'Wacht tot alle actieve synchronisaties klaar zijn voordat je een master sync start.',
         ],
         'no_emails_found' => [
             'title' => 'Geen e-mailadressen gevonden',
             'body' => 'De geselecteerde prospecten hebben geen locaties met geregistreerde e-mailadressen.',
         ],
         'error_mailer' => 'Fout bij het verzenden van de campagne via de mailer service.',
+    ],
+
+    'contact_history' => [
+        'empty' => 'Voor deze prospect is nog geen contact geregistreerd.',
     ],
 
     'sync_history' => [
@@ -197,7 +255,7 @@ return [
         'model_label' => 'Ontvanger Log',
         'plural_model_label' => 'Ontvangers',
     ],
-    
+
     'mail_campaign' => [
         'model_label' => 'Mailing Campagne',
         'plural_model_label' => 'Mail History',
@@ -213,5 +271,50 @@ return [
         'success_title' => 'Uitgeschreven',
         'success_body' => 'U bent succesvol uitgeschreven uit onze mailinglijst.',
         'confirmation_button' => 'Bevestig Uitschrijving',
+    ],
+    // CLA-613 (OPP-023): de bellijst. Bewust een eigen blok en niet onder
+    // 'Prospecten' -- deze bedrijven zijn geen abonnees en mogen nooit als
+    // campagne-publiek behandeld worden.
+    'works_lead' => [
+        'navigation' => 'Werf-leads',
+        'model_label' => 'Werf-lead',
+        'plural_model_label' => 'Werf-leads',
+        'no_identifier' => 'Geen identificatie gepubliceerd',
+        'beta_tooltip' => 'In ontwikkeling (BETA). De gegevens en de promotiestap kunnen nog veranderen. :count bedrijven in de lijst.',
+        'boundary_notice' => 'Deze bedrijven zijn geen campagne-abonnees en hebben zich niet ingeschreven. Het is een bellijst: aannemers, architecten en ingenieurs die net een opdracht hebben gewonnen. Promoot een lead naar een prospect voordat je contact opneemt.',
+        'actions' => [
+            'promote' => 'Promoveer naar prospect',
+            'promote_heading' => 'Dit bedrijf als prospect opnemen?',
+            'promote_confirmation' => 'Hiermee wordt de contactpersoon van de winnende partij — naam, e-mailadres en telefoonnummer — uit het aanbestedingsdossier in het CRM opgeslagen. Doe dit alleen als u van plan bent contact op te nemen. De herkomst (welke opdracht, wanneer gelezen, door wie) wordt vastgelegd.',
+            'promote_confirm' => 'Ja, opnemen als prospect',
+            'promoted' => 'Opgenomen als prospect',
+            'promoted_from' => 'Contactgegevens gelezen uit opdracht :award.',
+            'promote_failed' => 'Opnemen mislukt',
+            'view_contract' => 'Bekijk opdracht',
+            'close' => 'Sluiten',
+            'view_on_ted' => 'Bekijk deze opdracht op TED',
+            'view_on_ted_help' => 'De bron: de aankondiging zoals TED ze publiceert.',
+            'language_help' => 'De e-mails naar dit bedrijf vertrekken in deze taal — de taal van de prospect, niet die van het systeem.',
+        ],
+        'sections' => [
+            'company' => 'Bedrijf',
+            'projects' => 'Gewonnen opdrachten',
+            'boundary' => 'Scheiding van prospecten',
+        ],
+        'fields' => [
+            'company_name' => 'Bedrijf',
+            'company_identifier' => 'Identificatie',
+            'country' => 'Land',
+            'projects_count' => 'Opdrachten',
+            'first_seen_at' => 'Eerst gezien',
+            'last_seen_at' => 'Laatst gezien',
+            'publication_number' => 'Publicatienummer',
+            'title' => 'Opdracht',
+            'buyer' => 'Aanbesteder',
+            'value' => 'Waarde',
+            'published_at' => 'Gepubliceerd',
+            'cpv_codes' => 'CPV-codes',
+            'observed_at' => 'Gelezen op',
+        ],
     ],
 ];

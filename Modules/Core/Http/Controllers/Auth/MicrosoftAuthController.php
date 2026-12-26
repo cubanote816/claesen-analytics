@@ -11,13 +11,21 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Modules\Core\Http\Middleware\ResolveSessionCookieDomain;
+use Modules\Core\Models\Site;
 use Modules\Core\Models\User;
+use Modules\Core\Services\AccessAnalyticsService;
 use Modules\Core\Services\Auth\AzureRoleService;
 use Modules\Core\Services\Auth\FrontendRedirectService;
-use Modules\Core\Services\AccessAnalyticsService;
+use Modules\Core\Services\Auth\MagazijnAppOrigin;
+use Modules\Core\Support\AuthenticatedVia;
+use Modules\Core\Support\ClaesenAppAccess;
+use Modules\FieldOps\Support\FieldOpsClientApp;
 
 class MicrosoftAuthController extends Controller
 {
+    /** CLA-704 (S6): the only panel the sign-in button may ask to return to besides the default one. */
+    public const BERTELS_PANEL = 'bertels';
+
     /**
      * Returns the OAuth redirect URI to use.
      * API requests (Safety Hub / Sport / PWA) use the public-facing URL registered in Azure
@@ -50,6 +58,12 @@ class MicrosoftAuthController extends Controller
         if ($source) {
             session(['auth_source' => $source]);
         }
+
+        // CLA-704 (S6): a hint only — strictly an allowlisted panel id, never a URL. Anything
+        // else (unknown id, URL, array) is dropped, so the callback behaves as it always did.
+        $request->input('panel') === self::BERTELS_PANEL
+            ? session(['auth_panel' => self::BERTELS_PANEL])
+            : session()->forget('auth_panel');
 
         $redirect = null;
 
@@ -134,6 +148,29 @@ class MicrosoftAuthController extends Controller
                     ->withErrors(['microsoft' => "Toegang Geweigerd: Uw Microsoft-account ({$azureUser->getEmail()}) is niet geautoriseerd voor deze applicatie. Neem contact op met de beheerder."]);
             }
 
+            // CLA-704 (S7): the API / non-filament flow serves the Claesen apps only. A user of
+            // another organization is treated exactly like an unauthorized account, before
+            // anything is stored, any session exists or any activation code is issued. The
+            // Filament flow is untouched: panel access is decided by canAccessPanel().
+            // KNX-79: the one exception is the Magazijn app — decided by the server-validated
+            // redirect origin (never by app_source) plus bertels panel access.
+            if (session('auth_source', 'frontend') !== 'filament'
+                && ClaesenAppAccess::denies($user)
+                && ! $this->isMagazijnAppLogin($user)) {
+                $analytics->recordFailedLogin(
+                    null,
+                    $azureUser->getEmail(),
+                    'backoffice',
+                    'azure_oauth_session',
+                    $request,
+                    'account_not_authorized',
+                    ['provider' => 'azure']
+                );
+
+                return redirect('/login')
+                    ->withErrors(['microsoft' => "Toegang Geweigerd: Uw Microsoft-account ({$azureUser->getEmail()}) is niet geautoriseerd voor deze applicatie. Neem contact op met de beheerder."]);
+            }
+
             // Update user with Azure details
             $user->update([
                 'name' => $azureUser->getName(),
@@ -173,6 +210,7 @@ class MicrosoftAuthController extends Controller
             $redirects = app(FrontendRedirectService::class);
             $intendedFrontendUrl = $redirects->resolve(session('custom_redirect_url')) ?? $redirects->fallback();
             $intendedSource = session('auth_source', 'frontend');
+            $roleGate = null;
 
             if ($intendedSource === 'filament') {
                 // Deny-list client/technician; every other existing role
@@ -219,6 +257,15 @@ class MicrosoftAuthController extends Controller
             Auth::login($user);
             if ($request->hasSession()) {
                 $request->session()->regenerate();
+                // After Auth::login(): its Login event clears the marker, and this is the
+                // only sign-in that sets it.
+                AuthenticatedVia::markMicrosoft($request->session());
+
+                // CLA-824: only a sign-in headed for the field app (LightAtlas) marks the
+                // session; the marker is derived server-side from the vetted origin.
+                if ($intendedSource !== 'filament' && ($roleGate['appSource'] ?? null) === 'sport') {
+                    FieldOpsClientApp::markFieldLogin($request, $user->getKey());
+                }
             }
 
             $source = session()->pull('auth_source', 'frontend');
@@ -232,6 +279,16 @@ class MicrosoftAuthController extends Controller
                 if (! $user->hasCompletedPasswordSetup()) {
                     return redirect()->route('auth.setup-password');
                 }
+
+                $landing = $this->landingPanelUrl($user, session()->pull('auth_panel'));
+
+                if ($landing !== null) {
+                    session()->forget('url.intended');
+
+                    return redirect()->to($landing);
+                }
+
+                $this->forgetIntendedBertelsUrlIfInaccessible($user);
 
                 return redirect()->intended(Filament::getUrl());
             }
@@ -280,6 +337,65 @@ class MicrosoftAuthController extends Controller
 
             return redirect('/login')
                 ->withErrors(['microsoft' => 'Inloggen via Microsoft is mislukt. Probeer het opnieuw of neem contact op met de beheerder.']);
+        }
+    }
+
+    /**
+     * KNX-79 (S3): a non-Claesen user may use the API flow only from the Magazijn app origin
+     * (validated against the redirect allowlist) and only when they can open the bertels panel.
+     */
+    private function isMagazijnAppLogin(User $user): bool
+    {
+        $validated = app(FrontendRedirectService::class)->resolve(session('custom_redirect_url'));
+
+        if (! app(MagazijnAppOrigin::class)->matches($validated)) {
+            return false;
+        }
+
+        $panel = Filament::getPanel(self::BERTELS_PANEL, isStrict: false);
+
+        return $panel !== null && $user->canAccessPanel($panel);
+    }
+
+    /**
+     * CLA-704 (S6): the Bertels panel URL when the Microsoft sign-in must land there, else
+     * null (the Claesen panel, exactly as before). Never built from request input: only
+     * the Bertels panel's own URL is ever returned, and only to a user who can access it.
+     * A user of the Bertels organization always lands there; anyone else only when the
+     * button asked for it ($hint === 'bertels') and they are allowed in.
+     */
+    private function landingPanelUrl(User $user, mixed $hint): ?string
+    {
+        $panel = Filament::getPanel(self::BERTELS_PANEL, isStrict: false);
+
+        if ($panel === null || ! $user->canAccessPanel($panel)) {
+            return null;
+        }
+
+        $bertelsOrganizationId = Site::forPanel(self::BERTELS_PANEL)?->organization_id;
+        $isBertelsUser = $bertelsOrganizationId !== null && $user->organization_id === $bertelsOrganizationId;
+
+        return $isBertelsUser || $hint === self::BERTELS_PANEL ? $panel->getUrl() : null;
+    }
+
+    /**
+     * CLA-704 (S6): a URL remembered from an unauthenticated visit to /bertels must not send
+     * a user who cannot open that panel there (a 403 right after signing in).
+     */
+    private function forgetIntendedBertelsUrlIfInaccessible(User $user): void
+    {
+        $panel = Filament::getPanel(self::BERTELS_PANEL, isStrict: false);
+        $intended = session('url.intended');
+
+        if ($panel === null || ! is_string($intended) || $user->canAccessPanel($panel)) {
+            return;
+        }
+
+        $path = '/'.trim((string) parse_url($intended, PHP_URL_PATH), '/');
+        $base = '/'.trim($panel->getPath(), '/');
+
+        if ($path === $base || str_starts_with($path, $base.'/')) {
+            session()->forget('url.intended');
         }
     }
 

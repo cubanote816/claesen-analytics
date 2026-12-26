@@ -3,6 +3,9 @@
 namespace Modules\Prospects\Providers;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Gate;
+use Modules\Prospects\Models\ContactLog;
+use Modules\Prospects\Policies\ContactLogPolicy;
 use Illuminate\Support\ServiceProvider;
 use Nwidart\Modules\Traits\PathNamespace;
 use RecursiveDirectoryIterator;
@@ -37,6 +40,8 @@ class ProspectsServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->registerViews();
         $this->loadMigrationsFrom(module_path($this->name, 'database/migrations'));
+
+        Gate::policy(ContactLog::class, ContactLogPolicy::class);
     }
 
     /**
@@ -74,6 +79,7 @@ class ProspectsServiceProvider extends ServiceProvider
             \Modules\Prospects\Console\Commands\SyncRbfaGraphqlCommand::class,
             \Modules\Prospects\Console\Commands\SyncBrusselsClubsCommand::class,
             \Modules\Prospects\Console\Commands\SyncMasterCommand::class,
+            \Modules\Prospects\Console\Commands\ImportWorksLeadsCommand::class,
         ]);
     }
 
@@ -93,6 +99,15 @@ class ProspectsServiceProvider extends ServiceProvider
              $schedule->command('prospects:sync-hockey-clubs')->monthlyOn(1, '03:00');
              $schedule->command('prospects:sync-rbfa-graphql')->monthlyOn(1, '03:30');
              $schedule->command('prospects:sync-brussels-clubs')->monthlyOn(1, '04:00');
+
+             // CLA-622 (OPP-031) — the second half of the call list's chain, and
+             // the half that did not exist: the works ingestion marks award
+             // notices, and only this turns them into leads.
+             //
+             // 45 minutes after the ingestion starts, and the importer is
+             // idempotent and skips awards that already produced a lead, so
+             // running it too early costs nothing: the next day catches up.
+             $schedule->command('prospects:import-works-leads')->dailyAt('07:15');
          });
     }
 

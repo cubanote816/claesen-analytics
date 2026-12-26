@@ -1,0 +1,449 @@
+{
+  "notices": [
+    {
+      "publication-number": "417336-2026",
+      "total-value-cur": [
+        "EUR"
+      ],
+      "total-value": 140300,
+      "buyer-country": [
+        "DEU"
+      ],
+      "winner-identifier": [
+        "5363 Paderborn"
+      ],
+      "classification-cpv": [
+        "45422000",
+        "44221200",
+        "45421100",
+        "45422100",
+        "45422000",
+        "44221200",
+        "45421100",
+        "45422100"
+      ],
+      "publication-date": "2026-06-18+02:00",
+      "buyer-name": {
+        "deu": [
+          "Stadt Hagen"
+        ]
+      },
+      "links": {
+        "xml": {
+          "MUL": "https://ted.europa.eu/en/notice/417336-2026/xml"
+        },
+        "pdf": {
+          "BUL": "https://ted.europa.eu/bg/notice/417336-2026/pdf",
+          "SPA": "https://ted.europa.eu/es/notice/417336-2026/pdf",
+          "CES": "https://ted.europa.eu/cs/notice/417336-2026/pdf",
+          "DAN": "https://ted.europa.eu/da/notice/417336-2026/pdf",
+          "DEU": "https://ted.europa.eu/de/notice/417336-2026/pdf",
+          "EST": "https://ted.europa.eu/et/notice/417336-2026/pdf",
+          "ELL": "https://ted.europa.eu/el/notice/417336-2026/pdf",
+          "ENG": "https://ted.europa.eu/en/notice/417336-2026/pdf",
+          "FRA": "https://ted.europa.eu/fr/notice/417336-2026/pdf",
+          "GLE": "https://ted.europa.eu/ga/notice/417336-2026/pdf",
+          "HRV": "https://ted.europa.eu/hr/notice/417336-2026/pdf",
+          "ITA": "https://ted.europa.eu/it/notice/417336-2026/pdf",
+          "LAV": "https://ted.europa.eu/lv/notice/417336-2026/pdf",
+          "LIT": "https://ted.europa.eu/lt/notice/417336-2026/pdf",
+          "HUN": "https://ted.europa.eu/hu/notice/417336-2026/pdf",
+          "MLT": "https://ted.europa.eu/mt/notice/417336-2026/pdf",
+          "NLD": "https://ted.europa.eu/nl/notice/417336-2026/pdf",
+          "POL": "https://ted.europa.eu/pl/notice/417336-2026/pdf",
+          "POR": "https://ted.europa.eu/pt/notice/417336-2026/pdf",
+          "RON": "https://ted.europa.eu/ro/notice/417336-2026/pdf",
+          "SLK": "https://ted.europa.eu/sk/notice/417336-2026/pdf",
+          "SLV": "https://ted.europa.eu/sl/notice/417336-2026/pdf",
+          "FIN": "https://ted.europa.eu/fi/notice/417336-2026/pdf",
+          "SWE": "https://ted.europa.eu/sv/notice/417336-2026/pdf"
+        },
+        "pdfs": {
+          "DEU": "https://ted.europa.eu/de/notice/417336-2026/pdfs"
+        },
+        "html": {
+          "BUL": "https://ted.europa.eu/bg/notice/-/detail/417336-2026",
+          "SPA": "https://ted.europa.eu/es/notice/-/detail/417336-2026",
+          "CES": "https://ted.europa.eu/cs/notice/-/detail/417336-2026",
+          "DAN": "https://ted.europa.eu/da/notice/-/detail/417336-2026",
+          "DEU": "https://ted.europa.eu/de/notice/-/detail/417336-2026",
+          "EST": "https://ted.europa.eu/et/notice/-/detail/417336-2026",
+          "ELL": "https://ted.europa.eu/el/notice/-/detail/417336-2026",
+          "ENG": "https://ted.europa.eu/en/notice/-/detail/417336-2026",
+          "FRA": "https://ted.europa.eu/fr/notice/-/detail/417336-2026",
+          "GLE": "https://ted.europa.eu/ga/notice/-/detail/417336-2026",
+          "HRV": "https://ted.europa.eu/hr/notice/-/detail/417336-2026",
+          "ITA": "https://ted.europa.eu/it/notice/-/detail/417336-2026",
+          "LAV": "https://ted.europa.eu/lv/notice/-/detail/417336-2026",
+          "LIT": "https://ted.europa.eu/lt/notice/-/detail/417336-2026",
+          "HUN": "https://ted.europa.eu/hu/notice/-/detail/417336-2026",
+          "MLT": "https://ted.europa.eu/mt/notice/-/detail/417336-2026",
+          "NLD": "https://ted.europa.eu/nl/notice/-/detail/417336-2026",
+          "POL": "https://ted.europa.eu/pl/notice/-/detail/417336-2026",
+          "POR": "https://ted.europa.eu/pt/notice/-/detail/417336-2026",
+          "RON": "https://ted.europa.eu/ro/notice/-/detail/417336-2026",
+          "SLK": "https://ted.europa.eu/sk/notice/-/detail/417336-2026",
+          "SLV": "https://ted.europa.eu/sl/notice/-/detail/417336-2026",
+          "FIN": "https://ted.europa.eu/fi/notice/-/detail/417336-2026",
+          "SWE": "https://ted.europa.eu/sv/notice/-/detail/417336-2026"
+        },
+        "htmlDirect": {
+          "BUL": "https://ted.europa.eu/bg/notice/417336-2026/html",
+          "SPA": "https://ted.europa.eu/es/notice/417336-2026/html",
+          "CES": "https://ted.europa.eu/cs/notice/417336-2026/html",
+          "DAN": "https://ted.europa.eu/da/notice/417336-2026/html",
+          "DEU": "https://ted.europa.eu/de/notice/417336-2026/html",
+          "EST": "https://ted.europa.eu/et/notice/417336-2026/html",
+          "ELL": "https://ted.europa.eu/el/notice/417336-2026/html",
+          "ENG": "https://ted.europa.eu/en/notice/417336-2026/html",
+          "FRA": "https://ted.europa.eu/fr/notice/417336-2026/html",
+          "GLE": "https://ted.europa.eu/ga/notice/417336-2026/html",
+          "HRV": "https://ted.europa.eu/hr/notice/417336-2026/html",
+          "ITA": "https://ted.europa.eu/it/notice/417336-2026/html",
+          "LAV": "https://ted.europa.eu/lv/notice/417336-2026/html",
+          "LIT": "https://ted.europa.eu/lt/notice/417336-2026/html",
+          "HUN": "https://ted.europa.eu/hu/notice/417336-2026/html",
+          "MLT": "https://ted.europa.eu/mt/notice/417336-2026/html",
+          "NLD": "https://ted.europa.eu/nl/notice/417336-2026/html",
+          "POL": "https://ted.europa.eu/pl/notice/417336-2026/html",
+          "POR": "https://ted.europa.eu/pt/notice/417336-2026/html",
+          "RON": "https://ted.europa.eu/ro/notice/417336-2026/html",
+          "SLK": "https://ted.europa.eu/sk/notice/417336-2026/html",
+          "SLV": "https://ted.europa.eu/sl/notice/417336-2026/html",
+          "FIN": "https://ted.europa.eu/fi/notice/417336-2026/html",
+          "SWE": "https://ted.europa.eu/sv/notice/417336-2026/html"
+        }
+      },
+      "winner-name": {
+        "deu": [
+          "Josef Neite GmbH"
+        ]
+      },
+      "notice-title": {
+        "hun": "Németország – Ácsipari szerelési munka – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "lav": "Vācija – Namdaru izstrādājumu uzstādīšana – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "swe": "Tyskland – Timmer- och snickeriarbeten – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "gle": "An Ghearmáin – Carpentry installation work – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "ell": "Γερμανία – Εργασίες χονδροξυλουργικής και λεπτοξυλουργικής – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "spa": "Alemania – Carpintería y ebanistería – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "est": "Saksamaa – Puusepatoodete paigaldustööd – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "nld": "Duitsland – Timmer- en schrijnwerk – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "fin": "Saksa – Kirvesmiehen- ja puusepäntyöt – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "pol": "Niemcy – Roboty ciesielskie – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "hrv": "Njemačka – Tesarski radovi – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "ces": "Německo – Tesařské práce – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "dan": "Tyskland – Tømrer- og snedkerarbejde – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "ron": "Germania – Lucrări de dulgherie – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "por": "Alemanha – Instalação de artigos de carpintaria – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "slk": "Nemecko – Tesárske montážne práce – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "fra": "Allemagne – Travaux de charpenterie – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "mlt": "Il-Ġermanja – Xogħol ta’ stallazzjonijiet tal-mastrudaxxa – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "deu": "Deutschland – Zimmer- und Tischlerarbeiten – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "lit": "Vokietija – Dailidžių montuojamieji darbai – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "ita": "Germania – Carpenteria e falegnameria – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "bul": "Гepмaния – Дърводелски работи – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "slv": "Nemčija – Tesarska dela – Kita Prentzelstr. 6, 58095 Hagen, Innentüren",
+        "eng": "Germany – Carpentry installation work – Kita Prentzelstr. 6, 58095 Hagen, Innentüren"
+      },
+      "form-type": "result",
+      "buyer-identifier": [
+        "05914-31001-55"
+      ]
+    },
+    {
+      "winner-identifier": [
+        "t074618882"
+      ],
+      "publication-number": "417344-2026",
+      "classification-cpv": [
+        "71240000",
+        "71240000",
+        "71240000",
+        "71240000"
+      ],
+      "total-value-cur": [
+        "EUR"
+      ],
+      "publication-date": "2026-06-18+02:00",
+      "buyer-name": {
+        "deu": [
+          "Stadt Villingen-Schwenningen, RefBM - Zentrale Vergabestelle"
+        ]
+      },
+      "links": {
+        "xml": {
+          "MUL": "https://ted.europa.eu/en/notice/417344-2026/xml"
+        },
+        "pdf": {
+          "BUL": "https://ted.europa.eu/bg/notice/417344-2026/pdf",
+          "SPA": "https://ted.europa.eu/es/notice/417344-2026/pdf",
+          "CES": "https://ted.europa.eu/cs/notice/417344-2026/pdf",
+          "DAN": "https://ted.europa.eu/da/notice/417344-2026/pdf",
+          "DEU": "https://ted.europa.eu/de/notice/417344-2026/pdf",
+          "EST": "https://ted.europa.eu/et/notice/417344-2026/pdf",
+          "ELL": "https://ted.europa.eu/el/notice/417344-2026/pdf",
+          "ENG": "https://ted.europa.eu/en/notice/417344-2026/pdf",
+          "FRA": "https://ted.europa.eu/fr/notice/417344-2026/pdf",
+          "GLE": "https://ted.europa.eu/ga/notice/417344-2026/pdf",
+          "HRV": "https://ted.europa.eu/hr/notice/417344-2026/pdf",
+          "ITA": "https://ted.europa.eu/it/notice/417344-2026/pdf",
+          "LAV": "https://ted.europa.eu/lv/notice/417344-2026/pdf",
+          "LIT": "https://ted.europa.eu/lt/notice/417344-2026/pdf",
+          "HUN": "https://ted.europa.eu/hu/notice/417344-2026/pdf",
+          "MLT": "https://ted.europa.eu/mt/notice/417344-2026/pdf",
+          "NLD": "https://ted.europa.eu/nl/notice/417344-2026/pdf",
+          "POL": "https://ted.europa.eu/pl/notice/417344-2026/pdf",
+          "POR": "https://ted.europa.eu/pt/notice/417344-2026/pdf",
+          "RON": "https://ted.europa.eu/ro/notice/417344-2026/pdf",
+          "SLK": "https://ted.europa.eu/sk/notice/417344-2026/pdf",
+          "SLV": "https://ted.europa.eu/sl/notice/417344-2026/pdf",
+          "FIN": "https://ted.europa.eu/fi/notice/417344-2026/pdf",
+          "SWE": "https://ted.europa.eu/sv/notice/417344-2026/pdf"
+        },
+        "pdfs": {
+          "DEU": "https://ted.europa.eu/de/notice/417344-2026/pdfs"
+        },
+        "html": {
+          "BUL": "https://ted.europa.eu/bg/notice/-/detail/417344-2026",
+          "SPA": "https://ted.europa.eu/es/notice/-/detail/417344-2026",
+          "CES": "https://ted.europa.eu/cs/notice/-/detail/417344-2026",
+          "DAN": "https://ted.europa.eu/da/notice/-/detail/417344-2026",
+          "DEU": "https://ted.europa.eu/de/notice/-/detail/417344-2026",
+          "EST": "https://ted.europa.eu/et/notice/-/detail/417344-2026",
+          "ELL": "https://ted.europa.eu/el/notice/-/detail/417344-2026",
+          "ENG": "https://ted.europa.eu/en/notice/-/detail/417344-2026",
+          "FRA": "https://ted.europa.eu/fr/notice/-/detail/417344-2026",
+          "GLE": "https://ted.europa.eu/ga/notice/-/detail/417344-2026",
+          "HRV": "https://ted.europa.eu/hr/notice/-/detail/417344-2026",
+          "ITA": "https://ted.europa.eu/it/notice/-/detail/417344-2026",
+          "LAV": "https://ted.europa.eu/lv/notice/-/detail/417344-2026",
+          "LIT": "https://ted.europa.eu/lt/notice/-/detail/417344-2026",
+          "HUN": "https://ted.europa.eu/hu/notice/-/detail/417344-2026",
+          "MLT": "https://ted.europa.eu/mt/notice/-/detail/417344-2026",
+          "NLD": "https://ted.europa.eu/nl/notice/-/detail/417344-2026",
+          "POL": "https://ted.europa.eu/pl/notice/-/detail/417344-2026",
+          "POR": "https://ted.europa.eu/pt/notice/-/detail/417344-2026",
+          "RON": "https://ted.europa.eu/ro/notice/-/detail/417344-2026",
+          "SLK": "https://ted.europa.eu/sk/notice/-/detail/417344-2026",
+          "SLV": "https://ted.europa.eu/sl/notice/-/detail/417344-2026",
+          "FIN": "https://ted.europa.eu/fi/notice/-/detail/417344-2026",
+          "SWE": "https://ted.europa.eu/sv/notice/-/detail/417344-2026"
+        },
+        "htmlDirect": {
+          "BUL": "https://ted.europa.eu/bg/notice/417344-2026/html",
+          "SPA": "https://ted.europa.eu/es/notice/417344-2026/html",
+          "CES": "https://ted.europa.eu/cs/notice/417344-2026/html",
+          "DAN": "https://ted.europa.eu/da/notice/417344-2026/html",
+          "DEU": "https://ted.europa.eu/de/notice/417344-2026/html",
+          "EST": "https://ted.europa.eu/et/notice/417344-2026/html",
+          "ELL": "https://ted.europa.eu/el/notice/417344-2026/html",
+          "ENG": "https://ted.europa.eu/en/notice/417344-2026/html",
+          "FRA": "https://ted.europa.eu/fr/notice/417344-2026/html",
+          "GLE": "https://ted.europa.eu/ga/notice/417344-2026/html",
+          "HRV": "https://ted.europa.eu/hr/notice/417344-2026/html",
+          "ITA": "https://ted.europa.eu/it/notice/417344-2026/html",
+          "LAV": "https://ted.europa.eu/lv/notice/417344-2026/html",
+          "LIT": "https://ted.europa.eu/lt/notice/417344-2026/html",
+          "HUN": "https://ted.europa.eu/hu/notice/417344-2026/html",
+          "MLT": "https://ted.europa.eu/mt/notice/417344-2026/html",
+          "NLD": "https://ted.europa.eu/nl/notice/417344-2026/html",
+          "POL": "https://ted.europa.eu/pl/notice/417344-2026/html",
+          "POR": "https://ted.europa.eu/pt/notice/417344-2026/html",
+          "RON": "https://ted.europa.eu/ro/notice/417344-2026/html",
+          "SLK": "https://ted.europa.eu/sk/notice/417344-2026/html",
+          "SLV": "https://ted.europa.eu/sl/notice/417344-2026/html",
+          "FIN": "https://ted.europa.eu/fi/notice/417344-2026/html",
+          "SWE": "https://ted.europa.eu/sv/notice/417344-2026/html"
+        }
+      },
+      "winner-name": {
+        "deu": [
+          "Planungsbüro Westhauser GmbH & Co. KG"
+        ]
+      },
+      "buyer-country": [
+        "DEU"
+      ],
+      "notice-title": {
+        "hun": "Németország – Építészeti, mérnöki és tervezési szolgáltatások – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "lav": "Vācija – Arhitektūras, inženiertehniskie un plānošanas pakalpojumi – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "swe": "Tyskland – Arkitekt-, ingenjörs- och planeringstjänster – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "gle": "An Ghearmáin – Architectural, engineering and planning services – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "ell": "Γερμανία – Υπηρεσίες αρχιτέκτονα, μηχανικού και τεχνικού γραφείου – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "spa": "Alemania – Servicios de arquitectura, ingeniería y planificación – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "est": "Saksamaa – Arhitektuuri-, insener-tehnilise projekteerimise ja planeerimisteenused – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "nld": "Duitsland – Dienstverlening op het gebied van architectuur, bouwkunde en planning – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "fin": "Saksa – Arkkitehti-, insinööri- ja suunnittelupalvelut – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "pol": "Niemcy – Usługi architektoniczne, inżynieryjne i planowania – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "hrv": "Njemačka – Arhitektonske usluge, tehničke usluge i usluge planiranja – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "ces": "Německo – Architektonické, technické a plánovací služby – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "dan": "Tyskland – Arkitekt-, ingeniør- og planlægningsvirksomhed – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "ron": "Germania – Servicii de arhitectură, de inginerie şi de planificare – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "por": "Alemanha – Serviços de arquitectura, engenharia e planeamento – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "slk": "Nemecko – Architektonické, inžinierske a plánovacie služby – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "fra": "Allemagne – Services d'architecture, d'ingénierie et de planification – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "mlt": "Il-Ġermanja – Servizzi dwar l-arkitettura, l-inġinerija u l-ippjanar – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "deu": "Deutschland – Dienstleistungen von Architektur- und Ingenieurbüros sowie planungsbezogene Leistungen – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "lit": "Vokietija – Architektūros, inžinerijos ir planavimo paslaugos – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "ita": "Germania – Servizi architettonici, di ingegneria e pianificazione – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "bul": "Гepмaния – Архитектурни и инженерни услуги по изготвяне на планове и чертежи – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "slv": "Nemčija – Arhitekturne, inženirske in projektantske storitve – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen",
+        "eng": "Germany – Architectural, engineering and planning services – Generalsanierung Grundschule Hallerhöhe - Planungsleistungen"
+      },
+      "form-type": "result",
+      "buyer-identifier": [
+        "t07721822611"
+      ]
+    },
+    {
+      "publication-number": "417413-2026",
+      "total-value-cur": [
+        "EUR"
+      ],
+      "total-value": 0,
+      "buyer-country": [
+        "DEU"
+      ],
+      "winner-identifier": [
+        "DE293317752"
+      ],
+      "classification-cpv": [
+        "45421100",
+        "44221000",
+        "45212190",
+        "45421100",
+        "44221000",
+        "45212190"
+      ],
+      "publication-date": "2026-06-18+02:00",
+      "buyer-name": {
+        "deu": [
+          "Gemeinde Rosdorf"
+        ]
+      },
+      "links": {
+        "xml": {
+          "MUL": "https://ted.europa.eu/en/notice/417413-2026/xml"
+        },
+        "pdf": {
+          "BUL": "https://ted.europa.eu/bg/notice/417413-2026/pdf",
+          "SPA": "https://ted.europa.eu/es/notice/417413-2026/pdf",
+          "CES": "https://ted.europa.eu/cs/notice/417413-2026/pdf",
+          "DAN": "https://ted.europa.eu/da/notice/417413-2026/pdf",
+          "DEU": "https://ted.europa.eu/de/notice/417413-2026/pdf",
+          "EST": "https://ted.europa.eu/et/notice/417413-2026/pdf",
+          "ELL": "https://ted.europa.eu/el/notice/417413-2026/pdf",
+          "ENG": "https://ted.europa.eu/en/notice/417413-2026/pdf",
+          "FRA": "https://ted.europa.eu/fr/notice/417413-2026/pdf",
+          "GLE": "https://ted.europa.eu/ga/notice/417413-2026/pdf",
+          "HRV": "https://ted.europa.eu/hr/notice/417413-2026/pdf",
+          "ITA": "https://ted.europa.eu/it/notice/417413-2026/pdf",
+          "LAV": "https://ted.europa.eu/lv/notice/417413-2026/pdf",
+          "LIT": "https://ted.europa.eu/lt/notice/417413-2026/pdf",
+          "HUN": "https://ted.europa.eu/hu/notice/417413-2026/pdf",
+          "MLT": "https://ted.europa.eu/mt/notice/417413-2026/pdf",
+          "NLD": "https://ted.europa.eu/nl/notice/417413-2026/pdf",
+          "POL": "https://ted.europa.eu/pl/notice/417413-2026/pdf",
+          "POR": "https://ted.europa.eu/pt/notice/417413-2026/pdf",
+          "RON": "https://ted.europa.eu/ro/notice/417413-2026/pdf",
+          "SLK": "https://ted.europa.eu/sk/notice/417413-2026/pdf",
+          "SLV": "https://ted.europa.eu/sl/notice/417413-2026/pdf",
+          "FIN": "https://ted.europa.eu/fi/notice/417413-2026/pdf",
+          "SWE": "https://ted.europa.eu/sv/notice/417413-2026/pdf"
+        },
+        "pdfs": {
+          "DEU": "https://ted.europa.eu/de/notice/417413-2026/pdfs"
+        },
+        "html": {
+          "BUL": "https://ted.europa.eu/bg/notice/-/detail/417413-2026",
+          "SPA": "https://ted.europa.eu/es/notice/-/detail/417413-2026",
+          "CES": "https://ted.europa.eu/cs/notice/-/detail/417413-2026",
+          "DAN": "https://ted.europa.eu/da/notice/-/detail/417413-2026",
+          "DEU": "https://ted.europa.eu/de/notice/-/detail/417413-2026",
+          "EST": "https://ted.europa.eu/et/notice/-/detail/417413-2026",
+          "ELL": "https://ted.europa.eu/el/notice/-/detail/417413-2026",
+          "ENG": "https://ted.europa.eu/en/notice/-/detail/417413-2026",
+          "FRA": "https://ted.europa.eu/fr/notice/-/detail/417413-2026",
+          "GLE": "https://ted.europa.eu/ga/notice/-/detail/417413-2026",
+          "HRV": "https://ted.europa.eu/hr/notice/-/detail/417413-2026",
+          "ITA": "https://ted.europa.eu/it/notice/-/detail/417413-2026",
+          "LAV": "https://ted.europa.eu/lv/notice/-/detail/417413-2026",
+          "LIT": "https://ted.europa.eu/lt/notice/-/detail/417413-2026",
+          "HUN": "https://ted.europa.eu/hu/notice/-/detail/417413-2026",
+          "MLT": "https://ted.europa.eu/mt/notice/-/detail/417413-2026",
+          "NLD": "https://ted.europa.eu/nl/notice/-/detail/417413-2026",
+          "POL": "https://ted.europa.eu/pl/notice/-/detail/417413-2026",
+          "POR": "https://ted.europa.eu/pt/notice/-/detail/417413-2026",
+          "RON": "https://ted.europa.eu/ro/notice/-/detail/417413-2026",
+          "SLK": "https://ted.europa.eu/sk/notice/-/detail/417413-2026",
+          "SLV": "https://ted.europa.eu/sl/notice/-/detail/417413-2026",
+          "FIN": "https://ted.europa.eu/fi/notice/-/detail/417413-2026",
+          "SWE": "https://ted.europa.eu/sv/notice/-/detail/417413-2026"
+        },
+        "htmlDirect": {
+          "BUL": "https://ted.europa.eu/bg/notice/417413-2026/html",
+          "SPA": "https://ted.europa.eu/es/notice/417413-2026/html",
+          "CES": "https://ted.europa.eu/cs/notice/417413-2026/html",
+          "DAN": "https://ted.europa.eu/da/notice/417413-2026/html",
+          "DEU": "https://ted.europa.eu/de/notice/417413-2026/html",
+          "EST": "https://ted.europa.eu/et/notice/417413-2026/html",
+          "ELL": "https://ted.europa.eu/el/notice/417413-2026/html",
+          "ENG": "https://ted.europa.eu/en/notice/417413-2026/html",
+          "FRA": "https://ted.europa.eu/fr/notice/417413-2026/html",
+          "GLE": "https://ted.europa.eu/ga/notice/417413-2026/html",
+          "HRV": "https://ted.europa.eu/hr/notice/417413-2026/html",
+          "ITA": "https://ted.europa.eu/it/notice/417413-2026/html",
+          "LAV": "https://ted.europa.eu/lv/notice/417413-2026/html",
+          "LIT": "https://ted.europa.eu/lt/notice/417413-2026/html",
+          "HUN": "https://ted.europa.eu/hu/notice/417413-2026/html",
+          "MLT": "https://ted.europa.eu/mt/notice/417413-2026/html",
+          "NLD": "https://ted.europa.eu/nl/notice/417413-2026/html",
+          "POL": "https://ted.europa.eu/pl/notice/417413-2026/html",
+          "POR": "https://ted.europa.eu/pt/notice/417413-2026/html",
+          "RON": "https://ted.europa.eu/ro/notice/417413-2026/html",
+          "SLK": "https://ted.europa.eu/sk/notice/417413-2026/html",
+          "SLV": "https://ted.europa.eu/sl/notice/417413-2026/html",
+          "FIN": "https://ted.europa.eu/fi/notice/417413-2026/html",
+          "SWE": "https://ted.europa.eu/sv/notice/417413-2026/html"
+        }
+      },
+      "winner-name": {
+        "deu": [
+          "VORNDRAN Metallbau GmbH & Co. KG"
+        ]
+      },
+      "notice-title": {
+        "hun": "Németország – Ajtók, ablakok és kapcsolódó tartozékok beszerelése – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "lav": "Vācija – Durvju un logu, un to saistīto komponentu uzstādīšana – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "swe": "Tyskland – Montering av dörrar, fönster och tillhörande element – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "gle": "An Ghearmáin – Installation of doors and windows and related components – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "ell": "Γερμανία – Τοποθέτηση θυρών, παραθύρων και συναφών στοιχείων – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "spa": "Alemania – Instalación de puertas, ventanas y elementos conexos – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "est": "Saksamaa – Uste ja akende ning nendega seotud osade paigaldamine – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "nld": "Duitsland – Plaatsen van deuren en ramen en bijbehorende elementen – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "fin": "Saksa – Ovien, ikkunoiden ja niihin liittyvien osien asennustyöt – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "pol": "Niemcy – Instalowanie drzwi i okien, i podobnych elementów – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "hrv": "Njemačka – Ugradnja vrata i prozora i srodnih elemenata – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "ces": "Německo – Instalace a montáž dveří a oken a souvisejících výrobků – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "dan": "Tyskland – Isætning af døre og vinduer og hermed beslægtede komponenter – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "ron": "Germania – Instalare de uşi, de ferestre şi de elemente conexe – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "por": "Alemanha – Instalação de portas e janelas e de componentes afins – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "slk": "Nemecko – Montáž dverí a okien a súvisiacich súčastí – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "fra": "Allemagne – Pose de portes et de fenêtres et d'éléments accessoires – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "mlt": "Il-Ġermanja – Stallazzjoni ta’ bibien u twieqi u l-komponenti relatati – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "deu": "Deutschland – Einbau von Türen und Fenstern sowie Zubehör – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "lit": "Vokietija – Durų ir langų bei susijusių elementų montavimas – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "ita": "Germania – Installazione di porte, finestre e componenti connesse – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "bul": "Гepмaния – Монтажни работи на врати, прозорци и техните каси и прагове – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "slv": "Nemčija – Vgradnja vrat, oken in pripadajočih delov – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster",
+        "eng": "Germany – Installation of doors and windows and related components – Teilneubau Heinrich-Grupe-Schule 37124 Rosdorf - Fenster Außentüren Innentüren Vorhangfassade Sonnenschutz Tischlerarbeiten Fensterbauarbeiten Aluminiumfenster"
+      },
+      "form-type": "result",
+      "buyer-identifier": [
+        "031590029029-0-18"
+      ]
+    }
+  ],
+  "totalNoticeCount": 6027,
+  "timedOut": false
+}

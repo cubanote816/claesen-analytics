@@ -9,11 +9,21 @@ use Illuminate\Validation\ValidationException;
 use Modules\FieldOps\Filament\Resources\LuminaireResource;
 use Modules\FieldOps\Filament\Support\FieldOpsBreadcrumbs;
 use Modules\FieldOps\Models\LuminaireFrame;
+use Modules\FieldOps\Models\LuminairePosition;
 use Modules\FieldOps\Models\LuminaireType;
+use Modules\FieldOps\Services\FrameTerrainService;
 
 class EditLuminaire extends EditRecord
 {
     protected static string $resource = LuminaireResource::class;
+
+    protected bool $hasTerrainOverride = false;
+
+    protected ?int $pendingTerrainOverrideId = null;
+
+    protected bool $frameChanged = false;
+
+    protected int $versionBeforeSave = 1;
 
     // See ViewLuminaire::getResourceBreadcrumbs() / FieldOpsBreadcrumbs docblock.
     public function getResourceBreadcrumbs(): array
@@ -61,14 +71,25 @@ class EditLuminaire extends EditRecord
 
             $data['structure_id'] = $structure?->id;
             $data['terrain_id'] = $terrain?->id;
-            $data['complex_id'] = $terrain?->complex_id;
+            $data['complex_id'] = $structure?->complex_id ?? $terrain?->complex_id;
         }
+
+        $data['terrain_override_id'] = $this->getRecord()->position?->terrain_id;
 
         return $data;
     }
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $this->versionBeforeSave = (int) ($this->record->version ?? 1);
+        $this->hasTerrainOverride = array_key_exists('terrain_override_id', $data);
+        $this->pendingTerrainOverrideId = ($data['terrain_override_id'] ?? null) !== null && $data['terrain_override_id'] !== ''
+            ? (int) $data['terrain_override_id']
+            : null;
+        unset($data['terrain_override_id']);
+
+        $this->frameChanged = isset($data['luminaire_frame_id'])
+            && (int) $data['luminaire_frame_id'] !== (int) $this->record->luminaire_frame_id;
         // The installed product can only change via the "Replace luminaire" action
         // (ViewLuminaire), which correctly creates a new Luminaire row, retires this
         // one and records maintenance atomically (CLA-265). The Edit form UI locks
@@ -112,5 +133,36 @@ class EditLuminaire extends EditRecord
         }
 
         return $data;
+    }
+
+    protected function afterSave(): void
+    {
+        if (! $this->record->luminaire_position_id) {
+            return;
+        }
+
+        if ($this->hasTerrainOverride) {
+            $position = LuminairePosition::find($this->record->luminaire_position_id);
+            if ($position) {
+                $previous = $position->terrain_id !== null ? (int) $position->terrain_id : null;
+                if ($previous !== $this->pendingTerrainOverrideId) {
+                    $position->forceFill(['terrain_id' => $this->pendingTerrainOverrideId])->save();
+                    $this->record->bumpVersionIfUnchanged($this->versionBeforeSave);
+                }
+            }
+
+            return;
+        }
+
+        if ($this->frameChanged) {
+            $position = LuminairePosition::find($this->record->luminaire_position_id);
+            if ($position) {
+                $previous = $position->terrain_id;
+                app(FrameTerrainService::class)->pruneInvalidPositionTerrain($position);
+                if ($position->fresh()?->terrain_id !== $previous) {
+                    $this->record->bumpVersionIfUnchanged($this->versionBeforeSave);
+                }
+            }
+        }
     }
 }

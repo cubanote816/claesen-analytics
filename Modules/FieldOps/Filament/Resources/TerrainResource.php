@@ -3,8 +3,8 @@
 namespace Modules\FieldOps\Filament\Resources;
 
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -18,14 +18,17 @@ use Filament\Forms\Components\ViewField;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Modules\FieldOps\Filament\Resources\Terrains\Pages\CreateTerrain;
 use Modules\FieldOps\Filament\Resources\Terrains\Pages\EditTerrain;
@@ -36,7 +39,6 @@ use Modules\FieldOps\Filament\Resources\Terrains\RelationManagers\StructuresRela
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Models\TerrainType;
-use Filament\Schemas\Components\Utilities\Set;
 
 class TerrainResource extends Resource
 {
@@ -87,101 +89,101 @@ class TerrainResource extends Resource
         return $schema
             ->columns(1)
             ->components([
-            Section::make()
-                ->columnSpanFull()
-                ->extraAttributes(['class' => 'relative z-30'])
-                ->schema([
-                // Single field in the admin's current locale (app()->getLocale(),
-                // set per-request by SetPanelLocale) — HasAiTranslations
-                // auto-translates to the other 3 canonical locales on save.
-                TextInput::make('name')
-                    ->label(__('fieldops::resource.terrains.fields.name'))
-                    ->required(),
-                Select::make('complex_id')
-                    ->label(__('fieldops::resource.terrains.fields.complex'))
-                    ->options(Complex::orderBy('name')->pluck('name', 'id'))
-                    ->searchable()
-                    ->live()
-                    ->afterStateUpdated(function (Set $set, $state): void {
-                        $location = static::resolveLocationDefaults($state ? (int) $state : null);
-                        $set('map_center_lat', $location['lat']);
-                        $set('map_center_lng', $location['lng']);
-                        $set('lat', $location['lat']);
-                        $set('lng', $location['lng']);
-                    })
-                    ->default(fn () => request()->integer('complex_id') ?: null)
-                    ->required(),
-                Select::make('terrain_type_id')
-                    ->label(__('fieldops::resource.terrains.fields.terrain_type'))
-                    ->options(TerrainType::all()->mapWithKeys(fn ($t) => [
-                        $t->id => $t->getTranslation('type', app()->getLocale(), false)
-                            ?: $t->getTranslation('type', 'nl', false),
-                    ]))
-                    ->searchable()
-                    ->extraFieldWrapperAttributes(['class' => 'relative z-50'])
-                    ->live()
-                    ->afterStateHydrated(function (Set $set, $state): void {
-                        $set('terrain_pin_variant', static::resolveTerrainPinVariant($state ? (int) $state : null));
-                    })
-                    ->afterStateUpdated(function (Set $set, $state): void {
-                        $set('terrain_pin_variant', static::resolveTerrainPinVariant($state ? (int) $state : null));
-                    })
-                    ->nullable(),
-            ])->columns(3),
-            Section::make()
-                ->columnSpanFull()
-                ->extraAttributes(['class' => 'relative z-10'])
-                ->schema([
-                Hidden::make('lat')
-                    ->default($locationDefaults['lat']),
-                Hidden::make('lng')
-                    ->default($locationDefaults['lng']),
-                Hidden::make('map_center_lat')
-                    ->dehydrated(false)
-                    ->default($locationDefaults['lat']),
-                Hidden::make('map_center_lng')
-                    ->dehydrated(false)
-                    ->default($locationDefaults['lng']),
-                Hidden::make('terrain_pin_variant')
-                    ->dehydrated(false)
-                    ->default($defaultPinVariant),
-                ViewField::make('location_map')
-                    ->hiddenLabel()
-                    ->dehydrated(false)
-                    ->view('fieldops::filament.forms.terrain-location-picker')
-                    ->viewData([
-                        'complexLabel' => $locationDefaults['complex_label'],
-                        'defaultLat' => $locationDefaults['lat'],
-                        'defaultLng' => $locationDefaults['lng'],
-                        'defaultZoom' => $locationDefaults['zoom'],
-                        'latInputId' => 'form.lat',
-                        'lngInputId' => 'form.lng',
-                        'centerLatInputId' => 'form.map_center_lat',
-                        'centerLngInputId' => 'form.map_center_lng',
-                        'variantInputId' => 'form.terrain_pin_variant',
-                        'pinVariants' => $terrainPinVariants,
-                        'defaultPinVariant' => $defaultPinVariant,
-                    ])
-                    ->columnSpanFull(),
-            ])->columns(1),
-            Section::make(__('fieldops::resource.media.section_label'))
-                ->columnSpanFull()
-                ->schema([
-                SpatieMediaLibraryFileUpload::make('photos')
-                    ->label(__('fieldops::resource.media.photos'))
-                    ->collection('photos')
-                    ->image()
-                    ->multiple()
-                    ->maxSize(10240)
-                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp']),
-                SpatieMediaLibraryFileUpload::make('documents')
-                    ->label(__('fieldops::resource.media.documents'))
-                    ->collection('documents')
-                    ->multiple()
-                    ->maxSize(20480)
-                    ->acceptedFileTypes(['application/pdf']),
-            ])->collapsible()->collapsed(),
-        ]);
+                Section::make()
+                    ->columnSpanFull()
+                    ->extraAttributes(['class' => 'relative z-30'])
+                    ->schema([
+                        // Single field in the admin's current locale (app()->getLocale(),
+                        // set per-request by SetPanelLocale) — HasAiTranslations
+                        // auto-translates to the other 3 canonical locales on save.
+                        TextInput::make('name')
+                            ->label(__('fieldops::resource.terrains.fields.name'))
+                            ->required(),
+                        Select::make('complex_id')
+                            ->label(__('fieldops::resource.terrains.fields.complex'))
+                            ->options(Complex::orderBy('name')->pluck('name', 'id'))
+                            ->searchable()
+                            ->live()
+                            ->afterStateUpdated(function (Set $set, $state): void {
+                                $location = static::resolveLocationDefaults($state ? (int) $state : null);
+                                $set('map_center_lat', $location['lat']);
+                                $set('map_center_lng', $location['lng']);
+                                $set('lat', $location['lat']);
+                                $set('lng', $location['lng']);
+                            })
+                            ->default(fn () => request()->integer('complex_id') ?: null)
+                            ->required(),
+                        Select::make('terrain_type_id')
+                            ->label(__('fieldops::resource.terrains.fields.terrain_type'))
+                            ->options(TerrainType::all()->mapWithKeys(fn ($t) => [
+                                $t->id => $t->getTranslation('type', app()->getLocale(), false)
+                                    ?: $t->getTranslation('type', 'nl', false),
+                            ]))
+                            ->searchable()
+                            ->extraFieldWrapperAttributes(['class' => 'relative z-50'])
+                            ->live()
+                            ->afterStateHydrated(function (Set $set, $state): void {
+                                $set('terrain_pin_variant', static::resolveTerrainPinVariant($state ? (int) $state : null));
+                            })
+                            ->afterStateUpdated(function (Set $set, $state): void {
+                                $set('terrain_pin_variant', static::resolveTerrainPinVariant($state ? (int) $state : null));
+                            })
+                            ->nullable(),
+                    ])->columns(3),
+                Section::make()
+                    ->columnSpanFull()
+                    ->extraAttributes(['class' => 'relative z-10'])
+                    ->schema([
+                        Hidden::make('lat')
+                            ->default($locationDefaults['lat']),
+                        Hidden::make('lng')
+                            ->default($locationDefaults['lng']),
+                        Hidden::make('map_center_lat')
+                            ->dehydrated(false)
+                            ->default($locationDefaults['lat']),
+                        Hidden::make('map_center_lng')
+                            ->dehydrated(false)
+                            ->default($locationDefaults['lng']),
+                        Hidden::make('terrain_pin_variant')
+                            ->dehydrated(false)
+                            ->default($defaultPinVariant),
+                        ViewField::make('location_map')
+                            ->hiddenLabel()
+                            ->dehydrated(false)
+                            ->view('fieldops::filament.forms.terrain-location-picker')
+                            ->viewData([
+                                'complexLabel' => $locationDefaults['complex_label'],
+                                'defaultLat' => $locationDefaults['lat'],
+                                'defaultLng' => $locationDefaults['lng'],
+                                'defaultZoom' => $locationDefaults['zoom'],
+                                'latInputId' => 'form.lat',
+                                'lngInputId' => 'form.lng',
+                                'centerLatInputId' => 'form.map_center_lat',
+                                'centerLngInputId' => 'form.map_center_lng',
+                                'variantInputId' => 'form.terrain_pin_variant',
+                                'pinVariants' => $terrainPinVariants,
+                                'defaultPinVariant' => $defaultPinVariant,
+                            ])
+                            ->columnSpanFull(),
+                    ])->columns(1),
+                Section::make(__('fieldops::resource.media.section_label'))
+                    ->columnSpanFull()
+                    ->schema([
+                        SpatieMediaLibraryFileUpload::make('photos')
+                            ->label(__('fieldops::resource.media.photos'))
+                            ->collection('photos')
+                            ->image()
+                            ->multiple()
+                            ->maxSize(10240)
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp']),
+                        SpatieMediaLibraryFileUpload::make('documents')
+                            ->label(__('fieldops::resource.media.documents'))
+                            ->collection('documents')
+                            ->multiple()
+                            ->maxSize(20480)
+                            ->acceptedFileTypes(['application/pdf']),
+                    ])->collapsible()->collapsed(),
+            ]);
     }
 
     public static function infolist(Schema $schema): Schema
@@ -194,6 +196,10 @@ class TerrainResource extends Resource
                     'name' => $record->getTranslation('name', app()->getLocale(), false)
                         ?: $record->getTranslation('name', 'nl', false)
                         ?: '#'.$record->id,
+                    'chips' => $record->isArchived() ? [[
+                        'label' => __('fieldops::resource.terrains.status.archived'),
+                        'color' => 'warning',
+                    ]] : [],
                     'facts' => array_values(array_filter([
                         [
                             'label' => __('fieldops::resource.terrains.fields.terrain_type'),
@@ -437,8 +443,7 @@ class TerrainResource extends Resource
             ->columns([
                 TextColumn::make('name')
                     ->label(__('fieldops::resource.terrains.fields.name'))
-                    ->getStateUsing(fn ($record) =>
-                        $record->getTranslation('name', app()->getLocale(), false)
+                    ->getStateUsing(fn ($record) => $record->getTranslation('name', app()->getLocale(), false)
                         ?: $record->getTranslation('name', 'nl', false)
                     )
                     ->searchable(),
@@ -448,8 +453,7 @@ class TerrainResource extends Resource
                     ->sortable(),
                 TextColumn::make('terrainType.type')
                     ->label(__('fieldops::resource.terrains.fields.terrain_type'))
-                    ->getStateUsing(fn ($record) =>
-                        $record->terrainType?->getTranslation('type', app()->getLocale(), false)
+                    ->getStateUsing(fn ($record) => $record->terrainType?->getTranslation('type', app()->getLocale(), false)
                         ?: $record->terrainType?->getTranslation('type', 'nl', false)
                     )
                     ->badge()
@@ -458,6 +462,13 @@ class TerrainResource extends Resource
                     ->label(__('fieldops::resource.terrains.fields.structures_count'))
                     ->counts('structures')
                     ->sortable(),
+                TextColumn::make('archived_at')
+                    ->label(__('fieldops::resource.terrains.fields.status'))
+                    ->badge()
+                    ->getStateUsing(fn (Terrain $record): string => $record->isArchived()
+                        ? __('fieldops::resource.terrains.status.archived')
+                        : __('fieldops::resource.terrains.status.active'))
+                    ->color(fn (Terrain $record): string => $record->isArchived() ? 'warning' : 'success'),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -468,11 +479,42 @@ class TerrainResource extends Resource
                     ->label(__('fieldops::resource.terrains.fields.complex'))
                     ->options(Complex::orderBy('name')->pluck('name', 'id'))
                     ->searchable(),
+                TernaryFilter::make('archived')
+                    ->label(__('fieldops::resource.terrains.filters.archived'))
+                    ->placeholder(__('fieldops::resource.terrains.filters.all'))
+                    ->trueLabel(__('fieldops::resource.terrains.filters.archived_only'))
+                    ->falseLabel(__('fieldops::resource.terrains.filters.active_only'))
+                    ->default(false)
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->whereNotNull('archived_at'),
+                        false: fn (Builder $query): Builder => $query->whereNull('archived_at'),
+                        blank: fn (Builder $query): Builder => $query,
+                    ),
                 TrashedFilter::make(),
             ])
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
+                Action::make('archive')
+                    ->label(__('fieldops::resource.terrains.actions.archive'))
+                    ->icon('heroicon-o-archive-box')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->visible(fn (Terrain $record): bool => ! $record->trashed() && ! $record->isArchived() && (auth()->user()?->can('update', $record) ?? false))
+                    ->action(function (Terrain $record): void {
+                        Gate::authorize('update', $record);
+                        $record->forceFill(['archived_at' => now()])->save();
+                    }),
+                Action::make('restoreArchive')
+                    ->label(__('fieldops::resource.terrains.actions.restore_archive'))
+                    ->icon('heroicon-o-archive-box-arrow-down')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->visible(fn (Terrain $record): bool => ! $record->trashed() && $record->isArchived() && (auth()->user()?->can('update', $record) ?? false))
+                    ->action(function (Terrain $record): void {
+                        Gate::authorize('update', $record);
+                        $record->forceFill(['archived_at' => null])->save();
+                    }),
                 RestoreAction::make(),
             ])
             ->toolbarActions([
@@ -503,10 +545,10 @@ class TerrainResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index'  => ListTerrains::route('/'),
+            'index' => ListTerrains::route('/'),
             'create' => CreateTerrain::route('/create'),
-            'view'   => ViewTerrain::route('/{record}'),
-            'edit'   => EditTerrain::route('/{record}/edit'),
+            'view' => ViewTerrain::route('/{record}'),
+            'edit' => EditTerrain::route('/{record}/edit'),
         ];
     }
 }

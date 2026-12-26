@@ -42,6 +42,10 @@ return [
         'updated_at'       => 'Updated At',
         // Audience
         'audience_type'            => 'Audience Type',
+        'manual_prospects'         => 'Recipients',
+        'manual_prospects_helper'  => 'Search by club name or email. Only subscribed contacts with an email are listed.',
+        'manual_prospects_invalid' => 'The selection contains an invalid or unknown contact. Pick contacts from the list.',
+        'audience_recipients'      => 'Current audience size',
         'segment_operator'         => 'Rule Combination',
         'segment_operator_and'     => 'Match ALL rules (AND)',
         'segment_operator_or'      => 'Match ANY rule (OR)',
@@ -84,7 +88,7 @@ return [
         'followup_delay_helper'    => 'e.g. 24 = 1 day, 72 = 3 days',
         // Scheduling
         'scheduled_at'        => 'Schedule send (optional)',
-        'scheduled_at_helper' => 'Leave empty to send immediately after approval. Time is Europe/Brussels.',
+        'scheduled_at_helper' => 'Leave empty to send manually with "Send now" once approved. Time is Europe/Brussels.',
         'timezone'            => 'Timezone',
     ],
 
@@ -120,6 +124,8 @@ return [
         'add_variable'             => 'Add variable',
         'submit_review'            => 'Submit for Review',
         'approve'                  => 'Approve',
+        'send_now'                 => 'Send now',
+        'send_now_confirm'         => 'This emails the whole audience right now and cannot be undone.',
         'cancel'                   => 'Cancel Campaign',
         'cancel_confirm'           => 'This action cannot be undone. The campaign will be permanently cancelled.',
         'add_rule'                 => 'Add rule',
@@ -127,6 +133,7 @@ return [
         'view_full_content'        => 'View full content',
         'full_content_modal_title' => 'Full Email Content',
         'close'                    => 'Close',
+        'view_campaign'            => 'View campaign',
     ],
 
     'options' => [
@@ -141,10 +148,32 @@ return [
         'template_saved'                    => 'Template successfully saved.',
         'submitted_review'                  => 'Campaign submitted for review.',
         'approved'                          => 'Campaign approved and ready to send.',
+        'sent_now'                          => 'Sending in the background',
+        'sent_now_body'                     => 'You can keep working; we will let you know when it finishes.',
+        'send_now_unavailable'              => 'This campaign can no longer be sent now: it was already claimed or changed.',
+        'send_now_failed'                   => 'The campaign could not be queued. It is still approved; try again later.',
+        'approve_failed'                    => 'The campaign could not be approved.',
         'cancelled'                         => 'Campaign has been cancelled.',
-        'audience_preview'                  => 'Estimated audience: :count prospects',
+        'campaign_finished_title'           => ':description finished',
+        'campaign_failed_title'             => ':description failed',
+        'campaign_finished_body'            => 'Sent: :sent · Failed: :failed · Skipped: :skipped',
         'segment_error'                     => 'Segment configuration error',
         'template_invalid_pref_category'    => 'Template has an invalid preference category',
+    ],
+
+    'preview' => [
+        'heading'        => 'Audience preview',
+        'total'          => ':count recipients',
+        'more'           => '… and :count more',
+        'note'           => 'Send-time checks can still skip a few contacts: category opt-outs and suppressed addresses.',
+        'empty'          => 'No recipients match this audience.',
+        'club'           => 'Club',
+        'sport'          => 'Sport',
+        'federation'     => 'Federation',
+        'region'         => 'Region',
+        'language'       => 'Language',
+        'contact_person' => 'Contact person',
+        'emails'         => 'Email(s)',
     ],
 
     'metrics' => [

@@ -9,8 +9,10 @@ class StructureTypeResource extends JsonResource
     public function toArray($request): array
     {
         return [
-            'id'   => $this->id,
+            'id' => $this->id,
             'name' => $this->getTranslations('name'),
+            'code' => $this->code,
+            'pin_color' => $this->pin_color,
         ];
     }
 }

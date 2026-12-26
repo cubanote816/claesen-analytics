@@ -1,0 +1,28 @@
+{"question": "I can't find the button to send my newsletter, where did it go?", "expected": ["Mailing:en:faq"], "source": "draft-holdout"}
+{"question": "How do I try two different subject lines before mailing everybody?", "expected": ["Mailing:en:ab-test"], "source": "draft-holdout"}
+{"question": "Which prospects should sales call because they keep clicking on our mails?", "expected": ["Mailing:en:hot-leads"], "source": "draft-holdout"}
+{"question": "Can I send the mailing tomorrow at 8 in the morning instead of right now?", "expected": ["Mailing:en:scheduling"], "source": "draft-holdout"}
+{"question": "New colleague never got the mail to choose a password", "expected": ["Core:en:activation", "Core:en:action-user-resendActivationEmail"], "source": "draft-holdout"}
+{"question": "Where can I see who changed something in the platform last week?", "expected": ["Core:en:audit-log"], "source": "draft-holdout"}
+{"question": "It says my session has expired and I lost what I typed", "expected": ["Core:en:session-expired"], "source": "draft-holdout"}
+{"question": "I changed the opening hours but the website still shows the old ones", "expected": ["Website:en:publishing"], "source": "draft-holdout"}
+{"question": "A visitor asked us to delete all their personal data. How do I do that?", "expected": ["Website:en:action-consultation-request-erase"], "source": "draft-holdout"}
+{"question": "Where do I check the automatic translations before they go live?", "expected": ["Website:en:translation-review"], "source": "draft-holdout"}
+{"question": "How often does every running project have to be inspected?", "expected": ["Safety:en:compliance"], "source": "draft-holdout"}
+{"question": "The PDF of an inspection came out broken, can I generate it again?", "expected": ["Safety:en:action-inspection-regenerate_pdf"], "source": "draft-holdout"}
+{"question": "What do project managers use on their phone to answer the safety questions?", "expected": ["Safety:en:safety-app"], "source": "draft-holdout"}
+{"question": "How much money did we spend on AI this month?", "expected": ["Intelligence:en:ai-usage"], "source": "draft-holdout"}
+{"question": "When am I allowed to close the month?", "expected": ["Intelligence:en:month-close"], "source": "draft-holdout"}
+{"question": "The Cafca figures look old, when was the data last refreshed?", "expected": ["Intelligence:en:mirror-sync"], "source": "draft-holdout"}
+{"question": "A billing alert turns out to be a false alarm, what do I do with it?", "expected": ["Intelligence:en:alert-workflow"], "source": "draft-holdout"}
+{"question": "The technician finished the job but his report is incomplete, can I send it back?", "expected": ["FieldOps:en:action-fo-maintenance-work-order-returnForCorrection"], "source": "draft-holdout"}
+{"question": "How do I swap a broken lamp for a new one on the same pole?", "expected": ["FieldOps:en:action-luminaire-replaceLuminaire"], "source": "draft-holdout"}
+{"question": "Photo recognition suggested a lamp that wasn't in our list. What is the AI suggestion label?", "expected": ["FieldOps:en:ai-verification"], "source": "draft-holdout"}
+{"question": "How can I set up maintenance that comes back every year?", "expected": ["FieldOps:en:maintenance-plans"], "source": "draft-holdout"}
+{"question": "Someone lost their phone, how do I log them out everywhere?", "expected": ["BertelsUsers:en:action-bertels-user-revokeSessions"], "source": "draft-holdout"}
+{"question": "Why can't I change how a Bertels user signs in?", "expected": ["BertelsUsers:en:account-types"], "source": "draft-holdout"}
+{"question": "Why can't I add a new employee by hand?", "expected": ["Employee:en:erp"], "source": "draft-holdout"}
+{"question": "How do I see how many hours someone worked in March?", "expected": ["Employee:en:hours"], "source": "draft-holdout"}
+{"question": "The AI profile won't refresh and says the limit was reached", "expected": ["Employee:en:action-employee-refreshAi"], "source": "draft-holdout"}
+{"question": "When are the efficiency scores of the projects updated?", "expected": ["Performance:en:schedule"], "source": "draft-holdout"}
+{"question": "I started an AI analysis on a project but nothing shows up", "expected": ["Performance:en:project-insights"], "source": "draft-holdout"}

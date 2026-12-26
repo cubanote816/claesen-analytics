@@ -11,7 +11,7 @@ use Spatie\Translatable\HasTranslations;
 
 class TerrainType extends Model
 {
-    use HasFactory, SoftDeletes, HasTranslations, HasAiTranslations;
+    use HasAiTranslations, HasFactory, HasTranslations, SoftDeletes;
 
     protected $table = 'fo_terrain_types';
 
@@ -22,7 +22,19 @@ class TerrainType extends Model
         return ['type'];
     }
 
-    protected $fillable = ['type', 'code', 'pin_color', 'ai_translation_status'];
+    protected $fillable = [
+        'type',
+        'code',
+        'pin_color',
+        'default_length_m',
+        'default_width_m',
+        'ai_translation_status',
+    ];
+
+    protected $casts = [
+        'default_length_m' => 'float',
+        'default_width_m' => 'float',
+    ];
 
     protected static function newFactory(): TerrainTypeFactory
     {

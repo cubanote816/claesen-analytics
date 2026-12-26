@@ -1,0 +1,13 @@
+{
+    "candidates": [
+        {
+            "content": {
+                "parts": [
+                    {
+                        "text": "{\"site_type\":{\"value\":\"sports_facility\",\"evidence\":\"sports facility renovation project\"},\"brands\":[{\"brand\":\"Musco\",\"evidence\":\"Musco Lighting fixtures are required\"},{\"brand\":\"Philips\",\"evidence\":\"Philips fixtures are also approved for this tender\"}],\"mandatory_requirements\":[{\"requirement\":\"VCA certification\",\"evidence\":\"valid VCA certification\"}],\"services\":[{\"capability_key\":\"sports_field_lighting\",\"evidence\":\"Sports field lighting installation\"}],\"execution_country\":{\"value\":\"BE\",\"evidence\":\"located in Ghent, Belgium\"},\"submission_deadline\":{\"value\":\"2026-11-01\",\"evidence\":\"submission deadline of 2026-11-01\"}}"
+                    }
+                ]
+            }
+        }
+    ]
+}

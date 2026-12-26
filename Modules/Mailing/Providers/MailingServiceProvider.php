@@ -33,6 +33,8 @@ class MailingServiceProvider extends ServiceProvider
 
         Gate::policy(Campaign::class, CampaignPolicy::class);
 
+        \Livewire\Livewire::component('campaign-progress-watcher', \Modules\Mailing\Livewire\CampaignProgressWatcher::class);
+
         // Register Microsoft Graph Mail Driver
         \Illuminate\Support\Facades\Mail::extend('microsoft-graph', function (array $config) {
             return new \Modules\Mailing\Mail\Transport\MicrosoftGraphTransport(
@@ -73,6 +75,7 @@ class MailingServiceProvider extends ServiceProvider
             \Modules\Mailing\Console\DispatchFollowUpsCommand::class,
             \Modules\Mailing\Console\CheckDeliverabilityAlertsCommand::class,
             \Modules\Mailing\Console\BackfillPreferenceSnapshotsCommand::class,
+            \Modules\Mailing\Console\ScoreEngagementCommand::class,
         ]);
     }
 
@@ -88,6 +91,8 @@ class MailingServiceProvider extends ServiceProvider
             $schedule->command('mailing:ab-select-winner')->everyFiveMinutes()->withoutOverlapping();
             $schedule->command('mailing:dispatch-followups')->everyFiveMinutes()->withoutOverlapping();
             $schedule->command('mailing:check-deliverability-alerts')->everyThirtyMinutes()->withoutOverlapping();
+            // CLA-712: daily engagement scores for the hot leads list.
+            $schedule->command('mailing:score-engagement')->dailyAt('06:00')->withoutOverlapping();
         });
     }
 

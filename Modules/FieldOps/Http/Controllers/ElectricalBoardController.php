@@ -2,20 +2,25 @@
 
 namespace Modules\FieldOps\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Modules\FieldOps\Exceptions\OptimisticVersionConflictException;
 use Modules\FieldOps\Http\Requests\StoreElectricalBoardRequest;
 use Modules\FieldOps\Http\Requests\UpdateElectricalBoardRequest;
 use Modules\FieldOps\Http\Resources\ElectricalBoardResource;
 use Modules\FieldOps\Models\ElectricalBoard;
 use Modules\FieldOps\Services\FieldOpsTenantService;
+use Modules\FieldOps\Support\FieldOpsIdempotency;
+use Modules\FieldOps\Support\FieldOpsPagination;
 
 class ElectricalBoardController extends Controller
 {
     private const RELATIONS = ['electricalBoardType', 'complexes', 'terrains', 'structures', 'createdBy', 'media'];
 
-    public function index(Request $request): \Illuminate\Http\JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $boards = app(FieldOpsTenantService::class)
             ->scopeForUser(ElectricalBoard::query(), $request->user(), ElectricalBoard::class)
@@ -25,10 +30,11 @@ class ElectricalBoardController extends Controller
         return response()->json([
             'success' => true,
             'data' => ElectricalBoardResource::collection($boards),
+            'meta' => FieldOpsPagination::meta($boards),
         ]);
     }
 
-    public function show(ElectricalBoard $electricalBoard): \Illuminate\Http\JsonResponse
+    public function show(ElectricalBoard $electricalBoard): JsonResponse
     {
         $electricalBoard->load(self::RELATIONS);
 
@@ -38,7 +44,7 @@ class ElectricalBoardController extends Controller
         ]);
     }
 
-    public function store(StoreElectricalBoardRequest $request): \Illuminate\Http\JsonResponse
+    public function store(StoreElectricalBoardRequest $request): JsonResponse
     {
         $validated = $request->validated();
         $pivotIds = collect($validated)->only(['complex_ids', 'terrain_ids', 'structure_ids']);
@@ -71,33 +77,58 @@ class ElectricalBoardController extends Controller
         ], 201);
     }
 
-    public function update(UpdateElectricalBoardRequest $request, ElectricalBoard $electricalBoard): \Illuminate\Http\JsonResponse
+    public function update(UpdateElectricalBoardRequest $request, ElectricalBoard $electricalBoard): JsonResponse
     {
         $validated = $request->validated();
-        $boardData = collect($validated)->except(['complex_ids', 'terrain_ids', 'structure_ids'])->all();
+        $expectedVersion = array_key_exists('expected_version', $validated) && $validated['expected_version'] !== null
+            ? (int) $validated['expected_version']
+            : null;
+        $boardData = collect($validated)->except(['complex_ids', 'terrain_ids', 'structure_ids', 'expected_version'])->all();
 
-        if (isset($boardData['location_description'])) {
-            $boardData['location_description'] = array_merge(
-                $electricalBoard->getTranslations('location_description'),
-                $boardData['location_description'],
+        try {
+            $electricalBoard = DB::transaction(function () use ($electricalBoard, $boardData, $validated, $request, $expectedVersion): ElectricalBoard {
+                $locked = ElectricalBoard::query()->lockForUpdate()->findOrFail($electricalBoard->getKey());
+                FieldOpsIdempotency::assertExpectedVersion($locked, $expectedVersion);
+
+                $versionBefore = max((int) ($locked->version ?? 1), 1);
+
+                if (isset($boardData['location_description'])) {
+                    $boardData['location_description'] = array_merge(
+                        $locked->getTranslations('location_description'),
+                        $boardData['location_description'],
+                    );
+                }
+
+                $locked->update($boardData);
+
+                $pivotsChanged = false;
+
+                // Three distinct cases per relation — must check hasKey, not truthiness:
+                // absent → leave pivot untouched | null → detach all | array → sync
+                if ($request->has('complex_ids')) {
+                    $pivotsChanged = FieldOpsIdempotency::syncChanged($locked->complexes()->sync($validated['complex_ids'] ?? [])) || $pivotsChanged;
+                }
+                if ($request->has('terrain_ids')) {
+                    $pivotsChanged = FieldOpsIdempotency::syncChanged($locked->terrains()->sync($validated['terrain_ids'] ?? [])) || $pivotsChanged;
+                }
+                if ($request->has('structure_ids')) {
+                    $pivotsChanged = FieldOpsIdempotency::syncChanged($locked->structures()->sync($validated['structure_ids'] ?? [])) || $pivotsChanged;
+                }
+
+                if ($pivotsChanged) {
+                    $locked->bumpVersionIfUnchanged($versionBefore);
+                }
+
+                return $locked;
+            });
+        } catch (OptimisticVersionConflictException $e) {
+            $e->currentModel->load(self::RELATIONS);
+
+            return FieldOpsIdempotency::versionConflictResponse(
+                $e->currentModel,
+                new ElectricalBoardResource($e->currentModel),
             );
         }
-
-        DB::transaction(function () use ($electricalBoard, $boardData, $validated, $request) {
-            $electricalBoard->update($boardData);
-
-            // Three distinct cases per relation — must check hasKey, not truthiness:
-            // absent → leave pivot untouched | null → detach all | array → sync
-            if ($request->has('complex_ids')) {
-                $electricalBoard->complexes()->sync($validated['complex_ids'] ?? []);
-            }
-            if ($request->has('terrain_ids')) {
-                $electricalBoard->terrains()->sync($validated['terrain_ids'] ?? []);
-            }
-            if ($request->has('structure_ids')) {
-                $electricalBoard->structures()->sync($validated['structure_ids'] ?? []);
-            }
-        });
 
         $electricalBoard->load(self::RELATIONS);
 
@@ -107,7 +138,7 @@ class ElectricalBoardController extends Controller
         ]);
     }
 
-    public function destroy(ElectricalBoard $electricalBoard): \Illuminate\Http\Response
+    public function destroy(ElectricalBoard $electricalBoard): Response
     {
         // Soft delete only — all 3 pivot tables have cascadeOnDelete at DB level,
         // but SoftDeletes does not trigger it. forceDelete() would remove rows in

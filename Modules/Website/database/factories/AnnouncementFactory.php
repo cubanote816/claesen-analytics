@@ -18,6 +18,8 @@ class AnnouncementFactory extends Factory
             'site_id' => fn () => Site::query()->where('key', Site::CLAESEN_KEY)->value('id')
                 ?? Site::factory()->create(['key' => Site::CLAESEN_KEY])->id,
             'message' => ['nl' => $this->faker->sentence(), 'en' => $this->faker->sentence()],
+            'cta_new_tab' => false,
+            'translation_mode' => Announcement::TRANSLATION_MODE_AUTO,
             'starts_at' => null,
             'ends_at' => null,
             'status' => Announcement::STATUS_DRAFT,
@@ -32,5 +34,13 @@ class AnnouncementFactory extends Factory
     public function archived(): static
     {
         return $this->state(fn () => ['status' => Announcement::STATUS_ARCHIVED]);
+    }
+
+    public function modal(): static
+    {
+        return $this->state(fn () => [
+            'type' => Announcement::TYPE_MODAL,
+            'title' => ['nl' => $this->faker->sentence(3), 'en' => $this->faker->sentence(3)],
+        ]);
     }
 }

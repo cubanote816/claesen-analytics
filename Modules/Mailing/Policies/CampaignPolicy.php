@@ -56,12 +56,31 @@ class CampaignPolicy
     }
 
     /**
-     * Approve a campaign in review — marketers are explicitly excluded.
+     * Approve a campaign in draft or review — marketers are explicitly excluded.
+     * Approvers may skip the review step (CLA-670); marketers still submit for review.
      */
     public function approve(User $user, Campaign $campaign): bool
     {
-        return $campaign->status === CampaignStatus::REVIEW
+        return in_array($campaign->status, [CampaignStatus::DRAFT, CampaignStatus::REVIEW], true)
             && $user->hasAnyRole(['admin', 'campaign_manager']);
+    }
+
+    /**
+     * Send an approved campaign without a send date right now.
+     */
+    public function sendNow(User $user, Campaign $campaign): bool
+    {
+        return $campaign->canBeSentNow()
+            && $user->hasAnyRole(['admin', 'campaign_manager']);
+    }
+
+    /**
+     * Start a campaign immediately from the Prospects bulk action, skipping review.
+     * Same roles as approval; used by "Start Mailing Campaign" (CLA-673).
+     */
+    public function sendImmediately(User $user): bool
+    {
+        return $user->hasAnyRole(['admin', 'campaign_manager']);
     }
 
     /**

@@ -158,14 +158,15 @@ En desarrollo, con el proxy de Vite: `VITE_API_BASE_URL=/api/v1/knx` +
 | Qué | URL |
 |---|---|
 | API | `http://localhost:8002/api/v1/knx` |
-| Mailpit (correo local) | `http://localhost:8027` |
+| Mailpit (correo local) | `http://localhost:8025` |
 | Kantoor (front) | `http://localhost:5173` |
 | Veld (front) | `http://localhost:5174` |
 
 **Credenciales sembradas** (solo local): `lien.smet@electrobertels.be` /
 `Kantoor123!` — y `pieter.aerts@electrobertels.be` / `Kantoor123!`.
 
-> El panel Filament exige MFA a `super_admin`, pero **la API no**: para la API basta
+> El panel Filament exige MFA a todo usuario que entra con contraseña (CLA-684), pero **la API no**
+> (pendiente en CLA-691): para la API basta
 > el Bearer. El MFA solo aparece si entráis al backoffice por navegador.
 
 ### Autenticación

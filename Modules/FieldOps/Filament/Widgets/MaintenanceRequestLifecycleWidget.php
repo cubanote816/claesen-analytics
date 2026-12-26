@@ -56,27 +56,30 @@ class MaintenanceRequestLifecycleWidget extends BaseWidget
         $openAlerts = FoMaintenanceRequestAlert::query()->whereNull('resolved_at')->count();
 
         return [
-            Stat::make('Requests received (30d)', (string) $received)
-                ->description('New client-reported requests'),
+            Stat::make(__('fieldops::resource.maintenance_requests.widget.received'), (string) $received)
+                ->description(__('fieldops::resource.maintenance_requests.widget.received_description')),
 
-            Stat::make('Avg. first response', $this->formatHours($avgFirstResponseHours))
-                ->description('Reception → backoffice acknowledgement'),
+            Stat::make(__('fieldops::resource.maintenance_requests.widget.first_response'), $this->formatHours($avgFirstResponseHours))
+                ->description(__('fieldops::resource.maintenance_requests.widget.first_response_description')),
 
-            Stat::make('Avg. time to assignment', $this->formatHours($avgAssignmentHours))
-                ->description('Reception → work order assigned'),
+            Stat::make(__('fieldops::resource.maintenance_requests.widget.assignment'), $this->formatHours($avgAssignmentHours))
+                ->description(__('fieldops::resource.maintenance_requests.widget.assignment_description')),
 
-            Stat::make('Avg. time to resolution', $this->formatDays($avgResolutionDays))
-                ->description('Reception → resolved'),
+            Stat::make(__('fieldops::resource.maintenance_requests.widget.resolution'), $this->formatDays($avgResolutionDays))
+                ->description(__('fieldops::resource.maintenance_requests.widget.resolution_description')),
 
-            Stat::make('Avg. time to confirmation', $this->formatDays($avgConfirmationDays))
-                ->description('Resolved → client confirmed'),
+            Stat::make(__('fieldops::resource.maintenance_requests.widget.confirmation'), $this->formatDays($avgConfirmationDays))
+                ->description(__('fieldops::resource.maintenance_requests.widget.confirmation_description')),
 
-            Stat::make('Reopen rate', "{$reopenRate}%")
-                ->description("{$reopenedCount} of {$received} reopened")
+            Stat::make(__('fieldops::resource.maintenance_requests.widget.reopen_rate'), "{$reopenRate}%")
+                ->description(__('fieldops::resource.maintenance_requests.widget.reopen_rate_description', [
+                    'reopened' => $reopenedCount,
+                    'received' => $received,
+                ]))
                 ->color($reopenRate > 15 ? 'warning' : 'success'),
 
-            Stat::make('Open alerts', (string) $openAlerts)
-                ->description('No first response / awaiting confirmation')
+            Stat::make(__('fieldops::resource.maintenance_requests.widget.open_alerts'), (string) $openAlerts)
+                ->description(__('fieldops::resource.maintenance_requests.widget.open_alerts_description'))
                 ->color($openAlerts > 0 ? 'danger' : 'success'),
         ];
     }

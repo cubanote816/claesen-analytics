@@ -5,7 +5,8 @@ namespace Modules\Performance\Jobs;
 use Modules\Performance\DTOs\ProjectAiPayload;
 use Modules\Cafca\Models\Project;
 use Modules\Performance\Models\ProjectInsight;
-use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -31,7 +32,7 @@ class AuditProjectJob implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(GeminiService $geminiService, \Modules\Performance\Services\ProjectStrategyService $strategyService): void
+    public function handle(TextGenerationManager $manager, \Modules\Performance\Services\ProjectStrategyService $strategyService): void
     {
         if ($this->batch() && $this->batch()->cancelled()) {
             return;
@@ -82,7 +83,14 @@ class AuditProjectJob implements ShouldQueue
             }
 
             $context = new \Modules\Performance\DTOs\GeminiContextDTO('nl');
-            $result = $geminiService->analyzeProject($payload->toArray(), $context);
+            $locale = $context->locale ?? 'nl';
+            $payloadArray = $payload->toArray();
+            $prompt = 'Analyze this project data: '.json_encode($payloadArray).". Return JSON: {efficiency_score: int, ai_summary: string, critical_leak: string, golden_rule: string} in {$locale}.";
+            $text = $manager->generate(
+                new TextGenerationRequest(task: 'project_audit', prompt: $prompt)
+            )->text ?? '{}';
+            $result = json_decode(str_replace(['```json', '```'], '', $text), true) ?? [];
+            $result['full_dna'] = $payloadArray;
 
             $insight->efficiency_score = $result['efficiency_score'] ?? 0;
             $insight->ai_summary = $result['ai_summary'] ?? '';

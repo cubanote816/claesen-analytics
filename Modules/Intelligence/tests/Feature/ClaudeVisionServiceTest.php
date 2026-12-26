@@ -2,6 +2,7 @@
 
 namespace Modules\Intelligence\Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Modules\Intelligence\Services\ClaudeVisionService;
 use Tests\TestCase;
@@ -14,6 +15,8 @@ use Tests\TestCase;
  */
 class ClaudeVisionServiceTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_it_abstains_without_hitting_the_network_when_the_api_key_is_missing(): void
     {
         Config::set('services.anthropic.key', null);

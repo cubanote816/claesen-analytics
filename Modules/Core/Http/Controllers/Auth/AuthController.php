@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Services\AccessAnalyticsService;
 use Modules\Core\Models\User;
+use Modules\Core\Support\ClaesenAppAccess;
+use Modules\FieldOps\Support\FieldOpsClientApp;
 
 class AuthController extends Controller
 {
@@ -44,6 +46,11 @@ class AuthController extends Controller
     public function loginSport(Request $request, AccessAnalyticsService $analytics)
     {
         $user = $this->attemptSessionLogin($request, $analytics, 'sport', ['technician', 'project_manager', 'super_admin', 'admin']);
+
+        // CLA-813 (LightAtlas B1c): remember server-side that this session
+        // belongs to the field app, so FieldOps records its positions as
+        // field-verified. Set after the session was regenerated.
+        FieldOpsClientApp::markFieldLogin($request, $user->getKey());
 
         return response()->json(['user' => $this->sessionUserPayload($user)]);
     }
@@ -166,10 +173,29 @@ class AuthController extends Controller
             ]);
         }
 
+        if (ClaesenAppAccess::denies($user)) {
+            $analytics->recordBlockedLogin(
+                $user,
+                $request->input('email'),
+                $appSource,
+                'session_cookie',
+                $request,
+                'organization_not_permitted'
+            );
+
+            throw ValidationException::withMessages([
+                'email' => [__('auth.failed')],
+            ]);
+        }
+
         Auth::login($user);
         if ($request->hasSession()) {
             $request->session()->regenerate();
         }
+
+        // CLA-813: a new login never inherits a previous field-app marker;
+        // loginSport() sets it again after this returns.
+        FieldOpsClientApp::forget($request);
 
         RateLimiter::clear($throttleKey);
         RateLimiter::clear($emailThrottleKey);
@@ -291,6 +317,24 @@ class AuthController extends Controller
             ]);
         }
 
+        if (ClaesenAppAccess::denies($user)) {
+            $analytics->recordBlockedLogin(
+                $user,
+                $request->input('email'),
+                $appSource,
+                'sanctum_token',
+                $request,
+                'organization_not_permitted'
+            );
+
+            throw ValidationException::withMessages([
+                'email' => [__('auth.failed')],
+            ]);
+        }
+
+        // CLA-813: token logins never keep a field-app session marker.
+        FieldOpsClientApp::forget($request);
+
         $analytics->recordLogin($user, $appSource, 'sanctum_token', $request, [
             'access_token_name' => $request->input('device_name'),
         ]);
@@ -353,6 +397,7 @@ class AuthController extends Controller
         }
 
         Auth::guard('web')->logout();
+        FieldOpsClientApp::forget($request);
         if ($request->hasSession()) {
             $request->session()->invalidate();
             $request->session()->regenerateToken();

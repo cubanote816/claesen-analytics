@@ -9,14 +9,21 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Validation\ValidationException;
 use Modules\FieldOps\Enums\MaintenanceWorkOrderStatus;
 use Modules\FieldOps\Filament\Resources\ElectricalBoardResource;
 use Modules\FieldOps\Filament\Resources\FoMaintenanceRecordResource;
 use Modules\FieldOps\Filament\Resources\FoMaintenanceWorkOrderResource;
 use Modules\FieldOps\Filament\Resources\LuminaireResource;
+use Modules\FieldOps\Filament\Resources\StructureResource;
+use Modules\FieldOps\Filament\Resources\TerrainResource;
 use Modules\FieldOps\Filament\Support\FieldOpsBreadcrumbs;
 use Modules\FieldOps\Models\Luminaire;
+use Modules\FieldOps\Models\Structure;
+use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Services\MaintenanceWorkOrderService;
+use Modules\FieldOps\Services\WorkOrderReportingService;
 
 class ViewMaintenanceWorkOrder extends ViewRecord
 {
@@ -38,14 +45,65 @@ class ViewMaintenanceWorkOrder extends ViewRecord
                 ->label(__('fieldops::resource.work_orders.actions.open_equipment'))
                 ->icon('heroicon-m-arrow-left')
                 ->color('gray')
-                ->url(fn (): string => $this->record->maintainable_type === Luminaire::class
-                    ? LuminaireResource::getUrl('view', ['record' => $this->record->maintainable_id])
-                    : ElectricalBoardResource::getUrl('view', ['record' => $this->record->maintainable_id])),
+                ->url(fn (): string => match ($this->record->maintainable_type) {
+                    Luminaire::class => LuminaireResource::getUrl('view', ['record' => $this->record->maintainable_id]),
+                    Structure::class => StructureResource::getUrl('view', ['record' => $this->record->maintainable_id]),
+                    Terrain::class => TerrainResource::getUrl('view', ['record' => $this->record->maintainable_id]),
+                    default => ElectricalBoardResource::getUrl('view', ['record' => $this->record->maintainable_id]),
+                }),
             Action::make('viewMaintenanceRecord')
                 ->label(__('fieldops::resource.work_orders.actions.view_record'))
                 ->icon('heroicon-m-document-check')
                 ->visible(fn (): bool => $this->record->maintenance_record_id !== null)
                 ->url(fn (): string => FoMaintenanceRecordResource::getUrl('view', ['record' => $this->record->maintenance_record_id])),
+            // Manual «Avisar al cliente» (CLA-866, L61): the system never sends the visit notice
+            // by itself. Visible exactly when the API would accept it: the planning rule
+            // (admin, or project manager in scope) and an open order with an upcoming date.
+            Action::make('notifyClient')
+                ->label(__('fieldops::resource.work_orders.actions.notify_client'))
+                ->icon('heroicon-m-envelope')
+                ->color('info')
+                ->modalDescription(__('fieldops::resource.work_orders.actions.notify_client_description'))
+                ->visible(fn (): bool => auth()->user() !== null
+                    && app(WorkOrderReportingService::class)->canPlan(auth()->user(), $this->record)
+                    && app(MaintenanceWorkOrderService::class)->canAnnounceVisit($this->record))
+                ->schema([
+                    Textarea::make('message')
+                        ->label(__('fieldops::resource.work_orders.fields.notice_message'))
+                        ->helperText(__('fieldops::resource.work_orders.fields.notice_message_help'))
+                        ->maxLength(1000)
+                        ->rows(4),
+                ])
+                ->action(function (array $data): void {
+                    try {
+                        $notice = app(MaintenanceWorkOrderService::class)->notifyClient(
+                            $this->record,
+                            auth()->user(),
+                            $data['message'] ?? null,
+                        );
+                    } catch (ValidationException $exception) {
+                        Notification::make()
+                            ->title(__('fieldops::resource.work_orders.notifications.client_not_notified'))
+                            ->body(collect($exception->errors())->flatten()->implode(' '))
+                            ->danger()
+                            ->send();
+
+                        return;
+                    } catch (AuthorizationException) {
+                        Notification::make()
+                            ->title(__('fieldops::resource.work_orders.notifications.client_not_notified'))
+                            ->danger()
+                            ->send();
+
+                        return;
+                    }
+
+                    Notification::make()
+                        ->title(__('fieldops::resource.work_orders.notifications.client_notified', ['count' => $notice['recipients_count']]))
+                        ->success()
+                        ->send();
+                    $this->record->refresh();
+                }),
             Action::make('validateAndClose')
                 ->label(__('fieldops::resource.work_orders.actions.validate'))
                 ->icon('heroicon-m-check-circle')

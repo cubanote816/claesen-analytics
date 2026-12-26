@@ -6,15 +6,18 @@ use Filament\Actions\AttachAction;
 use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
-use Illuminate\Database\Eloquent\Builder;
-use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Modules\FieldOps\Filament\Resources\TerrainResource;
 use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Services\FrameTerrainService;
+use Modules\FieldOps\Support\FieldOpsIdempotency;
 
 /**
  * Structure belongsToMany Terrain (fo_structure_terrain) — a pole can sit on the
@@ -65,7 +68,7 @@ class TerrainsRelationManager extends RelationManager
                     ->view('fieldops::filament.tables.terrain-detach-action')
                     ->viewData(fn (Terrain $record) => [
                         'terrainId' => $record->getKey(),
-                        'canDetach' => $this->getOwnerRecord()->terrains()->count() > 1,
+                        'canDetach' => $this->getOwnerRecord()->complex_id !== null || $this->getOwnerRecord()->terrains()->count() > 1,
                     ]),
             ])
             ->headerActions([
@@ -100,9 +103,16 @@ class TerrainsRelationManager extends RelationManager
                             ->all())
                     )
                     ->action(function (array $data): void {
-                        $this->getOwnerRecord()->terrains()->syncWithoutDetaching([
+                        $owner = $this->getOwnerRecord();
+                        $versionBefore = (int) ($owner->version ?? 1);
+                        $changes = $owner->terrains()->syncWithoutDetaching([
                             $data['recordId'],
                         ]);
+
+                        if (FieldOpsIdempotency::syncChanged($changes)) {
+                            $owner->bumpVersionIfUnchanged($versionBefore);
+                        }
+
                         $this->resetTable();
                     }),
             ]);
@@ -110,13 +120,24 @@ class TerrainsRelationManager extends RelationManager
 
     public function detachTerrain(int $terrainId): void
     {
-        if ($this->getOwnerRecord()->terrains()->count() <= 1) {
+        $owner = $this->getOwnerRecord();
+
+        if ($owner->complex_id === null && $owner->terrains()->count() <= 1) {
             throw ValidationException::withMessages([
                 'detach_action' => __('fieldops::resource.structures.validation.min_terrain'),
             ]);
         }
 
-        $this->getOwnerRecord()->terrains()->detach($terrainId);
+        DB::transaction(function () use ($owner, $terrainId): void {
+            $versionBefore = (int) ($owner->version ?? 1);
+            $detached = $owner->terrains()->detach($terrainId);
+            app(FrameTerrainService::class)->clearDetachedTerrainsForStructure($owner, [$terrainId]);
+
+            if ($detached > 0) {
+                $owner->bumpVersionIfUnchanged($versionBefore);
+            }
+        });
+
         $this->resetTable();
     }
 

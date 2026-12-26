@@ -2,9 +2,13 @@
 
 namespace Database\Seeders;
 
-use Modules\Core\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Modules\Core\Models\User;
+use Modules\FieldOps\Database\Seeders\FieldOpsCatalogSeeder;
+use Modules\FieldOps\Database\Seeders\FieldOpsDemoDataSeeder;
+use Modules\FieldOps\Database\Seeders\FoMaintenanceTypeSeeder;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -12,9 +16,16 @@ class DatabaseSeeder extends Seeder
 
     /**
      * Seed the application's database.
+     *
+     * Development/QA only (CLA-878): it creates named super_admin accounts and demo FieldOps
+     * data. Production catalogs load through FieldOpsInitialCatalogSeeder instead.
      */
     public function run(): void
     {
+        if (app()->environment('production')) {
+            throw new RuntimeException('DatabaseSeeder creates demo users and demo data and must never run in production.');
+        }
+
         $user1 = User::factory()->create([
             'name' => 'Bert Bertels',
             'email' => 'bert.Bertels@claesen-verlichting.be',
@@ -31,9 +42,9 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolesAndPermissionsSeeder::class,
             ProjectInsightSeeder::class,
-            \Modules\FieldOps\Database\Seeders\FieldOpsCatalogSeeder::class,
-            \Modules\FieldOps\Database\Seeders\FoMaintenanceTypeSeeder::class,
-            \Modules\FieldOps\Database\Seeders\FieldOpsDemoDataSeeder::class,
+            FieldOpsCatalogSeeder::class,
+            FoMaintenanceTypeSeeder::class,
+            FieldOpsDemoDataSeeder::class,
         ]);
 
         $user1->syncRoles(['super_admin']);

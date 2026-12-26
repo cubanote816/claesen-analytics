@@ -16,11 +16,13 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Modules\Mailing\Enums\AudienceType;
 use Modules\Mailing\Enums\CampaignStatus;
 use Modules\Mailing\Filament\Resources\CampaignResource\Pages;
 use Modules\Mailing\Filament\Resources\CampaignResource\RelationManagers\MessagesRelationManager;
 use Modules\Mailing\Filament\Resources\CampaignResource\Schemas\CampaignForm;
 use Modules\Mailing\Models\Campaign;
+use Modules\Mailing\Support\CampaignSendTracker;
 
 class CampaignResource extends Resource
 {
@@ -74,7 +76,7 @@ class CampaignResource extends Resource
                     ->label(__('mailing::resource.fields.status'))
                     ->badge()
                     ->color(fn (CampaignStatus $state): string => $state->color())
-                    ->formatStateUsing(fn (CampaignStatus $state): string => $state->label()),
+                    ->formatStateUsing(fn (CampaignStatus $state): string => $state->label(app()->getLocale())),
 
                 TextColumn::make('total_count')
                     ->label(__('mailing::resource.fields.total_count'))
@@ -106,7 +108,7 @@ class CampaignResource extends Resource
                 SelectFilter::make('status')
                     ->label(__('mailing::resource.fields.status'))
                     ->options(collect(CampaignStatus::cases())->mapWithKeys(
-                        fn (CampaignStatus $s) => [$s->value => $s->label()]
+                        fn (CampaignStatus $s) => [$s->value => $s->label(app()->getLocale())]
                     )),
             ])
             ->defaultSort('created_at', 'desc')
@@ -145,10 +147,66 @@ class CampaignResource extends Resource
                     )
                     ->requiresConfirmation()
                     ->action(function (Campaign $record): void {
-                        $record->transitionTo(CampaignStatus::APPROVED, auth()->id());
+                        try {
+                            $record->transitionTo(CampaignStatus::APPROVED, auth()->id());
+                        } catch (\DomainException $e) {
+                            // Approval re-checks the template (CLA-669): show why instead of a 500.
+                            Notification::make()
+                                ->title(__('mailing::resource.notifications.approve_failed'))
+                                ->body($e->getMessage())
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
                         Notification::make()
                             ->title(__('mailing::resource.notifications.approved'))
                             ->success()
+                            ->send();
+                    }),
+
+                Action::make('send_now')
+                    ->label(__('mailing::resource.actions.send_now'))
+                    ->icon('heroicon-o-rocket-launch')
+                    ->color('success')
+                    // canBeSentNow() guards against Gate::before bypassing the policy for super_admin.
+                    ->visible(fn (Campaign $record): bool =>
+                        $record->canBeSentNow()
+                        && (auth()->user()?->can('sendNow', $record) ?? false)
+                    )
+                    ->requiresConfirmation()
+                    ->modalDescription(__('mailing::resource.actions.send_now_confirm'))
+                    ->action(function (Campaign $record, $livewire): void {
+                        try {
+                            $queued = $record->dispatchImmediateSend();
+                        } catch (\Throwable $e) {
+                            report($e);
+                            Notification::make()
+                                ->title(__('mailing::resource.notifications.send_now_failed'))
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
+                        if (! $queued) {
+                            Notification::make()
+                                ->title(__('mailing::resource.notifications.send_now_unavailable'))
+                                ->warning()
+                                ->send();
+
+                            return;
+                        }
+
+                        CampaignSendTracker::trackCampaign($record->id);
+                        $livewire->dispatch('campaign-send-tracked');
+
+                        Notification::make()
+                            ->title(__('mailing::resource.notifications.sent_now'))
+                            ->body(__('mailing::resource.notifications.sent_now_body'))
+                            ->success()
+                            ->persistent()
                             ->send();
                     }),
 
@@ -189,10 +247,27 @@ class CampaignResource extends Resource
                                 ->label(__('mailing::resource.fields.status'))
                                 ->badge()
                                 ->color(fn (CampaignStatus $state): string => $state->color())
-                                ->formatStateUsing(fn (CampaignStatus $state): string => $state->label()),
+                                ->formatStateUsing(fn (CampaignStatus $state): string => $state->label(app()->getLocale())),
 
                             TextEntry::make('creator.name')
                                 ->label(__('mailing::resource.fields.started_by')),
+
+                            TextEntry::make('audience_type')
+                                ->label(__('mailing::resource.fields.audience_type'))
+                                ->formatStateUsing(fn (AudienceType $state): string => $state->label(app()->getLocale())),
+
+                            TextEntry::make('audience_recipients')
+                                ->label(__('mailing::resource.fields.audience_recipients'))
+                                // Malformed stored filters must not break the view page.
+                                ->getStateUsing(function (Campaign $record): ?int {
+                                    try {
+                                        return count($record->resolveAudience());
+                                    } catch (\InvalidArgumentException|\DomainException) {
+                                        return null;
+                                    }
+                                })
+                                ->placeholder('—')
+                                ->numeric(),
 
                             TextEntry::make('total_count')
                                 ->label(__('mailing::resource.fields.total_count'))

@@ -6,9 +6,12 @@ namespace Modules\Intelligence\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\FieldOps\Models\TerrainType;
 use Modules\Intelligence\Jobs\TranslateModelAttributesJob;
+use Modules\Intelligence\Models\TranslationState;
 use Modules\Intelligence\Services\GeminiService;
+use Modules\Intelligence\Services\TranslationStateService;
 use Tests\TestCase;
 
 class TranslateModelAttributesJobTest extends TestCase
@@ -24,7 +27,7 @@ class TranslateModelAttributesJobTest extends TestCase
     private function makeType(array $translations): TerrainType
     {
         $id = DB::table('fo_terrain_types')->insertGetId([
-            'type'       => json_encode($translations),
+            'type' => json_encode($translations),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -50,7 +53,7 @@ class TranslateModelAttributesJobTest extends TestCase
         $gemini = $this->mock(GeminiService::class);
         $gemini->expects('translateAndDetect')
             ->once()
-            ->with('Sportveld', ['de'])
+            ->with('Sportveld', ['de'], null, [], 0)
             ->andReturn(['detected_locale' => 'nl', 'translations' => ['de' => 'Sportplatz']]);
 
         $this->job($model)->handle($gemini);
@@ -87,9 +90,9 @@ class TranslateModelAttributesJobTest extends TestCase
         $this->assertTrue(true);
     }
 
-    // ── Test 4: Excepción Gemini → capturada, status queda pending ────────────
+    // ── Test 4: Gemini exception → failed state recorded, then rethrown for retry ──
 
-    public function test_gemini_exception_is_caught_and_status_stays_pending(): void
+    public function test_gemini_exception_is_recorded_as_failed_state_and_rethrown_for_retry(): void
     {
         $model = $this->makeType(['nl' => 'Sportveld']);
 
@@ -98,10 +101,67 @@ class TranslateModelAttributesJobTest extends TestCase
             ->once()
             ->andThrow(new \Exception('Gemini API unavailable'));
 
-        $this->job($model)->handle($gemini);
+        $thrown = null;
+        try {
+            $this->job($model)->handle($gemini);
+        } catch (\RuntimeException $e) {
+            $thrown = $e;
+        }
+
+        $this->assertNotNull($thrown, 'The job must rethrow the provider failure for the queue retry.');
+        $this->assertSame(\RuntimeException::class, $thrown::class);
+        $this->assertSame('TranslateModelAttributesJob failed (Exception).', $thrown->getMessage());
+        $this->assertNull($thrown->getPrevious());
 
         $model->refresh();
         $this->assertSame('pending', $model->ai_translation_status);
+
+        foreach (['en', 'fr', 'de'] as $locale) {
+            $state = app(TranslationStateService::class)->stateFor($model, 'type', $locale);
+            $this->assertSame(TranslationState::STATUS_FAILED, $state?->status);
+            $this->assertStringContainsString('Gemini API unavailable', (string) $state->error);
+        }
+    }
+
+    // ── CLA-773 S5: the job logs the exception class and the attribute, never the message ──
+
+    public function test_gemini_failure_is_logged_by_class_and_attribute_never_by_message(): void
+    {
+        $model = $this->makeType(['nl' => 'Sportveld']);
+
+        $gemini = $this->mock(GeminiService::class);
+        $gemini->expects('translateAndDetect')
+            ->once()
+            ->andThrow(new \Exception('secret-msg-xyz'));
+
+        $logged = [];
+        foreach (['emergency', 'alert', 'critical', 'error', 'warning', 'notice', 'info', 'debug'] as $level) {
+            Log::shouldReceive($level)->zeroOrMoreTimes()->andReturnUsing(function (...$arguments) use (&$logged): void {
+                $logged[] = (string) json_encode($arguments);
+            });
+        }
+
+        $thrown = null;
+        try {
+            $this->job($model)->handle($gemini);
+        } catch (\RuntimeException $e) {
+            $thrown = $e;
+        }
+
+        $this->assertNotNull($thrown, 'The job must rethrow the provider failure for the queue retry.');
+        $this->assertSame(\RuntimeException::class, $thrown::class);
+        $this->assertSame('TranslateModelAttributesJob failed (Exception).', $thrown->getMessage());
+        $this->assertNull($thrown->getPrevious());
+
+        $all = implode("\n", $logged);
+        $this->assertStringContainsString('Exception', $all);
+        $this->assertStringContainsString('attr=type', $all);
+        $this->assertStringNotContainsString('secret-msg-xyz', $all);
+
+        foreach (['en', 'fr', 'de'] as $locale) {
+            $state = app(TranslationStateService::class)->stateFor($model->refresh(), 'type', $locale);
+            $this->assertSame(TranslationState::STATUS_FAILED, $state?->status);
+        }
     }
 
     // ── Test 5: Status pending si Gemini devuelve traducciones incompletas ─────
@@ -113,10 +173,10 @@ class TranslateModelAttributesJobTest extends TestCase
         $gemini = $this->mock(GeminiService::class);
         $gemini->expects('translateAndDetect')
             ->once()
-            ->with('Sportveld', ['fr', 'de'])
+            ->with('Sportveld', ['fr', 'de'], null, [], 0)
             ->andReturn([
                 'detected_locale' => 'nl',
-                'translations'    => ['fr' => 'Terrain de sport'],
+                'translations' => ['fr' => 'Terrain de sport'],
             ]);
 
         $this->job($model)->handle($gemini);

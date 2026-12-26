@@ -2,9 +2,10 @@ panel_id=admin
 panel_path=<root>
 panel_is_default=yes
 spa_mode=yes
-navigation_groups=Workforce & Performance,Growth & Acquisition,Mailing,Safety & VCA,Content & Website,Intelligence Hub,Field Operations,User Management
+navigation_groups=Workforce & Performance,Growth & Acquisition,Mailing,Safety & VCA,Content & Website,Intelligence Hub,Field Operations,User Management,Documentation,Guides & Procedures
 resource App\Filament\Clusters\Website\Resources\AnnouncementResource | model=Modules\Website\Models\Announcement | slug=announcements | navigation=yes | record_title=- | globally_searchable=no
 resource App\Filament\Clusters\Website\Resources\ConsultationRequestResource | model=Modules\Website\Models\ConsultationRequest | slug=consultation-requests | navigation=yes | record_title=- | globally_searchable=no
+resource App\Filament\Clusters\Website\Resources\MediaSlotResource | model=Modules\Website\Models\MediaSlot | slug=media-slots | navigation=yes | record_title=- | globally_searchable=no
 resource App\Filament\Clusters\Website\Resources\ProjectResource | model=Modules\Website\Models\Project | slug=projects | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Core\Filament\Resources\ActivityLogResource | model=Modules\Core\Models\ActivityLogEntry | slug=activity-logs | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Core\Filament\Resources\Permissions\PermissionResource | model=Modules\Core\Models\Permission | slug=permissions | navigation=yes | record_title=name | globally_searchable=yes
@@ -33,29 +34,67 @@ resource Modules\FieldOps\Filament\Resources\StructureResource | model=Modules\F
 resource Modules\FieldOps\Filament\Resources\TerrainResource | model=Modules\FieldOps\Models\Terrain | slug=terrains | navigation=no | record_title=name | globally_searchable=yes
 resource Modules\Mailing\Filament\Resources\CampaignResource | model=Modules\Mailing\Models\Campaign | slug=campaigns | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Mailing\Filament\Resources\EmailTemplates\EmailTemplateResource | model=Modules\Mailing\Models\EmailTemplate | slug=email-templates | navigation=yes | record_title=name | globally_searchable=yes
+resource Modules\Opportunities\Filament\Resources\CommercialPreferenceResource | model=Modules\Opportunities\Models\CommercialPreference | slug=commercial-preferences | navigation=yes | record_title=- | globally_searchable=no
+resource Modules\Opportunities\Filament\Resources\OpportunityResource | model=Modules\Opportunities\Models\Opportunity | slug=opportunities | navigation=yes | record_title=- | globally_searchable=no
+resource Modules\Opportunities\Filament\Resources\WorksAwardResource | model=Modules\Opportunities\Models\WorksAward | slug=works-awards | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Performance\Filament\Resources\ProjectInsightResource | model=Modules\Performance\Models\ProjectInsight | slug=project-insights | navigation=no | record_title=- | globally_searchable=no
 resource Modules\Performance\Filament\Resources\ProjectResource | model=Modules\Cafca\Models\Project | slug=projects | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Prospects\Filament\Resources\Prospects\ProspectResource | model=Modules\Prospects\Models\Prospect | slug=prospects | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Prospects\Filament\Resources\SyncHistoryResource | model=Modules\Prospects\Models\SyncHistory | slug=sync-histories | navigation=yes | record_title=- | globally_searchable=no
+resource Modules\Prospects\Filament\Resources\WorksLeads\WorksLeadResource | model=Modules\Prospects\Models\WorksLead | slug=works-leads | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Safety\Filament\Resources\ChecklistResource | model=Modules\Safety\Models\Checklist | slug=checklists | navigation=yes | record_title=- | globally_searchable=no
 resource Modules\Safety\Filament\Resources\InspectionResource | model=Modules\Safety\Models\Inspection | slug=inspections | navigation=yes | record_title=- | globally_searchable=no
-page App\Filament\Clusters\Website\Pages\SiteSettingsPage
+page App\Filament\Clusters\Website\Pages\AboutContentPage
+page App\Filament\Clusters\Website\Pages\AddressSettingsPage
+page App\Filament\Clusters\Website\Pages\ContactSettingsPage
+page App\Filament\Clusters\Website\Pages\GeneralSettingsPage
+page App\Filament\Clusters\Website\Pages\HomeContentPage
+page App\Filament\Clusters\Website\Pages\KennisContentPage
+page App\Filament\Clusters\Website\Pages\NotFoundContentPage
+page App\Filament\Clusters\Website\Pages\OpeningHoursSettingsPage
+page App\Filament\Clusters\Website\Pages\PagePublicationReviewPage
+page App\Filament\Clusters\Website\Pages\PrivacyConsentSettingsPage
+page App\Filament\Clusters\Website\Pages\PrivacyContentPage
+page App\Filament\Clusters\Website\Pages\PublicationHistoryPage
+page App\Filament\Clusters\Website\Pages\SectorIndustrieContentPage
+page App\Filament\Clusters\Website\Pages\SectorPubliekContentPage
+page App\Filament\Clusters\Website\Pages\SectorSportContentPage
+page App\Filament\Clusters\Website\Pages\SectorStadionsContentPage
+page App\Filament\Clusters\Website\Pages\SectorenContentPage
+page App\Filament\Clusters\Website\Pages\SocialLinksSettingsPage
+page App\Filament\Clusters\Website\Pages\TranslationReviewPage
+page App\Filament\Clusters\Website\Pages\UiContentPage
 page App\Filament\Clusters\Website\WebsiteCluster
+page App\Filament\Guides\Ets6ProjectArchiveGuide
 page Filament\Pages\Dashboard
 page Modules\Core\Filament\Pages\AccessAnalyticsPage
+page Modules\Core\Filament\Pages\CoreDocumentation
 page Modules\Employee\Filament\Pages\EmployeeDayStats
+page Modules\Employee\Filament\Pages\EmployeeDocumentation
 page Modules\Employee\Filament\Pages\EmployeeHoursDashboard
 page Modules\Employee\Filament\Pages\EmployeeMonthStats
 page Modules\Employee\Filament\Pages\EmployeeWeekStats
 page Modules\Employee\Filament\Pages\ProjectsWorkedHoursPage
+page Modules\FieldOps\Filament\Pages\FieldOpsDocumentation
 page Modules\FieldOps\Filament\Pages\MyWorkOrders
+page Modules\Intelligence\Filament\Pages\AiProvidersPage
+page Modules\Intelligence\Filament\Pages\AiUsageCostsPage
 page Modules\Intelligence\Filament\Pages\BiConfigPage
+page Modules\Intelligence\Filament\Pages\IntelligenceDocumentation
 page Modules\Intelligence\Filament\Pages\MirrorSyncStatusPage
 page Modules\Intelligence\Filament\Pages\MonthlyBillingControlPage
 page Modules\Intelligence\Filament\Pages\OfferSimulator
 page Modules\Intelligence\Filament\Pages\ProjectIntelligenceDetail
+page Modules\Mailing\Filament\Pages\HotLeadsPage
+page Modules\Mailing\Filament\Pages\MailingDocumentation
+page Modules\Mailing\Filament\Pages\SuppressionListPage
+page Modules\Opportunities\Filament\Pages\BelgianMarketPage
+page Modules\Opportunities\Filament\Pages\OpportunitiesDocumentation
 page Modules\Performance\Filament\Pages\EmployeeInsight
+page Modules\Performance\Filament\Pages\PerformanceDocumentation
 page Modules\Prospects\Filament\Pages\SyncDashboardPage
+page Modules\Safety\Filament\Pages\SafetyDocumentation
+page Modules\Website\Filament\Pages\WebsiteDocumentation
 widget Modules\Employee\Filament\Widgets\EmployeeHoursSummaryWidget
 widget Modules\FieldOps\Filament\Widgets\MaintenanceRequestLifecycleWidget
 widget Modules\Mailing\Filament\Widgets\CampaignMetricsWidget

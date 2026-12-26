@@ -23,6 +23,7 @@ class Prospect extends Model
         'external_id',
         'name',
         'type',
+        'country_code',
         'region_id',
         'federation',
         'language',
@@ -65,5 +66,10 @@ class Prospect extends Model
     public function locations(): HasMany
     {
         return $this->hasMany(ProspectLocation::class);
+    }
+
+    public function contactLogs(): HasMany
+    {
+        return $this->hasMany(ContactLog::class);
     }
 }

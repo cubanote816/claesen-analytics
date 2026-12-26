@@ -2,6 +2,7 @@
 
 namespace Modules\Intelligence\Jobs;
 
+use Modules\Intelligence\Enums\AiFeature;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -11,8 +12,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Modules\Performance\Models\ProjectInsight;
 use Modules\Cafca\Models\Employee;
-use Illuminate\Support\Facades\Http;
-use Modules\Intelligence\Services\GoogleServiceAccountAuthService;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 
 class GenerateBudgetSimulationJob implements ShouldQueue
 {
@@ -31,7 +32,7 @@ class GenerateBudgetSimulationJob implements ShouldQueue
         $this->cacheKey = $cacheKey;
     }
 
-    public function handle(GoogleServiceAccountAuthService $auth)
+    public function handle(TextGenerationManager $manager)
     {
         try {
             $zipcode = $this->requestData['zipcode'] ?? '0000';
@@ -94,46 +95,18 @@ INSTRUCTIONS:
 Language: Translate your final response to exactly this locale: {$this->locale}
 PROMPT;
 
-            $result = $this->callAiNative($prompt, $auth);
+            $result = $manager->generate(
+                new TextGenerationRequest(task: AiFeature::BudgetSimulation->task(), prompt: $prompt, temperature: 0.1)
+            )->text ?? 'No analysis returned.';
             
             // Store result in cache for 48 hours (48 * 60 * 60 seconds)
             Cache::put($this->cacheKey, $result, now()->addHours(48));
 
         } catch (\Exception $e) {
-            Log::error("GenerateBudgetSimulationJob Failed: " . $e->getMessage());
-            Cache::put($this->cacheKey, "Error during analysis execution: " . $e->getMessage(), now()->addMinutes(5));
+            Log::error('GenerateBudgetSimulationJob Failed: '.class_basename($e));
+            Cache::put($this->cacheKey, 'Error during analysis execution.', now()->addMinutes(5));
         }
     }
 
-    private function callAiNative(string $prompt, GoogleServiceAccountAuthService $auth): string
-    {
-        $apiUrl = config('services.gemini.url') ?? env('GEMINI_API_URL') ?? 'https://us-central1-aiplatform.googleapis.com/v1/projects/gen-lang-client-0849598291/locations/us-central1/publishers/google/models/gemini-2.5-flash:generateContent';
-        $token = $auth->getAccessToken();
-
-        if (empty($token)) {
-            throw new \Exception('Could not obtain a service account access token.');
-        }
-
-        $response = Http::withToken($token)->post($apiUrl, [
-            'contents' => [
-                [
-                    'role' => 'user',
-                    'parts' => [
-                        ['text' => $prompt]
-                    ]
-                ]
-            ],
-            'generationConfig' => [
-                'temperature' => 0.1,
-                'topK' => 10,
-            ]
-        ]);
-
-        if ($response->failed()) {
-            throw new \Exception("Gemini API Error: " . $response->body());
-        }
-
-        $data = $response->json();
-        return $data['candidates'][0]['content']['parts'][0]['text'] ?? 'No analysis returned.';
-    }
 }
+

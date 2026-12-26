@@ -17,6 +17,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Grouping\Group as TableGroup;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -25,6 +26,9 @@ use Modules\FieldOps\Filament\Resources\MaintenanceRecords\Pages\ViewFoMaintenan
 use Modules\FieldOps\Models\ElectricalBoard;
 use Modules\FieldOps\Models\FoMaintenanceRecord;
 use Modules\FieldOps\Models\Luminaire;
+use Modules\FieldOps\Models\Structure;
+use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Support\MaintainableType;
 
 class FoMaintenanceRecordResource extends Resource
 {
@@ -41,17 +45,13 @@ class FoMaintenanceRecordResource extends Resource
         return true;
     }
 
-    public static function getRecordTitle(?\Illuminate\Database\Eloquent\Model $record): string|\Illuminate\Contracts\Support\Htmlable|null
+    public static function getRecordTitle(?Model $record): string|Htmlable|null
     {
         if (! $record instanceof FoMaintenanceRecord) {
             return static::getModelLabel();
         }
 
-        $equipment = match ($record->maintainable_type) {
-            Luminaire::class => 'Luminaire',
-            ElectricalBoard::class => 'Electrical board',
-            default => static::getModelLabel(),
-        };
+        $equipment = MaintainableType::label($record->maintainable_type) ?? static::getModelLabel();
 
         return "{$equipment} #{$record->maintainable_id} — ".$record->maintenance_at?->format('d M Y');
     }
@@ -145,6 +145,8 @@ class FoMaintenanceRecordResource extends Resource
         return match ($record->maintainable_type) {
             Luminaire::class => LuminaireResource::getUrl('view', ['record' => $record->maintainable_id]),
             ElectricalBoard::class => ElectricalBoardResource::getUrl('view', ['record' => $record->maintainable_id]),
+            Structure::class => StructureResource::getUrl('view', ['record' => $record->maintainable_id]),
+            Terrain::class => TerrainResource::getUrl('view', ['record' => $record->maintainable_id]),
             default => null,
         };
     }
@@ -182,11 +184,7 @@ class FoMaintenanceRecordResource extends Resource
                 ]),
                 TextEntry::make('maintainable_type')
                     ->label(__('fieldops::resource.maintenance_records.fields.maintainable'))
-                    ->state(fn (FoMaintenanceRecord $record) => (match ($record->maintainable_type) {
-                        Luminaire::class => 'Luminaire',
-                        ElectricalBoard::class => 'Electrical board',
-                        default => $record->maintainable_type,
-                    }).' #'.$record->maintainable_id)
+                    ->state(fn (FoMaintenanceRecord $record) => (MaintainableType::label($record->maintainable_type) ?? $record->maintainable_type).' #'.$record->maintainable_id)
                     ->url(fn (FoMaintenanceRecord $record) => static::maintainableUrl($record)),
                 Group::make([
                     TextEntry::make('employee.name')
@@ -299,11 +297,7 @@ class FoMaintenanceRecordResource extends Resource
                     ->color(fn (FoMaintenanceRecord $record) => static::statusColor($record)),
                 TextColumn::make('maintainable_type')
                     ->label(__('fieldops::resource.maintenance_records.fields.maintainable'))
-                    ->formatStateUsing(fn ($state) => match ($state) {
-                        Luminaire::class => 'Luminaire',
-                        ElectricalBoard::class => 'Electrical board',
-                        default => $state,
-                    })
+                    ->formatStateUsing(fn ($state) => MaintainableType::label($state) ?? $state)
                     ->badge(),
                 TextColumn::make('maintainable_id')->label('#'),
                 TextColumn::make('maintenanceType.name')
@@ -331,10 +325,9 @@ class FoMaintenanceRecordResource extends Resource
                 TrashedFilter::make(),
                 SelectFilter::make('maintainable_type')
                     ->label(__('fieldops::resource.maintenance_records.fields.maintainable'))
-                    ->options([
-                        Luminaire::class => 'Luminaire',
-                        ElectricalBoard::class => 'Electrical board',
-                    ]),
+                    ->options(fn (): array => collect(MaintainableType::classes())
+                        ->mapWithKeys(fn (string $class): array => [$class => MaintainableType::label($class)])
+                        ->all()),
                 TernaryFilter::make('is_emergency')
                     ->label(__('fieldops::resource.maintenance_records.fields.is_emergency')),
                 TernaryFilter::make('reported_by_client')

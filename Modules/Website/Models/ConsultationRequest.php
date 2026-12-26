@@ -48,6 +48,10 @@ class ConsultationRequest extends Model
         'company',
         'type',
         'project_type',
+        'segment',
+        'postal_code',
+        'subject',
+        'locale',
         'message',
         'preferred_contact',
         'status',
@@ -90,6 +94,16 @@ class ConsultationRequest extends Model
             ->logAll()
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
+    }
+
+    /**
+     * CLA-705: the reference the visitor gets in the acknowledgement e-mail
+     * (`CR-000123`). Derived from the id, so staff find the request in the
+     * panel by the number the client quotes.
+     */
+    public function publicReference(): string
+    {
+        return sprintf('CR-%06d', $this->getKey());
     }
 
     public function assignedUser()

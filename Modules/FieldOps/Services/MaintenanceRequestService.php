@@ -8,6 +8,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Models\User;
 use Modules\FieldOps\Enums\MaintenanceRequestStatus;
@@ -17,8 +18,13 @@ use Modules\FieldOps\Models\FoMaintenanceRequestMessage;
 use Modules\FieldOps\Models\FoMaintenanceType;
 use Modules\FieldOps\Models\FoMaintenanceWorkOrder;
 use Modules\FieldOps\Models\Luminaire;
+use Modules\FieldOps\Models\Structure;
+use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Notifications\ClientRequestNotification;
-use Modules\Intelligence\Services\GeminiService;
+use Modules\FieldOps\Support\MaintainableType;
+use Modules\Intelligence\Enums\AiFeature;
+use Modules\Intelligence\TextGeneration\TextGenerationManager;
+use Modules\Intelligence\TextGeneration\TextGenerationRequest;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
 
@@ -37,7 +43,7 @@ class MaintenanceRequestService
 
     public function __construct(
         private readonly FieldOpsTenantService $tenants,
-        private readonly GeminiService $gemini,
+        private readonly TextGenerationManager $manager,
     ) {}
 
     public function create(User $user, Model $equipment, array $data): FoMaintenanceRequest
@@ -128,6 +134,19 @@ class MaintenanceRequestService
         $visibility = $this->normalizeVisibility($user, $visibility);
         $this->assertCanContribute($user, $request);
 
+        return $this->storeMessage($request, $user, $body, $visibility);
+    }
+
+    /**
+     * Writes a message once the caller has been authorized (addMessage() by assertCanContribute(),
+     * respond() by assertCanTriage()).
+     */
+    private function storeMessage(
+        FoMaintenanceRequest $request,
+        User $user,
+        string $body,
+        string $visibility,
+    ): FoMaintenanceRequestMessage {
         $message = $request->messages()->create([
             'user_id' => $user->id,
             'visibility' => $visibility,
@@ -172,9 +191,22 @@ class MaintenanceRequestService
             ->toMediaCollection('attachments');
     }
 
+    /**
+     * Convert and respond are open to admins and to project managers whose client scope
+     * includes the request. Messages, confirm, reopen and cancel keep assertBackoffice().
+     *
+     * @throws AuthorizationException
+     */
+    public function assertCanTriage(User $user, FoMaintenanceRequest $request): void
+    {
+        if (! $this->tenants->canTriageRequest($user, $request)) {
+            throw new AuthorizationException;
+        }
+    }
+
     public function respond(FoMaintenanceRequest $request, User $user, array $data): FoMaintenanceRequest
     {
-        $this->assertBackoffice($user);
+        $this->assertCanTriage($user, $request);
 
         return DB::transaction(function () use ($request, $user, $data): FoMaintenanceRequest {
             $locked = FoMaintenanceRequest::query()->lockForUpdate()->findOrFail($request->id);
@@ -187,10 +219,10 @@ class MaintenanceRequestService
             ]);
 
             if (filled($data['public_response'] ?? null)) {
-                $this->addMessage($locked, $user, $data['public_response'], FoMaintenanceRequestMessage::VISIBILITY_PUBLIC);
+                $this->storeMessage($locked, $user, $data['public_response'], FoMaintenanceRequestMessage::VISIBILITY_PUBLIC);
             }
             if (filled($data['internal_notes'] ?? null)) {
-                $this->addMessage($locked, $user, $data['internal_notes'], FoMaintenanceRequestMessage::VISIBILITY_INTERNAL);
+                $this->storeMessage($locked, $user, $data['internal_notes'], FoMaintenanceRequestMessage::VISIBILITY_INTERNAL);
             }
 
             return $locked->fresh(['client', 'maintainable', 'messages.user', 'media']);
@@ -298,9 +330,12 @@ Return JSON with: category (light_out|flickering|physical_damage|electrical_issu
 Never infer a client, site, asset id, authorization, or work-order decision.
 PROMPT;
         try {
-            $result = $this->gemini->generateStructuredResponse($prompt."\nDescription: ".trim($description));
+            $text = $this->manager->generate(
+                new TextGenerationRequest(task: AiFeature::MaintenanceIntake->task(), prompt: $prompt."\nDescription: ".trim($description))
+            )->text ?? '';
+            $result = json_decode(str_replace(['```json', '```'], '', $text), true) ?? [];
         } catch (Throwable $exception) {
-            report($exception);
+            Log::error('MaintenanceRequestService intake suggestion failed: '.class_basename($exception));
             $result = [];
         }
 
@@ -381,7 +416,7 @@ PROMPT;
 
     private function assertCanReportEquipment(User $user, Model $equipment): int
     {
-        if (! in_array($equipment::class, [Luminaire::class, ElectricalBoard::class], true)) {
+        if (! in_array($equipment::class, MaintainableType::classes(), true)) {
             throw new AuthorizationException;
         }
 
@@ -400,6 +435,9 @@ PROMPT;
         if (! $canReport) {
             throw new AuthorizationException;
         }
+
+        // After authorization, so a foreign client learns nothing about archived terrains.
+        MaintainableType::assertAcceptsNewWork($equipment);
 
         return $clientId;
     }
@@ -484,6 +522,32 @@ PROMPT;
                 'position_version' => $equipment->position_version,
                 'position_source' => $equipment->position_source,
                 'luminaire_type_id' => $equipment->luminaire_type_id,
+                'captured_at' => now()->toIso8601String(),
+            ];
+        }
+
+        if ($equipment instanceof Structure) {
+            return [
+                'kind' => 'structure',
+                'code' => $equipment->code,
+                'complex_id' => $equipment->complex_id,
+                'terrain_ids' => $equipment->terrains->pluck('id')->values()->all(),
+                'height_cm' => $equipment->height_cm,
+                'lat' => $equipment->lat,
+                'lng' => $equipment->lng,
+                'captured_at' => now()->toIso8601String(),
+            ];
+        }
+
+        if ($equipment instanceof Terrain) {
+            return [
+                'kind' => 'terrain',
+                'name' => $equipment->getTranslation('name', app()->getLocale(), false)
+                    ?: $equipment->getTranslation('name', 'nl', false),
+                'terrain_type_id' => $equipment->terrain_type_id,
+                'complex_id' => $equipment->complex_id,
+                'lat' => $equipment->lat,
+                'lng' => $equipment->lng,
                 'captured_at' => now()->toIso8601String(),
             ];
         }

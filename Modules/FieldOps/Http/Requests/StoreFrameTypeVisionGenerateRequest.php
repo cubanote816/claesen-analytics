@@ -3,12 +3,17 @@
 namespace Modules\FieldOps\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Modules\FieldOps\Services\FieldOpsTenantService;
 
 class StoreFrameTypeVisionGenerateRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('fieldops.ai') ?? false;
+        $user = $this->user();
+
+        return $user !== null
+            && $user->can('fieldops.ai')
+            && app(FieldOpsTenantService::class)->hasActiveFieldOpsScope($user);
     }
 
     public function rules(): array

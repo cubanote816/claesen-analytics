@@ -14,6 +14,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# CLA-881: the MySQL service image comes from this repository's ghcr.io package.
+permissions:
+  contents: read
+  packages: read
+
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
@@ -22,7 +27,7 @@ jobs:
   phpunit:
     name: PHPUnit (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60  # CLA-870: the suite takes ~35-45 min on a busy runner
 
     strategy:
       fail-fast: false
@@ -32,8 +37,14 @@ jobs:
 
     services:
       mysql:
-        # Matches the MySQL 8.4 used locally (docker-compose) and on the host.
-        image: mysql:8.4
+        # Matches the MySQL 8.4 used locally (docker-compose) and on the host. CLA-881: a copy of the
+        # official image (public.ecr.aws/docker/library/mysql:8.4, CLA-852) in this repository's
+        # ghcr.io package, made by the "Mirror MySQL image" workflow: public.ecr.aws's per-IP quota is
+        # shared by every runner and failed jobs with "Data limit exceeded" before any test ran.
+        image: ghcr.io/cubanote816/mysql:8.4
+        credentials:
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
         env:
           MYSQL_ROOT_PASSWORD: password
           MYSQL_DATABASE: claesen_analytics_web_testing
@@ -70,7 +81,9 @@ jobs:
           extensions: curl, exif, fileinfo, gd, imagick, intl, libxml, mbstring, openssl, pdo_mysql, simplexml, sodium, xml, xmlreader, xmlwriter, zip
           coverage: none
           tools: composer:v2
-          ini-values: memory_limit=512M
+          # CLA-870: the full suite outgrew 512M (PHPUnit died in the Website image-conversion
+          # tests once Magazijn/Bertels tests were added); the runner has ~7 GB.
+          ini-values: memory_limit=1G
 
       - name: Cache Composer packages
         uses: actions/cache@v4

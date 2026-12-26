@@ -22,22 +22,22 @@ class ViewMaintenanceRequest extends ViewRecord
     {
         return [
             Action::make('respond')
-                ->label('Respond / add note')
+                ->label(fn (): string => __('fieldops::resource.maintenance_requests.actions.respond'))
                 ->icon('heroicon-m-chat-bubble-left-right')
                 ->schema([
                     Select::make('status')
                         ->options(FoMaintenanceRequestResource::statusOptions())
                         ->default(fn () => $this->record->status->value),
-                    Textarea::make('public_response')->label('Public response')->rows(4),
-                    Textarea::make('internal_notes')->label('Internal note')->rows(4),
+                    Textarea::make('public_response')->label(fn (): string => __('fieldops::resource.maintenance_requests.form.public_response'))->rows(4),
+                    Textarea::make('internal_notes')->label(fn (): string => __('fieldops::resource.maintenance_requests.form.internal_note'))->rows(4),
                 ])
                 ->action(function (array $data): void {
                     app(MaintenanceRequestService::class)->respond($this->record, auth()->user(), $data);
-                    Notification::make()->title('Service request updated')->success()->send();
+                    Notification::make()->title(__('fieldops::resource.maintenance_requests.notifications.updated'))->success()->send();
                     $this->redirect(FoMaintenanceRequestResource::getUrl('view', ['record' => $this->record]));
                 }),
             Action::make('convert')
-                ->label('Create work order')
+                ->label(fn (): string => __('fieldops::resource.maintenance_requests.actions.convert'))
                 ->icon('heroicon-m-clipboard-document-check')
                 ->visible(fn (): bool => $this->record->work_order_id === null)
                 ->requiresConfirmation()
@@ -46,18 +46,18 @@ class ViewMaintenanceRequest extends ViewRecord
                         $this->record,
                         (int) auth()->id(),
                     );
-                    Notification::make()->title('Work order created')->success()->send();
+                    Notification::make()->title(__('fieldops::resource.maintenance_requests.notifications.work_order_created'))->success()->send();
                     // Land directly on the edit form so the backoffice user can finish
                     // assignment, date, priority and instructions without an extra click.
                     $this->redirect(FoMaintenanceWorkOrderResource::getUrl('edit', ['record' => $order]));
                 }),
             Action::make('openWorkOrder')
-                ->label('Open work order')
+                ->label(fn (): string => __('fieldops::resource.maintenance_requests.actions.open_work_order'))
                 ->icon('heroicon-m-arrow-top-right-on-square')
                 ->visible(fn (): bool => $this->record->work_order_id !== null)
                 ->url(fn (): string => FoMaintenanceWorkOrderResource::getUrl('view', ['record' => $this->record->work_order_id])),
             Action::make('cancel')
-                ->label('Cancel request')
+                ->label(fn (): string => __('fieldops::resource.maintenance_requests.actions.cancel'))
                 ->icon('heroicon-m-x-circle')
                 ->color('danger')
                 ->visible(fn (): bool => in_array($this->record->status, [
@@ -67,13 +67,13 @@ class ViewMaintenanceRequest extends ViewRecord
                 ], true))
                 ->schema([
                     Textarea::make('cancellation_reason')
-                        ->label('Cancellation reason')
+                        ->label(fn (): string => __('fieldops::resource.maintenance_requests.form.cancellation_reason'))
                         ->required()
                         ->rows(3),
                 ])
                 ->action(function (array $data): void {
                     app(MaintenanceRequestService::class)->cancel($this->record, auth()->user(), $data['cancellation_reason']);
-                    Notification::make()->title('Service request cancelled')->danger()->send();
+                    Notification::make()->title(__('fieldops::resource.maintenance_requests.notifications.cancelled'))->danger()->send();
                     $this->redirect(FoMaintenanceRequestResource::getUrl('view', ['record' => $this->record]));
                 }),
         ];
