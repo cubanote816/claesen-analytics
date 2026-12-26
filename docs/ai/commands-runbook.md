@@ -34,7 +34,7 @@ gh workflow run "Mirror MySQL image" --repo cubanote816/claesen-analytics
 gh run watch --repo cubanote816/claesen-analytics $(gh run list --repo cubanote816/claesen-analytics --workflow "Mirror MySQL image" --limit 1 --json databaseId -q '.[0].databaseId')
 ```
 
-Para cambiar de versión de MySQL: actualizar `SOURCE`/`TARGET` en ese workflow, correrlo, y recién después cambiar `services.mysql.image` en `tests.yml`. Reintenta el pull 5 veces y, si aun así falla, termina en error visible (la imagen anterior en ghcr.io sigue sirviendo).
+Desde CLA-881 (paso 2) `tests.yml` usa `ghcr.io/cubanote816/mysql:8.4` con el token del workflow (`permissions: packages: read`). Para cambiar de versión de MySQL: actualizar `SOURCE`/`TARGET` en ese workflow, correrlo, y recién después cambiar `services.mysql.image` en `tests.yml`. Reintenta el pull 5 veces y, si aun así falla, termina en error visible (la imagen anterior en ghcr.io sigue sirviendo).
 
 ### Comandos de `php artisan test`
 
