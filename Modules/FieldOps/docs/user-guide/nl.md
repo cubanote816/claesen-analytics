@@ -97,7 +97,7 @@ In het tabblad elektriciteitsborden: verwijdert de koppeling. Het bord zelf blij
 
 ## Terreinen {#terrains}
 
-Een terrein hoort bij één complex. De pagina heeft een kaart en de tabbladen [[label:fieldops::resource.structures.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]]. Terreinen die niet langer in gebruik zijn, kun je archiveren (met behoud van contourversies, gekoppelde structuren en geschiedenis) in plaats van verwijderen; de lijst toont standaard alleen actieve terreinen en biedt het filter [[label:fieldops::resource.terrains.filters.archived]]. Een gearchiveerd terrein neemt geen nieuwe servicemeldingen of werkorders meer aan: ze worden geweigerd, terwijl de bestaande ongewijzigd blijven. Zijn [onderhoudsplannen](#maintenance-plans) maken niets aan tot je het herstelt.
+Een terrein hoort bij één complex. De pagina heeft een kaart en de tabbladen [[label:fieldops::resource.structures.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]]. Terreinen die niet langer in gebruik zijn, kun je archiveren (met behoud van contourversies, gekoppelde structuren en geschiedenis) in plaats van verwijderen; de lijst toont standaard alleen actieve terreinen en biedt het filter [[label:fieldops::resource.terrains.filters.archived]]. Een gearchiveerd terrein neemt geen nieuwe servicemeldingen of werkorders meer aan: ze worden geweigerd, terwijl de bestaande ongewijzigd blijven. Zijn [onderhoudsplannen](#maintenance-plans) maken niets aan tot je het herstelt. Daarna maakt een plan dat een of meer cycli miste één werkorder met de datum van vandaag aan; een plan dat er geen miste, maakt zijn werkorder vooraf aan, met de toekomstige bezoekdatum.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.terrains.model_label]] {#action-terrain-create}
 
@@ -463,7 +463,7 @@ Heb je de lijst met registraties vanuit een armatuur geopend, dan brengt deze kn
 
 ## Onderhoudsplannen {#maintenance-plans}
 
-Een onderhoudsplan herhaalt een werkorder volgens een schema. Een plan ontstaat wanneer je bij het aanmaken van een werkorder een herhaling kiest; is een plan aan de beurt, dan wordt de volgende werkorder voor je aangemaakt. Je vindt ze onder [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_plans.navigation]]; er is geen knop om er een aan te maken. Een plan op een gearchiveerd terrein wordt overgeslagen tot het terrein is hersteld.
+Een onderhoudsplan herhaalt een werkorder volgens een schema. Een plan ontstaat wanneer je bij het aanmaken van een werkorder een herhaling kiest. Je vindt ze onder [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_plans.navigation]]; er is geen knop om er een aan te maken. Komt een plan aan de beurt, dan wordt de volgende werkorder tot 14 dagen voor het bezoek voor je aangemaakt (instelbaar, en nooit meer dan één cyclus vooruit: bij een wekelijks plan hoogstens 7 dagen ervoor), zodat je hem kunt plannen en de klant vooraf kunt verwittigen. Heeft een plan meerdere cycli gemist, dan krijg je één werkorder met de datum van vandaag en gaat het plan verder met de volgende cyclus. Een plan op een gearchiveerd terrein wordt overgeslagen tot het terrein is hersteld.
 
 ### [[action:filament-actions::edit.single.label]] {#action-fo-maintenance-plan-edit}
 

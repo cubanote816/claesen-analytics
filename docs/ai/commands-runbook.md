@@ -804,7 +804,7 @@ php artisan prospects:sync-val            # VAL
 
 ### `fieldops:generate-maintenance-work-orders`
 
-**Función:** Genera una orden de trabajo para cada plan de mantenimiento recurrente cuyo `next_due_at` ya venció y adelanta el plan al siguiente ciclo.
+**Función:** Genera una orden de trabajo para cada plan de mantenimiento recurrente cuyo `next_due_at` vence dentro de la ventana de antelación (o ya venció) y adelanta el plan al siguiente ciclo. La orden de un ciclo futuro lleva `scheduled_for = next_due_at`; si el plan perdió ciclos, se crea una sola orden fechada «ahora» y el plan salta al primer ciclo futuro.
 
 ```bash
 php artisan fieldops:generate-maintenance-work-orders --dry-run
@@ -812,7 +812,8 @@ php artisan fieldops:generate-maintenance-work-orders
 ```
 
 **Notas:**
-- `--dry-run` cuenta planes vencidos sin escribir.
+- Ventana de antelación (CLA-875): `config('fieldops.maintenance_plans.lead_days')`, entorno `FIELDOPS_MAINTENANCE_LEAD_DAYS` (default `14` días; `0` = solo planes ya vencidos; negativo = `0`). Nunca supera un ciclo del plan (semanal ≤ 7 días, diario ≤ 1 día).
+- `--dry-run` cuenta los planes dentro de su ventana sin escribir (el mismo número que generaría la ejecución real).
 - Cada plan se bloquea dentro de una transacción para evitar duplicados por ejecuciones concurrentes.
 - Programado cada hora con `withoutOverlapping()` desde `FieldOpsServiceProvider`.
 - No crea `FoMaintenanceRecord`; ese historial nace únicamente al validar/cerrar una orden ejecutada.

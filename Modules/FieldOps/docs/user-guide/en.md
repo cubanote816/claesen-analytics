@@ -97,7 +97,7 @@ In the electrical boards tab: removes the link. The board itself stays.
 
 ## Terrains {#terrains}
 
-A terrain belongs to one complex. Its page has a map and the tabs [[label:fieldops::resource.structures.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]]. Terrains that are no longer in use can be archived (keeping their outline versions, linked structures and history) instead of deleted; the list shows active terrains by default and includes the [[label:fieldops::resource.terrains.filters.archived]] filter. An archived terrain no longer accepts new service requests or work orders: they are refused, while the ones it already has stay as they are. Its [maintenance plans](#maintenance-plans) create nothing until you restore it.
+A terrain belongs to one complex. Its page has a map and the tabs [[label:fieldops::resource.structures.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]]. Terrains that are no longer in use can be archived (keeping their outline versions, linked structures and history) instead of deleted; the list shows active terrains by default and includes the [[label:fieldops::resource.terrains.filters.archived]] filter. An archived terrain no longer accepts new service requests or work orders: they are refused, while the ones it already has stay as they are. Its [maintenance plans](#maintenance-plans) create nothing until you restore it. After that, a plan that missed one or more cycles creates a single work order dated today; a plan that did not miss any creates its work order ahead of time, with the future visit date.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.terrains.model_label]] {#action-terrain-create}
 
@@ -463,7 +463,7 @@ When you opened the list of records from a luminaire, this button takes you back
 
 ## Maintenance plans {#maintenance-plans}
 
-A maintenance plan repeats a work order on a schedule. Plans are made when you create a work order and choose a recurrence; when a plan is due, the next work order is created for you. You find them in [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_plans.navigation]]; there is no create button. A plan on an archived terrain is skipped until the terrain is restored.
+A maintenance plan repeats a work order on a schedule. Plans are made when you create a work order and choose a recurrence. You find them in [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_plans.navigation]]; there is no create button. When a plan comes round, the next work order is created for you up to 14 days before the visit (configurable, and never more than one cycle ahead: a weekly plan creates it at most 7 days before), so you can plan it and tell the client in advance. If a plan has missed several cycles, you get one work order dated today, and the plan continues with its next cycle. A plan on an archived terrain is skipped until the terrain is restored.
 
 ### [[action:filament-actions::edit.single.label]] {#action-fo-maintenance-plan-edit}
 

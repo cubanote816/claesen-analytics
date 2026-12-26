@@ -23,4 +23,12 @@ return [
         'first_response_hours' => env('FIELDOPS_REQUEST_ALERT_FIRST_RESPONSE_HOURS', 24),
         'confirmation_wait_days' => env('FIELDOPS_REQUEST_ALERT_CONFIRMATION_WAIT_DAYS', 7),
     ],
+
+    // CLA-875: `fieldops:generate-maintenance-work-orders` creates the order of a recurring plan
+    // up to `lead_days` days before its visit date, so it can be planned and announced to the
+    // client in advance. The window never exceeds one cycle of the plan (a weekly plan creates
+    // at most 7 days ahead). 0 creates orders only when the plan is already due.
+    'maintenance_plans' => [
+        'lead_days' => (int) env('FIELDOPS_MAINTENANCE_LEAD_DAYS', 14),
+    ],
 ];

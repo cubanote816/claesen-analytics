@@ -9,9 +9,9 @@ use Modules\FieldOps\Services\MaintenanceWorkOrderService;
 
 class GenerateMaintenanceWorkOrdersCommand extends Command
 {
-    protected $signature = 'fieldops:generate-maintenance-work-orders {--dry-run : Preview due plans without creating work orders}';
+    protected $signature = 'fieldops:generate-maintenance-work-orders {--dry-run : Preview the plans inside the lead window without creating work orders}';
 
-    protected $description = 'Generate work orders for recurring FieldOps maintenance plans that are due.';
+    protected $description = 'Generate work orders for recurring FieldOps maintenance plans that are due or fall inside the lead window (fieldops.maintenance_plans.lead_days, never more than one cycle).';
 
     public function handle(MaintenanceWorkOrderService $service): int
     {
