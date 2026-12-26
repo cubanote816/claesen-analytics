@@ -139,9 +139,16 @@ class LuminaireController extends Controller
             }
         );
 
+        // CLA-865: fo_luminaires has no is_current column. "Current" is the rule
+        // Luminaire::scopeCurrent() and LuminaireResource use: not removed and
+        // on an active position; false returns the replaced or removed ones.
         $query->when(
             $request->has('is_current'),
-            fn ($builder) => $builder->where('is_current', $request->boolean('is_current'))
+            fn ($builder) => $request->boolean('is_current')
+                ? $builder->whereNull('fo_luminaires.removed_at')->whereNotNull('fo_luminaires.active_position_id')
+                : $builder->where(fn ($historical) => $historical
+                    ->whereNotNull('fo_luminaires.removed_at')
+                    ->orWhereNull('fo_luminaires.active_position_id'))
         );
 
         $luminaires = $query->latest('fo_luminaires.id')->paginate($request->perPage())->withQueryString();
