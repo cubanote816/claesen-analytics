@@ -100,6 +100,20 @@ SVG;
 </g>
 SVG;
 
+        // Lattice tower (CLA-878), modelled on odd/tasks/lightatlas-map-pins.pole-lattice.svg:
+        // two tapering legs joined by rungs and a zigzag brace, under the same crossbar and
+        // cluster as the other masts. Braces are ≥5 units wide so they survive the 4x scale-down.
+        $latticeMastAndBeam = <<<'SVG'
+<polygon points="80,68 30,150 130,150" fill="url(#structurePinBeam)" opacity="0.55"/>
+<polygon points="80,68 58,150 102,150" fill="url(#structurePinBeam)" opacity="0.8"/>
+<g filter="url(#structurePinShadow)" fill="#eef2f8">
+    <rect x="38" y="50" width="84" height="14" rx="6"/>
+    <polygon points="70,60 78,60 66,224 58,224"/>
+    <polygon points="82,60 90,60 102,224 94,224"/>
+    <path d="M74,62 L88.9,100 L68.2,140 L94.7,180 L62,222 M71.1,100 H88.9 M68.2,140 H91.8 M65.3,180 H94.7" fill="none" stroke="#eef2f8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+SVG;
+
         $roofBarAndBeam = <<<'SVG'
 <polygon points="80,92 34,166 126,166" fill="url(#structurePinBeam)" opacity="0.5"/>
 <polygon points="80,92 60,166 100,166" fill="url(#structurePinBeam)" opacity="0.78"/>
@@ -115,6 +129,12 @@ SVG;
                 'labelKey' => 'fieldops::resource.catalogs.structure_pin_catalog.conical',
                 'defaultColor' => '#f5a524',
                 'svg' => self::wrap($conicalMastAndBeam.self::CLUSTER),
+            ],
+            [
+                'code' => 'lattice',
+                'labelKey' => 'fieldops::resource.catalogs.structure_pin_catalog.lattice',
+                'defaultColor' => '#f5a524',
+                'svg' => self::wrap($latticeMastAndBeam.self::CLUSTER),
             ],
             [
                 'code' => 'hinged',

@@ -26,7 +26,7 @@ Kort samengevat: een klant [meldt een probleem](#service-requests), jij [maakt e
 FieldOps beschrijft elke installatie van boven naar beneden:
 
 - een **complex** (bijvoorbeeld een sportpark) hoort bij één klant en heeft één of meer **terreinen**;
-- een **structuur** (een mast of een dakopstelling) staat op één of meer terreinen van een complex;
+- een **structuur** (een mast of een dakconstructie) staat op één of meer terreinen van een complex;
 - een structuur draagt een onbeperkt aantal **armatuurframes**;
 - een armatuurframe houdt de **armaturen** vast, elk op een genummerde positie;
 - **elektriciteitsborden** kun je koppelen aan een complex, een terrein of een structuur.
@@ -523,7 +523,7 @@ Haalt de geselecteerde verwijderde items terug.
 
 ## [[label:fieldops::resource.catalogs.structure_types]] {#catalog-structure-types}
 
-De soorten structuur. Elk heeft een [[label:fieldops::resource.catalogs.fields.name]], een [[label:fieldops::resource.catalogs.fields.pin_color]] en de marker op de kaarten (conische mast, kantelmast of dakopstelling).
+De soorten structuur. Elk heeft een [[label:fieldops::resource.catalogs.fields.name]], een [[label:fieldops::resource.catalogs.fields.pin_color]] en de marker op de kaarten (conische mast, vakwerkmast, kantelmast of dakconstructie).
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.structure_types]] {#action-structure-type-create}
 

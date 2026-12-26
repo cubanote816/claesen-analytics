@@ -1469,7 +1469,7 @@ paths:
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       responses:
         '200':
-          description: Structure types. Not paginated, ordered by id.
+          description: 'Structure types. Not paginated, ordered by id. Each entry carries `code` (`conical`, `lattice`, `hinged`, `roof`, `null` = Other) and `pin_color`, so the app can cross a structure''s `structure_type_id` with its pin.'
           content:
             application/json:
               schema: {$ref: '#/components/schemas/StructureTypeListAllResponse'}
@@ -3385,17 +3385,28 @@ components:
       required: [total]
     StructureType:
       type: object
+      description: 'Entry of `GET /structure-types`. `code` and `pin_color` were added in CLA-878 (additive: clients that read only `id` and `name` keep working).'
       properties:
         id: {type: integer}
         name: {$ref: '#/components/schemas/Translations'}
-      required: [id, name]
+        code:
+          type: [string, 'null']
+          description: 'Stable, unique code of the structure type: `conical`, `lattice`, `hinged` or `roof`; `null` = Other. The map picks the pin drawing by this code (`GET /pin-catalog` `structure[].code`); a `null` or unknown code falls back to `structure_fallback_svg`. Since CLA-878 `lattice` (lattice mast, the former `hinged` row) and `hinged` (hinged mast, new row) are two different types.'
+        pin_color:
+          type: [string, 'null']
+          description: 'Hex colour of the pin (`#f5a524` for the four masts); `null` for Other.'
+      required: [id, name, code, pin_color]
     StructureTypeRef:
       type: object
       properties:
         id: {type: integer}
         name: {$ref: '#/components/schemas/Translations'}
-        code: {type: [string, 'null']}
-        pin_color: {type: [string, 'null']}
+        code:
+          type: [string, 'null']
+          description: 'Stable, unique code of the structure type: `conical`, `lattice`, `hinged` or `roof`; `null` = Other. The map picks the pin drawing by this code (`GET /pin-catalog` `structure[].code`); a `null` or unknown code falls back to `structure_fallback_svg`. Since CLA-878 `lattice` (lattice mast, the former `hinged` row) and `hinged` (hinged mast, new row) are two different types.'
+        pin_color:
+          type: [string, 'null']
+          description: 'Hex colour of the pin (`#f5a524` for the four masts); `null` for Other.'
       required: [id, name, code, pin_color]
     AccessType:
       type: object
@@ -4063,6 +4074,7 @@ components:
             required: [code, labelKey, defaultColor, svg]
         structure:
           type: array
+          description: 'One pin per structure-type `code`: `conical`, `lattice`, `hinged`, `roof` (CLA-878 added `lattice`). A structure type with `code` null (Other) or a code not listed here uses `structure_fallback_svg`.'
           items: {type: object, additionalProperties: true}
         structure_fallback_svg: {type: string}
         electrical_board_svg: {type: string}

@@ -715,6 +715,7 @@ return [
         ],
         'structure_pin_catalog' => [
             'conical' => 'Conical mast',
+            'lattice' => 'Lattice mast',
             'hinged' => 'Hinged mast',
             'roof' => 'Roof mount',
         ],

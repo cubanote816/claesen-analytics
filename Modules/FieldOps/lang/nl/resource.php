@@ -712,7 +712,8 @@ return [
         ],
         'structure_pin_catalog' => [
             'conical' => 'Conische mast',
-            'hinged' => 'Vakwerkmast',
+            'lattice' => 'Vakwerkmast',
+            'hinged' => 'Kantelmast',
             'roof' => 'Dakmontage',
         ],
         'frame_type_editor' => [
