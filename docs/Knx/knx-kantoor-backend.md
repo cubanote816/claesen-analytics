@@ -14,10 +14,15 @@ Los contratos viven en esos repos y **son la fuente de verdad**:
 
 | Documento | Contenido |
 |---|---|
+| **`docs/Knx/openapi.yaml`** (este repo) | **OpenAPI 3.0.3 de las 52 rutas `api/v1/knx/*`** — contrato de forma generado a mano y verificado por `Modules/Knx/tests/Feature/OpenApiContractTest.php`, que falla si el spec y las rutas reales se separan en cualquier dirección (KNX-4) |
 | `electro-bertels-kantoor/docs/BACKEND-API.md` | 32 endpoints, tipos exactos (§3), esquema sugerido (§5), checklist (§8) |
 | `electro-bertels-kantoor/docs/BACKEND-API-ZONES.md` | Zonas (contrato cerrado), fichas funcionales y pruebas |
 | `electro-bertels-kantoor/docs/openapi.yaml` | OpenAPI 3 |
 | `electro-bertels-kantoor/src/api/types.ts` | Tipos reales del front — **manda sobre los `.md` cuando difieren** |
+
+El backend es el **único** que mantiene `docs/Knx/openapi.yaml`: los fronts lo consumen por `git` en
+vez de reconstruir la forma desde un mensaje. Es el canal primario de coordinación entre sesiones;
+el relay local queda sólo como timbre.
 
 El front ya está terminado y funciona en modo `mock`. Enchufarlo es
 `VITE_API_MODE=real` + `VITE_API_BASE_URL=/api/v1/knx`: **no se toca el front**.
@@ -77,6 +82,7 @@ Implicaciones a resolver antes de implementar (no bloquea K0-K10):
 | V11.c | Veld: `POST …/devices` (idempotente, `409 address_in_use`) | ✅ cerrado |
 | V11.d | Veld: `POST …/issues` (contextualizada, idempotente) | ✅ cerrado |
 | V11.e | Veld: `POST …/visits` (3 fases) | ✅ cerrado |
+| **KNX-3** | **Oficina**: subida de planos (`POST /documents`), marcadores por revisión, cuadros con módulos/canales/enlaces y listado de empleados | ✅ cerrado |
 
 **El contrato está completo:** los 36 endpoints de `/api/v1/knx` cubren las 32 llamadas que hace el cliente real del front (`src/api/real/index.ts`), incluidos login/refresh/logout y las descargas firmadas, que el front todavía no consume.
 
@@ -183,6 +189,63 @@ para triar, no un error.
 - **El histórico es append-only.** Cada cambio de estado escribe una fila en la misma transacción, con la dirección que estaba en juego en ese momento: ese log **es** la lista de corrección ETS, así que no puede ser un efecto secundario que se pueda saltar. Mandar el mismo estado **no** añade línea (el front manda la propuesta junto al estado en su botón "siguiente paso"; eso tampoco ensucia el log).
 - **Ninguna máquina de estados**, a propósito: el contrato dice que las transiciones son reversibles y que documentar una es opcional. Inventar una aquí impediría deshacer un clic equivocado; lo que el backend garantiza es que **todo** cambio queda registrado.
 - **`409 address_in_use`** (`conflict` + `errors.proposal`) cuando la propuesta **cambia** hacia una dirección ocupada. `takenAddresses` = los aparatos del proyecto + las propuestas de los conflictos que aún la mantienen (liberan al pasar a `closed`/`rejected`), **excluyendo siempre la propuesta del propio conflicto** — si no, nunca podría cambiarla. Un conflicto cuya dirección ya es la de un aparato (el fixture tiene uno) **sí** puede avanzar: solo se valida cuando la dirección cambia de verdad.
+
+### Mal funcionamiento (KNX-56)
+
+`GET /conflicts?lifecycle=` · `PATCH` con `note` · `POST /projects/{code}/issues`.
+
+El Conflictencentrum responde a dos preguntas que ahora comparten fila, separadas por `lifecycle`:
+
+- **`ets`** (por defecto) — el desajuste ETS/obra de arriba: ciclo de 8 estados, libre y reversible, sin máquina.
+- **`malfunction`** — la instalación física que no funciona. Ciclo **validado** `open → diagnosing → resolved → verified`, con `rejected` como salida desde cualquier estado vivo (y terminal). Una transición no permitida responde `422` en `errors.status`. El `symptom` describe **qué hace mal** el elemento; en un conflicto ETS ese papel lo ocupa `proposal`. Severidad `warning`: peor que un daño cosmético, sin reclamar un conflicto de dirección que bloquea la puesta en marcha.
+
+El histórico añade `by` y `note` en cada paso. `by` es **texto congelado**, no un FK: es el nombre tal como estaba en ese momento, y el histórico no puede reescribirse si alguien se renombra después. Cada cambio de estado de un `malfunction` crea la nota tipada `malfunction_status_changed` (KNX-54), que va al **resumen**, no al correo inmediato.
+
+`POST /projects/{code}/issues` es la entrada de **oficina** (la llamada del cliente tras la entrega): el mismo hallazgo que el de campo, sin `clientId` (no hay reintento offline que deduplicar) y con el objetivo por ids (`roomId`/`deviceId`/`boardId`/`moduleSlot`/`channel`). Comparte el único `IssueService` con la ruta de campo, así que las dos entradas escriben el mismo conflicto, su línea `reported` y su nota tipada. `kind: malfunction` exige `symptom` y **siempre** avisa al momento.
+
+## Intención por elemento (KNX-55)
+
+`GET|PUT /projects/{code}/intents` · `GET /intents/{id}/versions` · `GET /field/projects/{code}/intents`.
+
+Qué debe hacer un **módulo, un canal o un aparato**: texto libre con autor, fecha e historial. Hasta
+ahora solo había fichas funcionales **por zona** (§4.B), que siguen siendo otra cosa: la intención es
+la frase que el jefe de proyecto escribe sobre el elemento concreto.
+
+- **El elemento es la clave.** `target` es `module` (`boardId`+`slot`), `channel` (`boardId`+`slot`+
+  `channel`) o `device` (`deviceId`); `boardId` es la misma cadena externa que ya usan los cuadros y
+  los marcadores. El `PUT` es un upsert, así que el front no arrastra un id entre llamadas.
+- **Una sola intención vigente, historial completo.** Cada cambio crea una fila nueva con su
+  `version`; la anterior queda en `GET /intents/{id}/versions` (la última primero) y **no se
+  reescribe**: es lo que el técnico leyó en obra ese día.
+- **Escribir dos veces lo mismo no crea versión ni aviso.** El contrato dice «cada cambio», no «cada
+  llamada»: un doble clic no puede llenar el historial de ruido.
+- **Cada cambio deja `intent_changed`** (KNX-54), que va al resumen.
+- **Vínculos.** `roomId` y `functionId` opcionales, resueltos dentro del proyecto; un id de otro
+  proyecto es `422`.
+- **El campo lee, no escribe.** `GET /field/projects/{code}/intents` sirve las vigentes para
+  cachearlas sin red, y la ficha de habitación (oficina y campo) muestra las de sus elementos. La
+  escritura desde obra sigue `pending-decision`: la ruta `/field/projects/{code}/intents/write` **no
+  existe** y responde `404`.
+
+## Aparatos KNX del plano en oficina y obra (KNX-68)
+
+`GET|PUT /projects/{code}/plans/{documentId}/devices` · `POST /field/projects/{code}/plans/{documentId}/devices` · `PATCH …/devices/{provisionalId}` · `GET …/plans/{documentId}/model` (`devices[]`).
+
+Antes los aparatos del plano eran sólo lo que proponía el análisis; ahora la oficina corrige y añade, y la obra también (en obra se termina haciendo otra cosa que lo planificado).
+
+- **`source` dice quién lo puso.** `ai` | `template` | `manual` | `field`; las filas viejas se leen `ai` (columna con default). Un `manual`/`field` no sale de un símbolo del PDF: `symbolId` y `bbox` son `null` y `doubts` es opcional. `ai`/`template` siguen exigiéndolos.
+- **Borrar es rechazar.** Decisión del dueño: «Rechazar (oculto y recuperable)». No hay borrado duro, así que un error se deshace.
+- **La oficina no pisa lo de obra.** Un aparato `field` que el PUT omite se conserva tal cual y su `source` nunca cambia. Quitarlo es rechazarlo, no omitirlo.
+- **Omitir = rechazar (KNX-73).** El PUT ya no borra: un aparato que no es de obra y que el cuerpo omite pasa a `rejected` (oculto y recuperable), con la misma regla de marcas que reenviarlo como `rejected` (conserva `rejected_in_field`, pierde `restored_in_field`); una lista vacía rechaza todos los de oficina de la página. Los reenviados se actualizan en su sitio por `provisionalId` (conservan su `id`) y reenviar el `provisionalId` de uno rechazado lo revive con el `status` enviado. La revisión de página, el `409` y el `422` no cambian.
+- **Una revisión por página.** `knx_plan_device_sets` guarda `devicesRevision` (cadena opaca, `"0"` sólo en una página nunca escrita; `revision` ya es la etiqueta del documento). Toda escritura de oficina o de obra la sube; un `422` o un `409` no.
+- **`baseRevision` evita perder una edición de obra.** Si no coincide, el PUT responde `409 {message, devicesRevision, devices}` y no escribe. Sin `baseRevision` se acepta (compatibilidad con Kantoor ya desplegado).
+- **Bloqueo de página.** Oficina y obra toman el mismo `lockForUpdate` sobre la fila de revisión (creada con `insertOrIgnore` por la unique), así que dos escrituras de la misma página se serializan.
+- **Los ids de obra se releen bajo el bloqueo.** El controlador leía los `provisionalId` de obra antes del bloqueo; un `POST` de obra que ganaba esa carrera provocaba un `500` por clave duplicada. Ahora se releen tras tomar el bloqueo y sólo la lectura previa queda para validar.
+- **Alta desde obra.** `POST` es idempotente por `clientId` (repetirlo devuelve el mismo aparato, `200`, sin subir la revisión; reutilizado en otra página u organización es `422`). Nace `proposed` y el servidor asigna el menor `D<n>` libre de la página.
+- **Rechazar y restaurar desde obra.** `PATCH` rechaza cualquier aparato que la obra ve y deja la marca `rejected_in_field`. Restaurar (`proposed`, nunca `confirmed`: confirmar es de la oficina; decisión del dueño «A propuesta») sólo alcanza un aparato con esa marca. Repetir el mismo `status` es `200` sin cambios.
+- **Marca «rechazado en obra».** Sin ella no se distinguía lo que rechazó la obra de lo que rechazó la oficina, y la obra habría restaurado decisiones de oficina. El PUT de oficina la conserva en un aparato reenviado que sigue `rejected` y la borra si cambia su estado.
+- **Marca «restaurado en obra» (L32).** Restaurar deja el aparato `proposed`, y el modelo de campo no trae propuestas de oficina: un aparato de oficina restaurado desaparecía de Veld. Decisión del dueño: el modelo de campo lo incluye. Restaurar pone `restored_in_field` (rechazar la borra); el PUT de oficina la conserva mientras el aparato siga `proposed` y la borra cuando la oficina lo confirma o lo rechaza.
+- **El modelo de campo trae `devices[]`.** Decisión del dueño («Sí, los de obra»): los `confirmed`, las propuestas de origen obra y los rechazados en obra, para poder restaurarlos; desde L32 también los restaurados en obra (`proposed`) hasta que la oficina decida. Las propuestas de oficina que la obra no tocó y lo rechazado por la oficina no viajan (tocarlos desde obra es `404`). Orden numérico por `provisionalId`; `devicesRevision` se lee antes que los aparatos.
 
 ## Zonas (K7)
 
@@ -355,6 +418,8 @@ El impacto se midió **antes** de decidir: 3 ficheros y 6 líneas en el front de
 
 **Severidad de `other`: `warning`, decidida.** La fixture fija las otras cuatro (`duplicate_address`→critical, `plan_mismatch`/`missing_device`→warning, `damaged`→info) y `other` no estaba allí: un hallazgo sin clasificar tiene que mirarse, así que no puede enterrarse en `info`, y llamarlo `critical` sería gritar lobo en cada nota rara.
 
+**KNX-56 añade `kind: malfunction`** — no es otro nombre para `damaged`: la instalación física hace algo mal (no enciende, se apaga sola, actúa sobre otra zona) y se describe en `symptom`, que es obligatorio. Nace con `lifecycle: malfunction` y crea la nota inmediata `malfunction_reported` (KNX-54), la única que exige el ticket. El campo acepta además `roomId`/`deviceId`/`boardId`/`moduleSlot` opcionales (los ids reales del plano y los cuadros); `room`, `deviceAddress` y `boardCode` siguen valiendo, y un aparato registrado en la dirección sigue anclando el conflicto. La ruta de oficina `POST /projects/{code}/issues` reutiliza el mismo `IssueService` sin `clientId`.
+
 ### V11.e — cierre de visita en 3 fases (`POST /field/projects/{code}/visits`)
 
 `VELD-PLAN.md` §7.4 dejaba abierto "¿las 3 fases ya, o solo fin de visita?" y su propia recomendación era **las tres, «porque condiciona el modelo de datos»**. Se implementan las tres, y por eso van en **una tabla** (`knx_visits` con `type` ∈ `visit_end|partial|final`): son el mismo acto —alguien cerró algo desde obra— y la oficina las lee como **una sola historia** del proyecto.
@@ -398,6 +463,82 @@ El `created` de las tres respuestas se deriva de `wasRecentlyCreated`, que es ex
 ### Bug del fixture corregido por el camino
 
 El sembrador usaba `now()->setTime(9, 42)` para "hoy"; sembrando **antes de las 09:42** eso genera un timestamp **en el futuro**. No se notaba hasta que el reloj pasó de medianoche y el histórico de conflictos salió ordenado al revés (la entrada nueva quedaba *antes* de la de origen). Ahora un helper `at()` garantiza pasado, y los tests dejan de depender de la hora a la que se ejecuten.
+
+## Planos, marcadores, cuadros y empleados (KNX-3)
+
+Lo que el backoffice de oficina necesitaba para que el visor de planos dejara de
+mostrar el estado vacío. El contrato vive en `electro-bertels-kantoor` (rama
+`docs/backend-planos-contrato`, `docs/BACKEND-API.md` §4.11 y §4.3) y **no se tocó**.
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| `POST` | `/documents` (multipart) | sube un plano; el servidor calcula `size_bytes`, `mime_type` y `pages` |
+| `GET`/`PUT` | `/projects/{code}/plans/{documentId}/markers` | marcadores de cuadro **por documento (revisión)**, por página |
+| `GET` | `/projects/{code}/boards` | cuadros con módulos, canales, objetos y habitaciones |
+| `GET` | `/employees?role=office\|field` | personas activas `{id, name, shortName}` |
+
+### Subida (`POST /documents`)
+
+`file` (obligatorio), `project` (código), `kind` (≤40), `revision` (≤20),
+`supersedes` (id de documento), `clientId` (idempotencia) y `uploadedAt` (hoy por
+defecto). El servidor deriva tamaño, MIME (finfo, nunca el declarado por el
+cliente) y páginas (smalot; no-PDF = 1, PDF ilegible = 1), guarda en el disco
+`local` bajo `knx/plans/{code}/{id}-{nombre}` y responde `201` con el **mismo
+`DocumentResource`** de las lecturas, URL firmada incluida, para que el front no
+necesite un segundo parser.
+
+- **`clientId`**: mismo patrón que las escrituras de campo (`IdempotentWrite`); un
+  reintento responde `200` con el documento existente. Misma clave en otro proyecto
+  → `422`.
+- **`supersedes` es explícito, no por nombre de archivo** (el arquitecto renombra el
+  fichero entre revisiones). La anterior pasa a `is_current = false` y la nueva a
+  `true in una sola transacción`.
+- **Límite 50 MB** (el zip de fotos mide 38 MB): por encima, `413`
+  (`payload_too_large`), nunca el `500` de PHP.
+- `mime_type` y `pages` se exponen ahora en `DocumentResource`; `size_bytes` dejó de
+  ser nullable (backfill a 0 para las filas previas).
+
+### Marcadores (`…/plans/{documentId}/markers`)
+
+El conjunto pertenece a un **documento —una revisión—**, nunca al proyecto: no hay
+marcadores portables. `nx`/`ny` son fracciones de la página en `decimal(6,5)` y
+`pageWidthPt`/`pageHeightPt` son la medición del cliente, guardada como dato opaco
+(el servidor **no** parsea el PDF). `PUT` reemplaza el conjunto completo de una
+página y es idempotente; `carryOverFrom` usa la revisión anterior como base y el
+cuerpo pisa por `boardId`. Una revisión nueva **no** mueve los marcadores de la
+vieja. `revision` se **deriva** del documento (no se duplica ni se valida).
+
+`board_id` es la cadena externa del worklist (el slug), la misma que expone
+`GET /boards` como `id`: por eso subida y marcado son un solo contrato.
+
+### Cuadros (`GET /projects/{code}/boards`) e importador
+
+El worklist del proyecto se ingesta con **`php artisan knx:import-worklist <dir>
+<code>`** (lee `linking-worklist.csv` + `group-addresses.csv`, idempotente).
+Medido sobre el worklist real de `000026`: **5 cuadros, 13 módulos, 52 canales, 160
+enlaces**.
+
+- **Identidad de cuadro = slug del worklist** (`Str::slug(nombre de la caja)`, la
+  misma cadena que el import del front). `code` sigue siendo la etiqueta corta.
+- **Identidad de módulo = `slot`**, la posición 1-based en el cuadro, derivada del
+  orden del worklist. Un canal que retrocede (A→A después de A–D) marca un segundo
+  módulo físico del mismo número de pedido.
+- **El hecho es el enlace `(canal, habitación, objeto, dirección de grupo)`**, no un
+  campo `canal → habitación`: medido, ningún canal sirve a más de una habitación y
+  uno lleva varios objetos de esa habitación.
+
+### Empleados (`GET /employees`)
+
+`{id, name, shortName}` de los activos; por defecto `role=office`, que es el selector
+que necesita el alta de proyecto (`POST /projects` acepta `leadEmployeeId` y valida
+`exists:knx_employees,id`, pero no había ningún endpoint que los listara: el único era
+`GET /technicians`, solo de campo).
+
+### Validación de `code`
+
+`POST /projects` valida ahora `code` con la misma restricción que la ruta de lectura
+(`[A-Za-z0-9._-]+`): un código con un espacio respondía `201` y después era
+inalcanzable por `GET /projects/{code}`.
 
 ## Entorno local
 

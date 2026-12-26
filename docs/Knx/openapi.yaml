@@ -1,0 +1,2604 @@
+openapi: 3.0.3
+info:
+  title: KNX Installation API (Kantoor + Veld)
+  version: "1.0"
+  description: >-
+    API del módulo `Modules\Knx` (Electro Bertels), consumida por las dos apps:
+    Kantoor (oficina) y Veld (campo). El contrato de comportamiento vive en los
+    repos de esos fronts; **este archivo es la forma congelada** y
+    `Modules/Knx/tests/Feature/OpenApiContractTest.php` falla si el spec y las
+    rutas registradas se separan en cualquier dirección — a diferencia de un
+    `.md`, no puede quedar stale en silencio.
+
+    Todo va bajo el tenant Electro Bertels (`organization:electrobertels`) y,
+    salvo `auth/login`, `auth/refresh` y las descargas firmadas, detrás de
+    `auth:sanctum`. El guard de app (`EnsureKnxApp`) separa los dos perfiles:
+    **office** (Kantoor) y **field** (Veld). Un token de campo contra una ruta
+    de oficina responde 401, y al revés igual.
+
+    Los errores usan el sobre uniforme `ApiErrorEnvelope` (`message`, `code`,
+    `errors`), también en este documento.
+servers:
+  - url: /api/v1/knx
+    description: Local (`php artisan serve` / contenedor de desarrollo)
+security:
+  - bearerAuth: []
+tags:
+  - name: auth
+    description: Sesión compartida por las dos apps
+  - name: session
+  - name: dashboard
+  - name: clients
+  - name: projects
+  - name: rooms
+  - name: documents
+  - name: plans
+  - name: boards
+  - name: employees
+  - name: planning
+  - name: conflicts
+  - name: intents
+  - name: zones
+  - name: notifications
+  - name: reports
+  - name: functions
+  - name: tests
+  - name: events
+  - name: field
+    description: Guard `EnsureKnxApp:field` — sólo la app de campo
+paths:
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Login de oficina o de campo; responde el `Session` del perfil
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        "200":
+          description: Sesión creada
+          content:
+            application/json:
+              example:
+                access_token: "1|abc..."
+                expires_in: 3600
+                user: { id: "106", name: "Lien Smet", initials: "LS", role: "lead", domain: "kantoor.electrobertels.be" }
+        "422":
+          description: Credenciales incorrectas o cuenta sin acceso (mismo cuerpo para no filtrar qué falló)
+          content:
+            application/json:
+              example: { message: "Deze inloggegevens kloppen niet.", code: validation_error, errors: { email: ["Deze inloggegevens kloppen niet."] } }
+        "429": { description: Throttle 5/minuto }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: Rota el token presentado; acepta `refresh_token` o el propio Bearer
+      security: []
+      responses:
+        "200":
+          description: Token rotado
+          content:
+            application/json:
+              example: { access_token: "2|def...", expires_in: 3600 }
+        "429": { description: Throttle 10/minuto }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Revoca el token presentado
+      responses:
+        "204": { description: Revocado }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /me/session:
+    get:
+      tags: [session]
+      summary: El `Session` de la oficina
+      description: Un 401 es lo que el front usa para borrar el token.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example: { id: "106", name: "Lien Smet", initials: "LS", role: "lead", domain: "kantoor.electrobertels.be" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /me/notification-preferences:
+    get:
+      tags: [notifications]
+      summary: Preferencias de aviso de la persona autenticada
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example: { email: { immediate: true, digest: "per_visit", mutedKinds: [] } }
+    put:
+      tags: [notifications]
+      summary: Guarda las preferencias de aviso
+      description: >-
+        `email.immediate` sólo gobierna los tres avisos críticos (`issue_reported`, `malfunction_reported`
+        y `visit_closed` con `type: final`); el resto va siempre en el resumen, y `digest: off` lo apaga.
+        `mutedKinds` silencia la bandeja de la app, nunca el correo inmediato.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: object
+                  required: [immediate, digest]
+                  properties:
+                    immediate: { type: boolean }
+                    digest: { type: string, enum: [per_visit, hourly, off] }
+                    mutedKinds:
+                      type: array
+                      items: { type: string }
+      responses:
+        "200": { description: Preferencias guardadas }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /dashboard:
+    get:
+      tags: [dashboard]
+      summary: Agregado del panel de inicio (una sola llamada)
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /clients:
+    get:
+      tags: [clients]
+      summary: Listado de clientes
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 100 }
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+    post:
+      tags: [clients]
+      summary: Alta de cliente (sólo `name` obligatorio)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 255 }
+                city: { type: string, maxLength: 255 }
+                contact: { type: string, maxLength: 255 }
+                phone: { type: string, maxLength: 255 }
+                email: { type: string, maxLength: 255 }
+                address: { type: string, maxLength: 255 }
+                vat: { type: string, maxLength: 255 }
+      responses:
+        "201": { description: Creado — mismo `ClientResource` que las lecturas }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /clients/{id}:
+    get:
+      tags: [clients]
+      summary: Detalle de cliente
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200": { description: OK }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /projects:
+    get:
+      tags: [projects]
+      summary: Listado de proyectos (por defecto en orden de inserción)
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [planned, busy, delivery, done, all] }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 100 }
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [projects]
+      summary: Alta de proyecto con sus salas (una transacción)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientId, code, name, siteAddress]
+              properties:
+                clientId: { type: integer, description: Debe pertenecer a la organización del token }
+                code:
+                  type: string
+                  maxLength: 32
+                  pattern: "^[A-Za-z0-9._-]+$"
+                  description: Misma restricción que la ruta de lectura; un espacio es 422, no un proyecto inalcanzable.
+                name: { type: string, maxLength: 255 }
+                siteAddress:
+                  type: object
+                  description: Dirección de la obra (KNX-51), obligatoria. `city` del proyecto queda como derivado de `siteAddress.city`.
+                  required: [street, postalCode, city]
+                  properties:
+                    street: { type: string, maxLength: 255 }
+                    postalCode: { type: string, maxLength: 16 }
+                    city: { type: string, maxLength: 255 }
+                    accessNote: { type: string, maxLength: 500, nullable: true }
+                city: { type: string, maxLength: 255, description: Aceptada por compatibilidad; se ignora y se deriva de `siteAddress.city`. }
+                leadEmployeeId:
+                  description: "Véase GET /employees. Los ids de los recursos viajan como string, así que se aceptan entero o string numérico."
+                  oneOf: [{ type: integer }, { type: string, pattern: "^[0-9]+$" }]
+                deadline: { type: string, format: date }
+                rooms:
+                  type: array
+                  items:
+                    type: object
+                    required: [name]
+                    properties:
+                      name: { type: string, maxLength: 255 }
+                      floor: { type: string, maxLength: 255 }
+      responses:
+        "201": { description: Creado — mismo `ProjectResource` que las lecturas }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /projects/{code}:
+    get:
+      tags: [projects]
+      summary: Detalle de proyecto por su clave natural (`code`)
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200": { description: "OK — incluye `siteAddress` (nullable en proyectos anteriores a KNX-51)" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [projects]
+      summary: Edita la cabecera del proyecto (nombre, responsable, plazo y dirección de obra)
+      description: >-
+        Actualización parcial: sólo se toca lo que viene. `siteAddress`, si viene, reemplaza el bloque
+        completo (sus tres campos son obligatorios juntos) y su `city` se copia a la columna `city`
+        del proyecto.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 255 }
+                leadEmployeeId:
+                  oneOf: [{ type: integer }, { type: string, pattern: "^[0-9]+$" }, { type: "null" }]
+                deadline: { type: string, format: date, nullable: true }
+                siteAddress:
+                  type: object
+                  required: [street, postalCode, city]
+                  properties:
+                    street: { type: string, maxLength: 255 }
+                    postalCode: { type: string, maxLength: 16 }
+                    city: { type: string, maxLength: 255 }
+                    accessNote: { type: string, maxLength: 500, nullable: true }
+            example: { name: "Den Brand — fase 2", siteAddress: { street: "Heidebloemstraat 14", postalCode: "2400", city: "Mol" } }
+      responses:
+        "200": { description: "Proyecto ya actualizado, misma forma que el GET" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /projects/{code}/stats:
+    get:
+      tags: [projects]
+      summary: Estadísticas del proyecto
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200": { description: OK }
+        "404": { $ref: "#/components/responses/NotFound" }
+  # KNX-44 — la habitación canónica. El nombre que crea la oficina manda; ETS, el
+  # worklist y el plano entran como `aliases`. Zona = habitación: toda habitación nace
+  # con su zona y sus ocho checks, por cualquier vía que se cree.
+  /projects/{code}/rooms:
+    get:
+      tags: [rooms]
+      summary: Habitaciones canónicas del proyecto, con sus alias y su zona
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example:
+                - id: "31"
+                  name: "Polyvalente ruimte"
+                  floor: "Gelijkvloers"
+                  zoneId: "14"
+                  aliases:
+                    - { source: "worklist", name: "Polyvalente ruimte" }
+                    - { source: "ets", name: "polyvalente_ruimte" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [rooms]
+      summary: Crea una habitación y su zona con los ocho checks
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 255 }
+                floor: { type: string, maxLength: 255, nullable: true }
+                aliases:
+                  type: array
+                  items:
+                    type: object
+                    required: [source, name]
+                    properties:
+                      source: { type: string, enum: [ets, worklist, plan, manual] }
+                      name: { type: string, maxLength: 255 }
+      responses:
+        "201": { description: "Creada — mismo `Room` que las lecturas" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /rooms/{id}:
+    patch:
+      tags: [rooms]
+      summary: Edita una habitación (`aliases` reemplaza el conjunto)
+      description: >-
+        Ruta por id sin proyecto: resuelve a través del proyecto de la habitación y de la
+        organización, así que una habitación de otra organización responde 404 igual que una
+        inexistente.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 255 }
+                floor: { type: string, maxLength: 255, nullable: true }
+                aliases:
+                  type: array
+                  items:
+                    type: object
+                    required: [source, name]
+                    properties:
+                      source: { type: string, enum: [ets, worklist, plan, manual] }
+                      name: { type: string, maxLength: 255 }
+      responses:
+        "200": { description: "Habitación ya actualizada, con su `zoneId`" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /projects/{code}/rooms/{id}/sheet:
+    get:
+      tags: [rooms]
+      summary: Ficha de habitación (todo lo que la oficina muestra al hacer clic)
+      description: >-
+        Un solo payload en vez de seis llamadas. `zone` trae sus ocho checks y su estado derivado, o
+        `null` si la habitación no tiene zona. `intents` y `photos` son secciones reales del contrato
+        (KNX-55 / KNX-26) cuyas tablas todavía no existen: hoy viajan como `[]` para que el front
+        construya la pantalla, y se llenan cuando esas rebanadas entren.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example:
+                room: { id: "31", name: "Polyvalente ruimte", floor: "Gelijkvloers", zoneId: "14", aliases: [] }
+                zone: { id: "14", roomId: "31", name: "Polyvalente ruimte", status: "in_progress", checks: [] }
+                devices: []
+                boardLinks: []
+                intents: []
+                functions: []
+                issues: []
+                photos: []
+        "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{code}/devices:
+    get:
+      tags: [projects]
+      summary: Dossier de aparatos (campo primero, luego ETS), con `isNew` y `hasConflict`
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200": { description: OK }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{code}/activity:
+    get:
+      tags: [projects]
+      summary: Feed de actividad derivado de los registros existentes
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200": { description: OK }
+  /projects/{code}/visits:
+    get:
+      tags: [projects]
+      summary: Cierres de visita enviados desde campo, más recientes primero
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200":
+          description: OK — los cierres de visita, más recientes primero
+          content:
+            application/json:
+              example:
+                - id: "12"
+                  projectCode: "000026"
+                  type: "visit_end"
+                  room: "Inkomhal"
+                  workDone: "Armatuur gecontroleerd"
+                  minutes: 180
+                  signedBy: "Dirk Maes"
+                  capturedAt: "2026-10-02T20:28:15+02:00"
+                  closedBy: "J. Van Dyck"
+                  pending: ["Driver badkamer ontbreekt"]
+                  reservations: []
+                  verifiedFunctions: ["Verlichting inkomhal"]
+                  documents: ["Stickerplan E10"]
+  /projects/{code}/boards:
+    get:
+      tags: [boards]
+      summary: Cuadros del proyecto con módulos, canales y enlaces, con procedencia
+      description: >-
+        `boards[].id` es la identidad externa del cuadro (el slug del worklist, o el que
+        derivó el servidor si lo creó oficina) y es **la misma cadena que lleva el `boardId`
+        de un marcador**. Cada módulo lleva `slot` (su posición en el cuadro). El enlace
+        `(canal, habitación, objeto, GA)` es el hecho; ningún canal sirve a más de una
+        habitación. `roomId` es la habitación resuelta por nombre o alias: `null` cuando el
+        texto no casó, y queda visible con su texto original. `origin`
+        (`import`/`office`/`field`) y `reviewState` (`confirmed`/`unreviewed`) dicen quién lo
+        escribió y si la oficina lo revisó; `updatedBy`/`updatedAt` lo completan.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200":
+          description: "OK — `boards: []` es un estado real (worklist sin importar)"
+          content:
+            application/json:
+              example:
+                projectCode: "000026"
+                boards:
+                  - id: "caja-2-bord-dagbesteding-gelijkvloers-glv"
+                    code: "caja-2"
+                    name: "Caja 2 - Bord dagbesteding gelijkvloers (GLV)"
+                    floor: "gelijkvloers"
+                    origin: "import"
+                    reviewState: "confirmed"
+                    updatedBy: null
+                    updatedAt: "2026-10-05T14:00:00+02:00"
+                    modules:
+                      - device: "DG/S1.64.1.1"
+                        slot: 2
+                        origin: "import"
+                        reviewState: "confirmed"
+                        updatedBy: null
+                        updatedAt: "2026-10-05T14:00:00+02:00"
+                        channels:
+                          - channel: "A"
+                            links:
+                              - { roomId: "31", room: "Polyvalente ruimte", object: "Schakelen (Cmd)", role: "dim_switch_cmd", ga: "2/2/1", gaName: "L-GLV-Dagbesteding-Polyvalente-Cmd", dpt: "DPST-1-1" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [boards]
+      summary: Alta de cuadro desde oficina
+      description: >-
+        El servidor deriva el `id` (el slug del nombre) y lo devuelve; nace `origin: office`
+        y `reviewState: confirmed`. Una reimportación no pisa un cuadro escrito a mano.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name]
+              properties:
+                code: { type: string, maxLength: 32 }
+                name: { type: string, maxLength: 255 }
+                floor: { type: string, maxLength: 64, nullable: true }
+      responses:
+        "201": { description: "Creado — mismo `Board` que las lecturas" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /projects/{code}/boards/{boardId}:
+    patch:
+      tags: [boards]
+      summary: Edita un cuadro
+      description: >-
+        `boardId` es el `id` estable del cuadro (el slug). Renombrar NO cambia el slug: es la
+        identidad que apunta un marcador. La edición deja `origin: office` y
+        `reviewState: confirmed`, y a partir de ahí una reimportación no lo pisa.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - name: boardId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code: { type: string, maxLength: 32 }
+                name: { type: string, maxLength: 255 }
+                floor: { type: string, maxLength: 64, nullable: true }
+      responses:
+        "200": { description: "Cuadro ya actualizado" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /projects/{code}/boards/{boardId}/modules:
+    post:
+      tags: [boards]
+      summary: Añade un módulo a un cuadro
+      description: Un `slot` ocupado responde `409 slot_taken` con el módulo que lo ocupa.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - name: boardId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device, slot]
+              properties:
+                device: { type: string, maxLength: 64 }
+                slot: { type: integer, minimum: 1 }
+      responses:
+        "201": { description: "Módulo creado" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: El slot ya está ocupado
+          content:
+            application/json:
+              example: { message: "Slot 2 is already taken on this board.", code: slot_taken, errors: { slot: ["Slot 2 is already taken on this board."] }, module: { device: "SA/S8.16.2.2", slot: 2 } }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /projects/{code}/boards/{boardId}/modules/{slot}:
+    patch:
+      tags: [boards]
+      summary: Edita el módulo de un slot
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - name: boardId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: slot
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                device: { type: string, maxLength: 64 }
+      responses:
+        "200": { description: "Módulo actualizado" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [boards]
+      summary: Quita un módulo del cuadro
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - name: boardId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: slot
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "204": { description: Quitado }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{code}/boards/{boardId}/modules/{slot}/channels/{channel}/links:
+    put:
+      tags: [boards]
+      summary: Reemplaza los enlaces de un canal (idempotente)
+      description: >-
+        `roomId` es obligatorio aquí: escribir a mano un enlace es haber resuelto la
+        habitación. `links` reemplaza el conjunto de ESA terna; el cuerpo vacío es válido.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - name: boardId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: slot
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: channel
+          in: path
+          required: true
+          schema: { type: string, maxLength: 8 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [links]
+              properties:
+                links:
+                  type: array
+                  items:
+                    type: object
+                    required: [roomId, object, role, ga, gaName, dpt]
+                    properties:
+                      roomId: { type: string }
+                      room: { type: string, maxLength: 150, nullable: true }
+                      object: { type: string, maxLength: 150 }
+                      role: { type: string, maxLength: 64 }
+                      ga: { type: string, maxLength: 32 }
+                      gaName: { type: string, maxLength: 255 }
+                      dpt: { type: string, maxLength: 32 }
+      responses:
+        "200": { description: "Canal ya actualizado con sus enlaces" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /projects/{code}/boards/{boardId}/confirm:
+    post:
+      tags: [boards]
+      summary: "La oficina confirma el cuadro (pasa a `reviewState: confirmed`)"
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - name: boardId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: "Cuadro ya confirmado" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{code}/boards/{boardId}/modules/{slot}/confirm:
+    post:
+      tags: [boards]
+      summary: "La oficina confirma un módulo (pasa a `reviewState: confirmed`)"
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - name: boardId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: slot
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200": { description: "Módulo ya confirmado" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{code}/functions:
+    get:
+      tags: [functions]
+      summary: Fichas funcionales del proyecto
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200": { description: OK }
+  /functions/{id}:
+    patch:
+      tags: [functions]
+      summary: Actualiza una ficha funcional; aprobar fija `approvedBy`/`approvedAt`
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200": { description: OK }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{code}/tests:
+    get:
+      tags: [tests]
+      summary: Pruebas de aceptación del proyecto
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200": { description: OK }
+  /tests/{id}:
+    patch:
+      tags: [tests]
+      summary: Actualiza una prueba; `failed`/`blocked`/`not_applicable` exigen `note`
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200": { description: OK }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /documents:
+    get:
+      tags: [documents]
+      summary: Listado de documentos (sin URLs firmadas; el detalle las trae)
+      parameters:
+        - name: project
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 100 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example:
+                - id: "85"
+                  name: "plan.pdf"
+                  projectCode: "000026"
+                  projectName: "Den Brand"
+                  kind: "Plan"
+                  mimeType: "application/pdf"
+                  size: "2 MB"
+                  pages: 3
+                  uploadedAt: "2026-10-06"
+                  uploadedBy: "L. Smet"
+                  url: null
+                  revision: "Rev. H"
+                  isCurrent: true
+                  approvedBy: null
+    post:
+      tags: [documents]
+      summary: Subida de un plano o documento (multipart)
+      description: >-
+        El servidor calcula `size_bytes`, `mime_type` y `pages` desde los bytes
+        (finfo + contador de páginas), guarda en disco `local` bajo una ruta
+        derivada del proyecto y del id, y aplica `supersedes` en una sola
+        transacción. Un reintento con el mismo `clientId` devuelve el documento
+        ya creado (`200`) en vez de una revisión duplicada. Por encima de 50 MB
+        responde `413`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, project, kind]
+              properties:
+                file: { type: string, format: binary }
+                project: { type: string, description: Código de proyecto }
+                kind: { type: string, maxLength: 40, description: "Plan, Schema, ETS, Keuring, Foto's…" }
+                floor: { type: string, maxLength: 64, nullable: true, description: "La planta del plano, como las habitaciones del proyecto (KNX-47)." }
+                revision: { type: string, maxLength: 20 }
+                supersedes:
+                  description: Id del documento al que reemplaza (mismo proyecto). Entero o string numérico.
+                  oneOf: [{ type: integer }, { type: string, pattern: "^[0-9]+$" }]
+                clientId: { type: string, maxLength: 64, description: Idempotencia en reintento }
+                uploadedAt: { type: string, format: date, description: Hoy por defecto }
+      responses:
+        "201":
+          description: Creado — mismo `DocumentResource` que las lecturas, con URL firmada
+          content:
+            application/json:
+              example: { id: "85", name: "plan.pdf", kind: "Plan", mimeType: "application/pdf", size: "2 MB", pages: 3, revision: "Rev. H", isCurrent: true, url: "http://localhost/api/v1/knx/documents/85/download?expires=...&signature=..." }
+        "200": { description: Reintento idempotente con el mismo `clientId` }
+        "404": { description: Proyecto desconocido o `supersedes` que no es de ese proyecto }
+        "413":
+          description: Archivo por encima de 50 MB
+          content:
+            application/json:
+              example: { message: "Het bestand is te groot. Het maximum is 50 MB.", code: payload_too_large, errors: {} }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /documents/{id}:
+    get:
+      tags: [documents]
+      summary: Detalle de documento, con URL de descarga firmada (30 min)
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200": { description: OK }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [documents]
+      summary: Corrige la planta de un plano ya subido
+      description: >-
+        Sólo la planta. Se sube a menudo antes de saber en qué nivel va el plano, y corregirlo no
+        debería obligar a subir otra revisión. Un `null` la borra.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [floor]
+              properties:
+                floor: { type: string, maxLength: 64, nullable: true }
+      responses:
+        "200": { description: "Documento ya actualizado (mismo `DocumentFile`)" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /documents/{id}/download:
+    get:
+      tags: [documents]
+      summary: Descarga firmada (sin Bearer — la firma es la credencial)
+      description: La firma caduca y va fuera del grupo autenticado porque un `<a href>` no puede mandar cabecera Bearer.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200": { description: Bytes del archivo }
+        "403": { description: Firma inválida o expirada }
+        "404": { description: Documento o archivo inexistente }
+  /projects/{code}/plans/{documentId}/markers:
+    get:
+      tags: [plans]
+      summary: Marcadores de cuadro de una página de un documento (1 por defecto)
+      description: >-
+        El conjunto pertenece al **documento —una revisión—**, nunca al
+        proyecto. `revision` se echa desde el documento, no se duplica.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        "200":
+          description: OK — un conjunto vacío es el estado normal tras subir
+          content:
+            application/json:
+              example:
+                documentId: "86"
+                revision: "Rev. I"
+                page: 1
+                pageWidthPt: 4309.0
+                pageHeightPt: 2591.0
+                markers:
+                  - { boardId: "caja-1-alsb-leefgroep-gelijkvloers-glv", nx: 0.31, ny: 0.44 }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [plans]
+      summary: Reemplaza el conjunto de marcadores de una página (idempotente)
+      description: >-
+        `nx`/`ny` son fracciones de la página; `pageWidthPt`/`pageHeightPt`
+        los mide el cliente y el servidor los guarda como datos opacos (no
+        parsea el PDF). `carryOverFrom` usa la revisión anterior como base —el conjunto
+        de ESA MISMA PÁGINA, no el de todas sus páginas— y el cuerpo pisa por `boardId`.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [page, markers]
+              properties:
+                documentId: { type: string, description: "Si viene, debe ser este documento" }
+                revision: { type: string, maxLength: 20, description: Aceptado por compatibilidad; se ignora (se echa del documento) }
+                page: { type: integer, minimum: 1 }
+                pageWidthPt: { type: number, nullable: true }
+                pageHeightPt: { type: number, nullable: true }
+                carryOverFrom:
+                  description: >-
+                    Id de documento del que copiar como base el conjunto de ESTA MISMA
+                    PÁGINA (no el de todas sus páginas). Entero o string numérico.
+                  oneOf: [{ type: integer }, { type: string, pattern: "^[0-9]+$" }]
+                markers:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [boardId, nx, ny]
+                    properties:
+                      boardId: { type: string, maxLength: 128, description: "El `id` de GET /projects/{code}/boards" }
+                      nx: { type: number, minimum: 0, maximum: 1 }
+                      ny: { type: number, minimum: 0, maximum: 1 }
+      responses:
+        "200":
+          description: OK — el conjunto resultante
+          content:
+            application/json:
+              example:
+                documentId: "86"
+                revision: "Rev. I"
+                page: 1
+                pageWidthPt: 4309.0
+                pageHeightPt: 2591.0
+                markers: [{ boardId: "caja-1-alsb-leefgroep-gelijkvloers-glv", nx: 0.31, ny: 0.44 }]
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /projects/{code}/plans/{documentId}/rooms:
+    get:
+      tags: [plans]
+      summary: Modelo de habitaciones de una página de un plano (geometría opaca)
+      description: >-
+        El conjunto cuelga del documento (una revisión) y de una página, nunca del proyecto. La
+        geometría es dato opaco: el servidor no parsea el PDF. `proposalStatus` es `none` hasta que
+        KNX-48 añada la extracción.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        "200":
+          description: OK — un conjunto vacío es el estado normal tras subir
+          content:
+            application/json:
+              example:
+                documentId: "89"
+                revision: "Rev. H"
+                page: 1
+                pageWidthPt: 4309.0
+                pageHeightPt: 2591.0
+                proposalStatus: "none"
+                rooms:
+                  - roomId: "31"
+                    polygon: [[0.31, 0.44], [0.42, 0.44], [0.42, 0.55], [0.31, 0.55]]
+                    labelAt: [0.365, 0.495]
+                    areaM2: 137.0
+                    source: "manual"
+                    state: "confirmed"
+                    geometry: "manual"
+                    holes: []
+                    geometryNote: null
+                    processingVersion: null
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [plans]
+      summary: Reemplaza el modelo de habitaciones de una página (idempotente)
+      description: >-
+        `rooms` es `present|array`: la clave es obligatoria pero puede venir vacía (limpiar la página
+        es válido, la misma lección de KNX-18). `roomId` es `distinct` dentro del cuerpo.
+        `carryOverFrom` copia como base el conjunto de la MISMA página del documento origen y lo
+        copiado vuelve a `proposed`: es un punto de partida, no una confirmación heredada y
+        conserva `geometry`, `holes`, `geometryNote` y `processingVersion` (KNX-48).
+        Topología (KNX-48): el anillo exterior debe ser simple, con área y como mucho 2000
+        vértices; cada agujero simple, estrictamente dentro del exterior sin tocarlo, y los
+        agujeros disjuntos entre sí. Una topología inválida es `422` con error en
+        `rooms.N.polygon` o `rooms.N.holes`; `geometryNote` incoherente con `geometry`, en
+        `rooms.N.geometryNote`.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [page, rooms]
+              properties:
+                page: { type: integer, minimum: 1 }
+                pageWidthPt: { type: number, nullable: true }
+                pageHeightPt: { type: number, nullable: true }
+                carryOverFrom:
+                  oneOf: [{ type: integer }, { type: string, pattern: "^[0-9]+$" }]
+                rooms:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [roomId, polygon, source, state]
+                    properties:
+                      roomId: { type: string, description: "Id de una habitación del proyecto; `distinct` dentro del conjunto." }
+                      polygon:
+                        type: array
+                        minItems: 3
+                        items:
+                          type: array
+                          minItems: 2
+                          maxItems: 2
+                          items: { type: number, minimum: 0, maximum: 1 }
+                      labelAt:
+                        type: array
+                        nullable: true
+                        minItems: 2
+                        maxItems: 2
+                        items: { type: number, minimum: 0, maximum: 1 }
+                      areaM2: { type: number, nullable: true }
+                      source: { type: string, enum: [manual, pdf, dwg] }
+                      state: { type: string, enum: [proposed, confirmed] }
+                      geometry:
+                        type: string
+                        enum: [contour, area, manual]
+                        nullable: true
+                        description: >-
+                          Procedencia del polígono. Si se omite, el servidor guarda el valor heredado:
+                          `manual` si `source` es `manual`, `area` en el resto. La respuesta siempre trae uno de los tres.
+                      holes:
+                        type: array
+                        nullable: true
+                        maxItems: 50
+                        description: Agujeros del polígono (huecos, pilares). Por defecto `[]`; la respuesta siempre es un array.
+                        items:
+                          type: array
+                          minItems: 3
+                          maxItems: 2000
+                          items:
+                            type: array
+                            minItems: 2
+                            maxItems: 2
+                            items: { type: number, minimum: 0, maximum: 1 }
+                      geometryNote:
+                        type: string
+                        nullable: true
+                        enum: [area-mismatch, open, shared, in-barrier, too-small, no-vector]
+                        description: >-
+                          Motivo de revisión. `area-mismatch` solo con `contour`; `open`, `shared`,
+                          `in-barrier`, `too-small` y `no-vector` solo con `area`; `null` con `manual`.
+                      processingVersion: { type: string, nullable: true, maxLength: 32, description: "Versión del procesamiento del cliente, p. ej. `kantoor-plan/3`; se devuelve tal cual." }
+      responses:
+        "200":
+          description: "El conjunto resultante, misma forma que el GET"
+          content:
+            application/json:
+              example:
+                documentId: "89"
+                revision: "Rev. H"
+                page: 1
+                pageWidthPt: 4309.0
+                pageHeightPt: 2591.0
+                proposalStatus: "none"
+                rooms:
+                  - roomId: "31"
+                    polygon: [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5], [0.1, 0.5]]
+                    labelAt: [0.3, 0.3]
+                    areaM2: 137.0
+                    source: "pdf"
+                    state: "proposed"
+                    geometry: "contour"
+                    holes: [[[0.2, 0.2], [0.3, 0.2], [0.3, 0.3]]]
+                    geometryNote: null
+                    processingVersion: "kantoor-plan/3"
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /projects/{code}/plans/{documentId}/clean-profile:
+    get:
+      tags: [plans]
+      summary: Perfil de limpieza (rol por grupo/capa) de una página de un plano (KNX-48)
+      description: >-
+        Mapa opaco `{groupId: rol}` por documento y página; el servidor nunca lee el PDF. Sin perfil
+        guardado es un `200` con `roles: {}` (siempre un objeto JSON) y `revision`, `processingVersion` y
+        `updatedAt` a `null`. `revision` es la revisión del documento al último guardado y
+        `documentRevision` la actual: si difieren, el perfil se hizo para otra revisión. `symbolRoles`
+        (plano IA v2, provisional) es el mapa `{symbolId: furniture|device|hidden|unknown}` de símbolos sueltos
+        (`s<índice>`, resueltos por Kantoor con la misma `processingVersion`); sin perfil o sin símbolos es
+        siempre un objeto JSON `{}`.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example:
+                documentId: "89"
+                page: 1
+                revision: "Rev. H"
+                documentRevision: "Rev. H"
+                processingVersion: "kantoor-plan/3"
+                roles: { "layer:A-WALL": "wall", "layer:A-FURN": "furniture" }
+                boundaries: [[[0.82, 0.1], [0.82, 0.9]]]
+                symbolRoles: { s123: device, s140: furniture }
+                updatedAt: "2026-11-10T09:00:00+00:00"
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    put:
+      tags: [plans]
+      summary: Reemplaza el perfil de limpieza de una página (idempotente)
+      description: >-
+        Reemplaza el mapa entero de la página; `roles: {}` es válido y borra los overrides. La
+        revisión se estampa en el servidor con la del documento. Más de 500 entradas, una clave de
+        0 o más de 255 caracteres o un rol fuera del enum es `422` (`roles.<groupId>`). `boundaries`
+        son límites virtuales (barreras solo para la detección de habitaciones, nunca muros): hasta 200
+        segmentos de dos puntos en fracciones 0..1; omitido equivale a ninguno (el perfil se reemplaza
+        entero); un segmento degenerado o mal formado es `422`. `roles` acepta `furniture` (mobiliario y
+        sanitarios). `symbolRoles` (hasta 3000 entradas) se reemplaza entero como `boundaries`: omitido
+        equivale a ninguno; una clave que no sea `s<dígitos>` o un rol fuera del enum es `422`.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [page, roles]
+              properties:
+                page: { type: integer, minimum: 1 }
+                roles:
+                  type: object
+                  maxProperties: 500
+                  additionalProperties: { type: string, enum: [wall, window, door, stair, lift, void, furniture, hidden, unknown] }
+                symbolRoles:
+                  type: object
+                  maxProperties: 3000
+                  description: "Rol por símbolo, clave `s<índice>`"
+                  additionalProperties: { type: string, enum: [furniture, device, hidden, unknown] }
+                processingVersion: { type: string, nullable: true, maxLength: 32 }
+                boundaries:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items: { type: array, minItems: 2, maxItems: 2, items: { type: number, minimum: 0, maximum: 1 } }
+      responses:
+        "200":
+          description: El perfil resultante, misma forma que el GET
+          content:
+            application/json:
+              example:
+                documentId: "89"
+                page: 1
+                revision: "Rev. H"
+                documentRevision: "Rev. H"
+                processingVersion: "kantoor-plan/3"
+                roles: { "layer:A-WALL": "wall" }
+                boundaries: []
+                symbolRoles: {}
+                updatedAt: "2026-11-10T09:00:00+00:00"
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /projects/{code}/plans/{documentId}/ai-authorizations:
+    get:
+      tags: [plans]
+      summary: Autorización por proveedor para enviar este plano a una IA (KNX-48, plano IA)
+      description: >-
+        Una entrada por proveedor configurado. Sin autorización el documento NUNCA se envía a ese
+        proveedor (`authorized: false` por defecto). `external` indica si el proveedor está fuera del
+        servidor; `billing`, cómo se paga: `simulation` (sin coste), `subscription` (el plan ChatGPT de
+        QUIEN pregunta) o `api` (clave de API de pago); `available`, si puede correr en este entorno para
+        la persona que consulta (`openai` viene apagado; `chatgpt` exige su conexión con permiso de plan).
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example:
+                documentId: "89"
+                providers:
+                  - { provider: synthetic, external: false, billing: simulation, available: true, authorized: false, grantedAt: null, grantedBy: null }
+                  - { provider: openai, external: true, billing: api, available: false, authorized: true, grantedAt: "2026-11-13T09:00:00+00:00", grantedBy: "Lien Smet" }
+                  - { provider: chatgpt, external: true, billing: subscription, available: true, authorized: false, grantedAt: null, grantedBy: null }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /projects/{code}/plans/{documentId}/ai-authorizations/{provider}:
+    put:
+      tags: [plans]
+      summary: Autoriza enviar este documento a un proveedor (idempotente)
+      description: >-
+        Cubre un documento (una revisión) y un proveedor; una revisión nueva empieza sin autorización.
+        Un proveedor desconocido es `404`.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - { name: provider, in: path, required: true, schema: { type: string, example: openai } }
+      responses:
+        "200":
+          description: La entrada resultante, misma forma que un elemento de `providers`
+          content:
+            application/json:
+              example: { provider: openai, external: true, billing: api, available: false, authorized: true, grantedAt: "2026-11-13T09:00:00+00:00", grantedBy: "Lien Smet" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [plans]
+      summary: Revoca la autorización (idempotente; efecto inmediato)
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - { name: provider, in: path, required: true, schema: { type: string, example: openai } }
+      responses:
+        "200":
+          description: La entrada resultante, con `authorized` en `false`
+          content:
+            application/json:
+              example: { provider: openai, external: true, billing: api, available: false, authorized: false, grantedAt: null, grantedBy: null }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /chatgpt/connection:
+    get:
+      tags: [plans]
+      summary: Estado de MI conexión «Sign in with ChatGPT» (prueba)
+      description: >-
+        Cada empleado conecta su propia cuenta. El inicio de sesión (`connected`) y el permiso para
+        consumir la suscripción (`planPermission`) son independientes. `missingSettings` lista los
+        ajustes que faltan para el registro (apagado hasta que existan). Nunca devuelve tokens.
+        `status`: `not_connected` | `connected` | `needs_sign_in`.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example:
+                configured: true
+                missingSettings: []
+                connected: true
+                status: connected
+                identity: { email: lien@example.test, name: Lien Smet }
+                planPermission: true
+                scopes: [openid, profile, email, offline_access, resource.invoke, chatgpt.tokens.use.direct]
+                accessExpiresAt: "2026-11-13T10:00:00+00:00"
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+    delete:
+      tags: [plans]
+      summary: Desconecta mi cuenta de ChatGPT (idempotente)
+      responses:
+        "200":
+          description: El estado resultante (misma forma que `GET`), sin conexión
+          content:
+            application/json:
+              example: { configured: true, missingSettings: [], connected: false, status: not_connected, identity: null, planPermission: false, scopes: [], accessExpiresAt: null }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /chatgpt/connection/start:
+    post:
+      tags: [plans]
+      summary: Inicia el inicio de sesión con ChatGPT (flujo oficial con PKCE)
+      description: >-
+        Devuelve la URL de autorización a la que navega el navegador. `state`, `nonce` y el verificador
+        PKCE viven solo en el servidor, 10 minutos, de un solo uso y ligados a quien lo inició. Sin
+        registro (`client_id`/`redirect_uri`) responde `409 chatgpt_not_configured` con `missingSettings`.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example: { authorizationUrl: "https://auth.openai.com/api/accounts/authorize?client_id=oaiapp_…&response_type=code&…" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { description: "No configurado (`chatgpt_not_configured`, con `missingSettings`)" }
+  /chatgpt/connection/callback:
+    post:
+      tags: [plans]
+      summary: Cierra el inicio de sesión con el `state` y el `code` (o el `error`) del navegador
+      description: >-
+        Cuerpo `{state, code?, error?, error_description?}`. `signIn: ok` con `planPermission` solo
+        verdadero si el servidor concedió `resource.invoke` y `chatgpt.tokens.use.direct` (un ID token
+        válido por sí solo no autoriza el plan). `error=access_denied` es `200 signIn: declined` sin
+        intercambio. `state` ausente/caducado/usado/ajeno es `422 chatgpt_state_invalid`; fallo del
+        ID token `422 chatgpt_id_token_invalid`; fallo del intercambio `502 chatgpt_token_exchange_failed`.
+        En cualquier fallo no se guarda nada.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example:
+                signIn: ok
+                planPermission: true
+                status: { configured: true, missingSettings: [], connected: true, status: connected, identity: { email: lien@example.test, name: Lien Smet }, planPermission: true, scopes: [openid, resource.invoke, chatgpt.tokens.use.direct], accessExpiresAt: "2026-11-13T10:00:00+00:00" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "409": { description: "No configurado (`chatgpt_not_configured`)" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "502": { description: "El endpoint de tokens falló (`chatgpt_token_exchange_failed`)" }
+  /chatgpt/diagnostic:
+    post:
+      tags: [plans]
+      summary: Prueba «Sign in with ChatGPT» paso a paso, con un plano sintético (prueba)
+      description: >-
+        Cuerpo opcional `{model?}`. Pasos en orden: `registration`, `sign_in`, `plan_permission`, `models`,
+        `synthetic_analysis`; se detiene en el primero que no esté `ok` y el resto es `skipped` (sin
+        ninguna llamada posterior). `status`: `ok` | `failed` | `skipped` | `needs_input` (sin `model`,
+        `models` lista los modelos y pide elegir uno). `reason` explica el fallo (`not_configured`,
+        `not_signed_in`, `needs_sign_in`, `plan_permission_missing`, `refresh_failed`, `model_not_available`,
+        `plan_usage_limit`, `plan_unsupported_capability`, ...). `models.detail` trae cada modelo con
+        `imageInput` (`yes`/`no`/`unknown`: sin dato explícito del proveedor es `unknown`) e
+        `imageGeneration: unsupported` (nunca se llama). El análisis usa SOLO el plano sintético del
+        servidor, gasta el presupuesto de `chatgpt`, no guarda nada y nunca usa una clave de API ni cambia
+        de facturación. Siempre `200`: una prueba detenida es un resultado.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                model: { type: string, maxLength: 128, nullable: true }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example:
+                provider: chatgpt
+                billing: subscription
+                steps:
+                  - { key: registration, status: ok, reason: null, detail: null }
+                  - { key: sign_in, status: ok, reason: null, detail: { identity: { email: lien@example.test, name: Lien Smet } } }
+                  - { key: plan_permission, status: ok, reason: null, detail: { scopes: [openid, resource.invoke, chatgpt.tokens.use.direct] } }
+                  - { key: models, status: needs_input, reason: model_required, detail: { models: [{ slug: gpt-x, displayName: GPT X, imageInput: unknown }], imageGeneration: unsupported } }
+                  - { key: synthetic_analysis, status: skipped, reason: null, detail: null }
+                stoppedAt: models
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /projects/{code}/plans/{documentId}/analyses:
+    get:
+      tags: [plans]
+      summary: Última propuesta de IA de una página del plano (KNX-48, plano IA)
+      description: >-
+        Propuesta validada, nunca un modelo confirmado. Sin análisis es un `200` con `analysis: null`.
+        `revision` es la del documento al analizar; `documentRevision`, la actual.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example:
+                documentId: "89"
+                documentRevision: "Rev. H"
+                analysis:
+                  id: "12"
+                  page: 2
+                  revision: "Rev. H"
+                  provider: synthetic
+                  billing: simulation
+                  model: synthetic-examples
+                  schemaVersion: plan-analysis/2
+                  proposal:
+                    planKind: dwelling
+                    groupRoles: [{ groupId: "style:f:#000000", role: wall, confidence: 0.95, reason: "Solid black fills." }]
+                    symbols: [{ symbolId: s123, role: device, deviceType: pushbutton, labelTextId: t17, label: D1, confidence: 0.9, reason: "Matches the legend.", needsReview: false, doubts: [] }]
+                    legend: [{ symbolId: s9, textId: t4, text: Drukknop, deviceType: pushbutton }]
+                    rooms: [{ name: Woonkamer, textId: t0, x: 0.19, y: 0.34, kind: room, confidence: 0.9, reason: "Named by its label.", geometryNullReason: null }]
+                    uncertain: [{ x: 0.8, y: 0.7, reason: "Open to the outside." }]
+                    dropped: { groupRoles: 0, rooms: 0, uncertain: 0, names: 0, symbols: 0, legend: 0 }
+                  usage: { inputTokens: null, outputTokens: null }
+                  createdAt: "2026-11-13T09:00:00+00:00"
+                  createdBy: "Lien Smet"
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    post:
+      tags: [plans]
+      summary: Pide a UN proveedor autorizado una propuesta para una página
+      description: >-
+        Orden: documento del proyecto (`404`), entrada válida (`422`), autorización del documento para
+        ese proveedor (`403` `plan_analysis_not_authorized`), proveedor disponible en este entorno (`409`
+        `plan_analysis_unavailable`; `plan_analysis_retention_not_verified` si la política de retención de OpenAI no está verificada; `plan_analysis_pricing_unknown` si el modelo no tiene precio), presupuesto (`429` `plan_analysis_budget_exhausted`; con `openai`, límite diario en USD `plan_analysis_daily_budget_exhausted` con `resumesAt` = próxima medianoche de Europe/Brussels, y `plan_analysis_processing_call_limit` / `plan_analysis_processing_cost_limit`), imagen dentro
+        del límite (`413`); un fallo del proveedor es `502` (`plan_analysis_refused`, `_incomplete`,
+        `_invalid_output`, `_provider_error`). Con `chatgpt` (plan del propio empleado, solo disponible si ESA
+        persona está conectada con permiso de plan) los fallos llevan `code` y, si existen, `providerCode`,
+        `providerParam` y `requestId`: `429 plan_analysis_plan_usage_limit`, `403
+        plan_analysis_plan_not_eligible|plan_policy|plan_not_accepted`, `503 plan_analysis_plan_unavailable`,
+        `502 plan_analysis_plan_unsupported_capability` y `409 plan_analysis_needs_sign_in`. Nunca se usa otro
+        proveedor ni otra facturación como alternativa. La respuesta
+        se valida contra lo enviado: solo grupos enviados y roles del enum, puntos dentro de la página, y
+        un nombre solo si `textId` es un texto enviado (el nombre ES ese texto); lo descartado se cuenta en
+        `dropped`. No se guardan la imagen ni el resumen. Plano IA v2 (provisional): `symbols` (hasta 3000
+        candidatos por instancia) y `legend` (región de leyenda o `null`) son opcionales y viajan al
+        proveedor como datos, nunca como instrucciones; la propuesta nueva es `plan-analysis/2` (`planKind`,
+        `groupRoles` con `furniture`, `symbols`, `legend`, `rooms` con `kind` y `geometryNullReason`,
+        `uncertain`). El backend recorta: `symbolId`, `textId` y `labelTextId` deben existir en el pedido,
+        enums cerrados, la primera respuesta por id gana, y el nombre de un espacio o la etiqueta de un
+        aparato es el texto exacto del `textId`. Un aparato cuyo `deviceType` no tiene entrada de leyenda
+        válida se conserva con `needsReview: true` y duda `no_legend_entry`; con `confidence < 0.6`, duda
+        `low_confidence`. Las propuestas `plan-analysis/1` guardadas se devuelven tal cual.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [page, provider, image, pageWidthPt, pageHeightPt, groups, texts]
+              properties:
+                page: { type: integer, minimum: 1 }
+                provider: { type: string, example: synthetic }
+                image: { type: string, description: "PNG de la página en base64" }
+                referenceImage:
+                  type: string
+                  nullable: true
+                  description: "Opcional (S10): PNG en base64 sin prefijo `data:`, mismo encuadre y mismo límite de bytes que `image`; el plano atenuado con etiquetas `S<ref>` en los símbolos y `G<ref>` en los trazos de cada grupo. Si viene, cada grupo y cada símbolo debe llevar `ref` (422 si no). Se envía al modelo como segunda imagen y la reserva de gasto cuenta dos imágenes. El proveedor sintético lo ignora."
+                pageWidthPt: { type: number, exclusiveMinimum: 0 }
+                pageHeightPt: { type: number, exclusiveMinimum: 0 }
+                groups:
+                  type: array
+                  maxItems: 2000
+                  items:
+                    type: object
+                    required: [id, kind, name, paths, strokeWidth, strokeColor, closedPct, curvedPct]
+                    properties:
+                      id: { type: string, maxLength: 255 }
+                      kind: { type: string, enum: [layer, style] }
+                      name: { type: string, nullable: true }
+                      paths: { type: integer, minimum: 0 }
+                      strokeWidth: { type: number, nullable: true }
+                      strokeColor: { type: string, nullable: true }
+                      closedPct: { type: integer, minimum: 0, maximum: 100 }
+                      curvedPct: { type: integer, minimum: 0, maximum: 100 }
+                      ref: { type: integer, minimum: 1, description: "Opcional (obligatorio con `referenceImage`): único dentro de `groups`; es el número de la etiqueta `G<ref>`" }
+                texts:
+                  type: array
+                  maxItems: 5000
+                  items:
+                    type: object
+                    required: [id, text, x, y]
+                    properties:
+                      id: { type: string, maxLength: 64 }
+                      text: { type: string, maxLength: 500 }
+                      x: { type: number, minimum: 0, maximum: 1 }
+                      y: { type: number, minimum: 0, maximum: 1 }
+                symbols:
+                  type: array
+                  maxItems: 3000
+                  items:
+                    type: object
+                    required: [id, group, x, y, w, h, paths, nearTextIds]
+                    properties:
+                      id: { type: string, pattern: "^s\\d+$", description: "Índice del primer trazo del cluster" }
+                      group: { type: string, maxLength: 255 }
+                      x: { type: number, minimum: 0, maximum: 1 }
+                      y: { type: number, minimum: 0, maximum: 1 }
+                      w: { type: number, minimum: 0, maximum: 1 }
+                      h: { type: number, minimum: 0, maximum: 1 }
+                      paths: { type: integer, minimum: 0 }
+                      ref: { type: integer, minimum: 1, description: "Opcional (obligatorio con `referenceImage`): único dentro de `symbols`; es el número de la etiqueta `S<ref>`" }
+                      nearTextIds:
+                        type: array
+                        maxItems: 3
+                        items: { type: string, description: "Id de un texto del pedido" }
+                legend:
+                  type: object
+                  nullable: true
+                  required: [x, y, w, h]
+                  properties:
+                    x: { type: number, minimum: 0, maximum: 1 }
+                    y: { type: number, minimum: 0, maximum: 1 }
+                    w: { type: number, minimum: 0, maximum: 1 }
+                    h: { type: number, minimum: 0, maximum: 1 }
+      responses:
+        "201":
+          description: La propuesta guardada, misma forma que el GET
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { description: "Documento no autorizado para ese proveedor (`plan_analysis_not_authorized`) o el plan lo rechaza (`plan_analysis_plan_not_eligible`, `_plan_policy`, `_plan_not_accepted`)" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Proveedor no disponible (`plan_analysis_unavailable`) o la persona debe iniciar sesión de nuevo (`plan_analysis_needs_sign_in`)" }
+        "413": { description: "Imagen sobre el límite (`plan_analysis_image_too_large`)" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { description: "Presupuesto agotado (`plan_analysis_budget_exhausted`, `plan_analysis_daily_budget_exhausted` + `resumesAt`, `plan_analysis_processing_call_limit`, `plan_analysis_processing_cost_limit`) o límite de uso del plan (`plan_analysis_plan_usage_limit`)" }
+        "502": { description: "El proveedor falló o respondió algo inutilizable" }
+        "503": { description: "El plan de ChatGPT no está disponible (`plan_analysis_plan_unavailable`)" }
+  /projects/{code}/plans/{documentId}/devices:
+    get:
+      tags: [plans]
+      summary: Aparatos KNX de una página del plano (KNX-48, plano IA v2, provisional)
+      description: >-
+        Capa de aparatos (BORD, pulsadores, detectores BD 180/360) de una página, separada del dibujo.
+        Posición y `bbox` en fracciones 0..1 con origen arriba a la izquierda; `symbolId` apunta al
+        símbolo original del PDF. Sin aparatos es un `200` con `devices: []`. KNX-68: cada aparato lleva
+        `source` (`ai|template|manual|field`; las filas antiguas se leen `ai`) y `symbolId` y `bbox` se
+        devuelven `null` en un aparato `manual` o `field`. KNX-68 S5: `devicesRevision` es la revisión de
+        la página (cadena opaca: el cliente sólo la devuelve tal cual en `baseRevision`); cambia con cualquier
+        escritura de aparatos de esa página, de oficina o de campo, y una página sin escrituras lee `"0"`.
+        No confundir con `revision`, la etiqueta de revisión del documento. KNX-73: el GET devuelve también
+        los aparatos `rejected` (los que la oficina rechaza u omite en el PUT siguen en la lista).
+        KNX-68 L18: `rejectedInField` (booleano, sólo lectura) es `true` cuando el aparato lo rechazó el
+        técnico desde obra (`status: rejected`); un aparato rechazado por la oficina lo lleva `false`.
+        Las filas antiguas lo leen `false`.
+        KNX-68 L32: `restoredInField` (booleano, sólo lectura) es `true` cuando el técnico lo restauró desde
+        obra (`status: proposed`); mientras la lleve, el aparato sigue en el modelo de campo. Las filas
+        antiguas lo leen `false`.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example:
+                devicesRevision: "3"
+                devices:
+                  - id: "5"
+                    provisionalId: D1
+                    type: pushbutton
+                    nx: 0.41
+                    ny: 0.22
+                    bbox: { x: 0.408, y: 0.218, w: 0.006, h: 0.006 }
+                    rotationDeg: null
+                    symbolId: s123
+                    label: D1
+                    status: proposed
+                    source: ai
+                    rejectedInField: false
+                    restoredInField: false
+                    doubts: [no_legend_entry]
+                    analysisId: "12"
+                    updatedAt: "2026-11-16T09:00:00+00:00"
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    put:
+      tags: [plans]
+      summary: Actualiza atómicamente los aparatos de una página (lo omitido queda rechazado)
+      description: >-
+        Actualiza el conjunto de esa página en una transacción (las demás páginas no cambian; un aparato
+        omitido no se borra, queda `rejected`) y devuelve la lista. Hasta 1000 aparatos; `provisionalId` (`D1`..`Dn`) único en la página;
+        `type` y `status` del enum; coordenadas fuera de 0..1, `symbolId` mal formado o un `analysisId`
+        que no sea de este documento es `422` y no cambia nada. Mismo control de organización, proyecto y
+        documento que los demás endpoints de plano; un documento ajeno es `404`.
+        KNX-68: `source` es opcional (sin él, `ai`) y la oficina sólo envía `ai|template|manual`; `field`
+        sólo es válido al reenviar un aparato de obra ya existente (mismo `provisionalId` en la página).
+        `symbolId` y `bbox` son obligatorios con `ai` y `template`; con `manual` (y con `field`) cualquier
+        valor enviado se ignora y se guarda y devuelve `null`; `doubts` es opcional (por defecto `[]`).
+        Un aparato `field` reenviado (mismo `provisionalId` y página) conserva `source: field` y su
+        `clientId` sea cual sea el `source` del cuerpo (y no necesita `symbolId`/`bbox`); la oficina puede
+        cambiar su estado, tipo, posición y etiqueta. `devices` debe ser un array JSON: cualquier otra cosa
+        (objeto, `null`) es `422` en `devices` y no cambia nada.
+        KNX-68 L18: `rejectedInField` es de sólo lectura (si viene en el cuerpo se ignora). Un aparato
+        reenviado (mismo `provisionalId` y página) que estaba rechazado desde obra conserva la marca mientras
+        su `status` siga `rejected`; con cualquier otro `status` se borra. Un aparato que crea la oficina
+        nunca la tiene. KNX-68 L32: `restoredInField` sigue la misma regla: un aparato reenviado que estaba
+        restaurado desde obra conserva la marca mientras siga `proposed`; si la oficina lo confirma o lo
+        rechaza, se borra (y el aparato sale del modelo de campo si queda rechazado).
+        Un aparato `field` que el PUT no menciona se conserva (no se borra). KNX-73: el PUT nunca borra
+        un aparato: uno que no es de obra y que el cuerpo omite pasa a `status: rejected` (oculto y
+        recuperable, no sale del GET) con la misma regla de marcas que reenviarlo como `rejected`
+        (conserva `rejectedInField`, pierde `restoredInField`); una lista vacía rechaza todos los de
+        oficina de la página. Los reenviados se actualizan en su sitio por `provisionalId` (su `id`
+        se conserva) y reenviar el `provisionalId` de uno rechazado lo revive con el `status` enviado.
+        Un `422` usa claves
+        punteadas: `devices.N.source`, `devices.N.symbolId`, `devices.N.bbox`.
+        KNX-68 S5: `baseRevision` (opcional) es el `devicesRevision` que el cliente leyó. Si ya no es el
+        vigente (otra escritura de oficina o de obra en esa página), responde `409` con el conjunto actual
+        (`message`, `devicesRevision`, `devices`) y no escribe nada. Sin `baseRevision` se acepta
+        (compatibilidad). Todo PUT aceptado sube el `devicesRevision`; un `422` o un `409` no lo cambian.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [page, devices]
+              properties:
+                page: { type: integer, minimum: 1 }
+                baseRevision: { type: string, maxLength: 64, description: "El `devicesRevision` leído. Opcional; si no coincide con el vigente, `409`." }
+                devices:
+                  type: array
+                  maxItems: 1000
+                  description: Debe ser un array JSON; un objeto o `null` es `422` en `devices`.
+                  items:
+                    type: object
+                    required: [provisionalId, type, nx, ny, status]
+                    properties:
+                      provisionalId: { type: string, pattern: "^D\\d{1,6}$" }
+                      type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
+                      nx: { type: number, minimum: 0, maximum: 1 }
+                      ny: { type: number, minimum: 0, maximum: 1 }
+                      bbox:
+                        type: object
+                        nullable: true
+                        description: Obligatorio con `ai`/`template`; con `manual`/`field` se ignora y se guarda `null`.
+                        required: [x, y, w, h]
+                        properties:
+                          x: { type: number, minimum: 0, maximum: 1 }
+                          y: { type: number, minimum: 0, maximum: 1 }
+                          w: { type: number, minimum: 0, maximum: 1 }
+                          h: { type: number, minimum: 0, maximum: 1 }
+                      rotationDeg: { type: number, nullable: true, minimum: -360, maximum: 360 }
+                      symbolId: { type: string, nullable: true, pattern: "^s\\d{1,9}$", description: "Obligatorio con `ai`/`template`; con `manual`/`field` se ignora y se guarda `null`." }
+                      label: { type: string, nullable: true, maxLength: 255 }
+                      status: { type: string, enum: [proposed, confirmed, rejected] }
+                      source: { type: string, enum: [ai, template, manual, field], default: ai, description: "`field` sólo al reenviar un aparato de obra existente, que conserva `source: field` sea cual sea el valor enviado." }
+                      doubts: { type: array, maxItems: 20, items: { type: string, maxLength: 200 }, description: "Opcional; por defecto `[]`." }
+                      analysisId: { type: integer, nullable: true }
+      responses:
+        "200":
+          description: El conjunto resultante de la página, misma forma que el GET (con su nuevo `devicesRevision`)
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "`baseRevision` no coincide: se devuelve el conjunto vigente y no se escribió nada"
+          content:
+            application/json:
+              example:
+                message: Los aparatos de esta página cambiaron desde que los leíste; recarga el conjunto actual.
+                devicesRevision: "4"
+                devices: []
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /exports/{id}/download:
+    get:
+      tags: [reports]
+      summary: Descarga firmada de un informe
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200": { description: Bytes del informe }
+        "403": { description: Firma inválida o expirada }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /employees:
+    get:
+      tags: [employees]
+      summary: Personas activas del dominio (por defecto, oficina)
+      description: >-
+        Existe para que el alta de proyecto pueda construir el selector de
+        `leadEmployeeId`. `GET /technicians` es sólo campo.
+      parameters:
+        - name: role
+          in: query
+          schema: { type: string, enum: [office, field], default: office }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example:
+                - { id: "106", name: "Lien Smet", shortName: "L. Smet" }
+                - { id: "107", name: "Pieter Aerts", shortName: "P. Aerts" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /technicians:
+    get:
+      tags: [planning]
+      summary: Técnicos de campo activos (sólo `kind = field`)
+      responses:
+        "200": { description: OK }
+  /planning:
+    get:
+      tags: [planning]
+      summary: Planificación en un rango de fechas
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        "200": { description: OK }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    put:
+      tags: [planning]
+      summary: Asigna un técnico a un día (idempotente por técnico+día)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [technicianId, date, projectCode]
+              properties:
+                technicianId: { type: integer }
+                date: { type: string, format: date }
+                projectCode: { type: string }
+      responses:
+        "200": { description: OK }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [planning]
+      summary: Quita la asignación de un día; un día ya vacío no es error (204)
+      responses:
+        "204": { description: Sin contenido }
+  /conflicts:
+    get:
+      tags: [conflicts]
+      summary: Conflictencentrum; `status=active` = open + in_review
+      description: >-
+        Cambio de KNX-56: cada conflicto lleva `lifecycle` (`ets` | `malfunction`). `ets` es
+        el ciclo de 8 estados de siempre, libre y reversible. `malfunction` es la incidencia
+        de la instalación física: `open → diagnosing → resolved → verified`, con `rejected`
+        como salida. El `symptom` describe lo que hace mal el elemento; en un conflicto ETS
+        ese papel lo ocupa `proposal`. El histórico añade `by` y `note` a quien ejecutó el paso.
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [open, in_review, ets_listed, applied, downloaded, verified, closed, rejected, active, all] }
+        - name: lifecycle
+          in: query
+          schema: { type: string, enum: [ets, malfunction] }
+        - name: project
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /conflicts/{id}:
+    get:
+      tags: [conflicts]
+      summary: Detalle de conflicto con su histórico append-only, su `lifecycle` y su `symptom`
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200": { description: OK }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [conflicts]
+      summary: Cambia el estado; cada cambio escribe una línea de histórico con autor (`by`)
+      description: >-
+        Para `lifecycle: ets` no hay máquina de estados: toda transición es reversible. Para
+        `lifecycle: malfunction` la transición se valida (`open → diagnosing → resolved →
+        verified`, `rejected` como salida) y una no permitida responde `422` en
+        `errors.status`. `note` viaja a la línea de histórico.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string }
+                proposal: { type: string, nullable: true }
+                note: { type: string, nullable: true }
+      responses:
+        "200": { description: OK }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: La propuesta cambia a una dirección ya ocupada
+          content:
+            application/json:
+              example: { message: "The address [1.1.133] is already in use.", code: address_in_use, errors: { proposal: ["The address [1.1.133] is already in use."] } }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /zones:
+    get:
+      tags: [zones]
+      summary: Zonas de preparación; lectura compartida por las dos apps
+      parameters:
+        - name: project
+          in: query
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+  /zones/{id}:
+    get:
+      tags: [zones]
+      summary: Detalle de zona con los 8 checks y el estado derivado
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200": { description: OK }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /zones/{id}/checks/{key}:
+    patch:
+      tags: [zones]
+      summary: Cambia un check (sólo oficina); `failed`/`na` exigen `note`
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - name: key
+          in: path
+          required: true
+          schema: { type: string, enum: [installed, power, bus, device_ids, loads, materials, function_approved, blockers] }
+      responses:
+        "200": { description: Zona ya recomputada }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /notifications:
+    get:
+      tags: [notifications]
+      summary: "Avisos de la bandeja, generalizados por `kind` (incluye los confirmados con `acked: true`)"
+      description: >-
+        Cambio de KNX-54: la fila es un aviso tipado. `kind` dice qué pasó; `title`/`summary`
+        son la línea humana; `actor` y `target` dicen quién lo hizo y sobre qué. Los campos viejos
+        de la registración (`address`, `type`, `room`, `board`, `boardName`, `serial`, `reportedBy`,
+        `reportedAt`) siguen presentes: es compatible hacia atrás.
+      parameters:
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [device_registered, board_created, module_added, module_changed, address_conflict, intent_changed, issue_reported, malfunction_reported, malfunction_status_changed, visit_closed]
+        - name: project
+          in: query
+          schema: { type: string }
+        - name: unacked
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example:
+                - id: "44"
+                  kind: "board_created"
+                  projectCode: "000026"
+                  title: "Nieuw verdeelbord gemeld"
+                  summary: "Nieuw verdeelbord (werf)"
+                  roomId: null
+                  boardId: "nieuw-verdeelbord-werf"
+                  moduleSlot: null
+                  deviceId: null
+                  issueId: null
+                  actor: { id: "115", name: "J. Van Dyck" }
+                  target: { type: "board", id: "nieuw-verdeelbord-werf" }
+                  capturedAt: "2026-10-08T09:00:00Z"
+                  receivedAt: "2026-10-08T09:00:04Z"
+                  acked: false
+                  address: null
+                  type: null
+                  room: null
+                  board: "E77"
+                  boardName: "Nieuw verdeelbord (werf)"
+                  serial: null
+                  projectName: "Den Brand"
+                  reportedBy: "J. Van Dyck"
+                  reportedAt: "2026-10-08T09:00:04Z"
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /notifications/ack-all:
+    post:
+      tags: [notifications]
+      summary: Confirma todas las pendientes (idempotente)
+      responses:
+        "204": { description: Sin contenido — confirmadas }
+  /notifications/{id}/ack:
+    post:
+      tags: [notifications]
+      summary: Confirma una notificación; confirma también el aparato que la creó
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204": { description: Sin contenido — confirmada }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /reports/exports:
+    get:
+      tags: [reports]
+      summary: Historial de informes exportados
+      responses:
+        "200": { description: OK }
+  /reports:
+    post:
+      tags: [reports]
+      summary: Encola un informe (`ets`, `dossier`, `delivery`, `hours`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectCode, type]
+              properties:
+                projectCode: { type: string }
+                type: { type: string, enum: [ets, dossier, delivery, hours] }
+      responses:
+        "202": { description: Encolado — `ExportRecord` con `downloadUrl` cuando está listo }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /events:
+    get:
+      tags: [events]
+      summary: Server-sent events (opcional; sin él el polling sigue funcionando)
+      description: >-
+        `text/event-stream`. Autenticación por Bearer, no por query: por eso el
+        `EventSource` nativo no sirve y el front lee el stream con `fetch()`.
+        La conexión se cierra sola (55 s por defecto) y el navegador reconecta.
+        Los eventos de aviso llevan el mismo `kind` que `GET /notifications`, así el
+        cliente rutea el aviso sin una segunda consulta (KNX-54).
+      responses:
+        "200":
+          description: Stream abierto
+          content:
+            text/event-stream:
+              schema: { type: string }
+  /field/session:
+    get:
+      tags: [field]
+      summary: Sesión de campo (a propósito sin `role` ni `email`)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example: { id: "108", name: "Jan Van Dyck", initials: "JV", domain: "veld.electrobertels.be" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /field/today:
+    get:
+      tags: [field]
+      summary: Trabajos de hoy del técnico, con su zona, estado y blocker
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+  /field/projects/{code}:
+    get:
+      tags: [field]
+      summary: El proyecto que la app cachea para trabajar sin cobertura
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200": { description: OK }
+        "403": { description: El proyecto no está asignado a este técnico hoy }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /field/projects/{code}/plans:
+    get:
+      tags: [field]
+      summary: Planos descargables (sólo dibujos con fichero y tipo nombrable)
+      description: >-
+        `mimeType` sale de la columna (o de la extensión para documentos
+        anteriores); `url` es una firma de una semana, porque el técnico
+        descarga una vez y abre sin conexión.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200": { description: OK }
+        "403": { description: Proyecto no asignado hoy }
+  /field/projects/{code}/boards:
+    get:
+      tags: [field]
+      summary: Los cuadros reales del proyecto, para que el registro no use los de la maqueta
+      description: >-
+        Misma forma que el listado de oficina (cuadros con módulos, canales y enlaces, y `roomId`
+        resuelto por enlace). Hoy `/boards` responde `401` con un token de campo porque vive detrás
+        del guard de oficina; esta es la lectura que el registro necesita.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200": { description: "OK — `boards: []` es un estado real (worklist sin importar)" }
+        "403": { description: Proyecto no asignado hoy }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [field]
+      summary: Crea un cuadro desde obra (idempotente por `clientId`, nace `unreviewed`)
+      description: >-
+        El servidor deriva el `id` (el slug) y lo devuelve. Nace `origin: field` y
+        `reviewState: unreviewed`: la oficina lo confirma. Un reintento con el mismo `clientId`
+        devuelve el mismo cuadro (`200`); la misma clave en otro proyecto es `422`.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientId, code, name, capturedAt]
+              properties:
+                clientId: { type: string, maxLength: 64 }
+                code: { type: string, maxLength: 32 }
+                name: { type: string, maxLength: 255 }
+                floor: { type: string, maxLength: 64, nullable: true }
+                photoDataUrl: { type: string, nullable: true }
+                capturedAt: { type: string, format: date-time }
+      responses:
+        "201": { description: "Cuadro creado — `origin: field`, `reviewState: unreviewed`" }
+        "200": { description: "Reintento del mismo `clientId` — mismo cuadro" }
+        "403": { description: Proyecto no asignado hoy }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /field/projects/{code}/boards/{boardId}/modules:
+    post:
+      tags: [field]
+      summary: Añade un módulo desde obra (idempotente por `clientId`, nace `unreviewed`)
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - name: boardId
+          in: path
+          required: true
+          description: El `id` estable del cuadro que devuelve `GET /field/projects/{code}/boards`.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientId, device, slot, capturedAt]
+              properties:
+                clientId: { type: string, maxLength: 64 }
+                device: { type: string, maxLength: 64 }
+                slot: { type: integer, minimum: 1 }
+                photoDataUrl: { type: string, nullable: true }
+                capturedAt: { type: string, format: date-time }
+      responses:
+        "201": { description: "Módulo creado — `origin: field`, `reviewState: unreviewed`" }
+        "200": { description: Reintento del mismo `clientId` }
+        "403": { description: Proyecto no asignado hoy }
+        "409":
+          description: El slot ya está ocupado
+          content:
+            application/json:
+              example: { message: "Slot 2 is already taken on this board.", code: slot_taken, errors: { slot: ["Slot 2 is already taken on this board."] }, module: { device: "SA/S8.16.2.2", slot: 2 } }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /field/projects/{code}/rooms:
+    get:
+      tags: [field]
+      summary: Fichas de habitación de todo el proyecto, para cachear sin red
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200":
+          description: "OK — mismo `RoomSheet` que la ficha de oficina"
+        "403": { description: Proyecto no asignado hoy }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /field/projects/{code}/plans/{documentId}/model:
+    get:
+      tags: [field]
+      summary: Modelo de plano cacheable (habitaciones confirmadas, marcadores y aparatos KNX de esa página)
+      description: >-
+        Deliberadamente reducido: sólo las habitaciones en `state: confirmed` y los marcadores de
+        cuadro de esa página. Lo `proposed` de oficina no viaja a obra: el técnico no debe leer como
+        verdad una propuesta que la oficina todavía no revisó (excepción, KNX-68 L32: un aparato que el
+        propio técnico restauró sigue viajando como `proposed` hasta que la oficina decida). KNX-68: `devices[]` trae los aparatos
+        KNX que la obra puede ver — los `confirmed` de cualquier origen, las propuestas de origen campo
+        (`source: field`, `proposed`), los rechazados en obra (`rejected`, de cualquier origen) para
+        que el técnico pueda restaurarlos, y los restaurados en obra (`proposed`, de cualquier origen,
+        L32) hasta que la oficina decida; las propuestas de oficina que la obra no tocó y lo rechazado
+        por la oficina no viajan. Ordenados por `provisionalId` (`D1`, `D2`, … `D10`). Cada aparato:
+        `{ provisionalId, type, nx, ny, rotationDeg, label, source, status }` (sin `symbolId` ni
+        `bbox`: Veld dibuja el ícono estándar del tipo). `devicesRevision` es la revisión opaca de los
+        aparatos de la página, la misma que devuelve el GET de oficina: cuenta toda escritura de la
+        página, de oficina o de obra. Una página nunca escrita devuelve `devices: []` y
+        `devicesRevision: "0"`; una página cuyos aparatos no viajan a obra (p. ej. sólo propuestas de
+        oficina) devuelve `devices: []` con su revisión vigente.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        "200": { description: OK }
+        "403": { description: Proyecto no asignado hoy }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /field/projects/{code}/plans/{documentId}/devices:
+    post:
+      tags: [field]
+      summary: Añade un aparato al plano desde obra (idempotente por `clientId`)
+      description: >-
+        El campo añade de uno en uno; nunca usa el PUT de conjunto de la oficina. El aparato nace
+        `proposed` con `source: field`, sin `symbolId` ni `bbox`. El servidor asigna `provisionalId`
+        (`D<n>` libre de la página) y lo devuelve. Repetir el mismo `clientId` devuelve el mismo aparato
+        con `200` (sin subir la revisión). Un `clientId` ya usado para otro documento, página u organización
+        es `422` (`clientId`). Sube `devicesRevision` de la página.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientId, type, nx, ny]
+              properties:
+                clientId: { type: string, maxLength: 64 }
+                type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
+                nx: { type: number, minimum: 0, maximum: 1 }
+                ny: { type: number, minimum: 0, maximum: 1 }
+                label: { type: string, nullable: true, maxLength: 255 }
+      responses:
+        "201":
+          description: Aparato creado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [provisionalId, type, nx, ny, rotationDeg, label, source, status]
+                properties:
+                  provisionalId: { type: string, pattern: "^D\\d{1,6}$" }
+                  type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
+                  nx: { type: number, minimum: 0, maximum: 1 }
+                  ny: { type: number, minimum: 0, maximum: 1 }
+                  rotationDeg: { type: number, nullable: true }
+                  label: { type: string, nullable: true }
+                  source: { type: string, enum: [ai, template, manual, field] }
+                  status: { type: string, enum: [proposed, confirmed, rejected] }
+        "200":
+          description: Reintento del mismo `clientId` — mismo aparato
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [provisionalId, type, nx, ny, rotationDeg, label, source, status]
+                properties:
+                  provisionalId: { type: string, pattern: "^D\\d{1,6}$" }
+                  type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
+                  nx: { type: number, minimum: 0, maximum: 1 }
+                  ny: { type: number, minimum: 0, maximum: 1 }
+                  rotationDeg: { type: number, nullable: true }
+                  label: { type: string, nullable: true }
+                  source: { type: string, enum: [ai, template, manual, field] }
+                  status: { type: string, enum: [proposed, confirmed, rejected] }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { description: Proyecto no asignado hoy }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /field/projects/{code}/plans/{documentId}/devices/{provisionalId}:
+    patch:
+      tags: [field]
+      summary: Rechaza o restaura un aparato del plano desde obra
+      description: >-
+        Se direcciona por `provisionalId` y `page`, no por `id` (el PUT de oficina regenera los `id` de los aparatos que no son de obra).
+        `rejected` oculta el aparato (recuperable, no hay borrado); `proposed` lo restaura y SIEMPRE
+        queda `proposed`, nunca `confirmed`: confirmar es decisión de la oficina. Repetir el mismo
+        `status` devuelve `200` sin cambios (y sin subir la revisión). Sube `devicesRevision` de la página.
+        KNX-68 L18: rechazar desde obra deja la marca "rechazado en obra" (`rejectedInField` en la API de
+        oficina). Sólo se ven y se pueden tocar los aparatos `confirmed` (de cualquier origen), los de
+        origen campo en `proposed`, los rechazados desde obra y los restaurados desde obra (de cualquier
+        origen); cualquier otro
+        (propuesta de oficina, rechazado por la oficina o inexistente) es `404`, tanto para `rejected`
+        como para `proposed`. Restaurar (`proposed`) sólo alcanza un aparato con esa marca: lo deja
+        `proposed`, la borra y pone la marca "restaurado en obra" (`restoredInField`, L32), que lo
+        mantiene visible para la obra hasta que la oficina lo confirme o lo rechace. `proposed` sobre un aparato `confirmed` es `422` (`status`).
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - $ref: "#/components/parameters/DocumentId"
+        - name: provisionalId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^D\\d{1,6}$" }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [rejected, proposed] }
+      responses:
+        "200":
+          description: Aparato ya actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [provisionalId, type, nx, ny, rotationDeg, label, source, status]
+                properties:
+                  provisionalId: { type: string, pattern: "^D\\d{1,6}$" }
+                  type: { type: string, enum: [bord, pushbutton, detector_180, detector_360, other_knx] }
+                  nx: { type: number, minimum: 0, maximum: 1 }
+                  ny: { type: number, minimum: 0, maximum: 1 }
+                  rotationDeg: { type: number, nullable: true }
+                  label: { type: string, nullable: true }
+                  source: { type: string, enum: [ai, template, manual, field] }
+                  status: { type: string, enum: [proposed, confirmed, rejected] }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { description: Proyecto no asignado hoy }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /field/projects/{code}/devices:
+    get:
+      tags: [field]
+      summary: Aparatos del proyecto (mismo `Device` shape que el dossier)
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200": { description: OK }
+        "403": { description: Proyecto no asignado hoy }
+    post:
+      tags: [field]
+      summary: Registra un aparato desde obra (idempotente por `clientId`)
+      description: >-
+        Un `clientId` repetido devuelve el mismo aparato (`200`); otra dirección
+        ya ocupada responde `409 address_in_use` y además escribe un conflicto
+        `duplicate_address` con la foto como evidencia. Crear el aparato crea
+        también su notificación.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientId, projectCode, address, type, roomId, capturedAt]
+              properties:
+                clientId: { type: string, maxLength: 64 }
+                projectCode: { type: string, description: "Debe coincidir con `{code}`" }
+                address: { type: string, maxLength: 32 }
+                type: { type: string, maxLength: 100 }
+                roomId: { type: string, maxLength: 64, description: Debe ser una sala del proyecto }
+                roomName: { type: string, nullable: true, maxLength: 150 }
+                floor: { type: string, nullable: true, maxLength: 100 }
+                boardCode: { type: string, nullable: true, maxLength: 32 }
+                boardId: { type: string, nullable: true, maxLength: 128, description: "El `id` estable del cuadro (KNX-53); debe ser del proyecto." }
+                moduleSlot: { type: integer, nullable: true, description: "El slot del módulo dentro del cuadro (KNX-53)." }
+                channel: { type: string, nullable: true, maxLength: 8, description: "El canal dentro del módulo (KNX-53)." }
+                serial: { type: string, nullable: true, maxLength: 64 }
+                note: { type: string, nullable: true, maxLength: 1000 }
+                photoDataUrl: { type: string, nullable: true }
+                capturedAt: { type: string, format: date-time }
+      responses:
+        "201":
+          description: Aparato creado
+          content:
+            application/json:
+              example: { id: "88", address: "1.1.131", type: "SA/S8.16.2.1", roomName: "Inkomhal", boardCode: "E10", serial: "", registeredBy: "J. Van Dyck", registeredAt: "2026-10-06T09:42:00+02:00" }
+        "200":
+          description: Reintento del mismo `clientId` — mismo aparato
+          content:
+            application/json:
+              example: { id: "88", address: "1.1.131", type: "SA/S8.16.2.1", roomName: "Inkomhal", boardCode: "E10", serial: "", registeredBy: "J. Van Dyck", registeredAt: "2026-10-06T09:42:00+02:00" }
+        "403": { description: Proyecto no asignado hoy }
+        "409":
+          description: Dirección ocupada
+          content:
+            application/json:
+              example: { message: "The address [1.1.133] is already in use.", code: address_in_use, errors: { proposal: ["The address [1.1.133] is already in use."] }, existing: {} }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /field/projects/{code}/issues:
+    post:
+      tags: [field]
+      summary: Reporta una incidencia desde obra (idempotente por `clientId`)
+      description: >-
+        Una incidencia **es** un conflicto con el `kind` mapeado a los tipos de oficina y el
+        contexto conservado en `device_field`. KNX-56 añade `kind: malfunction` (la instalación
+        física que no funciona, distinto de dañado o falta), su `symptom` obligatorio, y los
+        ids opcionales `roomId`/`deviceId`/`boardId`/`moduleSlot`; `room`/`deviceAddress`/`boardCode`
+        siguen valiendo. Un `malfunction` nace con `lifecycle: malfunction` y avisa al momento.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientId, projectCode, kind, capturedAt]
+              properties:
+                clientId: { type: string, maxLength: 64 }
+                projectCode: { type: string }
+                projectName: { type: string, nullable: true }
+                kind: { type: string, enum: [damaged, missing, plan_mismatch, other, malfunction] }
+                symptom: { type: string, nullable: true, description: "Obligatorio cuando `kind: malfunction`: qué hace mal el elemento." }
+                room: { type: string, nullable: true }
+                roomId: { type: integer, nullable: true }
+                deviceAddress: { type: string, nullable: true }
+                deviceId: { type: integer, nullable: true }
+                boardCode: { type: string, nullable: true }
+                boardId: { type: string, nullable: true }
+                moduleSlot: { type: integer, nullable: true }
+                channel: { type: string, nullable: true }
+                note: { type: string, nullable: true }
+                photoDataUrl: { type: string, nullable: true }
+                capturedAt: { type: string, format: date-time }
+      responses:
+        "201":
+          description: Conflicto creado
+          content:
+            application/json:
+              example: { id: "16", clientId: "6f1c9d2e-3a44-4b1e-9c7f-2f0a8e5d1b3c" }
+        "200":
+          description: Reintento del mismo `clientId`
+          content:
+            application/json:
+              example: { id: "16", clientId: "6f1c9d2e-3a44-4b1e-9c7f-2f0a8e5d1b3c" }
+        "403": { description: Proyecto no asignado hoy }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /projects/{code}/issues:
+    post:
+      tags: [conflicts]
+      summary: La oficina abre una incidencia (KNX-56)
+      description: >-
+        Misma incidencia que la de campo, sin `clientId` (no hay reintento offline). El objetivo es
+        opcional: `roomId`, `deviceId`, `boardId`, `moduleSlot`, `channel`. `kind: malfunction` crea
+        un conflicto con `lifecycle: malfunction` y su `symptom`, y **siempre** avisa al momento
+        (`kind: malfunction_reported`); el resto de `kind` sigue creando un conflicto ETS.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind: { type: string, enum: [damaged, missing, plan_mismatch, other, malfunction] }
+                symptom: { type: string, nullable: true, description: "Obligatorio cuando `kind: malfunction`." }
+                roomId: { type: integer, nullable: true }
+                deviceId: { type: integer, nullable: true }
+                boardId: { type: string, nullable: true }
+                moduleSlot: { type: integer, nullable: true }
+                channel: { type: string, nullable: true }
+                note: { type: string, nullable: true }
+                photoDataUrl: { type: string, nullable: true }
+      responses:
+        "201":
+          description: Incidencia creada
+          content:
+            application/json:
+              example: { id: "17", lifecycle: malfunction, type: malfunction, status: open, symptom: "Gaat niet aan." }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /projects/{code}/intents:
+    get:
+      tags: [intents]
+      summary: Intenciones vigentes del proyecto, filtrables por elemento o habitación
+      description: >-
+        La intención es qué debería hacer un elemento, escrita por el jefe de proyecto y versionada
+        (KNX-55). Un mismo elemento tiene una sola intención vigente; el historial vive en
+        `GET /intents/{id}/versions`. `target.type` ∈ `module` (`boardId`+`slot`), `channel`
+        (`boardId`+`slot`+`channel`) o `device` (`deviceId`).
+      parameters:
+        - $ref: "#/components/parameters/Code"
+        - name: boardId
+          in: query
+          schema: { type: string }
+        - name: slot
+          in: query
+          schema: { type: integer }
+        - name: deviceId
+          in: query
+          schema: { type: integer }
+        - name: roomId
+          in: query
+          schema: { type: integer }
+      responses:
+        "200": { description: OK }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [intents]
+      summary: Escribe la intención de un elemento (upsert por `target`, versiona)
+      description: >-
+        `target` es la clave, así que el front no arrastra un id entre llamadas. Si ya hay intención
+        para ese elemento se crea una versión nueva y la anterior queda en el historial; un `PUT`
+        que no cambia nada devuelve la vigente sin subir versión. Cada cambio genera un aviso
+        `intent_changed`.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target, text]
+              properties:
+                target:
+                  type: object
+                  required: [type]
+                  properties:
+                    type: { type: string, enum: [module, channel, device] }
+                    boardId: { type: string, nullable: true }
+                    slot: { type: integer, nullable: true }
+                    channel: { type: string, nullable: true }
+                    deviceId: { type: integer, nullable: true }
+                text: { type: string, maxLength: 5000 }
+                roomId: { type: integer, nullable: true }
+                functionId: { type: integer, nullable: true }
+      responses:
+        "200":
+          description: Intención vigente, con su `version` incrementada
+          content:
+            application/json:
+              example: { id: "12", target: { type: module, boardId: E10, slot: 3, channel: null, deviceId: null }, roomId: "510", functionId: null, text: "Schakelt de gang met aanwezigheid.", version: 2, author: { id: "113", name: "L. Smet" }, updatedAt: "2026-10-09T15:00:00Z" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /intents/{id}/versions:
+    get:
+      tags: [intents]
+      summary: Todas las versiones de una intención, la última primero
+      description: >-
+        Ruta por id sin proyecto: resuelve por el proyecto de la intención y la organización.
+        Otra organización responde `404`.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200": { description: OK }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /field/projects/{code}/intents:
+    get:
+      tags: [field]
+      summary: Intenciones del proyecto, para cachear sin red (KNX-55)
+      description: >-
+        El campo las lee, también sin conexión. Escribir desde obra sigue `pending-decision`: la
+        ruta no existe y una llamada responde `404`.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      responses:
+        "200": { description: OK }
+        "403": { description: Proyecto no asignado hoy }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /field/projects/{code}/visits:
+    post:
+      tags: [field]
+      summary: Cierra una visita en una de sus tres fases (idempotente por `clientId`)
+      description: >-
+        `type` ∈ `visit_end`/`partial`/`final`. Cerrar una visita **no** cambia
+        el estado del proyecto, no abre conflictos y no cierra pruebas: son
+        etiquetas de texto libre del técnico.
+      parameters:
+        - $ref: "#/components/parameters/Code"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientId, projectCode, type, capturedAt]
+              properties:
+                clientId: { type: string, maxLength: 64 }
+                projectCode: { type: string }
+                type: { type: string, enum: [visit_end, partial, final] }
+                minutes: { type: integer, nullable: true }
+                roomId: { type: string, nullable: true }
+                roomName: { type: string, nullable: true }
+                workDone: { type: string, nullable: true }
+                pending: { type: array, items: { type: string } }
+                reservations: { type: array, items: { type: string } }
+                verifiedFunctions: { type: array, items: { type: string } }
+                documents: { type: array, items: { type: string } }
+                capturedAt: { type: string, format: date-time }
+      responses:
+        "201":
+          description: Cierre registrado
+          content:
+            application/json:
+              example: { id: "12", clientId: "b2e5a1c4-77d0-4f39-8a2e-1c9d3b6f4e08" }
+        "200":
+          description: Reintento del mismo `clientId`
+          content:
+            application/json:
+              example: { id: "12", clientId: "b2e5a1c4-77d0-4f39-8a2e-1c9d3b6f4e08" }
+        "403": { description: Proyecto no asignado hoy }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /ai-spend/today:
+    get:
+      tags: [ai-spend]
+      summary: Presupuesto diario de OpenAI en USD (solo administración)
+      description: >-
+        Día de presupuesto en Europe/Brussels: límite, gasto liquidado (`spentUsd`), reservas
+        pendientes (`pendingUsd`), reservas inciertas que siguen contando (`uncertainUsd`) y saldo
+        (`availableUsd` = límite − gasto − pendiente − incierto, nunca negativo). `entries` son los
+        movimientos de hoy (máx. 100, el más reciente primero) y `uncertain` todos los inciertos de
+        cualquier día, a conciliar. Nunca incluye contenido de planos, textos, habitaciones ni imágenes.
+        Cuando se alcanza el límite, el procesamiento se reanuda en `resumesAt` o cuando un
+        administrador ajusta el límite.
+      responses:
+        "200":
+          description: Resumen del día
+          content:
+            application/json:
+              example:
+                day: "2026-11-15"
+                timezone: Europe/Brussels
+                currency: USD
+                limitUsd: 5
+                limitSource: config
+                spentUsd: 0.42
+                pendingUsd: 0.1
+                uncertainUsd: 0.1
+                availableUsd: 4.38
+                resumesAt: "2026-11-16T00:00:00+01:00"
+                entries: [{ id: "7", provider: openai, operation: plan_analysis, model: gpt-5, status: settled, reservedUsd: 0.1, actualUsd: 0.042, projectCode: C1618, page: 1, requestId: req_abc, reason: null, createdAt: "2026-11-15T09:00:00+01:00", settledAt: "2026-11-15T09:00:05+01:00" }]
+                uncertain: []
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/AdminRequired" }
+  /ai-spend/limit:
+    put:
+      tags: [ai-spend]
+      summary: Fija el límite diario en USD (solo administración)
+      description: >-
+        Guarda un valor propio que sustituye al de configuración; vale desde la siguiente reserva.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dailyLimitUsd]
+              properties:
+                dailyLimitUsd: { type: number, minimum: 0, maximum: 10000 }
+      responses:
+        "200": { description: "El mismo resumen que `GET /ai-spend/today`" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/AdminRequired" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [ai-spend]
+      summary: Vuelve al límite de configuración (solo administración)
+      responses:
+        "200": { description: "El mismo resumen que `GET /ai-spend/today`, con `limitSource` `config`" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/AdminRequired" }
+  /ai-spend/entries/{id}/reconcile:
+    post:
+      tags: [ai-spend]
+      summary: Concilia una reserva incierta con su coste real (solo administración)
+      description: >-
+        Solo una entrada `uncertain` de esta organización pasa a `settled` con `actualUsd`
+        (motivo `reconciled`); a partir de ahí cuenta el importe real y no la reserva.
+        Otro estado responde `409` `ai_spend_not_uncertain`; otra organización, `404`.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [actualUsd]
+              properties:
+                actualUsd: { type: number, minimum: 0, maximum: 10000 }
+                note: { type: string, maxLength: 200 }
+      responses:
+        "200": { description: "El mismo resumen que `GET /ai-spend/today`" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/AdminRequired" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: La entrada no está en estado `uncertain` (`ai_spend_not_uncertain`) }
+        "422": { $ref: "#/components/responses/ValidationError" }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token de Sanctum emitido por `POST /auth/login`
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    Code:
+      name: code
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9._-]+$" }
+    DocumentId:
+      name: documentId
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    Unauthenticated:
+      description: Sin token, token caducado, o token de la otra app (los dos casos son indistinguibles a propósito)
+      content:
+        application/json:
+          example: { message: "Unauthenticated.", code: unauthenticated, errors: {} }
+    AdminRequired:
+      description: La persona no es administradora
+      content:
+        application/json:
+          example: { message: "This action is reserved for administrators.", code: knx_admin_required, errors: {} }
+    NotFound:
+      description: No existe, o no es de este tenant/proyecto
+      content:
+        application/json:
+          example: { message: "Not found.", code: not_found, errors: {} }
+    ValidationError:
+      description: Error de validación campo a campo
+      content:
+        application/json:
+          example: { message: "The given data was invalid.", code: validation_error, errors: { code: ["..."] } }

@@ -1,13 +1,123 @@
 # Handover backend → frontend (Kantoor y Veld)
 
-> **Estado:** API de **Kantoor completa** (36 rutas, contrato de `BACKEND-API.md` +
-> `BACKEND-API-ZONES.md`). API de **Veld completa**: V11.a–e cerrados (sesión, trabajo de
+> **Estado:** API de **Kantoor completa** (52 rutas entre `BACKEND-API.md` +
+> `BACKEND-API-ZONES.md` + KNX-3). API de **Veld completa**: V11.a–e cerrados (sesión, trabajo de
 > hoy, zonas, proyecto, planos, registro de aparatos, incidencias y cierre de visita en sus
 > 3 fases). Solo quedan las fotos adicionales, que su propio documento marca como próximas.
 > **Rama:** `electrobertels/knx-api` · **Tickets:** CLA-604 (oficina) y CLA-609 (campo)
 > · **Doc del módulo:** `docs/Knx/knx-kantoor-backend.md`
 > **Instrucciones paso a paso para vuestro código:** §7 en Kantoor / §5 en Veld, al final de
 > vuestra copia de `docs/handover-backend.md`.
+>
+> **Contrato de forma (KNX-4):** `docs/Knx/openapi.yaml` en el repo del backend — OpenAPI 3.0.3
+> de las **52 rutas** `api/v1/knx/*`, con `Modules/Knx/tests/Feature/OpenApiContractTest.php`
+> que falla si el spec y las rutas reales se separan en cualquier dirección.
+
+---
+
+## Contrato en staging: `docs/Knx/openapi-next.yaml`
+
+Los hitos **M1, M2, M2b y M2c** (KNX-20, 18, 24, 51, 44, 45, 46, 47, 52, 25, 53, 54, 56, 55, 26,
+50, 48, 49) tienen su contrato completo en **`docs/Knx/openapi-next.yaml`**: 34 paths / 43
+operaciones nuevas o cambiadas, mismo estilo que `openapi.yaml` (`camelCase`, ids como string,
+sobre de error `{message, code, errors}`, sin `{data: …}`). **Podéis construir contra él ya, con
+mocks.**
+
+- Cada operación lleva `x-ticket` y `x-status`:
+  - `planned` — decidida; se implementa como está escrito.
+  - `provisional` — la forma puede cambiar hasta una medición previa (planos DWG, KNX-49).
+  - `pending-decision` — forma acordada, implementación **bloqueada** por decisión del dueño:
+    escritura de intenciones desde campo (KNX-55). **No la implementéis todavía; la ruta no existe.**
+- Regla de movimiento: cada ruta de `openapi-next.yaml` **pasa** a `openapi.yaml` en el mismo commit
+  en que se implementa. Cuando una ruta aparece en `openapi.yaml`, ya existe de verdad en el backend.
+- Orden de rebanadas y qué entrega cada una: `odd/tasks/knx-m1-m2b-m2c-contratos.md` en el repo del
+  backend.
+- **Cambios que tocan rutas que ya consumís:** `POST /projects` **ya exige** `siteAddress` y
+  `PATCH /projects/{code}` **ya existe** (KNX-51, implementado; ver §0.1);
+  `GET /notifications` generaliza `kind` (compatible hacia atrás);
+  `POST /field/projects/{code}/devices` acepta `boardId`/`moduleSlot`/`channel` opcionales;
+  `GET /projects/{code}/boards` expone `origin`/`reviewState`/`updatedBy`/`updatedAt` y `roomId` por
+  enlace; `GET /conflicts` y `GET /conflicts/{id}` exponen `lifecycle`; `PUT …/markers` no cambia;
+  `GET`/`PUT /projects/{code}/plans/{documentId}/devices` (KNX-68) añaden `source`, `devicesRevision`
+  y `baseRevision`, y el `PUT` puede responder `409`.
+- **Decisiones de producto nuevas:** habitación canónica = la que crea oficina (ETS/worklist/plano
+  entran como alias); zona = habitación (`unique(room_id)`); mal funcionamiento = conflicto con
+  `lifecycle: malfunction` y transiciones validadas; fotos como entidad con evento `photos_uploaded`.
+- **Habitaciones (KNX-44, implementado):** `GET`/`POST /projects/{code}/rooms` y `PATCH /rooms/{id}`
+  con `aliases`; `Zone.roomId`; `BoardLink.roomId` resuelto por nombre o alias (null si no casó).
+- **Modelo de plano (KNX-45, implementado):** `GET`/`PUT /projects/{code}/plans/{documentId}/rooms`
+  por página, geometría opaca, `present|array`, `carryOverFrom` de la misma página → `proposed`.
+- **Planta del plano (KNX-47, contrato publicado):** `POST /documents` acepta `floor?`;
+  `DocumentFile` y `GET /field/projects/{code}/plans` exponen `floor` e `isCurrent`;
+  `PATCH /documents/{id} {floor}`. Todavía en `openapi-next.yaml`.
+- **Ficha de habitación (KNX-46, implementado):** `GET /projects/{code}/rooms/{id}/sheet` con
+  `{room, zone, devices, boardLinks, intents, functions, issues, photos}`; `intents`/`photos` viajan
+  `[]` hasta KNX-55 / KNX-26.
+- **Planta del plano y campo (KNX-47, implementado):** `floor?` en `POST /documents`, `floor` en
+  `DocumentFile`, `PATCH /documents/{id} {floor}`; `GET /field/projects/{code}/rooms` y
+  `GET /field/projects/{code}/plans/{documentId}/model` (sólo `confirmed`); los planos de campo
+  exponen `floor` e `isCurrent`.
+- **Cuadros y módulos (KNX-52, implementado):** el CRUD de oficina y `origin`/`reviewState`/
+  `updatedBy`/`updatedAt`; `409 slot_taken` con el módulo actual; renombrar no cambia el `id`; una
+  reimportación salta lo editado a mano.
+- **Cuadros y módulos desde obra (KNX-53, implementado):** `POST /field/projects/{code}/boards` y
+  `POST /field/projects/{code}/boards/{boardId}/modules` (idempotentes por `clientId`, nacen
+  `origin: field`/`reviewState: unreviewed`; un slot ocupado → **`409 slot_taken`** con el módulo que
+  lo ocupa). Además, `POST /field/projects/{code}/devices` acepta `boardId`/`moduleSlot`/`channel`
+  opcionales, y **el `Device` de oficina y el `FieldDevice` los exponen** (`boardId`, `moduleSlot`,
+  `channel`): el dossier y el registro ya dicen *dónde* dentro del cuadro está el aparato.
+- **Avisos tipados y correo (KNX-54, implementado):** `GET /notifications` acepta
+  `?kind=&project=&unacked=` y cada fila trae `kind`, `title`, `summary`, `actor`, `target`, `roomId`,
+  `boardId`, `moduleSlot`, `deviceId`, `issueId`, `capturedAt`, `receivedAt` más los campos viejos.
+  `/events` lleva el mismo `kind`. `GET|PUT /me/notification-preferences` → `{email:{immediate,
+  digest: per_visit|hourly|off, mutedKinds}}`. **Correo:** inmediato sólo para `issue_reported`,
+  `malfunction_reported` y `visit_closed` final; el resto va en un resumen (comando
+  `knx:notification-digest`, horario y al cerrar la visita) a cola con reintentos. Destinatarios:
+  jefe de proyecto + `KNX_OFFICE_MAILBOX`. `emailed_at` evita duplicar. **Los `kind`
+  `module_changed` e `intent_changed` todavía no tienen escritor; `malfunction_*` ya lo tienen
+  (KNX-56).**
+- **Mal funcionamiento (KNX-56, implementado):** el conflicto lleva `lifecycle` (`ets` |
+  `malfunction`) y `symptom`, y `GET /conflicts` acepta `?lifecycle=`. Un `malfunction` valida su
+  ciclo (`open → diagnosing → resolved → verified`, con `rejected` como salida): una transición no
+  permitida → **`422`** en `errors.status`; cada paso escribe `by` (autor) y `note` en el histórico.
+  `POST /projects/{code}/issues` es la ruta nueva de **oficina** (sin `clientId`; `kind` +
+  `symptom` + ids opcionales `roomId`/`deviceId`/`boardId`/`moduleSlot`/`channel`), y
+  `POST /field/projects/{code}/issues` acepta `kind: malfunction` (con `symptom` obligatorio) y los
+  ids opcionales. **Aviso inmediato** `malfunction_reported` al crearlo (y `malfunction_status_changed`
+  en cada paso, al resumen).
+- **Intención por elemento (KNX-55, implementado):** `GET|PUT /projects/{code}/intents` y
+  `GET /intents/{id}/versions`. El elemento es la clave (`target` = `module` con `boardId`+`slot`,
+  `channel` con `+channel`, o `device` con `deviceId`), así que el `PUT` es un upsert que el front
+  puede repetir sin recordar un id: cada cambio crea `version` nueva, la anterior queda en el
+  historial, y repetir el mismo texto no sube versión ni avisa. Cada cambio deja
+  `intent_changed`. `roomId`/`functionId` opcionales. La ficha de habitación ya muestra sus
+  `intents`, y `GET /field/projects/{code}/intents` los sirve para leerlos sin red; **escribir
+  desde obra sigue `pending-decision`** (la ruta no existe).
+- **Aparatos del plano en oficina y obra (KNX-68, implementado):** oficina
+  `GET`/`PUT /projects/{code}/plans/{documentId}/devices`; obra
+  `POST /field/projects/{code}/plans/{documentId}/devices` y
+  `PATCH …/devices/{provisionalId}`; el modelo de campo trae `devices[]` y `devicesRevision`. Cada
+  aparato lleva `source` (`ai`|`template`|`manual`|`field`; lo viejo se lee `ai`); `manual`/`field`
+  tienen `symbolId` y `bbox` `null`. Borrar = rechazar (`rejected`: oculto y recuperable, no hay
+  borrado). `devicesRevision` (cadena opaca; `"0"` sólo en una página nunca escrita) viaja en GET y
+  PUT; el `PUT` acepta `baseRevision` y, si la página cambió, responde
+  **`409 {message, devicesRevision, devices}` sin escribir nada** (sin `baseRevision` se acepta). El
+  `PUT` de oficina **nunca quita un aparato `field`** (omitirlo = conservarlo) ni cambia su `source`.
+  KNX-73: el `PUT` tampoco borra los demás: un aparato que el cuerpo omite pasa a `rejected` (oculto,
+  recuperable; una lista vacía rechaza todos los de oficina de la página) y reenviar su `provisionalId`
+  lo revive con el `status` enviado; los reenviados conservan su `id`. El GET los devuelve como `rejected`.
+  Obra: `POST` idempotente por `clientId`, nace `proposed` y el servidor asigna el menor `D<n>` libre;
+  `PATCH {status}` rechaza (`rejected`) o restaura (`proposed`, sólo lo rechazado desde obra; nunca
+  `confirmed`). `devices[]` del modelo de campo = `confirmed` + propuestas de obra + rechazados en
+  obra + restaurados en obra (`proposed`, hasta que la oficina lo confirme o lo rechace; la oficina ve
+  `restoredInField`). Para el front: Kantoor manda `baseRevision` y, ante `409`, re-fusiona su edición sobre el
+  conjunto vigente y reenvía (en un aparato que cambiaron los dos, gana obra); Veld añade, rechaza y
+  restaura de uno en uno y no usa el `PUT` de conjunto.
+- **Cuadros en campo (KNX-25, implementado):** `GET /field/projects/{code}/boards` devuelve la misma
+  estructura que la oficina (con `origin`/`reviewState`), para que el registro use los cuadros reales
+  del proyecto. Antes `/boards` respondía `401` con un token de campo.
+- Los **dos** únicos huecos del contrato nuevo: `provisional` en DWG y `pending-decision` en la
+  escritura de intenciones desde campo. Nada más queda abierto.
 
 ---
 
@@ -120,7 +230,7 @@ GET    /projects?status=&q=             GET  /projects/{code}
 GET    /projects/{code}/stats           GET  /projects/{code}/devices
 GET    /projects/{code}/activity        GET  /projects/{code}/functions
 GET    /projects/{code}/visits          (cierres de visita enviados desde Veld)
-GET    /projects/{code}/tests
+GET    /projects/{code}/tests           GET  /projects/{code}/boards   (oficina)
 
 GET    /clients?q=                      GET  /clients/{id}
 
@@ -130,18 +240,26 @@ PATCH  /conflicts/{id}
 GET    /zones?project=                  GET  /zones/{id}
 PATCH  /zones/{id}/checks/{key}
 
-GET    /technicians                     GET  /planning?from=&to=
+GET    /technicians                     GET  /employees?role=office|field   (oficina)
+GET    /planning?from=&to=
 PUT    /planning                        DELETE /planning?technicianId=&date=
 
 GET    /notifications                   POST /notifications/{id}/ack
 POST   /notifications/ack-all
 
 GET    /documents?project=&q=           GET  /documents/{id}
+POST   /documents                       (oficina, multipart: file, project, kind, revision, supersedes, clientId)
+GET|PUT /projects/{code}/plans/{documentId}/markers   (oficina)
 GET    /reports/exports                 POST /reports
 GET    /events                          (text/event-stream)
 
 PATCH  /functions/{id}                  PATCH /tests/{id}
 ```
+
+Las cuatro marcadas **(oficina)** son KNX-3: con un token de campo responden `401`. Su forma
+exacta (campos, códigos `413`/`422`, ejemplos) está en `docs/Knx/openapi.yaml`, que es el
+contrato de forma y no puede quedarse stale: un test bidireccional falla si el spec y las rutas
+reales se separan.
 
 ### 2.3 Formas exactas (respuestas reales del backend)
 
