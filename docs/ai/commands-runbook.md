@@ -25,6 +25,17 @@ bin/wt-test --drop-db                        # borra la base de este worktree, n
 - El worktree necesita lo mismo que antes para correr tests: `.env` como symlink a `../../.env` (nunca una copia), su propio `vendor/` (`docker exec -u sail -w /var/www/html/.worktrees/<nombre> claesen_api_web_oficial-laravel.test-1 composer install`) y `public/build/` para los tests de páginas.
 - **Al borrar un worktree, borrar antes su base:** `bin/wt-test --drop-db` desde el worktree (solo ese argumento: con otros sale 2 sin tocar nada), y después `git worktree remove .worktrees/<nombre>`. Las bases que quedaron huérfanas se ven con `SHOW DATABASES LIKE 'testing\_%'` y se borran desde cualquier checkout con `docker exec -u sail -w /var/www/html claesen_api_web_oficial-laravel.test-1 php bin/wt-test-db.php drop <base>`; el nombre completo lo imprime `bin/wt-test` ("wt-test: using test database ...").
 
+### Imagen MySQL del CI (CLA-881)
+
+El job PHPUnit de `.github/workflows/tests.yml` necesita MySQL 8.4. Se bajaba de `public.ecr.aws`, cuyo cupo de datos por IP comparten todos los runners de GitHub ("Data limit exceeded": el job fallaba antes de correr un test). El workflow **Mirror MySQL image** (`.github/workflows/mirror-mysql-image.yml`) copia `public.ecr.aws/docker/library/mysql:8.4` a `ghcr.io/cubanote816/mysql:8.4`, enlazado a este repositorio. Corre solo el día 1 de cada mes (parches de seguridad del mismo tag) y a mano desde *Actions → Mirror MySQL image → Run workflow*:
+
+```bash
+gh workflow run "Mirror MySQL image" --repo cubanote816/claesen-analytics
+gh run watch --repo cubanote816/claesen-analytics $(gh run list --repo cubanote816/claesen-analytics --workflow "Mirror MySQL image" --limit 1 --json databaseId -q '.[0].databaseId')
+```
+
+Para cambiar de versión de MySQL: actualizar `SOURCE`/`TARGET` en ese workflow, correrlo, y recién después cambiar `services.mysql.image` en `tests.yml`. Reintenta el pull 5 veces y, si aun así falla, termina en error visible (la imagen anterior en ghcr.io sigue sirviendo).
+
 ### Comandos de `php artisan test`
 
 ```bash
