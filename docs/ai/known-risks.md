@@ -713,6 +713,12 @@ Antes de encender `DOCS_SEARCH_EMBEDDINGS` en producción: confirmar el alcance 
 - Desde CLA-879 esa auditoría nocturna está detrás de `performance.nightly_audit.enabled` (apagada por defecto). **No arranques un worker en `analysis`** mientras queden trabajos viejos: dispararía miles de llamadas a la IA. La limpieza de la cola vieja es un paso aparte con su propio GO.
 - Comprobación: `SELECT queue, COUNT(*) FROM jobs GROUP BY queue;` debe dar solo colas que algún worker escucha.
 
+## Permisos de la release: ningún archivo de datos ejecutable (CLA-880, 2026-12-26)
+
+- En producción las imágenes de `public/assets` salían `-rwxrwxr-x` (0775). Causa: el paso 8 de `infrastructure/scripts/deploy.sh` hacía `chmod -R 775` sobre toda la release y sobre `shared/storage`, lo que vuelve ejecutable cualquier archivo. Además 31 archivos de datos (imágenes, PHP, config) estaban versionados como `100755`.
+- Desde CLA-880 el paso usa `chmod -R u=rwX,g=rwX,o=rX`: carpetas 775, archivos 664, y solo conservan la `x` los ejecutables reales (`artisan`, `bin/wt-test`, scripts `.sh`). Los 31 archivos pasan a `100644`. `tests/Unit/NoExecutableDataFilesTest.php` falla si un archivo de datos vuelve a ser ejecutable; `tests/Unit/DeployScriptPermissionsTest.php` fija el paso de permisos.
+- **Producción ejecuta la copia del servidor** `/opt/claesen/scripts/deploy.sh`: hasta que una persona instale ahí la versión del repo, cada deploy vuelve a dejar los archivos en 0775. Las releases y `shared/storage` ya desplegadas se limpian una vez con `find … -perm /111 -exec chmod a-x {} +` (paso aparte, con GO). Comprobación: `find /srv/www/claesen/current/public/ -type f -perm /111 | head` no debe listar nada.
+
 ## Decisiones pendientes
 
 | Decisión | Contexto | Responsable |

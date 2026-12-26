@@ -6,8 +6,10 @@
 ## How production is deployed
 
 - **Production is `main`.** Every push to `main` runs `.github/workflows/deploy.yml` on the
-  self-hosted `prod` runner of `prod-priv-01`, which calls `infrastructure/scripts/deploy.sh main`
-  (fresh release, `composer install`, `migrate --force`, PHP-FPM reload).
+  self-hosted `prod` runner of `prod-priv-01`, which runs the **server copy**
+  `/opt/claesen/scripts/deploy.sh main` (fresh release, `composer install`, `migrate --force`,
+  PHP-FPM reload). The repo file `infrastructure/scripts/deploy.sh` only takes effect once an
+  operator installs it there (CLA-662, CLA-880).
 - **Read the `Deploy` step, not the run.** The `Verify deployment` step always fails (curl exit 7)
   and is a known false negative. A run counts as deployed when its `Deploy` step succeeded.
 - `docs/pull-deployment.md` describes an older mechanism (`production-latest` release) that the

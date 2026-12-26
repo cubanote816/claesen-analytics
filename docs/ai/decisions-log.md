@@ -309,3 +309,10 @@ Hallazgo de CLA-517, deuda de higiene (no un problema de Laravel 13). Los 11 mó
 - **Cola vieja:** se borra después del deploy, con un GO aparte del propietario y ejecutada por una persona (`queue:clear` solo de `analysis` y los lotes «Project Intelligence Audit» sin terminar).
 - **Pruebas:** `Modules/Performance/tests/Feature/NightlyAuditSwitchTest.php` (por defecto apagado; apagado no llama a `auditProjects()`; encendido mantiene el comportamiento). Rojo observado: 2 fallos antes del cambio.
 
+## CLA-880 — Permisos de la release sin bit de ejecución en datos (2026-12-26)
+
+- **Hallazgo:** durante la carga de catálogos de CLA-878, un `ls` partido hizo que bash intentara ejecutar las imágenes de `public/assets`: estaban en `-rwxrwxr-x`. Causa: `infrastructure/scripts/deploy.sh` (paso 8) aplicaba `chmod -R 775` a toda la release y a `shared/storage`. Además 31 archivos de datos estaban versionados como `100755`.
+- **Decisión:** el paso 8 usa `chmod -R u=rwX,g=rwX,o=rX` (carpetas 775, archivos 664; la `x` solo se conserva donde git ya la tiene). Los 31 archivos pasan a `100644` (solo modo, sin cambio de contenido). Ejecutables reales que se mantienen: `artisan`, `bin/wt-test`, `deploy.sh`, `tmp_deploy.sh`, `scripts/pull-deploy.sh`, `infrastructure/scripts/reload-config.sh`.
+- **Pruebas:** `tests/Unit/DeployScriptPermissionsTest.php` y `tests/Unit/NoExecutableDataFilesTest.php` (rojo observado: 4 fallos; el escaneo encontró exactamente los 31 archivos `100755` de git).
+- **Pendiente con GO aparte (servidor):** instalar el script en `/opt/claesen/scripts/deploy.sh` (producción ejecuta esa copia, como en CLA-662) y quitar una vez la `x` de los archivos ya desplegados en `current/public` y `shared/storage`.
+

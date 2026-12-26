@@ -74,10 +74,13 @@ php artisan storage:link 2>/dev/null || true
 
 # ── 8. PERMISOS ──────────────────────────────
 echo "[ 8/10] Permisos..."
+# CLA-880: rwX gives directories 775 and plain files 664; only files that are
+# already executable in git (artisan, scripts) keep their x bit. `chmod -R 775`
+# made every file executable, catalog images included.
 sudo chown -R www-data:www-data "$RELEASE_DIR"
-sudo chmod -R 775 "$RELEASE_DIR"
+sudo chmod -R u=rwX,g=rwX,o=rX "$RELEASE_DIR"
 sudo chown -R www-data:www-data "$SHARED_DIR/storage"
-sudo chmod -R 775 "$SHARED_DIR/storage"
+sudo chmod -R u=rwX,g=rwX,o=rX "$SHARED_DIR/storage"
 # Regenerar config cache post-chown para que www-data sea propietario
 sudo -u www-data php "$RELEASE_DIR/artisan" config:cache
 
