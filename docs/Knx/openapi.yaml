@@ -1505,7 +1505,8 @@ paths:
         devuelven `null` en un aparato `manual` o `field`. KNX-68 S5: `devicesRevision` es la revisión de
         la página (cadena opaca: el cliente sólo la devuelve tal cual en `baseRevision`); cambia con cualquier
         escritura de aparatos de esa página, de oficina o de campo, y una página sin escrituras lee `"0"`.
-        No confundir con `revision`, la etiqueta de revisión del documento.
+        No confundir con `revision`, la etiqueta de revisión del documento. KNX-73: el GET devuelve también
+        los aparatos `rejected` (los que la oficina rechaza u omite en el PUT siguen en la lista).
         KNX-68 L18: `rejectedInField` (booleano, sólo lectura) es `true` cuando el aparato lo rechazó el
         técnico desde obra (`status: rejected`); un aparato rechazado por la oficina lo lleva `false`.
         Las filas antiguas lo leen `false`.
@@ -1547,10 +1548,10 @@ paths:
         "422": { $ref: "#/components/responses/ValidationError" }
     put:
       tags: [plans]
-      summary: Reemplaza atómicamente los aparatos de una página
+      summary: Actualiza atómicamente los aparatos de una página (lo omitido queda rechazado)
       description: >-
-        Sustituye el conjunto entero de esa página en una transacción (las demás páginas no cambian) y
-        devuelve la lista. Hasta 1000 aparatos; `provisionalId` (`D1`..`Dn`) único en la página;
+        Actualiza el conjunto de esa página en una transacción (las demás páginas no cambian; un aparato
+        omitido no se borra, queda `rejected`) y devuelve la lista. Hasta 1000 aparatos; `provisionalId` (`D1`..`Dn`) único en la página;
         `type` y `status` del enum; coordenadas fuera de 0..1, `symbolId` mal formado o un `analysisId`
         que no sea de este documento es `422` y no cambia nada. Mismo control de organización, proyecto y
         documento que los demás endpoints de plano; un documento ajeno es `404`.
@@ -1568,7 +1569,13 @@ paths:
         nunca la tiene. KNX-68 L32: `restoredInField` sigue la misma regla: un aparato reenviado que estaba
         restaurado desde obra conserva la marca mientras siga `proposed`; si la oficina lo confirma o lo
         rechaza, se borra (y el aparato sale del modelo de campo si queda rechazado).
-        Un aparato `field` que el PUT no menciona se conserva (no se borra). Un `422` usa claves
+        Un aparato `field` que el PUT no menciona se conserva (no se borra). KNX-73: el PUT nunca borra
+        un aparato: uno que no es de obra y que el cuerpo omite pasa a `status: rejected` (oculto y
+        recuperable, no sale del GET) con la misma regla de marcas que reenviarlo como `rejected`
+        (conserva `rejectedInField`, pierde `restoredInField`); una lista vacía rechaza todos los de
+        oficina de la página. Los reenviados se actualizan en su sitio por `provisionalId` (su `id`
+        se conserva) y reenviar el `provisionalId` de uno rechazado lo revive con el `status` enviado.
+        Un `422` usa claves
         punteadas: `devices.N.source`, `devices.N.symbolId`, `devices.N.bbox`.
         KNX-68 S5: `baseRevision` (opcional) es el `devicesRevision` que el cliente leyó. Si ya no es el
         vigente (otra escritura de oficina o de obra en esa página), responde `409` con el conjunto actual

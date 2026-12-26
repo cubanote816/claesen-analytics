@@ -22,7 +22,8 @@ use Modules\Knx\Models\KnxPlanDeviceSet;
  *
  * Addressed like the markers and the clean profile: by project code and document id, with
  * the document resolved INSIDE the project and organization (anything else is a 404).
- * `PUT` replaces the page's whole set in one transaction: a failing request changes nothing.
+ * `PUT` updates the page's whole set in one transaction (a failing request changes nothing); it never
+ * deletes a device (KNX-73): an office device the body omits becomes `rejected`.
  */
 class PlanDeviceController extends Controller
 {
@@ -54,7 +55,10 @@ class PlanDeviceController extends Controller
         //  - A `field` row the PUT omits is KEPT: the office may not drop a field edit it has not seen
         //    (B4 adds the `baseRevision` guard on top of this; hiding is `status: rejected`).
         //  - `source: field` for any other device is a 422 (a PUT can never create or turn one into
-        //    `field`); `ai`/`template`/`manual` rows are replaced wholesale as before.
+        //    `field`); `ai`/`template`/`manual` rows are updated in place by `provisionalId` (KNX-73).
+        //  - KNX-73: the PUT never deletes. An existing non-field device the body omits becomes
+        //    `rejected` (hidden, recoverable) with the marker rule of a resent `rejected` one; resending
+        //    the `provisionalId` of a rejected device revives it with the status sent.
         //  - A device reusing the `provisionalId` of a field row IS that resend (never a second row).
         //  - KNX-68 S5: `baseRevision` (optional) is the `devicesRevision` the client read. Inside the
         //    transaction the page's set row is locked; a different current revision is a 409 with the
@@ -165,29 +169,20 @@ class PlanDeviceController extends Controller
                 ->pluck('provisional_id')
                 ->all();
 
-            // Markers of the rows about to be replaced/updated, read under the lock (L18, L32).
-            $markers = KnxPlanDevice::query()
+            // The page's existing rows, read under the lock and keyed by `provisionalId` (the unique
+            // key with document and page). Their markers (L18, L32) are read from the same rows.
+            $existing = KnxPlanDevice::query()
                 ->where('document_id', $document->getKey())
                 ->where('page', $page)
-                ->where('rejected_in_field', true)
-                ->pluck('provisional_id')
-                ->flip();
-            $restored = KnxPlanDevice::query()
-                ->where('document_id', $document->getKey())
-                ->where('page', $page)
-                ->where('restored_in_field', true)
-                ->pluck('provisional_id')
-                ->flip();
+                ->get()
+                ->keyBy('provisional_id');
 
-            // Field rows survive the replace; everything else is the office's set.
-            KnxPlanDevice::query()
-                ->where('document_id', $document->getKey())
-                ->where('page', $page)
-                ->where('source', '!=', 'field')
-                ->delete();
-
+            $sent = [];
             foreach ($validated['devices'] as $device) {
-                $isFieldRow = in_array($device['provisionalId'], $fieldIds, true);
+                $provisionalId = $device['provisionalId'];
+                $sent[$provisionalId] = true;
+                $row = $existing->get($provisionalId);
+                $isFieldRow = in_array($provisionalId, $fieldIds, true);
                 $source = $device['source'] ?? 'ai';
                 $hasSymbol = ! $isFieldRow && in_array($source, ['ai', 'template'], true);
                 $attributes = [
@@ -203,9 +198,9 @@ class PlanDeviceController extends Controller
                     'symbol_id' => $hasSymbol ? $device['symbolId'] : null,
                     'label' => $device['label'] ?? null,
                     'status' => $device['status'],
-                    'rejected_in_field' => $device['status'] === 'rejected' && $markers->has($device['provisionalId']),
+                    'rejected_in_field' => $device['status'] === 'rejected' && $row?->rejected_in_field === true,
                     // L32: kept while the office resends it still `proposed`; cleared once the office decides.
-                    'restored_in_field' => $device['status'] === 'proposed' && $restored->has($device['provisionalId']),
+                    'restored_in_field' => $device['status'] === 'proposed' && $row?->restored_in_field === true,
                     'doubts' => array_values($device['doubts'] ?? []),
                     'analysis_id' => isset($device['analysisId']) ? (int) $device['analysisId'] : null,
                     'updated_by_employee_id' => $employee->getKey(),
@@ -213,13 +208,15 @@ class PlanDeviceController extends Controller
 
                 if ($isFieldRow) {
                     // `source` and `client_id` are deliberately not part of the update.
-                    KnxPlanDevice::query()
-                        ->where('document_id', $document->getKey())
-                        ->where('page', $page)
-                        ->where('provisional_id', $device['provisionalId'])
-                        ->where('source', 'field')
-                        ->first()
-                        ?->update($attributes);
+                    $row?->update($attributes);
+
+                    continue;
+                }
+
+                if ($row !== null) {
+                    // KNX-73: a resent office row is updated in place (its id survives); resending the
+                    // `provisionalId` of a rejected row revives it with the status the body carries.
+                    $row->update($attributes + ['source' => $source]);
 
                     continue;
                 }
@@ -228,8 +225,25 @@ class PlanDeviceController extends Controller
                     'project_id' => $document->project_id,
                     'document_id' => $document->getKey(),
                     'page' => $page,
-                    'provisional_id' => $device['provisionalId'],
+                    'provisional_id' => $provisionalId,
                     'source' => $source,
+                ]);
+            }
+
+            // KNX-73: an office (non-field) row the body omits is never deleted: it becomes `rejected`
+            // (hidden, recoverable), exactly like one resent as `rejected` (S2): `rejected_in_field`
+            // is kept, `restored_in_field` is lost. A row already in that state is left untouched.
+            foreach ($existing as $provisionalId => $row) {
+                if (isset($sent[$provisionalId]) || $row->source === 'field') {
+                    continue;
+                }
+                if ($row->status === 'rejected' && ! $row->restored_in_field) {
+                    continue;
+                }
+                $row->update([
+                    'status' => 'rejected',
+                    'restored_in_field' => false,
+                    'updated_by_employee_id' => $employee->getKey(),
                 ]);
             }
 

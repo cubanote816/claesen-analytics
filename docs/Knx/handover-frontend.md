@@ -103,6 +103,9 @@ mocks.**
   PUT; el `PUT` acepta `baseRevision` y, si la página cambió, responde
   **`409 {message, devicesRevision, devices}` sin escribir nada** (sin `baseRevision` se acepta). El
   `PUT` de oficina **nunca quita un aparato `field`** (omitirlo = conservarlo) ni cambia su `source`.
+  KNX-73: el `PUT` tampoco borra los demás: un aparato que el cuerpo omite pasa a `rejected` (oculto,
+  recuperable; una lista vacía rechaza todos los de oficina de la página) y reenviar su `provisionalId`
+  lo revive con el `status` enviado; los reenviados conservan su `id`. El GET los devuelve como `rejected`.
   Obra: `POST` idempotente por `clientId`, nace `proposed` y el servidor asigna el menor `D<n>` libre;
   `PATCH {status}` rechaza (`rejected`) o restaura (`proposed`, sólo lo rechazado desde obra; nunca
   `confirmed`). `devices[]` del modelo de campo = `confirmed` + propuestas de obra + rechazados en

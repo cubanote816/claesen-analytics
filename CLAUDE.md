@@ -324,6 +324,10 @@ Pendiente (sin ticket abierto todavía): integración real en Safety PWA (`/home
 - De Mailing solo se comparte el transporte transaccional (D11), nunca la plataforma de campañas. El tenant de Microsoft 365 es compartido: el From se resuelve desde configuración del sitio, nunca de entrada de usuario.
 - **Pendiente (P7):** `NOT NULL`, flag activo en producción, alta de Bertels y decisión de MFA; bloqueado por staging (CLA-530/531/525).
 
+### KNX — aparatos del plano (KNX-68/KNX-73)
+
+- El `PUT projects/{code}/plans/{documentId}/devices` nunca borra un aparato: uno que no es de obra y que el cuerpo omite pasa a `rejected` (oculto y recuperable) con la regla de marcas de un reenvío `rejected` (conserva `rejected_in_field`, pierde `restored_in_field`); los `field` omitidos se conservan. Los reenviados se actualizan en su sitio por `provisionalId` (conservan el `id`); reenviar el de uno rechazado lo revive. Revisión de página / `409` / `422` sin cambios.
+
 ---
 
 ## Sprint FieldOps — EN CURSO (rama de trabajo: `fieldops-backend-fixes`)

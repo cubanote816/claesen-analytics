@@ -264,8 +264,11 @@ final class KnxPlanDevicesTest extends TestCase
         $this->assertEqualsCanonicalizing(['D1', 'D7'], array_column($list, 'provisionalId'));
 
         $this->putJson($this->url($document), ['page' => 1, 'devices' => []])->assertOk();
-        $row = KnxPlanDevice::query()->sole();
-        $this->assertSame(['D7', 'field', 'client-field-1'], [$row->provisional_id, $row->source, $row->client_id]);
+        // KNX-73: the omitted office row D1 is no longer deleted (it is `rejected`); the field row D7 is untouched.
+        $this->assertSame(2, KnxPlanDevice::query()->count());
+        $this->assertSame('rejected', KnxPlanDevice::query()->where('provisional_id', 'D1')->sole()->status);
+        $row = KnxPlanDevice::query()->where('provisional_id', 'D7')->sole();
+        $this->assertSame(['field', 'client-field-1', 'proposed'], [$row->source, $row->client_id, $row->status]);
     }
 
     public function test_mismatched_field_resend_and_rejected_mixed_put(): void
@@ -596,23 +599,31 @@ final class KnxPlanDevicesTest extends TestCase
         $this->assertNotNull($row->updated_by_employee_id);
     }
 
-    public function test_put_replaces_the_page_set_atomically_and_leaves_other_pages_alone(): void
+    // KNX-73: the PUT no longer hard-deletes. This test used to pin deletion (a dropped device was gone,
+    // an empty list cleared the page); it now pins the new contract: dropped -> `rejected`, empty list ->
+    // every office row of the page `rejected` (hidden, recoverable), other pages untouched.
+    public function test_put_updates_the_page_set_atomically_rejects_the_omitted_and_leaves_other_pages_alone(): void
     {
         $document = $this->document();
         $this->putJson($this->url($document), ['page' => 1, 'devices' => [$this->device('D1'), $this->device('D2')]])->assertOk();
         $this->putJson($this->url($document), ['page' => 2, 'devices' => [$this->device('D1', ['symbolId' => 's5'])]])->assertOk();
 
-        // The same provisional ids come back replaced, the dropped one is gone.
-        $this->putJson($this->url($document), ['page' => 1, 'devices' => [$this->device('D1', ['type' => 'detector_360', 'status' => 'rejected'])]])->assertOk();
+        // The same provisional ids come back updated; the dropped one stays, rejected.
+        $this->putJson($this->url($document), ['page' => 1, 'devices' => [$this->device('D1', ['type' => 'detector_360', 'status' => 'confirmed'])]])->assertOk();
 
         $page1 = $this->getJson($this->url($document, '?page=1'))->json('devices');
-        $this->assertSame(['D1'], array_column($page1, 'provisionalId'));
-        $this->assertSame(['detector_360'], array_column($page1, 'type'));
+        $this->assertSame(['D1', 'D2'], array_column($page1, 'provisionalId'));
+        $this->assertSame(['detector_360', 'pushbutton'], array_column($page1, 'type'));
+        $this->assertSame(['confirmed', 'rejected'], array_column($page1, 'status'));
         $this->assertSame(['s5'], array_column($this->getJson($this->url($document, '?page=2'))->json('devices'), 'symbolId'));
+        $this->assertSame(['proposed'], array_column($this->getJson($this->url($document, '?page=2'))->json('devices'), 'status'));
 
-        // An empty list clears the page (there is no DELETE).
-        $this->putJson($this->url($document), ['page' => 1, 'devices' => []])->assertOk()->assertJsonPath('devices', []);
-        $this->assertSame(1, KnxPlanDevice::query()->count());
+        // An empty list rejects every office row of the page (there is no DELETE, nothing is removed).
+        $put = $this->putJson($this->url($document), ['page' => 1, 'devices' => []])->assertOk();
+        $this->assertSame(['D1', 'D2'], array_column($put->json('devices'), 'provisionalId'));
+        $this->assertSame(['rejected', 'rejected'], array_column($put->json('devices'), 'status'));
+        $this->assertSame(3, KnxPlanDevice::query()->count());
+        $this->assertSame(['proposed'], array_column($this->getJson($this->url($document, '?page=2'))->json('devices'), 'status'));
     }
 
     public function test_a_failing_put_leaves_the_previous_set_untouched(): void
