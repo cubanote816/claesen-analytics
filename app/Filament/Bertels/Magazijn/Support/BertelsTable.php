@@ -16,11 +16,12 @@ use Filament\Tables\Table;
  */
 final class BertelsTable
 {
-    /** @param string $name 'products' | 'stock' | 'archive': a hook for the per-table minimum width */
+    /** @param string $name 'products' | 'stock' | 'archive': a hook for the per-table minimum width and the key of the saved column widths */
     public static function apply(Table $table, string $name): Table
     {
         return $table
-            ->extraAttributes(['class' => "bertels-table bertels-table-$name"])
+            // MAG-25 S6: `data-bertels-resize` is what the column resizer (resources/views/filament/bertels/resizable-columns) looks for; its value keys the widths in the browser
+            ->extraAttributes(['class' => "bertels-table bertels-table-$name", 'data-bertels-resize' => $name])
             ->filtersLayout(FiltersLayout::AboveContent)
             ->deferFilters(false)
             ->searchPlaceholder(__('magazijn.table.search'))

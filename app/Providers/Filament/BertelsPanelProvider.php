@@ -159,6 +159,11 @@ class BertelsPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn (): string => view('filament.bertels.layout-theme')->render(),
             )
+            // MAG-25 S6: drag the edge of a column header to resize it (Bertels tables only; CSS + plain JS, scoped to this panel).
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): string => view('filament.bertels.resizable-columns')->render(),
+            )
             // CLA-868: reload the page when a Livewire request meets the deploy's 503 page.
             ->renderHook(
                 PanelsRenderHook::BODY_END,

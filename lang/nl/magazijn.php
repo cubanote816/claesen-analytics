@@ -33,6 +33,7 @@ return [
         'pending' => 'Nog niet geteld',
         'app_location' => 'Locatie uit de app',
         'counted_since' => 'Geteld sinds',
+        'zone' => 'Zone',
     ],
     // MAG-23: where the last count of a product came from.
     'origin' => [
@@ -243,7 +244,7 @@ return [
 
     // MAG-12: guest mode ("I am a guest of X")
     'guest' => [
-        'label' => 'Gast van :name (:login)',
+        'label' => 'Gast (:login)',
         'not_eligible' => 'Deze CAFCA-gebruiker kan niet gekozen worden (onbekend, inactief of zonder uniek login).',
     ],
     // MAG-11: products that are not in CAFCA yet.
@@ -422,5 +423,17 @@ return [
             'updated_title' => 'Zone opgeslagen',
             'deleted_title' => 'Zone verwijderd',
         ],
+    ],
+    // MAG-25 S3: the central «Inventory since» date the office sets on Warehouse > Zones.
+    'inventory_since' => [
+        'label' => 'Inventaris sinds',
+        'action' => 'Inventarisdatum',
+        'help' => 'De dag waarop de inventaris begon. Dit is de standaard van «Geteld sinds» in Voorraad en Zones en in de app. Laat leeg voor geen standaard.',
+        'current' => 'Inventaris sinds :date — ingesteld door :by op :at',
+        'none' => 'Geen inventarisdatum ingesteld: «Geteld sinds» start leeg.',
+        'saved' => 'Inventarisdatum opgeslagen',
+        'cleared' => 'Inventarisdatum gewist',
+        'unknown' => 'onbekend',
+        'open_zone' => 'Open de voorraad van deze zone',
     ],
 ];

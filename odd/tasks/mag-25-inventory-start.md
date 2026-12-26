@@ -15,8 +15,8 @@ Backend (claesen-analytics, branch `feat/mag-25-inventory-start` from `main`) + 
 
 ## Tasks
 
-- T1 — Backend S3–S6, S8. Route: worker. Commit: pending.
-- T2 — App S3 (app side), S4 (nothing to change except consuming the shorter label), S7 (+ app docs). Route: worker (parallel; contract below in S3/S7). Commit: pending.
+- T1 — Backend S3–S6, S8. Route: worker. Commit: MAG-25 backend commit (see git log). Evidence: RED InventorySinceTest 13, ResizableColumnsTest 7 failed → final set 791 passed + 1 fixed (CandidateGuestAttributionTest label) 4 passed. Browser check NOT run (dev DB has non-additive pending FieldOps migrations; parent declined migrating it).
+- T2 — App S3 (app side), S4, S7 (+ app docs). Route: worker. Commit: app ecdec06; vitest 193, e2e 55 (zone specs 3×), build OK.
 
 ## Log
 

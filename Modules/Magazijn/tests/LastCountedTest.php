@@ -105,7 +105,7 @@ class LastCountedTest extends TestCase
         $this->assertSame('2026-12-24T10:05:00+01:00', $last['last_movement_at'], 'the write is still a movement of the article');
     }
 
-    // S3 + MAG-12: a guest count carries "Gast van X"
+    // S3 + MAG-12: a guest count carries the short "Guest (LOGIN)" (MAG-25)
     public function test_a_guest_count_shows_the_guest_label(): void
     {
         $this->mirrorCafcaUsers();
@@ -117,7 +117,7 @@ class LastCountedTest extends TestCase
 
         $last = $this->payload('KAB-XVB-3G25')['last_counted'];
 
-        $this->assertSame(['at' => '2026-12-15T11:00:00+01:00', 'by' => __('magazijn.guest.label', ['name' => 'Jan Peeters', 'login' => 'JP']), 'source' => 'app', 'mine' => false], $last);
+        $this->assertSame(['at' => '2026-12-15T11:00:00+01:00', 'by' => 'Guest (JP)', 'source' => 'app', 'mine' => false], $last);
     }
 
     // MAG-24 S6b: `mine` = the last count is an app count made by the current user (a guest: by the same chosen CAFCA user)

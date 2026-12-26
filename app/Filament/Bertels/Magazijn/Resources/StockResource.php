@@ -35,7 +35,9 @@ use Illuminate\Database\Query\Expression;
 use Modules\Magazijn\Models\Product;
 use Modules\Magazijn\Models\StockLevel;
 use Modules\Magazijn\Services\GuestMode;
+use Modules\Magazijn\Services\InventorySince;
 use Modules\Magazijn\Services\LastCounted;
+use Modules\Magazijn\Services\Zones;
 use Modules\Magazijn\Support\MagazijnAccess;
 
 /**
@@ -113,7 +115,7 @@ class StockResource extends Resource
         return __('magazijn.stock.plural_model_label');
     }
 
-    /** MAG-12 S7: who counted — "Gast van NAME (LOGIN)" when the last count was a guest's, else the user's name. */
+    /** MAG-12 S7: who counted — "Guest (LOGIN)" when the last count was a guest's, else the user's name. */
     public static function countedBy(Product $record, mixed $name): ?string
     {
         $guest = app(GuestMode::class);
@@ -239,11 +241,21 @@ class StockResource extends Resource
                         ->orderBy('warehouse')
                         ->pluck('warehouse', 'warehouse')
                         ->all()),
+                // MAG-25 S5: one zone (a CAFCA warehouse or an own zone) by the shown-warehouse rule of MAG-24; the zone rows of Zones link here.
+                SelectFilter::make('zone')
+                    ->label(__('magazijn.filters.zone'))
+                    ->placeholder(__('magazijn.table.all'))
+                    ->options(fn (): array => collect(app(Zones::class)->definitions(withInactive: true))->pluck('name', 'name')->all())
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->whereRaw(Zones::zoneSql().' = ?', [trim((string) $data['value'])])
+                        : $query),
                 // MAG-23 S7: «Counted since» (a date). The Counted / Not counted yet tabs apply the date themselves.
+                // MAG-25 S3: it starts with the central «Inventory since» date; the user can change or empty it.
                 Filter::make('counted_since')
                     ->label(__('magazijn.filters.counted_since'))
                     ->schema([
-                        DatePicker::make('counted_since')->label(__('magazijn.filters.counted_since'))->native(false)->displayFormat('d/m/Y'),
+                        DatePicker::make('counted_since')->label(__('magazijn.filters.counted_since'))->native(false)->displayFormat('d/m/Y')
+                            ->default(fn (): ?string => app(InventorySince::class)->get()),
                     ])
                     ->query(function (Builder $query, array $data, HasTable $livewire): Builder {
                         $since = LastCounted::date($data['counted_since'] ?? null);

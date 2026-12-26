@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Filament\Bertels\Magazijn\Actions;
 
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
 use Modules\Magazijn\Models\Zone;
+use Modules\Magazijn\Services\InventorySince;
 use Modules\Magazijn\Services\Zones;
 use Modules\Magazijn\Support\MagazijnAccess;
 
@@ -36,6 +38,41 @@ final class ZoneActions
 
                 app(Zones::class)->saveOwn(null, $data);
                 self::saved('created_title');
+            });
+    }
+
+    /**
+     * MAG-25 S3: «Inventory since», the one central date (Stock, Zones and the app start «Counted since» from it). Saving an
+     * empty value clears it. Who and when are kept by InventorySince.
+     */
+    public static function inventorySince(): Action
+    {
+        return Action::make('inventory_since')
+            ->label(fn (): string => __('magazijn.inventory_since.action'))
+            ->icon('heroicon-o-calendar-days')
+            ->color('gray')
+            ->visible(fn (): bool => MagazijnAccess::allows())
+            ->modalHeading(fn (): string => __('magazijn.inventory_since.label'))
+            ->modalSubmitActionLabel(fn (): string => __('magazijn.zones.actions.save'))
+            ->fillForm(fn (): array => ['inventory_since' => app(InventorySince::class)->get()])
+            ->schema(fn (): array => [
+                DatePicker::make('inventory_since')
+                    ->label(fn (): string => __('magazijn.inventory_since.label'))
+                    ->helperText(fn (): string => __('magazijn.inventory_since.help'))
+                    ->native(false)
+                    ->displayFormat('d/m/Y'),
+            ])
+            ->action(function (array $data): void {
+                abort_unless(MagazijnAccess::allows(), 403);
+
+                $value = $data['inventory_since'] ?? null;
+                if (! app(InventorySince::class)->set($value, auth()->user())) {
+                    Notification::make()->title(__('validation.date', ['attribute' => __('magazijn.inventory_since.label')]))->danger()->send();
+
+                    return;
+                }
+
+                Notification::make()->title(__(filled($value) ? 'magazijn.inventory_since.saved' : 'magazijn.inventory_since.cleared'))->success()->send();
             });
     }
 

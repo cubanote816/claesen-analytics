@@ -169,7 +169,7 @@ class GuestMode
         ];
     }
 
-    /** The panel's "Gast van NAME (LOGIN)" for a record with guest attribution, else null. */
+    /** The short label of a record with guest attribution — "Guest (LOGIN)" / "Gast (LOGIN)" (MAG-25 S4) — else null. */
     public function label(Model $record): ?string
     {
         $id = $record->getAttribute('guest_cafca_user_id');
@@ -177,9 +177,6 @@ class GuestMode
             return null;
         }
 
-        $name = BertelsMirrorCafcaUser::query()->whereKey($id)->value('name');
-        $login = (string) $record->getAttribute('guest_cafca_login');
-
-        return __('magazijn.guest.label', ['name' => $name ?? $login, 'login' => $login]);
+        return __('magazijn.guest.label', ['login' => (string) $record->getAttribute('guest_cafca_login')]);
     }
 }

@@ -33,6 +33,7 @@ return [
         'pending' => 'Noch nicht gezählt',
         'app_location' => 'Lagerplatz aus der App',
         'counted_since' => 'Gezählt seit',
+        'zone' => 'Zone',
     ],
     // MAG-23: where the last count of a product came from.
     'origin' => [
@@ -243,7 +244,7 @@ return [
 
     // MAG-12: guest mode ("I am a guest of X")
     'guest' => [
-        'label' => 'Gast von :name (:login)',
+        'label' => 'Gast (:login)',
         'not_eligible' => 'Dieser CAFCA-Benutzer kann nicht gewählt werden (unbekannt, inaktiv oder ohne eindeutiges Login).',
     ],
     // MAG-11: products that are not in CAFCA yet.
@@ -422,5 +423,17 @@ return [
             'updated_title' => 'Zone gespeichert',
             'deleted_title' => 'Zone gelöscht',
         ],
+    ],
+    // MAG-25 S3: the central «Inventory since» date the office sets on Warehouse > Zones.
+    'inventory_since' => [
+        'label' => 'Inventur seit',
+        'action' => 'Inventurdatum',
+        'help' => 'Der Tag, an dem die Inventur begann. Er ist der Standard von «Gezählt seit» in Bestand und Zonen und in der App. Leer lassen für keinen Standard.',
+        'current' => 'Inventur seit :date — festgelegt von :by am :at',
+        'none' => 'Kein Inventurdatum festgelegt: «Gezählt seit» beginnt leer.',
+        'saved' => 'Inventurdatum gespeichert',
+        'cleared' => 'Inventurdatum gelöscht',
+        'unknown' => 'unbekannt',
+        'open_zone' => 'Bestand dieser Zone öffnen',
     ],
 ];

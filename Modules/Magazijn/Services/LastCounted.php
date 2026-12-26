@@ -60,7 +60,7 @@ final class LastCounted
         return $chosen !== null && $product->counts()->latest('id')->first()?->guest_cafca_user_id === $chosen;
     }
 
-    /** Who of our side counted last: the user's name, "Gast van X (LOGIN)" for a guest (MAG-12). */
+    /** Who of our side counted last: the user's name, "Guest (LOGIN)" for a guest (MAG-12, short since MAG-25). */
     private static function appBy(Product $product): ?string
     {
         $user = $product->stock?->user;
