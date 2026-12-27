@@ -83,6 +83,8 @@ sudo chown -R www-data:www-data "$SHARED_DIR/storage"
 sudo chmod -R u=rwX,g=rwX,o=rX "$SHARED_DIR/storage"
 # Regenerar config cache post-chown para que www-data sea propietario
 sudo -u www-data php "$RELEASE_DIR/artisan" config:cache
+# config.php cachea secretos en claro: quitar lectura a "others" (bert lee via grupo www-data)
+sudo chmod 640 "$RELEASE_DIR"/bootstrap/cache/*.php
 
 # ── 9. ACTIVAR RELEASE ───────────────────────
 echo "[ 9/10] Activando release..."

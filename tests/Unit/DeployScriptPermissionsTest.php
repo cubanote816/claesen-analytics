@@ -35,6 +35,26 @@ class DeployScriptPermissionsTest extends TestCase
         $this->assertStringContainsString('chmod -R u=rwX,g=rwX,o=rX "$SHARED_DIR/storage"', $this->script);
     }
 
+    /**
+     * The production copy of the script restricts the cached config files right
+     * after `config:cache`: they hold sensitive values in clear text, so others
+     * must not read them (www-data reads them as owner, deploy users via the
+     * www-data group). The repo copy must keep that step so installing it on the
+     * server does not drop it, and the release-wide chmod must run before it.
+     */
+    public function test_cached_config_files_are_not_readable_by_others_after_config_cache(): void
+    {
+        $configCache = strpos($this->script, '/artisan" config:cache');
+        $restrict = strpos($this->script, 'chmod 640 "$RELEASE_DIR"/bootstrap/cache/*.php');
+        $releaseChmod = strpos($this->script, 'chmod -R u=rwX,g=rwX,o=rX "$RELEASE_DIR"');
+
+        $this->assertNotFalse($configCache);
+        $this->assertNotFalse($restrict, 'deploy.sh must chmod 640 the cached config files after config:cache.');
+        $this->assertNotFalse($releaseChmod);
+        $this->assertLessThan($restrict, $configCache);
+        $this->assertLessThan($restrict, $releaseChmod);
+    }
+
     public function test_ownership_is_still_set_before_the_permissions(): void
     {
         $chown = strpos($this->script, 'chown -R www-data:www-data "$RELEASE_DIR"');
