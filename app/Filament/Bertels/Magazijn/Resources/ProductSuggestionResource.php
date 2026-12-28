@@ -121,6 +121,7 @@ class ProductSuggestionResource extends Resource
                 ViewColumn::make('photo')
                     ->label(__('magazijn.suggestions.fields.photo'))
                     ->view('filament.bertels.columns.product-photo')
+                    ->disabledClick() // MAG-30: the thumbnail opens the large photo, not the row
                     ->width('64px')
                     // with or without a photo of the product: without first when ascending
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw(
