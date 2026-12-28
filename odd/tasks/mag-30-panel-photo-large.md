@@ -13,7 +13,7 @@ Backend panel only (claesen-analytics, branch `feat/mag-30-panel-photo-large` fr
 
 ## Tasks
 
-- T1 — S2–S6. Route: worker (`.worktrees/mag-30`). Commit: pending (worker done, uncommitted).
+- T1 — S2–S6. Route: worker. Commit: d8cdfeb2. Evidence: PhotoLargeViewTest RED 7 failed → 10 passed; ProductSuggestionPanel 21, CandidatePanel 20, MagazijnStockScreen 20, BertelsTablePattern 27, MagazijnDocumentationPage 2, ModuleGuideCoverage 52 passed; modal not checked in a browser.
 
 ## Log
 
