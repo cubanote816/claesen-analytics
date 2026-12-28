@@ -15,8 +15,8 @@ Backend (claesen-analytics, branch `fix/mag-28-photo-via-api` from `main`, workt
 
 ## Tasks
 
-- T1 — Backend S2–S6, S8 (README). Route: worker (`.worktrees/mag-28`). Commit: pending (worker done, uncommitted).
-- T2 — App S7, S8 (app docs). Route: worker (`/tmp/ebm-mag-28`, parallel; contract S5). Commit: pending.
+- T1 — Backend S2–S6, S8 (README). Route: worker (`.worktrees/mag-28`). Commit: a46c1578 + 8c6ddca7 (nosniff, from the independent verify). Evidence: PhotoRoutesApiTest RED 13 failed → 17 passed; nosniff RED 6 failed → 17 passed; ProductSuggestion 33, Candidate 22, AppLocation 23, OpenApiContract 9, RouteInventorySnapshot 2 passed; gentle-ai-verify: S2–S6, S8 pass, no blocking finding.
+- T2 — App S7, S8 (app docs). Route: worker. Commit: app cadda04 (no src change needed; e2e photo-url.real.spec 2 passed).
 
 ## Log
 
