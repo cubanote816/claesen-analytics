@@ -15,6 +15,9 @@ Route::get('products', [ProductController::class, 'index'])->name('products.inde
 Route::get('products/lookup', [ProductController::class, 'lookup'])->middleware('throttle:120,1,magazijn-lookup')->name('products.lookup');
 // Consulta CAFCA en vivo: límite más bajo para no cargar el ERP
 Route::get('products/search', [ProductController::class, 'search'])->middleware('throttle:40,1,magazijn-search')->name('products.search');
+// MAG-29: the app's typeahead (mirror only, never CAFCA) and the known brands; own limits, declared before any products/{product} route
+Route::get('products/suggest', [ProductController::class, 'suggest'])->middleware('throttle:240,1,magazijn-product-suggest')->name('products.suggest');
+Route::get('brands', [ProductController::class, 'brands'])->middleware('throttle:60,1,magazijn-brands')->name('brands');
 Route::post('products/{product}/counts', [ProductController::class, 'storeCount'])->whereNumber('product')->middleware('throttle:120,1,magazijn-count')->name('products.counts.store');
 // MAG-21: what the warehouse found while counting — a barcode/brand suggestion for the office and a photo of the article
 Route::post('products/{product}/suggestions', [ProductController::class, 'storeSuggestions'])->whereNumber('product')->middleware('throttle:120,1,magazijn-suggestion')->name('products.suggestions.store');
