@@ -202,8 +202,9 @@ paths:
       tags: [Auth]
       x-status: implemented
       description: >-
-        Requires a completed password setup (EnsurePasswordIsSet). `permissions` includes fieldops.* capabilities (create, update, delete-infrastructure,
-        media, ai, view-all-clients).
+        Requires a completed password setup (EnsurePasswordIsSet). `permissions` are the user's effective permissions (role-granted and direct), so it
+        includes the fieldops.* capabilities (create, update, delete-infrastructure, media, ai, view-all-clients) the user holds. Served by Core only
+        (CLA-887); the Safety profile lives on `GET /api/v1/safety/me`.
       servers:
       - {url: /api/v1}
       responses:

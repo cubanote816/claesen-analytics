@@ -4,7 +4,6 @@ use Illuminate\Support\Facades\Route;
 use Modules\Safety\Http\Controllers\AuthController;
 use Modules\Safety\Http\Controllers\ComplianceController;
 use Modules\Safety\Http\Controllers\InspectionController;
-use Modules\Safety\Http\Controllers\NotificationController;
 use Modules\Safety\Http\Middleware\EnsureSafetyAccess;
 
 /*
@@ -20,17 +19,9 @@ use Modules\Safety\Http\Middleware\EnsureSafetyAccess;
 */
 
 Route::post('v1/login', [AuthController::class, 'login'])->name('safety.api.login');
-// Auth & Profile
+// Auth & Profile (CLA-887: GET v1/me belongs to Core's ProfileController; Safety answers on v1/safety/me)
 Route::middleware(['auth:sanctum', 'organization:claesen'])->group(function () {
-    Route::get('v1/me', [AuthController::class, 'me'])->name('safety.api.me');
-});
-
-// Notifications
-Route::middleware(['auth:sanctum', 'organization:claesen'])->prefix('v1/safety/notifications')->group(function () {
-    Route::get('/', [NotificationController::class, 'index'])->name('safety.api.notifications.index');
-    Route::get('/unread-count', [NotificationController::class, 'unreadCount'])->name('safety.api.notifications.unread');
-    Route::post('/{id}/read', [NotificationController::class, 'markAsRead'])->name('safety.api.notifications.mark-read');
-    Route::post('/read-all', [NotificationController::class, 'markAllAsRead'])->name('safety.api.notifications.mark-all-read');
+    Route::get('v1/safety/me', [AuthController::class, 'me'])->name('safety.api.me');
 });
 
 Route::middleware(['auth:sanctum', EnsureSafetyAccess::class, 'organization:claesen'])

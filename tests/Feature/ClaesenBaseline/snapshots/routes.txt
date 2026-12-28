@@ -172,7 +172,7 @@ GET|HEAD api/v1/magazijn/warehouses | name=api.magazijn.warehouses | action=Modu
 GET|HEAD api/v1/magazijn/zones | name=api.magazijn.zones.index | action=Modules\Magazijn\Http\Controllers\ZoneController@index | middleware=api,auth:sanctum,EnsureGuestSessionIsValid,EnsureBertelsPanelAccess,throttle:120,1,magazijn-zones
 GET|HEAD api/v1/mailings | name=api.mailing.index | action=Modules\Mailing\Http\Controllers\MailingController@index | middleware=api,auth:sanctum,organization:claesen
 GET|HEAD api/v1/mailings/{mailing} | name=api.mailing.show | action=Modules\Mailing\Http\Controllers\MailingController@show | middleware=api,auth:sanctum,organization:claesen
-GET|HEAD api/v1/me | name=api.safety.api.me | action=Modules\Safety\Http\Controllers\AuthController@me | middleware=api,auth:sanctum,organization:claesen
+GET|HEAD api/v1/me | name=api. | action=Modules\Core\Http\Controllers\Auth\ProfileController@me | middleware=api,auth:sanctum,EnsurePasswordIsSet
 GET|HEAD api/v1/performance/efficiency-ranking | name=api. | action=Modules\Performance\Http\Controllers\PerformanceController@efficiencyRanking | middleware=api,auth:sanctum,organization:claesen
 GET|HEAD api/v1/performance/stats/{id} | name=api. | action=Modules\Performance\Http\Controllers\PerformanceController@stats | middleware=api,auth:sanctum,organization:claesen
 GET|HEAD api/v1/performances | name=api.performance.index | action=Modules\Performance\Http\Controllers\PerformanceController@index | middleware=api,auth:sanctum,organization:claesen
@@ -188,6 +188,7 @@ GET|HEAD api/v1/safety/inspections/stats | name=api.safety.api.inspections.stats
 GET|HEAD api/v1/safety/inspections/{inspection} | name=api.safety.api.inspections.show | action=Modules\Safety\Http\Controllers\InspectionController@show | middleware=api,auth:sanctum,EnsureSafetyAccess,organization:claesen
 GET|HEAD api/v1/safety/inspections/{inspection}/answers/{answer}/photo | name=api.safety.api.inspections.photo | action=Modules\Safety\Http\Controllers\InspectionController@servePhoto | middleware=api,auth:sanctum,EnsureSafetyAccess,organization:claesen
 GET|HEAD api/v1/safety/inspections/{inspection}/pdf | name=api.safety.api.inspections.pdf | action=Modules\Safety\Http\Controllers\InspectionController@downloadPdf | middleware=api,auth:sanctum,EnsureSafetyAccess,organization:claesen
+GET|HEAD api/v1/safety/me | name=api.safety.api.me | action=Modules\Safety\Http\Controllers\AuthController@me | middleware=api,auth:sanctum,organization:claesen
 GET|HEAD api/v1/safety/notifications | name=api.safety.api.notifications.index | action=Modules\Safety\Http\Controllers\NotificationController@index | middleware=api,auth:sanctum,EnsureSafetyAccess,organization:claesen
 GET|HEAD api/v1/safety/notifications/unread-count | name=api.safety.api.notifications.unread-count | action=Modules\Safety\Http\Controllers\NotificationController@unreadCount | middleware=api,auth:sanctum,EnsureSafetyAccess,organization:claesen
 GET|HEAD api/v1/safety/projects | name=api.safety.api.projects.index | action=Modules\Safety\Http\Controllers\ProjectController@index | middleware=api,auth:sanctum,EnsureSafetyAccess,organization:claesen

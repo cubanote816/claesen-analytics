@@ -250,7 +250,7 @@ final class ClaesenApiOrganizationBoundaryTest extends TestCase
     /** @return array<string, array{0: string}> */
     public static function claesenRoutes(): array
     {
-        return ['cafca' => ['/api/v1/cafcas'], 'safety' => ['/api/v1/me']];
+        return ['cafca' => ['/api/v1/cafcas'], 'safety' => ['/api/v1/safety/me']];
     }
 
     #[DataProvider('claesenRoutes')]

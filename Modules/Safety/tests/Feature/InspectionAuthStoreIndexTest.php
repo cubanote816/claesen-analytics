@@ -69,8 +69,9 @@ class InspectionAuthStoreIndexTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
 
-        // Verify the session can reach a protected endpoint.
-        $this->getJson('/api/v1/me')
+        // Verify the session can reach a protected Safety endpoint (CLA-887: the
+        // Safety profile lives on /api/v1/safety/me; /api/v1/me is Core's).
+        $this->getJson('/api/v1/safety/me')
             ->assertOk();
     }
 
@@ -107,7 +108,7 @@ class InspectionAuthStoreIndexTest extends TestCase
         ])->assertOk();
 
         // Session allows access
-        $this->getJson('/api/v1/me')->assertOk();
+        $this->getJson('/api/v1/safety/me')->assertOk();
 
         $this->postJson('/api/v1/auth/logout')
             ->assertOk()
@@ -116,7 +117,7 @@ class InspectionAuthStoreIndexTest extends TestCase
         // After session invalidation a fresh (unauthenticated) request to a
         // protected endpoint must be rejected — the session cookie is gone.
         $this->refreshApplication();
-        $this->getJson('/api/v1/me')->assertUnauthorized();
+        $this->getJson('/api/v1/safety/me')->assertUnauthorized();
     }
 
     public function test_session_auth_grants_access_to_safety_inspections(): void

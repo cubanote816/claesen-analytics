@@ -55,7 +55,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Get the authenticated user.
+     * Get the authenticated user with their effective permissions (role + direct).
      */
     public function me(Request $request): JsonResponse
     {
@@ -66,7 +66,7 @@ class AuthController extends Controller
             'name'        => $user->name,
             'email'       => $user->email,
             'roles'       => $user->getRoleNames()->values()->toArray(),
-            'permissions' => [],
+            'permissions' => $user->getAllPermissions()->pluck('name')->values()->toArray(),
         ]);
     }
 
