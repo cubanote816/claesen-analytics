@@ -34,7 +34,7 @@ use Tests\TestCase;
  * RefreshDatabase's transaction, never persisted for real.
  *
  * Endpoints chosen deliberately need no extra business setup: FieldOps'
- * /pin-catalog and Safety's /me take no route-model parameter, so
+ * /pin-catalog and Safety's /safety/me (CLA-887: /me is Core's alone) take no route-model parameter, so
  * EnforceFieldOpsTenantAccess/EnsureSafetyAccess never block a plain
  * non-client user before the request reaches RequireOrganization;
  * Employee's index has no extra role gate; Mailing/Intelligence/
@@ -68,7 +68,7 @@ final class ModuleOrganizationEnforcementTest extends TestCase
     {
         return [
             'fieldops' => ['GET', '/api/v1/fieldops/pin-catalog'],
-            'safety' => ['GET', '/api/v1/me'],
+            'safety' => ['GET', '/api/v1/safety/me'],
             'employees' => ['GET', '/api/v1/employees'],
             'mailing' => ['GET', '/api/v1/mailings'],
             'intelligence' => ['GET', '/api/v1/intelligence'],
