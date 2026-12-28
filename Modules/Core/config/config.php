@@ -38,6 +38,70 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Login apps (CLA-888)
+    |--------------------------------------------------------------------------
+    | The apps a person can sign in from. The KEY is what login analytics stores
+    | (core_access_events.app_source, users.last_login_app_source); `aliases` are
+    | the strings clients send as app_source / source / device_name and `origins`
+    | the URLs they are served from (scheme+host+port; an origin that carries a
+    | path, like the Safety /safety/ URL, only matches under that path).
+    | `origin_configs` names config keys read at resolve time, so deploy-specific
+    | URLs defined elsewhere (and overridden in tests) stay the single source.
+    | Sport has no origin of its own: it is served from the LightAtlas origin, so
+    | only its alias can tell it apart. Empty env entries are dropped. See
+    | Modules\Core\Services\Auth\LoginAppResolver.
+    */
+    'login_apps' => [
+        'lightatlas' => [
+            'origins' => array_values(array_filter([
+                env('FRONTEND_URL'),
+                'https://service.claesen-verlichting.be/',
+            ])),
+            'origin_configs' => ['fieldops.field_app_url'],
+            'aliases' => ['LightAtlas', 'lightatlas'],
+        ],
+        'sport' => [
+            'origins' => [],
+            'aliases' => ['Claesen-FieldOps', 'Claesen-Sport', 'sport'],
+        ],
+        'safety' => [
+            'origins' => array_values(array_filter([
+                env('SAFETY_URL'),
+                'https://lightcoral-whale-907350.hostingersite.com/safety/',
+            ])),
+            'origin_configs' => ['fieldops.safety_app_url'],
+            'aliases' => ['Claesen-Safety', 'safety'],
+        ],
+        'client_portal' => [
+            'origins' => array_values(array_filter([env('CLIENT_PORTAL_URL')])),
+            'origin_configs' => ['fieldops.client_portal_url'],
+            'aliases' => ['client_portal'],
+        ],
+        'magazijn' => [
+            'origins' => [],
+            'origin_configs' => ['core.magazijn_app_urls'],
+            'aliases' => ['Electro-Bertels-Magazijn'],
+        ],
+        'kantoor' => [
+            'origins' => ['https://'.env('KNX_KANTOOR_DOMAIN', 'kantoor.electrobertels.be')],
+            'aliases' => ['kantoor'],
+        ],
+        'veld' => [
+            'origins' => ['https://'.env('KNX_VELD_DOMAIN', 'veld.electrobertels.be')],
+            'aliases' => ['veld'],
+        ],
+        'backoffice' => [
+            'origins' => [],
+            'aliases' => ['backoffice', 'filament'],
+        ],
+        'api' => [
+            'origins' => [],
+            'aliases' => ['api'],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Security alert thresholds
     |--------------------------------------------------------------------------
     | Login failure auditing is persisted in core_auth_attempts. When the

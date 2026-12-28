@@ -59,13 +59,13 @@ class AccessAnalyticsTest extends TestCase
         $this->assertDatabaseHas('core_access_events', [
             'user_id' => $user->id,
             'event_type' => AccessEvent::EVENT_LOGIN,
-            'app_source' => 'Claesen-Safety',
+            'app_source' => 'safety',
             'auth_channel' => 'sanctum_token',
         ]);
 
         $fresh = $user->fresh();
         $this->assertNotNull($fresh->last_login_at);
-        $this->assertSame('Claesen-Safety', $fresh->last_login_app_source);
+        $this->assertSame('safety', $fresh->last_login_app_source);
         $this->assertSame('sanctum_token', $fresh->last_login_channel);
     }
 
@@ -122,14 +122,14 @@ class AccessAnalyticsTest extends TestCase
         $this->assertDatabaseHas('core_auth_attempts', [
             'user_id' => $user->id,
             'event_type' => AuthAttempt::EVENT_FAILED,
-            'app_source' => 'Claesen-Safety',
+            'app_source' => 'safety',
             'auth_channel' => 'sanctum_token',
             'failure_reason' => 'invalid_password',
         ]);
 
         $this->assertDatabaseHas('core_auth_attempts', [
             'event_type' => AuthAttempt::EVENT_THROTTLED,
-            'app_source' => 'Claesen-Safety',
+            'app_source' => 'safety',
             'auth_channel' => 'sanctum_token',
             'failure_reason' => 'rate_limited',
         ]);
@@ -137,7 +137,7 @@ class AccessAnalyticsTest extends TestCase
         $this->assertDatabaseMissing('core_access_events', [
             'user_id' => $user->id,
             'event_type' => AccessEvent::EVENT_LOGIN,
-            'app_source' => 'Claesen-Safety',
+            'app_source' => 'safety',
         ]);
     }
 

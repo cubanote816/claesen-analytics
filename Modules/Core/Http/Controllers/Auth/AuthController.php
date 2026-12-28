@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Services\AccessAnalyticsService;
+use Modules\Core\Services\Auth\LoginAppResolver;
 use Modules\Core\Models\User;
 use Modules\Core\Support\ClaesenAppAccess;
 use Modules\FieldOps\Support\FieldOpsClientApp;
@@ -411,10 +412,14 @@ class AuthController extends Controller
 
     private function resolveAppSource(Request $request, string $fallback): string
     {
-        return $request->string('app_source')->trim()->toString()
+        $raw = $request->string('app_source')->trim()->toString()
             ?: $request->string('source')->trim()->toString()
             ?: $request->string('device_name')->trim()->toString()
             ?: $fallback;
+
+        // CLA-888: a known client alias (e.g. "Claesen-Safety") is stored as its app key
+        // ("safety"); anything else (a device name, a new client) is kept as sent.
+        return app(LoginAppResolver::class)->fromAlias($raw) ?? $raw;
     }
 
     private function throttleKey(Request $request): string

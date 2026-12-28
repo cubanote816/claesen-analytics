@@ -9,6 +9,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 use Modules\Core\Models\User;
+use Modules\Core\Services\AccessAnalyticsService;
 use Modules\Knx\Http\Requests\LoginRequest;
 use Modules\Knx\Http\Resources\FieldSessionResource;
 use Modules\Knx\Http\Resources\SessionResource;
@@ -30,7 +31,10 @@ use Modules\Knx\Services\KnxAuthService;
  */
 class AuthController extends Controller
 {
-    public function __construct(private readonly KnxAuthService $auth) {}
+    public function __construct(
+        private readonly KnxAuthService $auth,
+        private readonly AccessAnalyticsService $analytics,
+    ) {}
 
     public function login(LoginRequest $request): JsonResponse
     {
@@ -48,9 +52,19 @@ class AuthController extends Controller
         // One login for both apps: the payload says which one the account belongs to.
         // The two `Session` shapes differ on purpose (the phone gets no role and no
         // email), so the account's profile decides which one is sent.
-        $session = $this->auth->profile($user) === \Modules\Knx\Models\KnxEmployee::KIND_FIELD
+        $isField = $this->auth->profile($user) === \Modules\Knx\Models\KnxEmployee::KIND_FIELD;
+        $session = $isField
             ? FieldSessionResource::make($employee)->resolve()
             : SessionResource::make($employee)->resolve();
+
+        // CLA-888: the profile also says which app signed in (Veld for the field profile, Kantoor
+        // for the office one), so login analytics can name it.
+        // Analytics must never block a login.
+        try {
+            $this->analytics->recordLogin($user, $isField ? 'veld' : 'kantoor', 'sanctum_token', $request);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return response()->json([
             'access_token' => $this->issueToken($user),

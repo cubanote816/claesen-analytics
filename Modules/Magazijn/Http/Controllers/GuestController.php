@@ -8,6 +8,7 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Modules\Core\Services\AccessAnalyticsService;
 use Modules\Magazijn\Services\GuestMode;
 
 /** MAG-12 S4: the public part of guest mode (session cookie, no sign-in). */
@@ -50,6 +51,14 @@ class GuestController extends Controller
         Auth::guard('web')->login($account);
         $request->session()->regenerate();
         $this->guest->choose($request, $cafcaUser);
+
+        // CLA-888: guest sign-ins show up in the login analytics as the Magazijn app.
+        // Analytics must never block a login.
+        try {
+            app(AccessAnalyticsService::class)->recordLogin($account, 'magazijn', 'session_cookie', $request, ['guest' => true]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return response()->json(MeController::payload($account));
     }

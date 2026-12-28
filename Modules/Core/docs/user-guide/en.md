@@ -69,6 +69,8 @@ After a long pause the panel shows a message that the session has expired, with 
 
 The list shows each user's name, organization, whether they are online, when they were last active and last signed in, from which app, their email and roles. You can filter on organization.
 
+The [[label:users/resource.fields.last_login_app_source]] column names the app the person last signed in from: LightAtlas, Sport (legacy), Safety, Client portal, Magazijn, Kantoor, Veld, Backoffice or API. Password sign-ins to the Safety app, Kantoor, Veld, the Magazijn guest mode and the admin panels are recorded too, so they no longer show as Unknown. Sign-ins from before this was recorded show "Web app (unidentified)": the app was not known then, and the column corrects itself the next time the person signs in. Unknown is shown only for someone who never signed in.
+
 ### [[action:filament-actions::create.single.label?label=users/resource.model_label]] {#action-user-create}
 
 1. Choose the [account type](#account-types).
@@ -170,3 +172,5 @@ An overview of who uses which app and of suspicious sign-in attempts. Choose the
 - adoption and active use per app;
 - failed, blocked and throttled sign-in attempts, flagged IP addresses and alerts;
 - recent activity, recent security events and a snapshot per user.
+
+Apps are shown by name (LightAtlas, Sport (legacy), Safety, Client portal, Magazijn, Kantoor, Veld, Backoffice, API), the same names as in the Users list. Older entries that were stored as "frontend" appear as "Web app (unidentified)"; an app name the platform does not know is shown as it was received.

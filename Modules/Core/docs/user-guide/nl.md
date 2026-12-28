@@ -69,6 +69,8 @@ Na een lange pauze meldt het paneel dat de sessie verlopen is, met een knop om d
 
 De lijst toont per gebruiker de naam, de organisatie, of hij online is, wanneer hij laatst actief was en zich laatst aanmeldde, vanuit welke app, zijn e-mail en rollen. Je kunt filteren op organisatie.
 
+De kolom [[label:users/resource.fields.last_login_app_source]] toont de app waarmee iemand zich laatst aanmeldde: LightAtlas, Sport (legacy), Safety, Klantenportaal, Magazijn, Kantoor, Veld, Backoffice of API. Aanmeldingen met een wachtwoord in de Safety-app, Kantoor, Veld, de gastmodus van Magazijn en de beheerpanelen worden nu ook geregistreerd en staan dus niet meer als Onbekend. Aanmeldingen van vóór deze registratie tonen "Web-app (niet geïdentificeerd)": de app was toen niet bekend, en de kolom corrigeert zichzelf bij de volgende aanmelding van die persoon. Onbekend zie je alleen bij iemand die zich nooit aanmeldde.
+
 ### [[action:filament-actions::create.single.label?label=users/resource.model_label]] {#action-user-create}
 
 1. Kies het [accounttype](#account-types).
@@ -170,3 +172,5 @@ Een overzicht van wie welke app gebruikt en van verdachte aanmeldpogingen. Kies 
 - adoptie en actief gebruik per app;
 - mislukte, geblokkeerde en afgeremde aanmeldpogingen, gemarkeerde IP-adressen en meldingen;
 - recente activiteit, recente beveiligingsgebeurtenissen en een momentopname per gebruiker.
+
+Apps worden met hun naam getoond (LightAtlas, Sport (legacy), Safety, Klantenportaal, Magazijn, Kantoor, Veld, Backoffice, API), dezelfde namen als in de gebruikerslijst. Oudere regels die als "frontend" waren opgeslagen, verschijnen als "Web-app (niet geïdentificeerd)"; een appnaam die het platform niet kent, wordt getoond zoals hij binnenkwam.

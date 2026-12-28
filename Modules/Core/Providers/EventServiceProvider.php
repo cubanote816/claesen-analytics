@@ -15,8 +15,13 @@ class EventServiceProvider extends ServiceProvider
         \SocialiteProviders\Manager\SocialiteWasCalled::class => [
             \SocialiteProviders\Azure\AzureExtendSocialite::class.'@handle',
         ],
+        // CLA-888: a panel password login is recorded in the login analytics (backoffice).
+        \Illuminate\Auth\Events\Attempting::class => [
+            \Modules\Core\Listeners\RecordPanelPasswordLogin::class.'@attempting',
+        ],
         \Illuminate\Auth\Events\Login::class => [
             \Modules\Core\Listeners\ClearAuthenticatedViaMarker::class,
+            \Modules\Core\Listeners\RecordPanelPasswordLogin::class.'@handle',
         ],
         \Illuminate\Auth\Events\Logout::class => [
             \Modules\Core\Listeners\ClearAuthenticatedViaMarker::class,
