@@ -898,6 +898,41 @@ paths:
               schema: { $ref: "#/components/schemas/Message" }
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /candidates/{candidate}/photos/{media}:
+    get:
+      summary: The file of one candidate photo (MAG-28; rate limit 240/min, shared with the product photo)
+      description: >-
+        Streams the stored image of a photo of this candidate (the `photos[].url` of the candidate payload points here),
+        with its own Content-Type and `Cache-Control: private, max-age=86400`. The app loads it with an `<img>` on its own
+        origin, so the session cookie goes along; no other credential is needed. 404 when the id is not a photo of this
+        candidate (another candidate's photo, a product's, unknown or not numeric).
+      parameters:
+        - name: candidate
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: media
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The image file.
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "private, max-age=86400" }
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown candidate, or the photo is not one of this candidate's.
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /candidates/{candidate}/photos:
     post:
       summary: Add a photo to a candidate — optional (MAG-11; rate limit 30/min)
@@ -1003,6 +1038,37 @@ paths:
                       name: { type: string }
               example: { error: "barcode_taken", product: { id: 12, reference: "ARM-LED-400", name: "Led-armatuur sportveld 400 W" } }
         "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/{product}/photo:
+    get:
+      summary: The file of the latest photo of a product (MAG-28; rate limit 240/min, shared with the candidate photo)
+      description: >-
+        Streams the stored image of the product's latest photo (the product payload's `photo_url` points here), with its
+        own Content-Type and `Cache-Control: private, max-age=86400`. The `v` query parameter of `photo_url` is the id of
+        that photo: it only makes a new photo a new URL for the cache and is ignored here. The app loads it with an
+        `<img>` on its own origin, so the session cookie goes along. Never redirects to `/storage`.
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The image file.
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "private, max-age=86400" }
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown product, or it has no photo.
         "429": { $ref: "#/components/responses/TooManyRequests" }
   /products/{product}/photos:
     post:
@@ -1304,7 +1370,7 @@ components:
         photo_url:
           type: string
           nullable: true
-          description: "MAG-21: the URL of the latest photo of the product (POST /products/{product}/photos); null when it has none."
+          description: "MAG-21/MAG-28: the latest photo of the product (POST /products/{product}/photos) as a path on the app origin, `/api/v1/magazijn/products/{id}/photo?v={media_id}` (GET /products/{product}/photo; `v` = id of that photo, so a new photo is a new URL); null when it has none. Use it as given, never prefix it with a host."
         pending_suggestions:
           type: object
           description: >-
@@ -1410,7 +1476,9 @@ components:
             type: object
             properties:
               id: { type: integer }
-              url: { type: string }
+              url:
+                type: string
+                description: "MAG-28: a path on the app origin, `/api/v1/magazijn/candidates/{candidate}/photos/{id}` (GET /candidates/{candidate}/photos/{media}); use it as given."
         suggestion:
           type: object
           nullable: true

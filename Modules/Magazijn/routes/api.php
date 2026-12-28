@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Magazijn\Http\Controllers\CandidateController;
 use Modules\Magazijn\Http\Controllers\ExportController;
 use Modules\Magazijn\Http\Controllers\MeController;
+use Modules\Magazijn\Http\Controllers\PhotoController;
 use Modules\Magazijn\Http\Controllers\ProductController;
 use Modules\Magazijn\Http\Controllers\ZoneController;
 
@@ -42,3 +43,6 @@ Route::get('candidates', [CandidateController::class, 'index'])->middleware('thr
 Route::post('candidates', [CandidateController::class, 'store'])->middleware('throttle:60,1,magazijn-candidate-store')->name('candidates.store');
 Route::post('candidates/{candidate}/counts', [CandidateController::class, 'storeCount'])->whereNumber('candidate')->middleware('throttle:120,1,magazijn-candidate-count')->name('candidates.counts.store');
 Route::post('candidates/{candidate}/photos', [CandidateController::class, 'storePhoto'])->whereNumber('candidate')->middleware('throttle:30,1,magazijn-candidate-photo')->name('candidates.photos.store');
+// MAG-28: the photos through /api (the app origin proxies only /api and /sanctum): the latest photo of a product, one photo of a candidate
+Route::get('products/{product}/photo', [PhotoController::class, 'product'])->whereNumber('product')->middleware('throttle:240,1,magazijn-photo')->name('products.photo');
+Route::get('candidates/{candidate}/photos/{media}', [PhotoController::class, 'candidate'])->whereNumber(['candidate', 'media'])->middleware('throttle:240,1,magazijn-photo')->name('candidates.photos.show');
