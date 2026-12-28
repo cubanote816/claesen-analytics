@@ -13,6 +13,10 @@ use PHPUnit\Framework\TestCase;
  * creates it if missing and runs `php artisan test "$@"` in the Sail container
  * against it.
  *
+ * CLA-885 — tests/TestCase.php refuses any database whose name does not end in
+ * "_testing", and the `sail` MySQL user may only create databases starting
+ * with "testing". The name is therefore testing_<folder>_<hash8>_testing.
+ *
  * These tests run the real script against a throwaway Git repository with a
  * linked worktree and a fake `docker` first on PATH that records every call,
  * so they need neither Docker nor MySQL.
@@ -58,7 +62,7 @@ class WorktreeTestRunnerTest extends TestCase
     public function test_a_worktree_gets_its_own_database_created_before_the_tests_run(): void
     {
         $worktree = $this->addWorktree('CLA-690.Feature');
-        $db = 'testing_cla_690_feature_'.$this->hash($worktree);
+        $db = 'testing_cla_690_feature_'.$this->hash($worktree).'_testing';
 
         [$exit, , $stderr] = $this->runScript($worktree, ['--filter', 'Some Test', '--stop-on-failure']);
 
@@ -74,7 +78,7 @@ class WorktreeTestRunnerTest extends TestCase
 
     public function test_the_main_checkout_uses_testing_main_with_its_path_hash(): void
     {
-        $db = 'testing_main_'.$this->hash($this->main);
+        $db = 'testing_main_'.$this->hash($this->main).'_testing';
         [$exit, , $stderr] = $this->runScript($this->main, []);
 
         $this->assertSame(0, $exit, $stderr);
@@ -100,11 +104,11 @@ class WorktreeTestRunnerTest extends TestCase
         [$exit, , $stderr] = $this->runScript($worktree, [], ['FAKE_DOCKER_DB_EXIT' => '5']);
 
         $this->assertSame(5, $exit);
-        $this->assertStringContainsString('testing_cla_1_'.$this->hash($worktree), $stderr);
+        $this->assertStringContainsString('testing_cla_1_'.$this->hash($worktree).'_testing', $stderr);
         $this->assertCount(1, $this->dockerCalls());
     }
 
-    public function test_drop_db_drops_the_worktree_database_and_runs_no_tests(): void
+    public function test_drop_db_drops_the_worktree_database_and_the_pre_cla_885_one_and_runs_no_tests(): void
     {
         $worktree = $this->addWorktree('cla-1');
         [$exit, , $stderr] = $this->runScript($worktree, ['--drop-db']);
@@ -112,8 +116,30 @@ class WorktreeTestRunnerTest extends TestCase
         $this->assertSame(0, $exit, $stderr);
         $this->assertSame([
             ['exec', '-u', 'sail', '-w', '/var/www/html/.worktrees/cla-1', self::CONTAINER,
+                'php', 'bin/wt-test-db.php', 'drop', 'testing_cla_1_'.$this->hash($worktree).'_testing'],
+            ['exec', '-u', 'sail', '-w', '/var/www/html/.worktrees/cla-1', self::CONTAINER,
                 'php', 'bin/wt-test-db.php', 'drop', 'testing_cla_1_'.$this->hash($worktree)],
         ], $this->dockerCalls());
+    }
+
+    public function test_drop_db_reports_a_failed_drop(): void
+    {
+        [$exit] = $this->runScript($this->addWorktree('cla-1'), ['--drop-db'], ['FAKE_DOCKER_DB_EXIT' => '4']);
+
+        $this->assertSame(4, $exit);
+    }
+
+    public function test_every_database_name_ends_in_testing_so_the_suite_accepts_it(): void
+    {
+        foreach ([$this->main, $this->addWorktree('cla-885'), $this->addWorktree(str_repeat('Z', 80))] as $i => $path) {
+            $this->runScript($path, []);
+            $database = $this->dockerCalls()[$i * 2][9];
+
+            $this->assertStringStartsWith('testing_', $database);
+            $this->assertStringEndsWith('_testing', $database);
+            $this->assertLessThanOrEqual(64, strlen($database));
+            $this->assertSame('DB_DATABASE='.$database, $this->dockerCalls()[$i * 2 + 1][6]);
+        }
     }
 
     public function test_a_worktree_outside_the_main_checkout_is_refused_without_calling_docker(): void
@@ -133,7 +159,7 @@ class WorktreeTestRunnerTest extends TestCase
         $this->runScript($this->addWorktree(str_repeat('a', 70)), []);
 
         $database = $this->dockerCalls()[0][9];
-        $this->assertMatchesRegularExpression('/^testing_a{47}_[0-9a-f]{8}$/', $database);
+        $this->assertMatchesRegularExpression('/^testing_a{39}_[0-9a-f]{8}_testing$/', $database);
         $this->assertSame(64, strlen($database));
     }
 
@@ -167,6 +193,17 @@ class WorktreeTestRunnerTest extends TestCase
 
         exec('php '.escapeshellarg(dirname(__DIR__, 2).'/bin/wt-test-db.php').' truncate testing_x 2>&1', $output, $exit);
         $this->assertSame(2, $exit);
+    }
+
+    public function test_the_database_helper_only_creates_names_ending_in_testing(): void
+    {
+        foreach (['testing_x', 'testing_cla_1_abcdef12', 'testing_testing_x'] as $name) {
+            $output = [];
+            exec('php '.escapeshellarg(dirname(__DIR__, 2).'/bin/wt-test-db.php').' create '.escapeshellarg($name).' 2>&1', $output, $exit);
+
+            $this->assertSame(2, $exit, $name);
+            $this->assertStringContainsString('_testing', implode("\n", $output), $name);
+        }
     }
 
     private function addWorktree(string $name): string

@@ -12,12 +12,21 @@ use Illuminate\Contracts\Console\Kernel;
  * database or the shared claesen_analytics_web_testing.
  *
  * Usage: php bin/wt-test-db.php create|drop testing_<name>
+ *
+ * CLA-885: `create` only accepts names ending in "_testing", because
+ * tests/TestCase.php refuses any other database. `drop` still accepts the
+ * pre-CLA-885 names (testing_<name>_<hash8>) so old databases can be removed.
  */
 $action = $argv[1] ?? '';
 $database = $argv[2] ?? '';
 
 if (! in_array($action, ['create', 'drop'], true) || preg_match('/^testing_[a-z0-9_]{1,56}\z/', $database) !== 1) {
     fwrite(STDERR, "Usage: php bin/wt-test-db.php create|drop testing_<name> (lowercase letters, digits and _, at most 64 characters)\n");
+    exit(2);
+}
+
+if ($action === 'create' && ! str_ends_with($database, '_testing')) {
+    fwrite(STDERR, "wt-test-db: create only accepts names ending in _testing (tests/TestCase.php refuses any other database): {$database}\n");
     exit(2);
 }
 

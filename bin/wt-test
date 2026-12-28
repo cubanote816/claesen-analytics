@@ -39,22 +39,35 @@ else
 fi
 
 # Lowercase, every run of other characters becomes one "_", and the name stays
-# within MySQL's 64-character identifier limit ("testing_" + 47 + "_" + hash8).
-name="$(printf '%s' "$folder" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '_')"
-name="${name#_}"
-name="${name:0:47}"
+# within MySQL's 64-character identifier limit
+# ("testing_" + 39 + "_" + hash8 + "_testing").
+# CLA-885: tests/TestCase.php refuses a database whose name does not end in
+# "_testing", and the `sail` MySQL user may only create databases starting with
+# "testing", so the name carries both.
+sanitized="$(printf '%s' "$folder" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '_')"
+sanitized="${sanitized#_}"
+name="${sanitized:0:39}"
 name="${name%_}"
+# Name used before CLA-885 (folder cut at 47, no suffix); --drop-db removes it too.
+legacy_name="${sanitized:0:47}"
+legacy_name="${legacy_name%_}"
 if [[ -z "$name" ]]; then
     echo "wt-test: cannot derive a database name from the folder '$folder'." >&2
     exit 2
 fi
 hash="$(printf '%s' "$toplevel" | sha256sum | cut -c1-8)"
-database="testing_${name}_${hash}"
+database="testing_${name}_${hash}_testing"
+legacy_database="testing_${legacy_name}_${hash}"
 
 in_container=(exec -u sail -w "$workdir")
 
 if [[ "${1:-}" == "--drop-db" ]]; then
-    exec docker "${in_container[@]}" "$container" php bin/wt-test-db.php drop "$database"
+    status=0
+    docker "${in_container[@]}" "$container" php bin/wt-test-db.php drop "$database" || status=$?
+    legacy_status=0
+    docker "${in_container[@]}" "$container" php bin/wt-test-db.php drop "$legacy_database" || legacy_status=$?
+    [[ $status -ne 0 ]] || status=$legacy_status
+    exit "$status"
 fi
 
 docker "${in_container[@]}" "$container" php bin/wt-test-db.php create "$database" || {
