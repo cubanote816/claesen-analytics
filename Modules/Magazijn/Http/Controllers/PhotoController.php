@@ -39,6 +39,8 @@ class PhotoController extends Controller
         return $disk->response($path, null, [
             'Content-Type' => $media->mime_type,
             'Cache-Control' => 'private, max-age=86400',
+            // The stored mime type is the only truth: the browser never sniffs another type
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 }

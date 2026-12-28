@@ -72,6 +72,8 @@ class PhotoRoutesApiTest extends TestCase
         $this->assertTrue($response->headers->hasCacheControlDirective('private'));
         $this->assertFalse($response->headers->hasCacheControlDirective('public'));
         $this->assertFalse($response->isRedirection());
+        // The browser never second-guesses the stored image type
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
     }
 
     // S3
