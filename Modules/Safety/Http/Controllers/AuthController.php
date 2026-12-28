@@ -10,7 +10,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Modules\Core\Models\User;
+use Modules\Core\Services\AccessAnalyticsService;
 use Modules\Core\Support\ClaesenAppAccess;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -42,6 +44,14 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+
+        // CLA-888: this password login used to leave no trace in the login analytics.
+        // Analytics must never block a login.
+        try {
+            app(AccessAnalyticsService::class)->recordLogin($user, 'safety', 'session_cookie', $request);
+        } catch (Throwable $e) {
+            report($e);
+        }
 
         return response()->json([
             'user' => [

@@ -8,6 +8,7 @@ use Filament\Actions\EditAction;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Modules\Core\Models\Organization;
+use Modules\Core\Services\Auth\LoginAppResolver;
 
 use Filament\Tables\Columns\TextColumn;
 
@@ -69,7 +70,7 @@ class UsersTable
                 ->sortable(),
             TextColumn::make('last_login_app_source')
                 ->label(__('users/resource.fields.last_login_app_source'))
-                ->getStateUsing(fn ($record) => $record->last_login_app_source ?: __('users/resource.fields.unknown_source'))
+                ->getStateUsing(fn ($record) => app(LoginAppResolver::class)->label($record->last_login_app_source))
                 ->badge()
                 ->color('info'),
             TextColumn::make('last_login_channel')

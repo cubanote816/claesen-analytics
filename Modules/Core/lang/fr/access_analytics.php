@@ -67,6 +67,19 @@ return [
     'unknown_source' => 'Inconnu',
     'unknown_channel' => 'Inconnu',
     'unknown_user' => 'Utilisateur inconnu',
+    // CLA-888: names of the apps a person signs in from (keys of core.login_apps).
+    'apps' => [
+        'lightatlas' => 'LightAtlas',
+        'sport' => 'Sport (legacy)',
+        'safety' => 'Safety',
+        'client_portal' => 'Portail client',
+        'magazijn' => 'Magazijn',
+        'kantoor' => 'Kantoor',
+        'veld' => 'Veld',
+        'backoffice' => 'Backoffice',
+        'api' => 'API',
+        'unidentified_web' => 'Application web (non identifiée)',
+    ],
     'security' => [
         'fallback_notice' => 'Le stockage de l\'audit de sécurité n\'est pas encore disponible. Seules les données d\'adoption avec valeurs de repli sécurisées sont affichées.',
         'no_alerts' => 'Aucune alerte de sécurité n\'a dépassé les seuils actuels sur la période sélectionnée.',

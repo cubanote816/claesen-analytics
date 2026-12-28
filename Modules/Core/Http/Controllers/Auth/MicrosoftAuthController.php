@@ -16,6 +16,7 @@ use Modules\Core\Models\User;
 use Modules\Core\Services\AccessAnalyticsService;
 use Modules\Core\Services\Auth\AzureRoleService;
 use Modules\Core\Services\Auth\FrontendRedirectService;
+use Modules\Core\Services\Auth\LoginAppResolver;
 use Modules\Core\Services\Auth\MagazijnAppOrigin;
 use Modules\Core\Support\AuthenticatedVia;
 use Modules\Core\Support\ClaesenAppAccess;
@@ -295,9 +296,17 @@ class MicrosoftAuthController extends Controller
 
             // 2. PWA / Frontend — resolve redirect URL first.
             $redirects = app(FrontendRedirectService::class);
-            $frontendUrl = $redirects->resolve(session()->pull('custom_redirect_url')) ?? $redirects->fallback();
+            $vettedUrl = $redirects->resolve(session()->pull('custom_redirect_url'));
+            $frontendUrl = $vettedUrl ?? $redirects->fallback();
 
-            $appSource = $this->deriveAppSource($source, $frontendUrl);
+            // CLA-888: store the app KEY. A known alias wins (LightAtlas and Sport share one origin),
+            // then the vetted redirect origin, then whatever the client sent, then 'frontend'. The
+            // fallback origin only describes a client that named no app of its own: it must not
+            // relabel an unknown app the client did name.
+            $appSource = app(LoginAppResolver::class)->resolve(
+                $source,
+                $vettedUrl ?? ($source === 'frontend' ? $frontendUrl : null),
+            );
 
             // Accounts pending setup: issue a one-time activation code (never a bearer token in URL).
             if (! $user->hasCompletedPasswordSetup()) {
@@ -328,7 +337,7 @@ class MicrosoftAuthController extends Controller
             $analytics->recordFailedLogin(
                 null,
                 $request->input('email'),
-                $this->deriveAppSource((string) ($request->input('source', $request->input('app_source', 'frontend'))), null),
+                app(LoginAppResolver::class)->resolve((string) ($request->input('source', $request->input('app_source', 'frontend'))), null),
                 'azure_oauth_session',
                 $request,
                 'oauth_exception',
@@ -423,26 +432,5 @@ class MicrosoftAuthController extends Controller
         }
 
         return null;
-    }
-
-    private function deriveAppSource(string $source, ?string $frontendUrl): string
-    {
-        if ($source !== '' && $source !== 'frontend') {
-            return $source;
-        }
-
-        if (! $frontendUrl) {
-            return 'frontend';
-        }
-
-        $path = parse_url($frontendUrl, PHP_URL_PATH) ?: '';
-
-        foreach (['safety', 'sport', 'fieldops'] as $candidate) {
-            if (str_contains($path, $candidate)) {
-                return $candidate;
-            }
-        }
-
-        return 'frontend';
     }
 }

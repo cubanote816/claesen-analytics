@@ -1,7 +1,8 @@
 @php
     $data = $this->getAnalyticsData();
     $periodLabel = $this->getPeriodLabel();
-    $unknownSource = __('core::access_analytics.unknown_source');
+    // CLA-888: apps are shown by name (LoginAppResolver::label), never as the raw stored value.
+    $appLabels = app(\Modules\Core\Services\Auth\LoginAppResolver::class);
     $unknownChannel = __('core::access_analytics.unknown_channel');
     $unknownUser = __('core::access_analytics.unknown_user');
     $analyticsAvailable = $data['analytics_available'] ?? true;
@@ -165,7 +166,7 @@
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                         @forelse ($data['app_summary'] as $row)
                             <tr class="align-top">
-                                <td class="py-3 pr-4 font-semibold text-slate-950 dark:text-slate-100">{{ $row->app_source !== 'unknown' ? $row->app_source : $unknownSource }}</td>
+                                <td class="py-3 pr-4 font-semibold text-slate-950 dark:text-slate-100">{{ $appLabels->label($row->app_source) }}</td>
                                 <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">{{ $row->login_count }}</td>
                                 <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">{{ $row->unique_users }}</td>
                                 <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">
@@ -203,7 +204,7 @@
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                         @forelse ($data['activity_summary'] as $row)
                             <tr class="align-top">
-                                <td class="py-3 pr-4 font-semibold text-slate-950 dark:text-slate-100">{{ $row->app_source !== 'unknown' ? $row->app_source : $unknownSource }}</td>
+                                <td class="py-3 pr-4 font-semibold text-slate-950 dark:text-slate-100">{{ $appLabels->label($row->app_source) }}</td>
                                 <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">{{ $row->active_users }}</td>
                                 <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">
                                     {{ number_format(($data['eligible_users'] > 0 ? ($row->active_users / $data['eligible_users']) * 100 : 0), 1) }}%
@@ -262,7 +263,7 @@
                                         {{ $event->user?->name ?? $unknownUser }}
                                     </p>
                                     <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                                        {{ $event->event_type }} · {{ $event->app_source ?: $unknownSource }} · {{ $event->auth_channel ?: $unknownChannel }}
+                                        {{ $event->event_type }} · {{ $appLabels->label($event->app_source) }} · {{ $event->auth_channel ?: $unknownChannel }}
                                     </p>
                                 </div>
                                 <p class="shrink-0 text-sm text-slate-500 dark:text-slate-400">
@@ -312,7 +313,7 @@
                                     <td class="py-3 pr-4 font-semibold text-slate-950 dark:text-slate-100">{{ $eventUserLabel }}</td>
                                     <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">{{ $eventLabel }}</td>
                                     <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">{{ $reasonLabel }}</td>
-                                    <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">{{ $event->app_source ?: $unknownSource }}</td>
+                                    <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">{{ $appLabels->label($event->app_source) }}</td>
                                     <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">{{ $event->ip_address ?: '—' }}</td>
                                 </tr>
                             @empty
@@ -360,7 +361,7 @@
                                     <div class="text-xs text-slate-500 dark:text-slate-400">{{ $user->email }}</div>
                                 </td>
                                 <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">{{ optional($user->last_login_at)->format('d M Y · H:i') ?? '—' }}</td>
-                                <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">{{ $user->last_login_app_source ?: $unknownSource }}</td>
+                                <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">{{ $appLabels->label($user->last_login_app_source) }}</td>
                                 <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">{{ $user->last_login_channel ?: $unknownChannel }}</td>
                                 <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">{{ optional($user->last_failed_login_at)->format('d M Y · H:i') ?? '—' }}</td>
                                 <td class="py-3 pr-4 text-slate-700 dark:text-slate-300">{{ $user->failed_login_count ?? 0 }}</td>
