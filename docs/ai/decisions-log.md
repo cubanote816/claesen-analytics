@@ -316,3 +316,9 @@ Hallazgo de CLA-517, deuda de higiene (no un problema de Laravel 13). Los 11 mó
 - **Pruebas:** `tests/Unit/DeployScriptPermissionsTest.php` y `tests/Unit/NoExecutableDataFilesTest.php` (rojo observado: 4 fallos; el escaneo encontró exactamente los 31 archivos `100755` de git).
 - **Pendiente con GO aparte (servidor):** instalar el script en `/opt/claesen/scripts/deploy.sh` (producción ejecuta esa copia, como en CLA-662) y quitar una vez la `x` de los archivos ya desplegados en `current/public` y `shared/storage`.
 
+## CLA-885 — `bin/wt-test` con bases que terminan en `_testing` (2026-12-28)
+
+- **Hallazgo:** desde el merge de KNX en `main` (2026-12-26, `17ecd2e6`), `tests/TestCase.php` (protección de `b15c24a5`) se niega a correr contra una base que no termine en `_testing`. `bin/wt-test` (CLA-690) nombraba las bases `testing_<carpeta>_<hash8>`, así que no corría ningún test en ningún worktree. El CI no se vio afectado (`claesen_analytics_web_testing`).
+- **Decisión:** no tocar la protección de `TestCase` (seguridad, compartida con KNX). `bin/wt-test` pasa a `testing_<carpeta≤39>_<hash8>_testing` (prefijo por el permiso de MySQL, sufijo por `TestCase`, total ≤ 64). `bin/wt-test-db.php create` solo acepta nombres con `_testing`; `drop` sigue aceptando los viejos. `--drop-db` borra la base nueva y la de antes de CLA-885.
+- **Pruebas:** `tests/Unit/WorktreeTestRunnerTest.php` actualizado (la regla cambia) y ampliado: sufijo y límite de 64, `--drop-db` con las dos bases y su código de salida, `create` rechaza nombres sin `_testing`. Rojo observado: 7 fallos.
+
