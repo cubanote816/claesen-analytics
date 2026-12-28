@@ -16,8 +16,8 @@ Backend (claesen-analytics, branch `feat/mag-29-search-suggest` from `main`, wor
 
 ## Tasks
 
-- T1 — Backend S2–S4, S9 (guide, README). Route: worker (`.worktrees/mag-29`). Commit: pending (worker done, uncommitted).
-- T2 — App S5–S8, S9 (app docs). Route: worker (`/tmp/ebm-mag-29`, parallel; contract S2–S3). Commit: pending.
+- T1 — Backend S2–S4, S9 (guide, README). Route: worker. Commit: 3ff6e812. Evidence: ProductAutocompleteApiTest RED 28 failed → 28 passed; OpenApiContract 3, MagazijnDocumentationPage 2, RouteInventorySnapshot 2, ModuleGuideCoverage 52 passed; full Magazijn suite not run (WSL memory).
+- T2 — App S5–S8, S9 (app docs). Route: worker. Commit: app c74c874 (vitest 222, e2e 34 passed).
 
 ## Log
 
