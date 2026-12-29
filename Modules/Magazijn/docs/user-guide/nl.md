@@ -44,6 +44,19 @@ Gebruik dit als een telling fout is. Geef het nieuwe [[label:magazijn.fields.qua
 
 Heeft iemand hetzelfde product geteld nadat je het venster opende, dan wordt niets opgeslagen en verschijnt een waarschuwing. Sluit het venster, bekijk de nieuwe telling en corrigeer ze opnieuw als dat nog nodig is. De knop staat op elke rij van de lijst en op de pagina van het product.
 
+## Een foto groot bekijken {#photo-large}
+
+Klik op een foto om hem groot te zien. De foto opent in een venster boven de pagina en past op het scherm; de link [[label:magazijn.photo.open_new_tab]] eronder opent de afbeelding in een nieuw browsertabblad, bijvoorbeeld om in te zoomen. Druk op Escape, klik op het kruisje of klik buiten de foto om het venster te sluiten: je bent terug op dezelfde pagina, er is niets gewijzigd.
+
+Dat kan op vier plaatsen:
+
+- de miniatuur in de lijst van [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]] (klikken op de foto opent het product niet);
+- de miniatuur in de lijst van [[nav:navigation.groups.magazijn > magazijn.suggestions.navigation_label]];
+- de miniatuur in de lijst van [[nav:navigation.groups.magazijn > magazijn.candidates.navigation_label]], en elke foto van een nieuw product wanneer je het opent: elke foto opent zijn eigen afbeelding;
+- de productpagina van [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]], die de laatste foto van het product toont als er een is.
+
+Een rij zonder foto toont het lege vak en er opent niets.
+
 ## Locaties toegewezen vanuit de app {#app-location}
 
 Sommige producten hebben geen positie in CAFCA (CAFCA kent enkel het magazijn, of niets). Als het magazijn dat beslist, krijgt zo'n product een locatie vanuit de app: een magazijn uit de CAFCA-lijst en een vrije tekst als positie (tot 100 tekens). Wie deze schermen en de app mag gebruiken, kan ze toewijzen, wijzigen en verwijderen. Ze is altijd gemarkeerd als toegewezen vanuit de app: in de lijst is de positie een oranje badge (houd de muis erboven om te zien wie ze wanneer toewees), de detailpagina toont ze op dezelfde manier en de Excel-export geeft de cellen Magazijn en Positie een lichtoranje achtergrond met een legenda. Een product met een positie in CAFCA krijgt nooit een locatie vanuit de app; CAFCA wint altijd.

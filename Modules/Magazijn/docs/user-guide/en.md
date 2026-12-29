@@ -44,6 +44,19 @@ Use it when a count is wrong. Enter the new [[label:magazijn.fields.quantity]] (
 
 If somebody counted the same product after you opened the window, nothing is saved and a warning appears. Close the window, check the new count and correct it again if it is still needed. The button is on every row of the list and on the page of the product.
 
+## See a photo large {#photo-large}
+
+Click a photo to see it large. The photo opens in a window over the page and fits the screen; the link [[label:magazijn.photo.open_new_tab]] under it opens the image in a new browser tab, for example to zoom in. Press Escape, click the cross or click outside the photo to close the window: you are back on the same page, nothing has changed.
+
+You can do this in four places:
+
+- the thumbnail in the list of [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]] (clicking the photo does not open the product);
+- the thumbnail in the list of [[nav:navigation.groups.magazijn > magazijn.suggestions.navigation_label]];
+- the thumbnail in the list of [[nav:navigation.groups.magazijn > magazijn.candidates.navigation_label]], and each of the photos of a new product when you open it: every photo opens its own image;
+- the product page of [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]], which shows the latest photo of the product when there is one.
+
+A row without a photo shows the empty box and nothing opens.
+
 ## Locations assigned from the app {#app-location}
 
 Some products have no position in CAFCA (CAFCA only knows the warehouse, or nothing). When the warehouse decides so, such a product gets a location from the app: a warehouse from the CAFCA list and a free-text position (up to 100 characters). Whoever can use these screens, and the app, can assign, change and remove it. It is always marked as assigned from the app: in the list the position is an amber badge (hover it to see who assigned it and when), the detail page shows it the same way, and the Excel export gives the Magazijn and Positie cells a light amber fill with a legend line. A product that has a position in CAFCA never gets an app location; CAFCA always wins.
