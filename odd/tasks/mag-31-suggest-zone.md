@@ -12,8 +12,8 @@ Backend (claesen-analytics, branch `feat/mag-31-suggest-zone` from `main`, workt
 
 ## Tasks
 
-- T1 — Backend S3–S4. Route: worker (`.worktrees/mag-29`). Commit: pending (worker done, uncommitted).
-- T2 — App S5. Route: worker (`/tmp/ebm-mag-29`, parallel; contract S3). Commit: pending.
+- T1 — Backend S3–S4. Route: worker. Commit: dd9b02aa. Evidence: ProductAutocompleteApiTest RED 6 failed → 37 passed; OpenApiContract 3, MagazijnDocumentationPage 2, ModuleGuideCoverage 52 passed.
+- T2 — App S5. Route: worker. Commit: app 1cc9529 (vitest RED 7 → 230 passed, e2e 38 passed, build OK).
 
 ## Log
 
