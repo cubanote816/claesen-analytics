@@ -242,10 +242,23 @@ paths:
         payload, so the app opens it directly. An empty list is `{"products": []}`.
         A term is one digit, or 2 to 100 characters; anything else is 422 with
         `errors.term`.
+        MAG-31: with `zone`, the order becomes (1) the exact matches, whatever their zone,
+        (2) the products of that zone, (3) the others; each group keeps the order above.
+        Which products match, the cap of 8 and the payload do not change. Without `zone`,
+        with an empty one or one no product has, the order is the one above.
       parameters:
         - name: term
           in: query
           required: true
+          schema: { type: string, maxLength: 100 }
+        - name: zone
+          in: query
+          required: false
+          description: >-
+            MAG-31: the zone being counted (the name of a CAFCA warehouse or of an own zone,
+            any case, trimmed), compared like `zone` of `GET /products`: a product belongs to
+            the zone equal to its shown `warehouse`. Longer than 100 characters is 422 with
+            `errors.zone`.
           schema: { type: string, maxLength: 100 }
       responses:
         "200":
