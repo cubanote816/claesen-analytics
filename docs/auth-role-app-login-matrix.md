@@ -34,6 +34,8 @@ Es una duplicación parcial del método `authenticate()` de Filament (no hay un 
 
 ## Config nueva
 
+**CLA-835 (2026-12-28):** `SAFETY_URL` también entra en CORS (`config/cors.php`) y en las URLs de vuelta de Microsoft (`core.frontend_redirect_urls`), y `https://service.claesen-verlichting.be` (app de campo, LightAtlas) está fijo en CORS. Así `FRONTEND_URL` puede apuntar a la app de campo sin dejar a Safety afuera. Orden en producción: primero `SAFETY_URL=https://safety.claesen-verlichting.be` (activa el gate de Safety: con Microsoft solo entran `project_manager`/`super_admin`/`admin`, igual que con contraseña), probar Safety, y recién después `FRONTEND_URL=https://service.claesen-verlichting.be`. Mientras `SAFETY_URL` esté vacía y `FRONTEND_URL` apunte a Safety, un login con Microsoft que vuelve a Safety pasa por el gate de la app de campo (entra `technician`). Si se invierte el orden (`FRONTEND_URL` antes que `SAFETY_URL`), Safety pierde CORS y su vuelta de Microsoft. Hasta el cambio de `FRONTEND_URL`, Login analytics (CLA-888) etiqueta como `lightatlas` los logins con Microsoft que vuelven a Safety sin alias.
+
 `Modules/FieldOps/Config/config.php` → `safety_app_url` (env `SAFETY_URL`), sin default local a propósito. Se usa solo para que `MicrosoftAuthController::roleGateForFrontend()` reconozca cuándo el destino del login por Microsoft es Safety. En local, mientras `SAFETY_URL` no esté seteada, ese gate específico queda inerte (no rompe nada, simplemente no aplica).
 
 ## Frontends migrados

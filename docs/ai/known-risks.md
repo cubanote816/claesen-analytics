@@ -770,3 +770,9 @@ Eliminar o marcar como resuelto cuando:
 - **Fixed:** `KnxConflictsTest` now pins the clock to `2026-06-15 12:00 Europe/Brussels` before seeding (RED reproduced by pinning to the CI instant).
 - **Fixed for all (2026-10-28):** the next CI run failed `KnxFieldInboxTest` for the same reason (run `40650339031`), so every KNX test that seeds `KnxDemoSeeder` now uses `Modules\Knx\Tests\Concerns\PinsKnxDemoClock` (clock pinned to 2026-06-15 12:00 Brussels before seeding). Exception: `KnxFieldIdempotencyRaceTest` (separate DB connection for the race; never failed). Long-term option: make the seeder take an anchor time instead of reading `now()`.
 
+## Compiled Blade views are written with mode 775 (accepted 2026-12-28, CLA-880)
+
+- **What:** after CLA-880, `current/public` has no executable files, but `shared/storage/framework/views` holds compiled Blade views with mode 775 (`www-data:www-data`). Laravel's `BladeCompiler` writes them through `Filesystem::replace()`, which sets `0777 - umask()`, so they are recreated with the x bit on every recompile (deploy `php artisan optimize`, or a view changed at runtime).
+- **Evidence:** on 2026-12-28 after deploy `d7373dd2` (09:50), `find /srv/www/claesen/shared/storage -type f -perm /111` = 266, all under `framework/views`, all 775 `www-data:www-data` at 09:50; `current/public` = 0.
+- **Why accepted (owner decision):** the files are outside the web root and are never served; they are PHP read by PHP-FPM, not executed as programs. No code change.
+- **If it must change:** set `umask 0022` for PHP-FPM, the queue workers and the deploy shell (server configuration, own ticket), then clear and rebuild the view cache.
