@@ -170,6 +170,8 @@ final class FieldOpsCatalogValues
             ['name' => 'Lowering headframe', 'image' => '/assets/frame-types/lowering-headframe.png'],
             ['name' => 'Oval stadium headframe', 'image' => '/assets/frame-types/oval-stadium-headframe.png'],
             ['name' => 'Tubular cage headframe', 'image' => '/assets/frame-types/tubular-cage-headframe.png'],
+            // CLA-892: luminaires hung from the edge of a roof (stadiums).
+            ['name' => 'Roof edge truss', 'image' => '/assets/frame-types/roof-edge-truss.png'],
         ];
     }
 
