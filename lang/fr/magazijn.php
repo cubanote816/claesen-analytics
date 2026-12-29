@@ -306,6 +306,7 @@ return [
         'counts' => [
             'heading' => 'Comptages de ce produit',
             'moved' => 'Déplacé vers l’article',
+            'voided' => 'Annulé',
         ],
         'actions' => [
             'mark_existing' => 'Est un article existant',
@@ -313,6 +314,8 @@ return [
             'mark_created_in_cafca' => 'Créé dans CAFCA',
             'reject' => 'Refuser',
             'reject_submit' => 'Refuser',
+            'void_count' => 'Annuler le comptage',
+            'void_count_submit' => 'Annuler',
             'export' => 'Exporter vers Excel',
             'refresh_suggestions' => 'Actualiser les suggestions',
         ],
@@ -320,6 +323,7 @@ return [
             'mark_existing_description' => 'Choisissez l’article existant. Le dernier comptage de ce produit devient celui de l’article, sauf s’il a déjà été compté.',
             'created_description' => 'Confirmez que vous avez créé ce produit dans CAFCA. La prochaine synchronisation amène l’article.',
             'reject_description' => 'Le produit ne sera pas créé dans CAFCA. Le motif est conservé.',
+            'void_description' => 'Le comptage reste dans l’historique, barré, avec le motif. Il ne compte plus comme dernier comptage.',
         ],
         'notifications' => [
             'existing_title' => 'Lié à l’article existant',
@@ -327,6 +331,7 @@ return [
             'product_already_counted' => 'L’article était déjà compté : ce comptage reste inchangé et celui du nouveau produit reste dans son historique.',
             'created_title' => 'Marqué comme créé dans CAFCA',
             'rejected_title' => 'Refusé',
+            'voided_title' => 'Comptage annulé',
             'suggestions_title' => 'Suggestions actualisées pour :count produits',
         ],
     ],

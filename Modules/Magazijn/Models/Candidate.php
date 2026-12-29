@@ -55,9 +55,10 @@ class Candidate extends Model implements HasMedia
         return $this->hasMany(CandidateCount::class);
     }
 
+    /** The latest count that is not voided (MAG-32 S5). */
     public function latestCount(): HasOne
     {
-        return $this->hasOne(CandidateCount::class)->latestOfMany();
+        return $this->hasOne(CandidateCount::class)->ofMany(['id' => 'max'], fn ($query) => $query->whereNull('voided_at'));
     }
 
     public function reporter(): BelongsTo

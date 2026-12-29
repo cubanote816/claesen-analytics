@@ -41,7 +41,8 @@ class CandidateResolver
 
         return DB::transaction(function () use ($candidate, $product, $user) {
             $locked = $this->lockPending($candidate);
-            $count = CandidateCount::where('candidate_id', $locked->id)->latest('id')->first();
+            // MAG-32: a voided count is not a count
+            $count = CandidateCount::where('candidate_id', $locked->id)->whereNull('voided_at')->latest('id')->first();
 
             $outcome = self::NO_COUNT;
             if ($count !== null) {
@@ -75,6 +76,33 @@ class CandidateResolver
         }
 
         DB::transaction(fn () => $this->close($this->lockPending($candidate), Candidate::REJECTED, $user, ['reason' => $reason]));
+    }
+
+    /**
+     * MAG-32 S5: "Telling ongeldig maken" — a count entered twice by mistake. Only a count that is not voided
+     * of a pending candidate; sets who/when/why and deletes nothing.
+     *
+     * @throws CandidateNotPendingException
+     * @throws \InvalidArgumentException a voided count, or no reason / more than 500 characters
+     */
+    public function voidCount(CandidateCount $count, Authenticatable $user, string $reason): void
+    {
+        $reason = trim($reason);
+        if ($reason === '' || mb_strlen($reason) > 500) {
+            throw new \InvalidArgumentException('Voiding a count needs a reason of at most 500 characters.');
+        }
+
+        DB::transaction(function () use ($count, $user, $reason) {
+            $this->lockPending($count->candidate()->firstOrFail());
+
+            $locked = CandidateCount::whereKey($count->id)->lockForUpdate()->firstOrFail();
+            if ($locked->isVoided()) {
+                throw new \InvalidArgumentException('The count is already voided.');
+            }
+
+            $locked->forceFill(['voided_at' => now(), 'voided_by' => $user->getAuthIdentifier(), 'void_reason' => $reason])->save();
+            $count->setRawAttributes($locked->getAttributes(), true);
+        });
     }
 
     private function lockPending(Candidate $candidate): Candidate

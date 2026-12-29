@@ -306,6 +306,7 @@ return [
         'counts' => [
             'heading' => 'Tellingen van dit product',
             'moved' => 'Naar het artikel verplaatst',
+            'voided' => 'Ongeldig',
         ],
         'actions' => [
             'mark_existing' => 'Is bestaand artikel',
@@ -313,6 +314,8 @@ return [
             'mark_created_in_cafca' => 'Aangemaakt in CAFCA',
             'reject' => 'Afwijzen',
             'reject_submit' => 'Afwijzen',
+            'void_count' => 'Telling ongeldig maken',
+            'void_count_submit' => 'Ongeldig maken',
             'export' => 'Exporteren naar Excel',
             'refresh_suggestions' => 'Suggesties vernieuwen',
         ],
@@ -320,6 +323,7 @@ return [
             'mark_existing_description' => 'Kies het bestaande artikel. De laatste telling van dit product wordt de telling van het artikel, tenzij dat al geteld is.',
             'created_description' => 'Bevestig dat u dit product in CAFCA hebt aangemaakt. De volgende synchronisatie brengt het artikel mee.',
             'reject_description' => 'Het product wordt niet in CAFCA aangemaakt. De reden blijft bewaard.',
+            'void_description' => 'De telling blijft in de geschiedenis staan, doorgestreept, met de reden. Ze telt niet meer als laatste telling.',
         ],
         'notifications' => [
             'existing_title' => 'Gekoppeld aan het bestaande artikel',
@@ -327,6 +331,7 @@ return [
             'product_already_counted' => 'Het artikel was al geteld: die telling blijft ongewijzigd en de telling van het nieuwe product blijft in de geschiedenis.',
             'created_title' => 'Gemarkeerd als aangemaakt in CAFCA',
             'rejected_title' => 'Afgewezen',
+            'voided_title' => 'Telling ongeldig gemaakt',
             'suggestions_title' => 'Suggesties vernieuwd voor :count producten',
         ],
     ],
