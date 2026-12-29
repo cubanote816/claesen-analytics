@@ -39,7 +39,7 @@ class CandidateResource extends JsonResource
                 'counted_at' => $count->created_at->toIso8601String(),
                 'counted_by' => $count->user?->name,
             ] : null,
-            'photos' => $this->getMedia('photos')->map(fn ($media) => ['id' => $media->id, 'url' => $media->getUrl()])->values()->all(),
+            'photos' => $this->getMedia('photos')->map(fn ($media) => ['id' => $media->id, 'url' => route('api.magazijn.candidates.photos.show', ['candidate' => $this->id, 'media' => $media->id], absolute: false)])->values()->all(),
             'suggestion' => $this->suggestion_type === null ? null : [
                 'type' => $this->suggestion_type,
                 'id' => $this->suggestion_id,
