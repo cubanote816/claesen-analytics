@@ -14,8 +14,8 @@ use App\Filament\Bertels\Magazijn\Resources\CandidateResource\RelationManagers\C
 use App\Filament\Bertels\Magazijn\Support\BertelsTable;
 use App\Filament\Bertels\Magazijn\Support\TableSort;
 use BackedEnum;
-use Filament\Infolists\Components\SpatieMediaLibraryImageEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -134,6 +134,7 @@ class CandidateResource extends Resource
                 ViewColumn::make('photo')
                     ->label(__('magazijn.candidates.fields.photo'))
                     ->view('filament.bertels.columns.candidate-photo')
+                    ->disabledClick() // MAG-30: the thumbnail opens the large photo, not the row
                     ->width('64px')
                     // with or without a photo (the `photos` collection): without first when ascending
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw(
@@ -289,7 +290,8 @@ class CandidateResource extends Resource
                     ->placeholder(__('magazijn.candidates.no_suggestions')),
             ]),
             Section::make(__('magazijn.candidates.sections.photos'))->schema([
-                SpatieMediaLibraryImageEntry::make('photos')->hiddenLabel()->collection('photos')->imageHeight(160),
+                // MAG-30: each photo opens its own image large
+                ViewEntry::make('photos')->hiddenLabel()->view('filament.bertels.entries.candidate-photos'),
             ]),
         ]);
     }

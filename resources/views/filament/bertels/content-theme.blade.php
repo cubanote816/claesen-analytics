@@ -576,6 +576,51 @@
         object-fit: cover;
     }
 
+    /* MAG-30: the thumbnail is a button that opens the photo large (modal: image fits the screen, link to a new tab). */
+    body.fi-panel-bertels .bertels-photo-trigger {
+        display: block;
+        padding: 0;
+        border: 0;
+        background: none;
+        border-radius: 0.5rem;
+        cursor: zoom-in;
+    }
+
+    body.fi-panel-bertels .bertels-photo-trigger:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    body.fi-panel-bertels .bertels-photo-entry {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    /* 160px high thumbnails in the views (New products, Stock). */
+    body.fi-panel-bertels .bertels-photo.bertels-photo-md {
+        width: auto;
+        height: 10rem;
+        max-width: 100%;
+    }
+
+    body.fi-panel-bertels .bertels-photo-large {
+        display: block;
+        width: 100%;
+        max-height: 80vh;
+        object-fit: contain;
+    }
+
+    body.fi-panel-bertels .bertels-photo-newtab {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        font-weight: 500;
+        text-decoration: underline;
+    }
+
     body.fi-panel-bertels .bertels-photo-empty {
         border: 1px dashed #cfccc7;
         color: #85858b;

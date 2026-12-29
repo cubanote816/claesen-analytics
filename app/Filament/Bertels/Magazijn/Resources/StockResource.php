@@ -18,6 +18,7 @@ use App\Filament\Bertels\Magazijn\Support\TableSort;
 use BackedEnum;
 use Filament\Forms\Components\DatePicker;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -162,6 +163,7 @@ class StockResource extends Resource
                 ViewColumn::make('photo')
                     ->label(__('magazijn.suggestions.fields.photo'))
                     ->view('filament.bertels.columns.product-photo')
+                    ->disabledClick() // MAG-30: the thumbnail opens the large photo, not the row
                     ->width('60px')
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderByRaw(
                         "exists (select 1 from `$media` where `$media`.model_type = ? and `$media`.model_id = magazijn_products.id and `$media`.collection_name = 'photos') ".TableSort::direction($direction),
@@ -293,6 +295,12 @@ class StockResource extends Resource
     {
         return $schema->components([
             Section::make(__('magazijn.stock.product'))->columns(3)->schema([
+                // MAG-30: the latest photo of the product, large on click; nothing when there is none
+                ViewEntry::make('photo')
+                    ->label(__('magazijn.suggestions.fields.photo'))
+                    ->view('filament.bertels.entries.product-photo')
+                    ->columnSpanFull()
+                    ->visible(fn (Product $record): bool => $record->getMedia('photos')->isNotEmpty()),
                 TextEntry::make('barcode')->label(__('magazijn.fields.barcode'))->placeholder('—'),
                 TextEntry::make('reference')->label(__('magazijn.fields.reference')),
                 TextEntry::make('name')->label(__('magazijn.fields.name')),

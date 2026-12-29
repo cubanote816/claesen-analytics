@@ -10,6 +10,11 @@ return [
         'count' => 'Count',
         'not_counted' => 'Not counted',
     ],
+    // MAG-30: a photo opens large in a modal.
+    'photo' => [
+        'enlarge' => 'Enlarge photo',
+        'open_new_tab' => 'Open in new tab',
+    ],
     'fields' => [
         'barcode' => 'Barcode',
         'reference' => 'Reference',
