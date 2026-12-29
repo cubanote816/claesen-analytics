@@ -58,7 +58,7 @@ class FieldOpsInitialCatalogSeederTest extends TestCase
         'fo_safety_types' => 4,
         'fo_structure_types' => 5,
         'fo_terrain_types' => 19,
-        'fo_luminaire_frame_types' => 6,
+        'fo_luminaire_frame_types' => 7,
         'fo_luminaire_subgroups' => 6,
         'fo_luminaire_types' => 11,
         'fo_maintenance_types' => 5,
@@ -251,7 +251,7 @@ class FieldOpsInitialCatalogSeederTest extends TestCase
         $this->assertSame($firstIds, array_map(fn (string $t) => $this->ids($t), self::TABLES));
         Queue::assertNothingPushed();
 
-        foreach (['fo_access_types' => 4, 'fo_electrical_board_types' => 3, 'fo_safety_types' => 4, 'fo_structure_types' => 5, 'fo_terrain_types' => 19, 'fo_luminaire_frame_types' => 6, 'fo_luminaire_subgroups' => 6, 'fo_luminaire_types' => 11] as $table => $rows) {
+        foreach (['fo_access_types' => 4, 'fo_electrical_board_types' => 3, 'fo_safety_types' => 4, 'fo_structure_types' => 5, 'fo_terrain_types' => 19, 'fo_luminaire_frame_types' => 7, 'fo_luminaire_subgroups' => 6, 'fo_luminaire_types' => 11] as $table => $rows) {
             $this->assertStringContainsString("{$table}: skipped ({$rows} existing rows)", $output);
         }
         $this->assertStringContainsString('fo_maintenance_types: created 0', $output);
@@ -353,7 +353,7 @@ class FieldOpsInitialCatalogSeederTest extends TestCase
             array_column(FieldOpsCatalogValues::luminaireTypes(), 'image'),
         );
 
-        $this->assertCount(16, $images);
+        $this->assertCount(17, $images);
         foreach ($images as $image) {
             $this->assertFileExists(public_path(ltrim($image, '/')));
         }
@@ -395,7 +395,7 @@ class FieldOpsInitialCatalogSeederTest extends TestCase
         $this->assertSame([], $this->summary($output)['fo_luminaire_types']);
         $this->assertNull(PlaceholderLuminaireTypeSeeder::resolveIds());
         // The frame types are their own group and still load.
-        $this->assertSame(6, DB::table('fo_luminaire_frame_types')->count());
+        $this->assertSame(7, DB::table('fo_luminaire_frame_types')->count());
     }
 
     public function test_luminaire_types_hang_from_their_subgroup_and_the_placeholder_resolves(): void
@@ -491,6 +491,6 @@ class FieldOpsInitialCatalogSeederTest extends TestCase
         $this->seed(LuminaireFrameTypeSeeder::class);
 
         $this->assertSame(1, DB::table('fo_luminaire_frame_types')->where('name', 'Traverse 1')->whereNotNull('deleted_at')->count());
-        $this->assertSame(6, DB::table('fo_luminaire_frame_types')->whereNull('deleted_at')->count());
+        $this->assertSame(7, DB::table('fo_luminaire_frame_types')->whereNull('deleted_at')->count());
     }
 }

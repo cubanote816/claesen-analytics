@@ -13,10 +13,10 @@
 
 ## 1. Comprobaciones previas (solo lectura)
 
-**1.1 Las 16 imágenes existen** (6 de marcos y 10 de luminarias). Todas deben listarse sin error; si falta una, `ls` dice `No such file or directory` y la carga también se negará a escribir:
+**1.1 Las 17 imágenes existen** (7 de marcos y 10 de luminarias; el 7.º marco, `roof-edge-truss.png`, desde CLA-892). Todas deben listarse sin error; si falta una, `ls` dice `No such file or directory` y la carga también se negará a escribir:
 
 ```bash
-ls -l /srv/www/claesen/current/public/assets/frame-types/curved-stadium-headframe.png /srv/www/claesen/current/public/assets/frame-types/fixed-cross-arm-headframe.png /srv/www/claesen/current/public/assets/frame-types/fixed-platform-stadium-headframe.png /srv/www/claesen/current/public/assets/frame-types/lowering-headframe.png /srv/www/claesen/current/public/assets/frame-types/oval-stadium-headframe.png /srv/www/claesen/current/public/assets/frame-types/tubular-cage-headframe.png /srv/www/claesen/current/public/assets/luminaire-types/bvp518-optivision-led-gen3-5.png /srv/www/claesen/current/public/assets/luminaire-types/bvp528-optivision-led-gen3-5.png /srv/www/claesen/current/public/assets/luminaire-types/bvp418-arenavision-led-gen3-5.png /srv/www/claesen/current/public/assets/luminaire-types/bvp428-arenavision-led-gen3-5-c.png /srv/www/claesen/current/public/assets/luminaire-types/omnistar-led.png /srv/www/claesen/current/public/assets/luminaire-types/altis-sport-led.jpg /srv/www/claesen/current/public/assets/luminaire-types/tlc-for-led.jpg /srv/www/claesen/current/public/assets/luminaire-types/mvp507-optivision-hid.png /srv/www/claesen/current/public/assets/luminaire-types/mvf024-powervision-hid.png /srv/www/claesen/current/public/assets/luminaire-types/mvf403-arenavision-hid.png
+ls -l /srv/www/claesen/current/public/assets/frame-types/curved-stadium-headframe.png /srv/www/claesen/current/public/assets/frame-types/fixed-cross-arm-headframe.png /srv/www/claesen/current/public/assets/frame-types/fixed-platform-stadium-headframe.png /srv/www/claesen/current/public/assets/frame-types/lowering-headframe.png /srv/www/claesen/current/public/assets/frame-types/oval-stadium-headframe.png /srv/www/claesen/current/public/assets/frame-types/tubular-cage-headframe.png /srv/www/claesen/current/public/assets/frame-types/roof-edge-truss.png /srv/www/claesen/current/public/assets/luminaire-types/bvp518-optivision-led-gen3-5.png /srv/www/claesen/current/public/assets/luminaire-types/bvp528-optivision-led-gen3-5.png /srv/www/claesen/current/public/assets/luminaire-types/bvp418-arenavision-led-gen3-5.png /srv/www/claesen/current/public/assets/luminaire-types/bvp428-arenavision-led-gen3-5-c.png /srv/www/claesen/current/public/assets/luminaire-types/omnistar-led.png /srv/www/claesen/current/public/assets/luminaire-types/altis-sport-led.jpg /srv/www/claesen/current/public/assets/luminaire-types/tlc-for-led.jpg /srv/www/claesen/current/public/assets/luminaire-types/mvp507-optivision-hid.png /srv/www/claesen/current/public/assets/luminaire-types/mvf024-powervision-hid.png /srv/www/claesen/current/public/assets/luminaire-types/mvf403-arenavision-hid.png
 ```
 
 **1.2 Recuentos por tabla** (cuentan también las filas borradas con `deleted_at`; `jobs` es la cola de trabajos). Se pega en el cliente de MySQL:
@@ -51,7 +51,7 @@ cd /srv/www/claesen/current && sudo -u www-data php artisan db:seed --class='Mod
 
 Qué hace, en este orden:
 
-1. Comprueba las 16 imágenes. Si falta alguna, se detiene **sin escribir nada** y nombra los archivos que faltan.
+1. Comprueba las 17 imágenes. Si falta alguna, se detiene **sin escribir nada** y nombra los archivos que faltan.
 2. Abre **una transacción** con los eventos de los modelos apagados (no se encola ninguna traducción por IA: los cuatro idiomas ya vienen rellenos y las filas nuevas con columna `ai_translation_status` quedan en `complete`).
 3. Carga cada grupo solo si su tabla está vacía; si no, escribe `skipped`. Mantenimiento crea solo los códigos que faltan (`preventive`, `corrective`, `emergency`) y no toca `replacement` ni `removal`.
 4. Si algo falla, la transacción se deshace entera y no queda carga a medias. Los ids se imprimen **después** del commit.
@@ -71,7 +71,7 @@ Qué hace, en este orden:
 | `fo_safety_types` | 0 | **4** |
 | `fo_structure_types` | 0 | **5** |
 | `fo_terrain_types` | 0 | **19** |
-| `fo_luminaire_frame_types` | 0 | **6** |
+| `fo_luminaire_frame_types` | 0 | **7** |
 | `fo_luminaire_subgroups` | 0 | **6** (5 marcas + «Other / Unknown») |
 | `fo_luminaire_types` | 0 | **11** (10 modelos + «Unidentified fixture — pending replacement») |
 | `fo_maintenance_types` | 2 | **5** (se añaden `preventive`, `corrective`, `emergency`) |
@@ -209,7 +209,7 @@ Generada **desde la fuente única** `FieldOpsCatalogValues` (no escrita a mano) 
 | 18 | equestrian | #c2a878 | Equestrian arena | Buitenrijbaan | Manège extérieur | Reitplatz | 60.00 | 20.00 |
 | 19 | minigolf | #16a085 | Minigolf | Minigolf | Minigolf | Minigolf | — | — |
 
-#### Tipos de marco (`fo_luminaire_frame_types`, 6)
+#### Tipos de marco (`fo_luminaire_frame_types`, 7)
 
 | # | name | image |
 |---|---|---|
@@ -219,6 +219,7 @@ Generada **desde la fuente única** `FieldOpsCatalogValues` (no escrita a mano) 
 | 4 | Lowering headframe | /assets/frame-types/lowering-headframe.png |
 | 5 | Oval stadium headframe | /assets/frame-types/oval-stadium-headframe.png |
 | 6 | Tubular cage headframe | /assets/frame-types/tubular-cage-headframe.png |
+| 7 | Roof edge truss | /assets/frame-types/roof-edge-truss.png |
 
 #### Subgrupos de luminaria (`fo_luminaire_subgroups`, 6)
 
@@ -265,3 +266,14 @@ Generada **desde la fuente única** `FieldOpsCatalogValues` (no escrita a mano) 
 - Los seeders de QA (`QaFieldWorkerSeeder`, `QaTenantIsolationSeeder`) y `php artisan core:qa-reset-environment`: ya se niegan fuera de `local`/`testing`.
 - Los seeders de catálogo habituales (`FieldOpsCatalogSeeder` y los que agrupa, más `FoMaintenanceTypeSeeder`): usan `updateOrCreate` y **pisarían los cambios hechos en el panel**. En producción el catálogo se carga solo con `FieldOpsInitialCatalogSeeder` y solo una vez.
 - Ningún camino automático (`deploy.sh`, CI) ejecuta seeders; así debe seguir.
+
+## 8. Alta posterior en producción: «Roof edge truss» (CLA-892)
+
+La carga del 2026-12-26 creó los 6 primeros tipos de marco. Repetirla **no** añade el 7.º: la sección 4 salta toda tabla con filas. En producción se da de alta **a mano desde el panel**, sin comando ni acceso al servidor, y solo después de desplegar el PR de CLA-892 (que publica la imagen en `/assets/frame-types/roof-edge-truss.png`). Necesita GO propio del propietario.
+
+1. **Comprobación previa:** en el panel, *Field Operations → Frametypen* (en inglés *Frame types*), busca `Roof edge truss`. Si ya existe, no se crea otra.
+2. **Alta** (solo `super_admin`): botón *Nieuw* (en inglés *New*), nombre exactamente `Roof edge truss`, imagen: sube `roof-edge-truss.png` (1200×480, fondo transparente). Guarda.
+3. **Resultado:** la fila queda como catálogo fijo, igual que las 6 existentes: `source` = `manual` (valor por defecto de la migración `2026_08_24_035`) y sin usuario creador. La imagen subida queda en `/storage/...` (URL absoluta); la app acepta tanto esa URL como las rutas `/assets/...`. Ningún campo pasa por traducción automática: `name` es texto simple.
+4. **Comprobación:** `GET /api/v1/fieldops/luminaire-frame-types` devuelve 7 tipos, el último `Roof edge truss`, y su imagen responde 200.
+
+**Deshacer:** borra el tipo desde el mismo listado **solo si la columna de uso** (*Gebruikt door* / *Used by*) **muestra 0**. El modelo usa SoftDeletes, así que `restrictOnDelete` no impide borrar un tipo en uso: esa columna es la única protección.
