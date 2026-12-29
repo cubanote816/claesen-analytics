@@ -291,7 +291,7 @@ class ProductSuggestionApiTest extends TestCase
         $second = $this->photo(null, UploadedFile::fake()->image('b.png', 80, 80))->assertCreated()->json('photo_url');
 
         $this->assertNotSame($first, $second);
-        $this->assertSame($this->bare->fresh()->getMedia('photos')->last()->getUrl(), $second);
+        $this->assertSame("/api/v1/magazijn/products/{$this->bare->id}/photo?v=".$this->bare->fresh()->getMedia('photos')->last()->id, $second);
         $this->assertSame(2, $this->bare->fresh()->getMedia('photos')->count());
     }
 

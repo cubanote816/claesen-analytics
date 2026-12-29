@@ -52,6 +52,17 @@ class Product extends Model implements HasMedia
         return $this->getMedia('photos')->last()?->getUrl();
     }
 
+    /**
+     * MAG-28: the latest photo for the app, a path on the app origin (served by PhotoController through /api); `v` is the
+     * media id, so a new photo is a new URL. The panel keeps `photoUrl()`/`getUrl()`.
+     */
+    public function apiPhotoUrl(): ?string
+    {
+        $media = $this->getMedia('photos')->last();
+
+        return $media === null ? null : route('api.magazijn.products.photo', ['product' => $this->id, 'v' => $media->id], absolute: false);
+    }
+
     public function stock(): HasOne
     {
         return $this->hasOne(StockLevel::class);

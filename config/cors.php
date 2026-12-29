@@ -19,9 +19,13 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => array_values(array_filter([
+    'allowed_origins' => array_values(array_unique(array_filter([
         env('FRONTEND_URL'),
         env('CLIENT_PORTAL_URL'),
+        // CLA-835: Safety and the field app (LightAtlas) each have their own URL,
+        // so FRONTEND_URL can point to the field app without breaking Safety.
+        env('SAFETY_URL'),
+        'https://service.claesen-verlichting.be',
         'https://www.claesen-verlichting.be',
         'https://claesen-verlichting.be',
         'https://lightcoral-whale-907350.hostingersite.com',
@@ -48,7 +52,7 @@ return [
         // alguien entra sin `www` y el sitio no lo redirige, el formulario falla con
         // «Failed to fetch» — exactamente el fallo silencioso que costó encontrar hoy.
         'https://electrobertels.be',
-    ])),
+    ]))),
 
     'allowed_origins_patterns' => array_values(array_filter([
         // Túnel público (cloudflared trycloudflare.com) para probar el dev

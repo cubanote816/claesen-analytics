@@ -48,7 +48,7 @@ class ProductResource extends JsonResource
             ] : null,
             // MAG-21: the latest photo of the article, and what the warehouse already suggested and waits for the office
             // (an object so "nothing" is {}, never [])
-            'photo_url' => $this->photoUrl(),
+            'photo_url' => $this->apiPhotoUrl(),
             'pending_suggestions' => (object) $this->pendingSuggestions->pluck('value', 'field')->all(),
         ];
     }
