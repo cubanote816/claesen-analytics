@@ -61,6 +61,12 @@ class ProductAutocompleteApiTest extends TestCase
         return array_column($this->suggest($term)->assertOk()->json('products'), 'reference');
     }
 
+    /** @return list<string> the references, in the order returned, for somebody counting $zone */
+    private function referencesIn(string $term, string $zone): array
+    {
+        return array_column($this->actingAs($this->user)->getJson(self::BASE.'/products/suggest?'.http_build_query(['term' => $term, 'zone' => $zone]))->assertOk()->json('products'), 'reference');
+    }
+
     private function brands(?User $as = null)
     {
         return $this->actingAs($as ?? $this->user)->getJson(self::BASE.'/brands');
@@ -199,6 +205,114 @@ class ProductAutocompleteApiTest extends TestCase
             $this->make("PAY-$i");
         }
         $this->assertSame($withOne, $queries('pay'), 'the payload relations are eager-loaded, not queried per product');
+    }
+
+    // ---- MAG-31 S3/S4: the zone I count comes first, after an exact match ----
+
+    public function test_the_products_of_my_zone_come_before_better_ranked_products_of_other_zones(): void
+    {
+        $this->make('ABC-ELSEWHERE', 'Naam', ['warehouse' => 'Showroom']);          // reference prefix, other zone
+        $this->make('ZZ-MINE', 'ABC naam', ['warehouse' => 'Magazijn']);            // name prefix, my zone
+        $this->make('AA-MINE-ABC', 'Andere', ['warehouse' => 'Magazijn']);          // reference contains (rank 5), my zone
+
+        $this->assertSame(['ABC-ELSEWHERE', 'ZZ-MINE', 'AA-MINE-ABC'], $this->references('abc'));
+        $this->assertSame(['ZZ-MINE', 'AA-MINE-ABC', 'ABC-ELSEWHERE'], $this->referencesIn('abc', 'Magazijn'));
+    }
+
+    public function test_an_exact_match_outside_my_zone_stays_first(): void
+    {
+        $this->make('ABC-MINE', 'Naam', ['warehouse' => 'Magazijn']);
+        $this->make('ABC', 'Exacte referentie', ['warehouse' => 'Showroom']);
+        $this->make('X1', 'Naam', ['cafca_id' => 'ABC', 'warehouse' => 'Showroom']);
+        $this->make('X2', 'Naam', ['barcode' => '4000', 'warehouse' => 'Showroom']);
+        $this->make('X3', 'Naam', ['cafca_id' => '4000-9', 'warehouse' => 'Magazijn']);
+
+        $this->assertSame(['ABC', 'X1', 'ABC-MINE'], $this->referencesIn('abc', 'Magazijn'));
+        $this->assertSame(['X2', 'X3'], $this->referencesIn('4000', 'Magazijn'));
+    }
+
+    public function test_within_the_zone_group_and_the_rest_today_s_order_holds(): void
+    {
+        $this->make('ZZ-REST-ABC', 'Gewone naam', ['warehouse' => 'Magazijn']);
+        $this->make('AA-REST-ABC', 'Andere naam', ['warehouse' => 'Magazijn']);
+        $this->make('ABC-LONG', 'Naam', ['warehouse' => 'Magazijn']);
+        $this->make('X3', 'ABC naam', ['warehouse' => 'Magazijn']);
+        $this->make('ABC', 'Exact', ['warehouse' => 'Magazijn']);
+        $this->make('OT-ABC', 'Naam', ['warehouse' => 'Showroom']);
+        $this->make('ABC-OT', 'Naam', ['warehouse' => 'Showroom']);
+        $this->make('B-OT', 'ABC naam', ['warehouse' => 'Showroom']);
+
+        $this->assertSame(['ABC', 'ABC-LONG', 'X3', 'AA-REST-ABC', 'ZZ-REST-ABC', 'ABC-OT', 'B-OT', 'OT-ABC'], $this->referencesIn('abc', 'Magazijn'));
+    }
+
+    public function test_the_zone_is_compared_like_the_product_list_trimmed_and_ignoring_case(): void
+    {
+        $this->make('ABC-ELSEWHERE', 'Naam', ['warehouse' => 'Showroom']);
+        $this->make('ZZ-MINE-ABC', 'Naam', ['warehouse' => 'Magazijn']);
+
+        $this->assertSame(['ZZ-MINE-ABC', 'ABC-ELSEWHERE'], $this->referencesIn('abc', '  magazijn '));
+    }
+
+    public function test_the_app_location_zone_counts_when_cafca_has_no_position(): void
+    {
+        $this->make('ABC-ELSEWHERE', 'Naam', ['warehouse' => 'Showroom']);
+        $this->make('ZZ-APP-ABC', 'Naam', ['warehouse' => 'Showroom', 'app_warehouse' => 'Magazijn', 'app_position' => 'B-12']);           // shown in Magazijn
+        $this->make('ZZ-CAFCA-ABC', 'Naam', ['warehouse' => 'Showroom', 'cafca_position' => 'A-1', 'app_warehouse' => 'Magazijn', 'app_position' => 'B-12']); // CAFCA position wins: Showroom
+
+        $this->assertSame(['ZZ-APP-ABC', 'ABC-ELSEWHERE', 'ZZ-CAFCA-ABC'], $this->referencesIn('abc', 'Magazijn'));
+        $this->assertSame(['ABC-ELSEWHERE', 'ZZ-CAFCA-ABC', 'ZZ-APP-ABC'], $this->referencesIn('abc', 'Showroom'));
+    }
+
+    public function test_without_a_zone_an_empty_zone_or_an_unknown_zone_the_order_is_unchanged(): void
+    {
+        $this->make('ABC-ELSEWHERE', 'Naam', ['warehouse' => 'Showroom']);
+        $this->make('ZZ-MINE', 'ABC naam', ['warehouse' => 'Magazijn']);
+        $today = $this->references('abc');
+
+        $this->assertSame(['ABC-ELSEWHERE', 'ZZ-MINE'], $today);
+        $this->assertSame($today, $this->referencesIn('abc', ''));
+        $this->assertSame($today, $this->referencesIn('abc', '   '));
+        $this->assertSame($today, $this->referencesIn('abc', 'Bestaat niet'));
+    }
+
+    public function test_the_zone_changes_the_order_only_not_what_matches_the_cap_or_the_shape(): void
+    {
+        foreach (range(1, 10) as $i) {
+            $this->make(sprintf('KAB-%02d', $i), 'Naam', ['warehouse' => 'Showroom']);
+        }
+        foreach (range(1, 10) as $i) {
+            $this->make(sprintf('ZZ-KAB-%02d', $i), 'Naam', ['warehouse' => 'Magazijn']);
+        }
+        $this->make('ZZ-KAB-OFF', 'Naam', ['warehouse' => 'Magazijn', 'is_active' => false]);
+        $this->make('NOMATCH', 'Naam', ['warehouse' => 'Magazijn']);
+
+        $this->assertSame(array_map(fn (int $i) => sprintf('ZZ-KAB-%02d', $i), range(1, 8)), $this->referencesIn('kab', 'Magazijn'));
+
+        $plain = $this->suggest('kab')->assertOk()->json('products');
+        $zoned = $this->actingAs($this->user)->getJson(self::BASE.'/products/suggest?'.http_build_query(['term' => 'kab', 'zone' => 'Magazijn']))->assertOk()->json('products');
+        $this->assertCount(8, $zoned);
+        $this->assertSame(array_keys($plain[0]), array_keys($zoned[0]));
+    }
+
+    public function test_a_zone_longer_than_the_maximum_is_422_and_the_maximum_is_fine(): void
+    {
+        $this->make('KAB-1');
+        $get = fn (string $zone) => $this->actingAs($this->user)->getJson(self::BASE.'/products/suggest?'.http_build_query(['term' => 'kab', 'zone' => $zone]));
+
+        $get(str_repeat('z', \Modules\Magazijn\Services\Zones::MAX_NAME))->assertOk()->assertJsonCount(1, 'products');
+        $get(str_repeat('z', \Modules\Magazijn\Services\Zones::MAX_NAME + 1))->assertUnprocessable()->assertJsonValidationErrors(['zone']);
+        $this->actingAs($this->user)->getJson(self::BASE.'/products/suggest?term=kab&zone[]=x')->assertUnprocessable()->assertJsonValidationErrors(['zone']);
+    }
+
+    public function test_cafca_is_never_queried_with_a_zone(): void
+    {
+        $this->make('KAB-1', 'Kabel', ['warehouse' => 'Magazijn']);
+
+        $seen = $this->cafcaStatements(function () {
+            $this->assertSame(['KAB-1'], $this->referencesIn('kab', 'Magazijn'));
+        });
+
+        $this->assertSame([], $seen, 'the typeahead reads the mirror, never CAFCA');
     }
 
     // ---- S2: term rules ----

@@ -20,11 +20,14 @@ class ProductAutocomplete
      * Active products matching the term: cafca_id prefix, reference contains, barcode prefix (digits; a UPC-A
      * or its EAN-13 equivalent too) or every word of the term in the name. Exact matches first (reference,
      * cafca_id, barcode), then prefixes (reference, cafca_id, barcode, name), then the rest; then by reference.
+     * MAG-31: with a zone, the products of that zone (Zones::zoneSql(), compared like `products?zone=`) come after the
+     * exact matches (whatever their zone) and before the others; each group keeps that order.
      *
      * @return Collection<int, Product>
      */
-    public function suggest(string $term): Collection
+    public function suggest(string $term, string $zone = ''): Collection
     {
+        $zone = trim($zone);
         $term = trim($term);
         $like = addcslashes($term, '%_\\');
         $codes = preg_match('/^\d+$/', $term) === 1 ? Barcode::candidates($term) : [];
@@ -32,7 +35,8 @@ class ProductAutocomplete
         $barcodeLike = implode(' or ', array_fill(0, count($codes), 'barcode like ?'));
         $barcodeIn = implode(', ', array_fill(0, count($codes), '?'));
 
-        $rank = 'case when reference = ? or cafca_id = ?'.($codes === [] ? '' : " or barcode in ($barcodeIn)").' then 0'
+        $exact = 'reference = ? or cafca_id = ?'.($codes === [] ? '' : " or barcode in ($barcodeIn)");
+        $rank = "case when $exact then 0"
             .' when reference like ? then 1 when cafca_id like ? then 2'
             .($codes === [] ? '' : " when ($barcodeLike) then 3")
             .' when name like ? then 4 else 5 end';
@@ -50,6 +54,7 @@ class ProductAutocomplete
                     }
                 });
             })
+            ->when($zone !== '', fn ($q) => $q->orderByRaw('case when '.$exact.' then 0 when '.Zones::zoneSql().' = ? then 1 else 2 end', [$term, $term, ...$codes, $zone]))
             ->orderByRaw($rank, $bindings)->orderBy('reference')->orderBy('id')
             ->limit(self::LIMIT)->get();
     }

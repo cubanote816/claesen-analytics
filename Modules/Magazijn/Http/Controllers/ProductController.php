@@ -51,12 +51,16 @@ class ProductController extends Controller
         ]);
     }
 
-    /** MAG-29 S2: the typeahead of the app — up to 8 active products from the mirror, never CAFCA. Same term rules as search. */
+    /** MAG-29 S2: the typeahead of the app — up to 8 active products from the mirror, never CAFCA. Same term rules as search. MAG-31: optional `zone` ranks that zone's products first (after an exact match). */
     public function suggest(Request $request, ProductAutocomplete $autocomplete): JsonResponse
     {
-        $data = $request->validate(['term' => ['required', 'string', 'max:100', 'regex:/^(\d|.{2,})$/u']]);
+        $data = $request->validate([
+            'term' => ['required', 'string', 'max:100', 'regex:/^(\d|.{2,})$/u'],
+            // MAG-31: the zone being counted comes first after an exact match (same validation as `products?zone=`)
+            'zone' => ['nullable', 'string', 'max:'.Zones::MAX_NAME],
+        ]);
 
-        return response()->json(['products' => ProductResource::collection($autocomplete->suggest(trim($data['term'])))]);
+        return response()->json(['products' => ProductResource::collection($autocomplete->suggest(trim($data['term']), trim((string) ($data['zone'] ?? ''))))]);
     }
 
     /** MAG-29 S3: the brands the mirror already knows, for the brand fields of the app. */
