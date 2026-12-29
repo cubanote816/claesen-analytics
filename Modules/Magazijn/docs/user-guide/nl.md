@@ -44,6 +44,19 @@ Gebruik dit als een telling fout is. Geef het nieuwe [[label:magazijn.fields.qua
 
 Heeft iemand hetzelfde product geteld nadat je het venster opende, dan wordt niets opgeslagen en verschijnt een waarschuwing. Sluit het venster, bekijk de nieuwe telling en corrigeer ze opnieuw als dat nog nodig is. De knop staat op elke rij van de lijst en op de pagina van het product.
 
+## Een foto groot bekijken {#photo-large}
+
+Klik op een foto om hem groot te zien. De foto opent in een venster boven de pagina en past op het scherm; de link [[label:magazijn.photo.open_new_tab]] eronder opent de afbeelding in een nieuw browsertabblad, bijvoorbeeld om in te zoomen. Druk op Escape, klik op het kruisje of klik buiten de foto om het venster te sluiten: je bent terug op dezelfde pagina, er is niets gewijzigd.
+
+Dat kan op vier plaatsen:
+
+- de miniatuur in de lijst van [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]] (klikken op de foto opent het product niet);
+- de miniatuur in de lijst van [[nav:navigation.groups.magazijn > magazijn.suggestions.navigation_label]];
+- de miniatuur in de lijst van [[nav:navigation.groups.magazijn > magazijn.candidates.navigation_label]], en elke foto van een nieuw product wanneer je het opent: elke foto opent zijn eigen afbeelding;
+- de productpagina van [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]], die de laatste foto van het product toont als er een is.
+
+Een rij zonder foto toont het lege vak en er opent niets.
+
 ## Locaties toegewezen vanuit de app {#app-location}
 
 Sommige producten hebben geen positie in CAFCA (CAFCA kent enkel het magazijn, of niets). Als het magazijn dat beslist, krijgt zo'n product een locatie vanuit de app: een magazijn uit de CAFCA-lijst en een vrije tekst als positie (tot 100 tekens). Wie deze schermen en de app mag gebruiken, kan ze toewijzen, wijzigen en verwijderen. Ze is altijd gemarkeerd als toegewezen vanuit de app: in de lijst is de positie een oranje badge (houd de muis erboven om te zien wie ze wanneer toewees), de detailpagina toont ze op dezelfde manier en de Excel-export geeft de cellen Magazijn en Positie een lichtoranje achtergrond met een legenda. Een product met een positie in CAFCA krijgt nooit een locatie vanuit de app; CAFCA wint altijd.
@@ -187,15 +200,23 @@ Iedereen die de magazijnschermen mag gebruiken, kan het openen. Aanvullingen kun
 
 ## Hoe de app ze verzamelt {#suggestions-app}
 
-De backend aanvaardt deze aanvullingen en foto’s al; de schermen in de magazijn-app volgen in een latere versie van de app.
-
-Na het tellen van een product zonder barcode, zonder merk of zonder positie toont de app een kaart die nooit blokkeert: de persoon kan ze overslaan en gaat verder met het volgende product. Of de persoon neemt één foto van het product. De app leest de barcode op de telefoon en laat, als de AI-assistent aanstaat, de AI het merk lezen (en de barcode als de telefoon die niet kon lezen); de persoon controleert het voorstel en bewaart het. Een positie voegt u toe met het bestaande locatieformulier (zie “Locaties toegewezen vanuit de app”).
+Na het tellen van een product zonder barcode, zonder merk of zonder positie toont de app een kaart die nooit blokkeert: de persoon kan ze overslaan en gaat verder met het volgende product. De kaart biedt drie manieren om het ontbrekende in te vullen: “Barcode scannen” (de app leest de barcode op de telefoon), “Zelf invullen” (de persoon typt de barcode of het merk) en “Foto maken” (één foto van het product; als de AI-assistent aanstaat, leest de AI het merk, en de barcode als de telefoon die niet kon lezen). De AI is optioneel: zonder AI wordt de foto toch bewaard en vult de persoon de rest in. De persoon controleert het voorstel en bewaart het. Een positie voegt u toe met het bestaande locatieformulier (zie “Locaties toegewezen vanuit de app”).
 
 - **Barcode.** Alleen een EAN-8, UPC-A of EAN-13 met een juist controlecijfer wordt aanvaard. Een barcode die al bij een ander product van de CAFCA-kopie hoort, wordt geweigerd en de app zegt welk product hem heeft.
 - **Merk.** Het wordt geschreven zoals het merk dat al in de kopie staat (hoofdletters en spaties maken niet uit); een onbekend merk blijft zoals getypt.
 - **Per product en veld wacht één aanvulling.** Een nieuwere barcode of een nieuw merk vervangt de wachtende; een aanvulling die het kantoor al afhandelde, wordt nooit meer gewijzigd, een latere wordt een nieuwe rij.
+- **Een wachtend voorstel staat op het product.** Een barcode of merk dat op het kantoor wacht, staat in de app op het product als “voorstel”, zodat niemand er opnieuw naar vraagt. “Voorstel wijzigen” corrigeert het: de verbeterde waarde vervangt de wachtende.
 - **De foto is de foto van het product.** Hij staat in de lijst hieronder en als miniatuur in [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]].
 - **Gasten** kunnen ook aanvullen; de aanvulling zegt dan “Gast (LOGIN)”, zoals hun tellingen.
+
+## Vooruit typen en bekende merken in de app {#app-autocomplete}
+
+De app helpt tijdens het typen, met gegevens uit de kopie van de CAFCA-producten in Magazijn. Er wordt niets aan CAFCA gevraagd, dus het is snel en werkt ook als CAFCA niet antwoordt.
+
+- **Naam, referentie of ID.** Tijdens het typen in “Naam, referentie of ID” (vanaf twee tekens, of één cijfer voor een ID) toont de app tot 8 producten onder het veld: de referentie en de naam, met de barcode in grijs. Een product komt overeen op het begin van zijn CAFCA-id, een deel van zijn referentie, het begin van zijn barcode, of als elk getypt woord in zijn naam staat. Exacte treffers staan bovenaan, daarna die welke beginnen met wat getypt is. Op een product tikken opent het meteen. “Zoeken” zoekt live in CAFCA, zoals voorheen.
+- **Barcode met de hand getypt.** Dezelfde lijst verschijnt tijdens het typen van een barcode (vanaf twee cijfers); het begin van een barcode komt overeen, en een UPC-A komt overeen met zijn EAN-13-equivalent. Op een product tikken opent het; “Zoeken” blijft de exacte opzoeking.
+- **Bekende merken.** In het veld “Merk” (bij het aanvullen van ontbrekende gegevens en bij het melden van een product) biedt de app de merken aan die producten in de kopie al hebben, de meest gebruikte eerst. Een merk dat niet in de lijst staat, kan nog steeds getypt worden; het wordt geschreven zoals het bekende als alleen hoofdletters of spaties verschillen.
+- Alleen actieve producten worden aangeboden. Kan de lijst niet geladen worden (geen verbinding, een fout), dan werkt het veld gewoon zonder suggesties en wordt geen fout getoond.
 
 ## De lijst met aanvullingen {#suggestions-list}
 

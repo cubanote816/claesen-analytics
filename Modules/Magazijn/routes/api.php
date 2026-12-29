@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Magazijn\Http\Controllers\CandidateController;
 use Modules\Magazijn\Http\Controllers\ExportController;
 use Modules\Magazijn\Http\Controllers\MeController;
+use Modules\Magazijn\Http\Controllers\PhotoController;
 use Modules\Magazijn\Http\Controllers\ProductController;
 use Modules\Magazijn\Http\Controllers\ZoneController;
 
@@ -15,6 +16,9 @@ Route::get('products', [ProductController::class, 'index'])->name('products.inde
 Route::get('products/lookup', [ProductController::class, 'lookup'])->middleware('throttle:120,1,magazijn-lookup')->name('products.lookup');
 // Consulta CAFCA en vivo: límite más bajo para no cargar el ERP
 Route::get('products/search', [ProductController::class, 'search'])->middleware('throttle:40,1,magazijn-search')->name('products.search');
+// MAG-29: the app's typeahead (mirror only, never CAFCA) and the known brands; own limits, declared before any products/{product} route
+Route::get('products/suggest', [ProductController::class, 'suggest'])->middleware('throttle:240,1,magazijn-product-suggest')->name('products.suggest');
+Route::get('brands', [ProductController::class, 'brands'])->middleware('throttle:60,1,magazijn-brands')->name('brands');
 Route::post('products/{product}/counts', [ProductController::class, 'storeCount'])->whereNumber('product')->middleware('throttle:120,1,magazijn-count')->name('products.counts.store');
 // MAG-21: what the warehouse found while counting — a barcode/brand suggestion for the office and a photo of the article
 Route::post('products/{product}/suggestions', [ProductController::class, 'storeSuggestions'])->whereNumber('product')->middleware('throttle:120,1,magazijn-suggestion')->name('products.suggestions.store');
@@ -42,3 +46,6 @@ Route::get('candidates', [CandidateController::class, 'index'])->middleware('thr
 Route::post('candidates', [CandidateController::class, 'store'])->middleware('throttle:60,1,magazijn-candidate-store')->name('candidates.store');
 Route::post('candidates/{candidate}/counts', [CandidateController::class, 'storeCount'])->whereNumber('candidate')->middleware('throttle:120,1,magazijn-candidate-count')->name('candidates.counts.store');
 Route::post('candidates/{candidate}/photos', [CandidateController::class, 'storePhoto'])->whereNumber('candidate')->middleware('throttle:30,1,magazijn-candidate-photo')->name('candidates.photos.store');
+// MAG-28: the photos through /api (the app origin proxies only /api and /sanctum): the latest photo of a product, one photo of a candidate
+Route::get('products/{product}/photo', [PhotoController::class, 'product'])->whereNumber('product')->middleware('throttle:240,1,magazijn-photo')->name('products.photo');
+Route::get('candidates/{candidate}/photos/{media}', [PhotoController::class, 'candidate'])->whereNumber(['candidate', 'media'])->middleware('throttle:240,1,magazijn-photo')->name('candidates.photos.show');

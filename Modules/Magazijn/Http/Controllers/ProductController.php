@@ -18,6 +18,7 @@ use Modules\Magazijn\Services\Barcode;
 use Modules\Magazijn\Services\CafcaWriteBack;
 use Modules\Magazijn\Services\GuestMode;
 use Modules\Magazijn\Services\LastCounted;
+use Modules\Magazijn\Services\ProductAutocomplete;
 use Modules\Magazijn\Services\ProductMirror;
 use Modules\Magazijn\Services\ProductSuggestions;
 use Modules\Magazijn\Services\StockCounter;
@@ -48,6 +49,20 @@ class ProductController extends Controller
             'products' => ProductResource::collection($result['products']),
             'cafca_available' => $result['cafca_available'],
         ]);
+    }
+
+    /** MAG-29 S2: the typeahead of the app — up to 8 active products from the mirror, never CAFCA. Same term rules as search. */
+    public function suggest(Request $request, ProductAutocomplete $autocomplete): JsonResponse
+    {
+        $data = $request->validate(['term' => ['required', 'string', 'max:100', 'regex:/^(\d|.{2,})$/u']]);
+
+        return response()->json(['products' => ProductResource::collection($autocomplete->suggest(trim($data['term'])))]);
+    }
+
+    /** MAG-29 S3: the brands the mirror already knows, for the brand fields of the app. */
+    public function brands(ProductAutocomplete $autocomplete): JsonResponse
+    {
+        return response()->json(['brands' => $autocomplete->brands()]);
     }
 
     public function index(Request $request): AnonymousResourceCollection

@@ -44,6 +44,19 @@ Use it when a count is wrong. Enter the new [[label:magazijn.fields.quantity]] (
 
 If somebody counted the same product after you opened the window, nothing is saved and a warning appears. Close the window, check the new count and correct it again if it is still needed. The button is on every row of the list and on the page of the product.
 
+## See a photo large {#photo-large}
+
+Click a photo to see it large. The photo opens in a window over the page and fits the screen; the link [[label:magazijn.photo.open_new_tab]] under it opens the image in a new browser tab, for example to zoom in. Press Escape, click the cross or click outside the photo to close the window: you are back on the same page, nothing has changed.
+
+You can do this in four places:
+
+- the thumbnail in the list of [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]] (clicking the photo does not open the product);
+- the thumbnail in the list of [[nav:navigation.groups.magazijn > magazijn.suggestions.navigation_label]];
+- the thumbnail in the list of [[nav:navigation.groups.magazijn > magazijn.candidates.navigation_label]], and each of the photos of a new product when you open it: every photo opens its own image;
+- the product page of [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]], which shows the latest photo of the product when there is one.
+
+A row without a photo shows the empty box and nothing opens.
+
 ## Locations assigned from the app {#app-location}
 
 Some products have no position in CAFCA (CAFCA only knows the warehouse, or nothing). When the warehouse decides so, such a product gets a location from the app: a warehouse from the CAFCA list and a free-text position (up to 100 characters). Whoever can use these screens, and the app, can assign, change and remove it. It is always marked as assigned from the app: in the list the position is an amber badge (hover it to see who assigned it and when), the detail page shows it the same way, and the Excel export gives the Magazijn and Positie cells a light amber fill with a legend line. A product that has a position in CAFCA never gets an app location; CAFCA always wins.
@@ -187,15 +200,23 @@ Everyone who can use the warehouse screens can open it. Suggestions cannot be cr
 
 ## How the app collects them {#suggestions-app}
 
-The backend already accepts these suggestions and photos; the screens in the warehouse app follow in a later release of the app.
-
-After a count of a product that has no barcode, no brand or no position, the app shows a card that never blocks: the person can skip it and goes on to the next product. Or the person takes one photo of the product. The app reads the barcode on the phone and, when the AI assistant is switched on, lets the AI read the brand (and the barcode when the phone could not); the person checks the proposal and saves it. A position is added with the existing location form (see “Locations assigned from the app”).
+After a count of a product that has no barcode, no brand or no position, the app shows a card that never blocks: the person can skip it and goes on to the next product. The card offers three ways to fill in what is missing: “Barcode scannen” (the app reads the barcode on the phone), “Zelf invullen” (the person types the barcode or the brand) and “Foto maken” (one photo of the product; when the AI assistant is switched on, the AI reads the brand, and the barcode when the phone could not). The AI is optional: without it the photo is still saved and the person fills in the rest. The person checks the proposal and saves it. A position is added with the existing location form (see “Locations assigned from the app”).
 
 - **Barcode.** Only an EAN-8, UPC-A or EAN-13 with a correct check digit is accepted. A barcode that already belongs to another product of the CAFCA copy is refused, and the app says which product has it.
 - **Brand.** It is written like the brand already used in the copy (capitals and spaces do not matter); an unknown brand is kept as typed.
 - **One suggestion waits per product and field.** A newer barcode or brand replaces the waiting one; one that the office already handled is never changed, a later one becomes a new row.
+- **A waiting proposal shows on the product.** A barcode or brand that waits for the office shows on the product in the app as “voorstel”, so nobody asks for it again. “Voorstel wijzigen” corrects it: the corrected value replaces the waiting one.
 - **The photo is the photo of the product.** It shows in the list below and as a thumbnail in [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]].
 - **Guests** can suggest too; the suggestion then says “Guest (LOGIN)” like their counts.
+
+## Typing ahead and known brands in the app {#app-autocomplete}
+
+The app helps while someone types, with data from the copy of the CAFCA products in Magazijn. Nothing is asked from CAFCA for it, so it is fast and also works when CAFCA does not answer.
+
+- **Name, reference or ID.** While typing in “Naam, referentie of ID” (from two characters, or one digit for an ID) the app shows up to 8 products under the field: the reference and the name, with the barcode in grey. A product matches on the start of its CAFCA id, a part of its reference, the start of its barcode, or when every word typed is in its name. Exact matches come first, then the ones that start with what was typed. Tapping a product opens it directly. “Zoeken” keeps searching live in CAFCA, as before.
+- **Barcode typed by hand.** The same list shows while typing a barcode (from two digits); the start of a barcode matches, and a UPC-A matches its EAN-13 equivalent. Tapping a product opens it; “Zoeken” keeps the exact lookup.
+- **Known brands.** In the field “Merk” (when filling in missing data and when reporting a product) the app offers the brands that products in the copy already have, the most used first. A brand that is not in the list can still be typed; it is written like the known one when only capitals or spaces differ.
+- Only active products are offered. When the list cannot be loaded (no connection, an error) the field simply works without suggestions and no error is shown.
 
 ## The suggestions list {#suggestions-list}
 

@@ -230,6 +230,64 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/suggest:
+    get:
+      summary: Typeahead while typing, from the local mirror only (max 8; rate limit 240/min)
+      description: >-
+        MAG-29. Reads only the MySQL mirror, never CAFCA. Active products matching the
+        trimmed term: CAFCA id prefix, reference contains, barcode prefix (digits; a UPC-A
+        and its EAN-13 equivalent too) or every word of the term in the name. Order: exact
+        match on reference, id or barcode first, then prefix matches (reference, id,
+        barcode, name), then the rest, then by reference. Each product is the full
+        payload, so the app opens it directly. An empty list is `{"products": []}`.
+        A term is one digit, or 2 to 100 characters; anything else is 422 with
+        `errors.term`.
+      parameters:
+        - name: term
+          in: query
+          required: true
+          schema: { type: string, maxLength: 100 }
+      responses:
+        "200":
+          description: Up to 8 matching products.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [products]
+                properties:
+                  products:
+                    type: array
+                    maxItems: 8
+                    items: { $ref: "#/components/schemas/Product" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /brands:
+    get:
+      summary: The brands the mirror already knows (max 1000; rate limit 60/min)
+      description: >-
+        MAG-29. The distinct, non-empty brands of active products, trimmed and
+        deduplicated ignoring case and spaces, spelled the way a brand suggestion would
+        keep it (the most used spelling). Ordered by number of products (most first), then
+        alphabetically. Reads only the mirror, never CAFCA.
+      responses:
+        "200":
+          description: The known brands; an empty list when there are none.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [brands]
+                properties:
+                  brands:
+                    type: array
+                    maxItems: 1000
+                    items: { type: string }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /products/{product}/counts:
     post:
       summary: Record a count (rate limit 120/min)
@@ -898,6 +956,41 @@ paths:
               schema: { $ref: "#/components/schemas/Message" }
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /candidates/{candidate}/photos/{media}:
+    get:
+      summary: The file of one candidate photo (MAG-28; rate limit 240/min, shared with the product photo)
+      description: >-
+        Streams the stored image of a photo of this candidate (the `photos[].url` of the candidate payload points here),
+        with its own Content-Type and `Cache-Control: private, max-age=86400`. The app loads it with an `<img>` on its own
+        origin, so the session cookie goes along; no other credential is needed. 404 when the id is not a photo of this
+        candidate (another candidate's photo, a product's, unknown or not numeric).
+      parameters:
+        - name: candidate
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: media
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The image file.
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "private, max-age=86400" }
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown candidate, or the photo is not one of this candidate's.
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /candidates/{candidate}/photos:
     post:
       summary: Add a photo to a candidate — optional (MAG-11; rate limit 30/min)
@@ -1003,6 +1096,37 @@ paths:
                       name: { type: string }
               example: { error: "barcode_taken", product: { id: 12, reference: "ARM-LED-400", name: "Led-armatuur sportveld 400 W" } }
         "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/{product}/photo:
+    get:
+      summary: The file of the latest photo of a product (MAG-28; rate limit 240/min, shared with the candidate photo)
+      description: >-
+        Streams the stored image of the product's latest photo (the product payload's `photo_url` points here), with its
+        own Content-Type and `Cache-Control: private, max-age=86400`. The `v` query parameter of `photo_url` is the id of
+        that photo: it only makes a new photo a new URL for the cache and is ignored here. The app loads it with an
+        `<img>` on its own origin, so the session cookie goes along. Never redirects to `/storage`.
+      parameters:
+        - name: product
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The image file.
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "private, max-age=86400" }
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404":
+          description: Unknown product, or it has no photo.
         "429": { $ref: "#/components/responses/TooManyRequests" }
   /products/{product}/photos:
     post:
@@ -1304,7 +1428,7 @@ components:
         photo_url:
           type: string
           nullable: true
-          description: "MAG-21: the URL of the latest photo of the product (POST /products/{product}/photos); null when it has none."
+          description: "MAG-21/MAG-28: the latest photo of the product (POST /products/{product}/photos) as a path on the app origin, `/api/v1/magazijn/products/{id}/photo?v={media_id}` (GET /products/{product}/photo; `v` = id of that photo, so a new photo is a new URL); null when it has none. Use it as given, never prefix it with a host."
         pending_suggestions:
           type: object
           description: >-
@@ -1410,7 +1534,9 @@ components:
             type: object
             properties:
               id: { type: integer }
-              url: { type: string }
+              url:
+                type: string
+                description: "MAG-28: a path on the app origin, `/api/v1/magazijn/candidates/{candidate}/photos/{id}` (GET /candidates/{candidate}/photos/{media}); use it as given."
         suggestion:
           type: object
           nullable: true
