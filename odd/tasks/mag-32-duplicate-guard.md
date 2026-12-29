@@ -19,7 +19,7 @@ Backend (claesen-analytics, branch `feat/mag-32-duplicate-guard` from `origin/ma
 ## Tasks
 
 - T1 — Backend S3, S4, S7 (guard + matcher + concurrency). Route: worker (backend). Risk: item 3 (store response and the matcher shared by suggest/refresh). Commit: 140642e2 (S3, S4, S7). Evidence: CandidateDuplicateGuardTest RED 19 failed/1 passed → GREEN 20 passed; CandidateApiTest 22 passed (one existing test, `a_count_uuid_reused_for_another_candidate`, now reports its second candidate with `force: true`, because the same description within 10 minutes is braked by design); CandidateMatcherTest 9 passed.
-- T2 — Backend S5, S7 (void count). Route: worker (backend). Commit: pending.
+- T2 — Backend S5, S7 (void count). Route: worker (backend). Commit: 05aa49cf. Evidence: CandidateVoidCountTest RED 15 failed → GREEN 15 passed; CandidatePanelTest 20 passed.
 - T3 — Backend S6, S7 (merge duplicate). Route: worker (backend). Commit: pending.
 - T4 — Backend S8 docs. Route: worker (backend). Commit: pending.
 - T5 — App S9, S11. Route: worker (app). Commit: pending.
