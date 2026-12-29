@@ -200,15 +200,23 @@ Everyone who can use the warehouse screens can open it. Suggestions cannot be cr
 
 ## How the app collects them {#suggestions-app}
 
-The backend already accepts these suggestions and photos; the screens in the warehouse app follow in a later release of the app.
-
-After a count of a product that has no barcode, no brand or no position, the app shows a card that never blocks: the person can skip it and goes on to the next product. Or the person takes one photo of the product. The app reads the barcode on the phone and, when the AI assistant is switched on, lets the AI read the brand (and the barcode when the phone could not); the person checks the proposal and saves it. A position is added with the existing location form (see “Locations assigned from the app”).
+After a count of a product that has no barcode, no brand or no position, the app shows a card that never blocks: the person can skip it and goes on to the next product. The card offers three ways to fill in what is missing: “Barcode scannen” (the app reads the barcode on the phone), “Zelf invullen” (the person types the barcode or the brand) and “Foto maken” (one photo of the product; when the AI assistant is switched on, the AI reads the brand, and the barcode when the phone could not). The AI is optional: without it the photo is still saved and the person fills in the rest. The person checks the proposal and saves it. A position is added with the existing location form (see “Locations assigned from the app”).
 
 - **Barcode.** Only an EAN-8, UPC-A or EAN-13 with a correct check digit is accepted. A barcode that already belongs to another product of the CAFCA copy is refused, and the app says which product has it.
 - **Brand.** It is written like the brand already used in the copy (capitals and spaces do not matter); an unknown brand is kept as typed.
 - **One suggestion waits per product and field.** A newer barcode or brand replaces the waiting one; one that the office already handled is never changed, a later one becomes a new row.
+- **A waiting proposal shows on the product.** A barcode or brand that waits for the office shows on the product in the app as “voorstel”, so nobody asks for it again. “Voorstel wijzigen” corrects it: the corrected value replaces the waiting one.
 - **The photo is the photo of the product.** It shows in the list below and as a thumbnail in [[nav:navigation.groups.magazijn > magazijn.stock.navigation_label]].
 - **Guests** can suggest too; the suggestion then says “Guest (LOGIN)” like their counts.
+
+## Typing ahead and known brands in the app {#app-autocomplete}
+
+The app helps while someone types, with data from the copy of the CAFCA products in Magazijn. Nothing is asked from CAFCA for it, so it is fast and also works when CAFCA does not answer.
+
+- **Name, reference or ID.** While typing in “Naam, referentie of ID” (from two characters, or one digit for an ID) the app shows up to 8 products under the field: the reference and the name, with the barcode in grey. A product matches on the start of its CAFCA id, a part of its reference, the start of its barcode, or when every word typed is in its name. Exact matches come first, then the ones that start with what was typed. Tapping a product opens it directly. “Zoeken” keeps searching live in CAFCA, as before.
+- **Barcode typed by hand.** The same list shows while typing a barcode (from two digits); the start of a barcode matches, and a UPC-A matches its EAN-13 equivalent. Tapping a product opens it; “Zoeken” keeps the exact lookup.
+- **Known brands.** In the field “Merk” (when filling in missing data and when reporting a product) the app offers the brands that products in the copy already have, the most used first. A brand that is not in the list can still be typed; it is written like the known one when only capitals or spaces differ.
+- Only active products are offered. When the list cannot be loaded (no connection, an error) the field simply works without suggestions and no error is shown.
 
 ## The suggestions list {#suggestions-list}
 

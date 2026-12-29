@@ -230,6 +230,64 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "422": { $ref: "#/components/responses/Invalid" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /products/suggest:
+    get:
+      summary: Typeahead while typing, from the local mirror only (max 8; rate limit 240/min)
+      description: >-
+        MAG-29. Reads only the MySQL mirror, never CAFCA. Active products matching the
+        trimmed term: CAFCA id prefix, reference contains, barcode prefix (digits; a UPC-A
+        and its EAN-13 equivalent too) or every word of the term in the name. Order: exact
+        match on reference, id or barcode first, then prefix matches (reference, id,
+        barcode, name), then the rest, then by reference. Each product is the full
+        payload, so the app opens it directly. An empty list is `{"products": []}`.
+        A term is one digit, or 2 to 100 characters; anything else is 422 with
+        `errors.term`.
+      parameters:
+        - name: term
+          in: query
+          required: true
+          schema: { type: string, maxLength: 100 }
+      responses:
+        "200":
+          description: Up to 8 matching products.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [products]
+                properties:
+                  products:
+                    type: array
+                    maxItems: 8
+                    items: { $ref: "#/components/schemas/Product" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Invalid" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /brands:
+    get:
+      summary: The brands the mirror already knows (max 1000; rate limit 60/min)
+      description: >-
+        MAG-29. The distinct, non-empty brands of active products, trimmed and
+        deduplicated ignoring case and spaces, spelled the way a brand suggestion would
+        keep it (the most used spelling). Ordered by number of products (most first), then
+        alphabetically. Reads only the mirror, never CAFCA.
+      responses:
+        "200":
+          description: The known brands; an empty list when there are none.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [brands]
+                properties:
+                  brands:
+                    type: array
+                    maxItems: 1000
+                    items: { type: string }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /products/{product}/counts:
     post:
       summary: Record a count (rate limit 120/min)
