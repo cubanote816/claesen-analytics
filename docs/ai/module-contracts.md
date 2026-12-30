@@ -532,6 +532,8 @@ Modules/FieldOps/Models/FoMaintenanceWorkOrderEvent.php
   la firma con parámetros obligatorios, o tocar modelos FieldOps, es un
   cambio multi-módulo que exige decisión humana previa.
 
+- **Espejo del ERP (CLA-910):** `intelligence_mirror_projects` guarda `project_address_seq_nr` y `customer_type`; `syncRelationGroups()` (después de `syncRelations`) copia `relation_groups` y `relation_group` a `intelligence_mirror_relation_groups` / `intelligence_mirror_relation_group_members`. Estas dos tablas se **reemplazan enteras** en cada sincronización (lo que desaparece del ERP desaparece del espejo; si la lectura falla, el espejo queda como estaba). Sobre `sqlsrv` solo se envían SELECT; las pruebas lo comprueban con el ERP simulado en sqlite.
+
 ### Archivos clave
 ```
 Modules/Intelligence/Services/GeminiService.php
