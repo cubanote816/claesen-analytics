@@ -25,7 +25,10 @@ class Candidate extends Model implements HasMedia
 
     public const REJECTED = 'rejected';
 
-    public const STATUSES = [self::PENDING, self::EXISTING, self::CREATED_IN_CAFCA, self::REJECTED];
+    /** MAG-32 S6: closed by the office as a duplicate of another candidate (`duplicate_of_id`). */
+    public const DUPLICATE = 'duplicate';
+
+    public const STATUSES = [self::PENDING, self::EXISTING, self::CREATED_IN_CAFCA, self::REJECTED, self::DUPLICATE];
 
     public const SOURCES = ['app', 'inventaris_2025', 'inventaris_2026'];
 
@@ -69,6 +72,11 @@ class Candidate extends Model implements HasMedia
     public function resolver(): BelongsTo
     {
         return $this->belongsTo(config('auth.providers.users.model'), 'resolved_by');
+    }
+
+    public function duplicateOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'duplicate_of_id');
     }
 
     public function matchedProduct(): BelongsTo

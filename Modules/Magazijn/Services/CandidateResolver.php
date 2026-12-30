@@ -24,6 +24,12 @@ class CandidateResolver
 
     public const NO_COUNT = 'no_count';
 
+    /** MAG-32 S6: the latest count of the duplicate was added to the original. */
+    public const DUPLICATE_COUNT_MOVED = 'duplicate_count_moved';
+
+    /** MAG-32 S6: the original already has a count (or is no longer pending), so no count moved. */
+    public const ORIGINAL_ALREADY_COUNTED = 'original_already_counted';
+
     public function __construct(private readonly StockCounter $counter) {}
 
     /**
@@ -57,6 +63,53 @@ class CandidateResolver
             }
 
             $this->close($locked, Candidate::EXISTING, $user, ['matched_product_id' => $product->id]);
+
+            return $outcome;
+        });
+    }
+
+    /**
+     * MAG-32 S6: "Dubbel van kandidaat…". The pending candidate is closed as a duplicate of another candidate that is
+     * `pending` or `created_in_cafca`. Both rows are locked. When the original is pending and has no count that is not
+     * voided, and the duplicate has one, that quantity is added to the original (through CandidateRegistry::count, the
+     * office user, a new uuid, note "MAG-32: from duplicate #id"); otherwise nothing moves. The duplicate keeps its counts.
+     *
+     * @return self::DUPLICATE_COUNT_MOVED|self::ORIGINAL_ALREADY_COUNTED|self::NO_COUNT
+     *
+     * @throws CandidateNotPendingException the duplicate is not pending
+     * @throws \InvalidArgumentException the original is the candidate itself or is not pending / created_in_cafca
+     */
+    public function markDuplicate(Candidate $duplicate, Candidate $original, Authenticatable $user): string
+    {
+        if ($duplicate->id === $original->id) {
+            throw new \InvalidArgumentException('A candidate cannot be a duplicate of itself.');
+        }
+
+        return DB::transaction(function () use ($duplicate, $original, $user) {
+            // always in id order, so two merges in opposite directions cannot deadlock
+            $locked = [];
+            foreach (collect([$duplicate->id, $original->id])->sort() as $id) {
+                $locked[$id] = Candidate::whereKey($id)->lockForUpdate()->firstOrFail();
+            }
+            [$lockedDuplicate, $lockedOriginal] = [$locked[$duplicate->id], $locked[$original->id]];
+
+            throw_unless($lockedDuplicate->isPending(), CandidateNotPendingException::class);
+            if (! in_array($lockedOriginal->status, [Candidate::PENDING, Candidate::CREATED_IN_CAFCA], true)) {
+                throw new \InvalidArgumentException('The original must be pending or created in CAFCA.');
+            }
+
+            $latest = $lockedDuplicate->counts()->whereNull('voided_at')->latest('id')->first();
+            $outcome = self::NO_COUNT;
+            if ($latest !== null) {
+                $outcome = self::ORIGINAL_ALREADY_COUNTED;
+                if ($lockedOriginal->isPending() && ! $lockedOriginal->counts()->whereNull('voided_at')->exists()) {
+                    app(CandidateRegistry::class)->count($lockedOriginal, $user, (string) $latest->quantity, Uuid::uuid4()->toString(), 'MAG-32: from duplicate #'.$lockedDuplicate->id);
+                    $outcome = self::DUPLICATE_COUNT_MOVED;
+                }
+            }
+
+            $this->close($lockedDuplicate, Candidate::DUPLICATE, $user, ['duplicate_of_id' => $lockedOriginal->id]);
+            $duplicate->setRawAttributes($lockedDuplicate->getAttributes(), true);
 
             return $outcome;
         });
