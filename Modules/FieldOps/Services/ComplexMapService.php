@@ -51,7 +51,8 @@ class ComplexMapService
     {
         $complexes = $this->tenants
             ->scopeForUser(Complex::query(), $user, Complex::class)
-            ->select(['id', 'name', 'city', 'country_code', 'lat', 'lng', 'location_confirmed_at', 'version'])
+            ->select(['id', 'client_id', 'name', 'city', 'country_code', 'lat', 'lng', 'location_confirmed_at', 'version'])
+            ->with('client:id,name')
             ->orderBy('name')
             ->get();
 
@@ -75,6 +76,7 @@ class ComplexMapService
      */
     public function detailForComplex(Complex $complex, User $user): array
     {
+        $complex->loadMissing('client:id,name');
         $counts = $this->counts->forComplexes([$complex->id], $user)[$complex->id];
 
         $terrains = Terrain::query()
@@ -231,6 +233,10 @@ class ComplexMapService
             'location_confirmed_at' => $complex->location_confirmed_at?->toIso8601String(),
             'counts' => $counts,
             'open_requests' => $openRequests,
+            // CLA-897: id and name only, same shape as MaintenanceRequestResource.
+            'client' => $complex->client
+                ? ['id' => $complex->client->id, 'name' => $complex->client->name]
+                : null,
         ];
     }
 
