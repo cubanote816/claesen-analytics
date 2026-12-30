@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Models\LuminaireType;
+use Modules\FieldOps\Support\FieldOpsDateTime;
 
 class ReplaceLuminaireRequest extends FormRequest
 {
@@ -49,7 +50,8 @@ class ReplaceLuminaireRequest extends FormRequest
                 Rule::unique('fo_luminaires', 'serial_number')->ignore($existingClientUuidId),
             ],
             'replacement_reason' => ['required', 'string', 'max:2000'],
-            'maintenance_at' => ['nullable', 'date'],
+            // CLA-896: not in the future beyond a small clock-skew margin (skewed clocks, offline sends).
+            'maintenance_at' => ['nullable', 'date', 'before_or_equal:'.FieldOpsDateTime::latestAcceptable()->toIso8601String()],
             'employee_id' => ['nullable', 'string', 'exists:employees,id'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'root_cause' => ['nullable', 'string', 'max:1000'],
@@ -63,6 +65,7 @@ class ReplaceLuminaireRequest extends FormRequest
     {
         return [
             'serial_number.unique' => __('fieldops::resource.luminaires.replacement.serial_taken'),
+            'maintenance_at.before_or_equal' => __('fieldops::resource.luminaires.validation.maintenance_at_future'),
         ];
     }
 
