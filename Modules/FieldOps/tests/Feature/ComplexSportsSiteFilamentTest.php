@@ -249,8 +249,9 @@ class ComplexSportsSiteFilamentTest extends TestCase
         $complex = Complex::factory()->create();
         $complex->delete();
 
+        // CLA-908 (S14 (8)): the trashed filter is gone; a site deleted before stays in the list, unchanged.
         $this->list()
-            ->filterTable('trashed', 'with')
+            ->assertCanSeeTableRecords([$complex])
             ->assertTableActionHidden('toggleSportsSite', $complex);
     }
 
@@ -345,7 +346,6 @@ class ComplexSportsSiteFilamentTest extends TestCase
         $deleted->delete();
 
         $this->list()
-            ->filterTable('trashed', 'with')
             ->callTableBulkAction('hideInLightAtlas', [$live, $deleted]);
 
         $this->assertFalse($live->fresh()->is_sports_facility);
@@ -432,15 +432,16 @@ class ComplexSportsSiteFilamentTest extends TestCase
 
     // ---------------------------------------------------------------- existing behaviour
 
-    public function test_the_list_keeps_its_view_and_edit_actions_and_the_trashed_filter(): void
+    public function test_the_list_keeps_its_view_and_edit_actions(): void
     {
+        // CLA-908 (S14 (8)): the trashed filter was removed from the Sites page.
         $complex = Complex::factory()->create();
 
-        $this->list()
+        $component = $this->list()
             ->assertTableActionExists('view')
             ->assertTableActionExists('edit')
-            ->assertTableFilterExists('trashed')
             ->assertCanSeeTableRecords([$complex]);
+        $this->assertArrayNotHasKey('trashed', $component->instance()->getTable()->getFilters());
 
         $this->get('/complexes')->assertOk();
     }

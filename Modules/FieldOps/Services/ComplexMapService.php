@@ -247,13 +247,22 @@ class ComplexMapService
      */
     public function openRequestCountsForComplexes(array $complexIds): Collection
     {
-        $pairs = $this->openRequestComplexPairsQuery($complexIds);
+        return $this->openRequestCountsQuery($complexIds)->pluck('c', 'complex_id');
+    }
 
+    /**
+     * Open requests per complex as a grouped query (`complex_id`, `c`). Without ids it covers every complex, so a
+     * list (the Sites page of the backoffice) can LEFT JOIN it and show the count of each row without a query per
+     * row. A request counts once however many links reach the complex.
+     *
+     * @param  array<int, int>|null  $complexIds
+     */
+    public function openRequestCountsQuery(?array $complexIds = null): Builder
+    {
         return DB::query()
-            ->fromSub($pairs, 'pairs')
+            ->fromSub($this->openRequestComplexPairsQuery($complexIds), 'pairs')
             ->groupBy('pairs.complex_id')
-            ->selectRaw('pairs.complex_id as complex_id, count(distinct pairs.request_id) as c')
-            ->pluck('c', 'complex_id');
+            ->selectRaw('pairs.complex_id as complex_id, count(distinct pairs.request_id) as c');
     }
 
     /**
@@ -274,10 +283,14 @@ class ComplexMapService
     }
 
     /**
-     * @param  array<int, int>  $complexIds
+     * @param  array<int, int>|null  $complexIds  null = every complex
      */
-    private function openRequestComplexPairsQuery(array $complexIds): Builder
+    private function openRequestComplexPairsQuery(?array $complexIds): Builder
     {
+        $inComplexes = fn (Builder $query, string $column): Builder => $complexIds === null
+            ? $query->whereNotNull($column)
+            : $query->whereIn($column, $complexIds);
+
         $openRequests = fn (): Builder => DB::table('fo_maintenance_requests as mr')
             ->whereNull('mr.deleted_at')
             ->whereNotIn('mr.status', self::TERMINAL_REQUEST_STATUSES);
@@ -293,14 +306,14 @@ class ComplexMapService
             ->whereNull('s.deleted_at');
 
         $viaLuminaireOwned = $luminaireBase()
-            ->whereIn('s.complex_id', $complexIds)
+            ->tap(fn (Builder $q) => $inComplexes($q, 's.complex_id'))
             ->select('s.complex_id as complex_id', 'mr.id as request_id');
 
         $viaLuminaireLegacy = $luminaireBase()
             ->whereNull('s.complex_id')
             ->join('fo_structure_terrain as st', 'st.structure_id', '=', 's.id')
             ->join('fo_terrains as t', 't.id', '=', 'st.terrain_id')
-            ->whereIn('t.complex_id', $complexIds)
+            ->tap(fn (Builder $q) => $inComplexes($q, 't.complex_id'))
             ->whereNull('t.deleted_at')
             ->select('t.complex_id as complex_id', 'mr.id as request_id');
 
@@ -311,21 +324,21 @@ class ComplexMapService
 
         $viaBoardComplex = $boardBase()
             ->join('fo_complex_electrical_board as ceb', 'ceb.electrical_board_id', '=', 'eb.id')
-            ->whereIn('ceb.complex_id', $complexIds)
+            ->tap(fn (Builder $q) => $inComplexes($q, 'ceb.complex_id'))
             ->select('ceb.complex_id as complex_id', 'mr.id as request_id');
 
         $viaBoardTerrain = $boardBase()
             ->join('fo_electrical_board_terrain as ebt', 'ebt.electrical_board_id', '=', 'eb.id')
             ->join('fo_terrains as t', 't.id', '=', 'ebt.terrain_id')
             ->whereNull('t.deleted_at')
-            ->whereIn('t.complex_id', $complexIds)
+            ->tap(fn (Builder $q) => $inComplexes($q, 't.complex_id'))
             ->select('t.complex_id as complex_id', 'mr.id as request_id');
 
         $viaBoardStructureOwned = $boardBase()
             ->join('fo_electrical_board_structure as ebs', 'ebs.electrical_board_id', '=', 'eb.id')
             ->join('fo_structures as s', 's.id', '=', 'ebs.structure_id')
             ->whereNull('s.deleted_at')
-            ->whereIn('s.complex_id', $complexIds)
+            ->tap(fn (Builder $q) => $inComplexes($q, 's.complex_id'))
             ->select('s.complex_id as complex_id', 'mr.id as request_id');
 
         $viaBoardStructureLegacy = $boardBase()
@@ -336,7 +349,7 @@ class ComplexMapService
             ->join('fo_structure_terrain as st', 'st.structure_id', '=', 's.id')
             ->join('fo_terrains as t', 't.id', '=', 'st.terrain_id')
             ->whereNull('t.deleted_at')
-            ->whereIn('t.complex_id', $complexIds)
+            ->tap(fn (Builder $q) => $inComplexes($q, 't.complex_id'))
             ->select('t.complex_id as complex_id', 'mr.id as request_id');
 
         return $viaLuminaireOwned

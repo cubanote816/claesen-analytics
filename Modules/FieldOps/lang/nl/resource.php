@@ -42,6 +42,9 @@ return [
             'location_confirmed' => 'Locatiestatus',
             'terrains_count' => 'Terreinen',
             'is_sports_facility' => 'Sportcomplex',
+            'location' => 'Locatie',
+            'equipment' => 'Uitrusting',
+            'open_requests' => 'Openstaande meldingen',
         ],
         'status' => [
             'location_confirmed' => 'Locatie bevestigd',
@@ -55,10 +58,34 @@ return [
                 'sports' => 'Sportcomplexen',
                 'hidden' => 'Verborgen in LightAtlas',
             ],
+            'client' => 'Klant',
+            'equipment' => [
+                'label' => 'Uitrusting',
+                'with' => 'Met uitrusting',
+                'without' => 'Zonder uitrusting',
+            ],
+            'open_requests' => [
+                'label' => 'Meldingen',
+                'with' => 'Met openstaande meldingen',
+                'without' => 'Zonder openstaande meldingen',
+            ],
         ],
+        'location_state' => [
+            'confirmed' => 'Bevestigd',
+            'approximate' => 'Geschatte locatie',
+            'to_locate' => 'Te lokaliseren',
+        ],
+        'equipment' => [
+            'fields' => '{1} :count Terrein|[2,*] :count Terreinen',
+            'poles' => '{1} :count Mast|[2,*] :count Masten',
+            'electrical_boards' => '{1} :count Elektrische kast|[2,*] :count Elektrische kasten',
+            'none' => 'Nog niets geregistreerd',
+        ],
+        'search_placeholder' => 'Naam, klant of stad',
         'actions' => [
             'hide' => 'Verberg in LightAtlas',
             'show' => 'Toon in LightAtlas',
+            'open' => 'Openen',
         ],
         'sports_site' => [
             'hide_heading' => 'Verbergen in LightAtlas?',
