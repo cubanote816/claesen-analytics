@@ -24,6 +24,8 @@ use Modules\Performance\Models\Mirror\MirrorWorkdoc;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Intelligence\Models\MirrorRelationGroup;
+use Modules\Intelligence\Models\MirrorRelationGroupMember;
 use Modules\Intelligence\Models\MirrorSyncRun;
 
 class SyncMirrorDataService
@@ -53,6 +55,7 @@ class SyncMirrorDataService
         try {
             $this->syncProjects($fullHistory);
             $this->syncRelations();
+            $this->syncRelationGroups();
             $this->syncRelationDeliveries();
             $this->syncEmployees();
             $this->syncLaborTypes();
@@ -172,6 +175,8 @@ class SyncMirrorDataService
                         'name'                 => trim($project->name),
                         'descr'                => isset($project->descr) ? trim($project->descr) : null,
                         'relation_id'          => $project->relation_id,
+                        'project_address_seq_nr' => $project->project_address_seq_nr ?? null,
+                        'customer_type'        => $project->customer_type ?? null,
                         'category'             => $category,
                         'zipcode'              => trim($relation?->zipcode ?? ''),
                         'city'                 => trim($relation?->city ?? ''),
@@ -452,6 +457,62 @@ class SyncMirrorDataService
                 );
             }
         });
+    }
+
+    /**
+     * CLA-910 — mirror CAFCA's client groups (`relation_groups`) and which
+     * client is in which group (`relation_group`). READ-ONLY on the ERP: only
+     * SELECTs are sent to `sqlsrv`; the only writes go to the local mirror.
+     *
+     * Unlike the upsert-only tables above, both tables are REPLACED as a whole,
+     * so a group or membership removed in the ERP disappears from the mirror.
+     * The ERP is read completely first and the mirror is only touched once both
+     * reads succeeded, inside one transaction: a failed read leaves the previous
+     * content in place.
+     */
+    public function syncRelationGroups(): void
+    {
+        $erp = DB::connection('sqlsrv');
+
+        $groups = $erp->table('relation_groups')->orderBy('id')->get()
+            ->map(fn ($group) => [
+                'id'       => (int) $group->id,
+                'descr_l1' => $group->descr_l1 !== null ? trim($group->descr_l1) : null,
+                'descr_l2' => $group->descr_l2 !== null ? trim($group->descr_l2) : null,
+            ])
+            ->keyBy('id');
+
+        $members = $erp->table('relation_group')->orderBy('relation_id')->orderBy('group_id')->get()
+            ->map(fn ($member) => [
+                'relation_id' => (int) $member->relation_id,
+                'group_id'    => (int) $member->group_id,
+            ])
+            ->unique(fn (array $member) => $member['relation_id'] . ':' . $member['group_id'])
+            ->values();
+
+        $now = now();
+
+        DB::transaction(function () use ($groups, $members, $now) {
+            MirrorRelationGroupMember::query()->delete();
+            MirrorRelationGroup::query()->delete();
+
+            foreach ($groups->values()->chunk(500) as $chunk) {
+                MirrorRelationGroup::insert(
+                    $chunk->map(fn (array $group) => $group + ['created_at' => $now, 'updated_at' => $now])->all()
+                );
+            }
+
+            foreach ($members->chunk(500) as $chunk) {
+                MirrorRelationGroupMember::insert(
+                    $chunk->map(fn (array $member) => $member + ['created_at' => $now, 'updated_at' => $now])->all()
+                );
+            }
+        });
+
+        Log::info('SyncMirrorDataService: relation_groups sync completed.', [
+            'groups'  => $groups->count(),
+            'members' => $members->count(),
+        ]);
     }
 
     /**
