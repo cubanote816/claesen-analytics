@@ -155,10 +155,10 @@ class CandidateResource extends Resource
                     ->formatStateUsing(fn ($state): ?string => StockResource::formatQuantity($state))
                     ->placeholder(__('magazijn.stock.not_counted'))
                     ->alignEnd()
-                    // the LATEST count (highest id), not the biggest or the oldest; a counted 0 is a value
+                    // the LATEST count (highest id, not voided), not the biggest or the oldest; a counted 0 is a value
                     ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::nullsLast(
                         $query,
-                        CandidateCount::query()->select('quantity')->whereColumn('magazijn_candidate_counts.candidate_id', 'magazijn_candidates.id')->orderByDesc('magazijn_candidate_counts.id')->limit(1),
+                        CandidateCount::query()->select('quantity')->whereColumn('magazijn_candidate_counts.candidate_id', 'magazijn_candidates.id')->whereNull('magazijn_candidate_counts.voided_at')->orderByDesc('magazijn_candidate_counts.id')->limit(1),
                         $direction,
                     )),
                 TextColumn::make('location')

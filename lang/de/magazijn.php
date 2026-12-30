@@ -306,6 +306,7 @@ return [
         'counts' => [
             'heading' => 'Zählungen dieses Produkts',
             'moved' => 'In den Artikel verschoben',
+            'voided' => 'Ungültig',
         ],
         'actions' => [
             'mark_existing' => 'Ist bestehender Artikel',
@@ -313,6 +314,8 @@ return [
             'mark_created_in_cafca' => 'In CAFCA angelegt',
             'reject' => 'Ablehnen',
             'reject_submit' => 'Ablehnen',
+            'void_count' => 'Zählung ungültig machen',
+            'void_count_submit' => 'Ungültig machen',
             'export' => 'Nach Excel exportieren',
             'refresh_suggestions' => 'Vorschläge aktualisieren',
         ],
@@ -320,6 +323,7 @@ return [
             'mark_existing_description' => 'Wählen Sie den bestehenden Artikel. Die letzte Zählung dieses Produkts wird zur Zählung des Artikels, außer er wurde schon gezählt.',
             'created_description' => 'Bestätigen Sie, dass Sie dieses Produkt in CAFCA angelegt haben. Die nächste Synchronisierung bringt den Artikel mit.',
             'reject_description' => 'Das Produkt wird nicht in CAFCA angelegt. Der Grund bleibt gespeichert.',
+            'void_description' => 'Die Zählung bleibt durchgestrichen mit dem Grund in der Historie. Sie gilt nicht mehr als letzte Zählung.',
         ],
         'notifications' => [
             'existing_title' => 'Mit dem bestehenden Artikel verknüpft',
@@ -327,6 +331,7 @@ return [
             'product_already_counted' => 'Der Artikel war schon gezählt: diese Zählung bleibt unverändert, die Zählung des neuen Produkts bleibt in seinem Verlauf.',
             'created_title' => 'Als in CAFCA angelegt markiert',
             'rejected_title' => 'Abgelehnt',
+            'voided_title' => 'Zählung ungültig gemacht',
             'suggestions_title' => 'Vorschläge für :count Produkte aktualisiert',
         ],
     ],

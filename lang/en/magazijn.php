@@ -306,6 +306,7 @@ return [
         'counts' => [
             'heading' => 'Counts of this product',
             'moved' => 'Moved to the article',
+            'voided' => 'Voided',
         ],
         'actions' => [
             'mark_existing' => 'Is existing article',
@@ -313,6 +314,8 @@ return [
             'mark_created_in_cafca' => 'Created in CAFCA',
             'reject' => 'Reject',
             'reject_submit' => 'Reject',
+            'void_count' => 'Void count',
+            'void_count_submit' => 'Void',
             'export' => 'Export to Excel',
             'refresh_suggestions' => 'Refresh suggestions',
         ],
@@ -320,6 +323,7 @@ return [
             'mark_existing_description' => 'Choose the existing article. The latest count of this product becomes the count of the article, unless it was already counted.',
             'created_description' => 'Confirm that you created this product in CAFCA. The next sync brings the article.',
             'reject_description' => 'The product will not be created in CAFCA. The reason is kept.',
+            'void_description' => 'The count stays in the history, struck through, with the reason. It no longer counts as the latest count.',
         ],
         'notifications' => [
             'existing_title' => 'Linked to the existing article',
@@ -327,6 +331,7 @@ return [
             'product_already_counted' => 'The article was already counted: that count is unchanged and the count of the new product stays in its history.',
             'created_title' => 'Marked as created in CAFCA',
             'rejected_title' => 'Rejected',
+            'voided_title' => 'Count voided',
             'suggestions_title' => 'Suggestions refreshed for :count products',
         ],
     ],
