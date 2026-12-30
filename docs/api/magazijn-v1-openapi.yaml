@@ -741,9 +741,10 @@ paths:
               schema: { $ref: "#/components/schemas/CafcaWrite" }
   /candidates/suggest:
     post:
-      summary: 'Is het een van deze: existing articles and pending candidates that look like a reported product (MAG-11; rate limit 60/min)'
+      summary: 'Is het een van deze: existing articles and candidates that look like a reported product (MAG-11, MAG-32; rate limit 60/min)'
       description: >-
-        Searches the CAFCA mirror (active products) and the pending candidates by EAN (UPC-A and EAN-13 are the same
+        Searches the CAFCA mirror (active products) and the candidates that are `pending` or `created_in_cafca` (MAG-32;
+        never `existing`, `rejected` or `duplicate`; a candidate suggestion carries its `status`) by EAN (UPC-A and EAN-13 are the same
         code), normalised reference (upper case, no spaces, dashes or dots), supplier reference (CAFCA `stock.supp_ref`)
         and name similarity (numbers and measures weigh more; "4x16" is not "4x10"). Strong matches (EAN, reference,
         supplier reference) have confidence 0.85 or more; a similar name is `weak` (at most 0.7); the same name with
@@ -847,7 +848,9 @@ paths:
   /candidates:
     get:
       summary: Products that are not in CAFCA yet, newest first (MAG-11; 30 per page; rate limit 120/min)
-      description: Every candidate, whoever reported it, so a duplicate can be seen.
+      description: >-
+        Every candidate, whoever reported it, so a duplicate can be seen. `latest_count` is the latest count that is not
+        voided (MAG-32); a voided count is kept in the office history but never shown here.
       parameters:
         - name: search
           in: query
@@ -855,7 +858,7 @@ paths:
           schema: { type: string, maxLength: 100 }
         - name: status
           in: query
-          schema: { type: string, enum: [pending, existing, created_in_cafca, rejected] }
+          schema: { type: string, enum: [pending, existing, created_in_cafca, rejected, duplicate] }
         - name: page
           in: query
           schema: { type: integer, minimum: 1 }
@@ -882,8 +885,13 @@ paths:
       description: >-
         Creates a pending candidate under the signed-in user. Only `description` and `client_uuid` are required.
         A `quantity` records the first count. Idempotent per `client_uuid`: repeating it (same user) returns the
-        candidate with 200 and records nothing again; a `client_uuid` used by another user is a bare 409.
-        CAFCA is never written. Needs the X-XSRF-TOKEN header.
+        candidate with 200 and records nothing again; a `client_uuid` used by another user is a bare 409. That check
+        runs first. MAG-32: unless `force` is true, when the same reporter (for a guest: the same chosen CAFCA user)
+        has a `pending` or `created_in_cafca` candidate from the last 10 minutes with the same normalised barcode,
+        supplier reference or description (empty values never match), nothing is created or counted and the answer is
+        200 with that candidate (the most recent one) and `repeated: true`. Every other answer carries `repeated: false`.
+        Another user, an older candidate, an `existing`, `rejected` or `duplicate` candidate, or `force: true` create
+        the report as usual (201). CAFCA is never written. Needs the X-XSRF-TOKEN header.
       requestBody:
         required: true
         content:
@@ -901,18 +909,22 @@ paths:
                 warehouse: { type: string, maxLength: 50, nullable: true }
                 position: { type: string, maxLength: 100, nullable: true }
                 quantity: { type: number, minimum: 0, maximum: 999999, nullable: true, description: "Up to 3 decimals; records the first count." }
+                force: { type: boolean, nullable: true, description: "MAG-32: report it as a new product even though the same reporter reported the same article in the last 10 minutes. Default false." }
             example: { client_uuid: "0b6f3f1c-5b1a-4c55-9d6e-2f6a5d3c9b11", description: "Spot buiten 20W zwart", barcode: "5400000000099", brand: "Lumtec", supplier_reference: "SP-20-B", unit: "st", warehouse: "Magazijn", position: "C-04-2", quantity: 8 }
       responses:
         "200":
-          description: Retry of a report that was already saved; nothing duplicated.
+          description: >-
+            Nothing was created. `repeated: false`: retry of a report that was already saved (same `client_uuid`, same
+            user). `repeated: true` (MAG-32): the same reporter reported the same article less than 10 minutes ago;
+            this is that existing candidate (use `force: true` to report it as new anyway).
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Candidate" }
+              schema: { $ref: "#/components/schemas/CandidateReport" }
         "201":
-          description: Candidate created.
+          description: "Candidate created (`repeated: false`)."
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Candidate" }
+              schema: { $ref: "#/components/schemas/CandidateReport" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409":
@@ -1501,11 +1513,12 @@ components:
       type: object
       required: [type, id, label, reference, barcode, confidence, strength, reason]
       properties:
-        type: { type: string, enum: [product, candidate], description: "`product` = an article of the CAFCA mirror (count it with /products/{id}/counts); `candidate` = a pending candidate (count it with /candidates/{id}/counts)." }
+        type: { type: string, enum: [product, candidate], description: "`product` = an article of the CAFCA mirror (count it with /products/{id}/counts); `candidate` = a candidate that is `pending` (count it with /candidates/{id}/counts) or `created_in_cafca` (MAG-32: waiting for the sync; it cannot be counted, open it)." }
         id: { type: integer }
         label: { type: string, description: "The article name or the candidate description." }
         reference: { type: string, nullable: true, description: "The CAFCA reference of a product, the supplier reference of a candidate." }
         barcode: { type: string, nullable: true }
+        status: { type: string, enum: [pending, created_in_cafca], description: "MAG-32: only on `type: candidate`; absent on a product." }
         confidence: { type: number, minimum: 0, maximum: 1 }
         strength: { type: string, enum: [strong, weak, family] }
         reason: { type: string, enum: [ean, reference, supplier_reference, name, same_family] }
@@ -1521,7 +1534,7 @@ components:
         unit: { type: string, nullable: true }
         warehouse: { type: string, nullable: true }
         position: { type: string, nullable: true }
-        status: { type: string, enum: [pending, existing, created_in_cafca, rejected] }
+        status: { type: string, enum: [pending, existing, created_in_cafca, rejected, duplicate], description: "`duplicate` (MAG-32): the office closed it as a duplicate of another candidate." }
         reason: { type: string, nullable: true, description: "The reason of a rejection." }
         source: { type: string, enum: [app, inventaris_2025, inventaris_2026] }
         matched_product:
@@ -1536,6 +1549,7 @@ components:
         latest_count:
           type: object
           nullable: true
+          description: "The latest count that is not voided (MAG-32); null when there is none."
           properties:
             quantity: { type: number }
             note: { type: string, nullable: true }
@@ -1561,6 +1575,14 @@ components:
             reason: { type: string }
             confidence: { type: number }
         created_at: { type: string, format: date-time }
+    CandidateReport:
+      description: "The answer of `POST /candidates` (MAG-32): a Candidate plus `repeated`."
+      allOf:
+        - $ref: "#/components/schemas/Candidate"
+        - type: object
+          required: [repeated]
+          properties:
+            repeated: { type: boolean, description: "True only with status 200 when the same reporter reported the same article within the last 10 minutes and no `force`: this is that existing candidate and nothing was created." }
     StockChanged:
       type: object
       required: [error, product]
