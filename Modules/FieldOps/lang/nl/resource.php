@@ -81,6 +81,11 @@ return [
             'electrical_boards' => '{1} :count Elektrische kast|[2,*] :count Elektrische kasten',
             'none' => 'Nog niets geregistreerd',
         ],
+        'tabs' => [
+            'all' => 'Alle',
+            'location_to_check' => 'Locatie controleren',
+            'hidden' => 'Verborgen in LightAtlas',
+        ],
         'search_placeholder' => 'Naam, klant of stad',
         'actions' => [
             'hide' => 'Verberg in LightAtlas',

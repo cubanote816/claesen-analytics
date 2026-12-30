@@ -81,6 +81,11 @@ return [
             'electrical_boards' => '{1} :count Schaltschrank|[2,*] :count Schaltschränke',
             'none' => 'Noch nichts erfasst',
         ],
+        'tabs' => [
+            'all' => 'Alle',
+            'location_to_check' => 'Position prüfen',
+            'hidden' => 'In LightAtlas ausgeblendet',
+        ],
         'search_placeholder' => 'Name, Kunde oder Ort',
         'actions' => [
             'hide' => 'In LightAtlas ausblenden',
