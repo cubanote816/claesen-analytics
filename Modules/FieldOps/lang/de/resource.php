@@ -41,10 +41,39 @@ return [
             'zoom' => 'Zoomstufe',
             'location_confirmed' => 'Standortstatus',
             'terrains_count' => 'Spielfelder',
+            'is_sports_facility' => 'Sportanlage',
         ],
         'status' => [
             'location_confirmed' => 'Standort bestätigt',
             'location_unconfirmed' => 'Standort nicht bestätigt',
+            'hidden_in_lightatlas' => 'In LightAtlas ausgeblendet',
+        ],
+        'filters' => [
+            'sports_site' => [
+                'label' => 'Sportanlage',
+                'all' => 'Alle',
+                'sports' => 'Sportanlagen',
+                'hidden' => 'In LightAtlas ausgeblendet',
+            ],
+        ],
+        'actions' => [
+            'hide' => 'In LightAtlas ausblenden',
+            'show' => 'In LightAtlas einblenden',
+        ],
+        'sports_site' => [
+            'hide_heading' => 'In LightAtlas ausblenden?',
+            'impact_single' => 'Diese Anlage hat :items. Nichts wird gelöscht: Wenn Sie sie in LightAtlas wieder einblenden, ist alles wie zuvor da.',
+            'impact_bulk' => 'Diese :count Anlagen haben zusammen :items. Nichts wird gelöscht: Wenn Sie sie in LightAtlas wieder einblenden, ist alles wie zuvor da.',
+            'hide_plain' => '{0} Keine Anlage ändert sich.|{1} :count Anlage wird in LightAtlas nicht mehr angezeigt.|[2,*] :count Anlagen werden in LightAtlas nicht mehr angezeigt.',
+            'counts' => [
+                'fields' => '{1} :count Platz|[2,*] :count Plätze',
+                'poles' => '{1} :count Mast|[2,*] :count Masten',
+                'electrical_boards' => '{1} :count Schaltschrank|[2,*] :count Schaltschränke',
+                'open_requests' => '{1} :count offene Meldung|[2,*] :count offene Meldungen',
+                'open_work_orders' => '{1} :count offener Arbeitsauftrag|[2,*] :count offene Arbeitsaufträge',
+            ],
+            'hidden_notification' => '{0} Keine Anlage zum Ausblenden.|{1} :count Anlage in LightAtlas ausgeblendet.|[2,*] :count Anlagen in LightAtlas ausgeblendet.',
+            'shown_notification' => '{0} Keine Anlage zum Einblenden.|{1} :count Anlage in LightAtlas eingeblendet.|[2,*] :count Anlagen in LightAtlas eingeblendet.',
         ],
     ],
 
