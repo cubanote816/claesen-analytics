@@ -197,7 +197,10 @@ class StructureResource extends Resource
                         ->hiddenLabel()
                         ->dehydrated(false)
                         ->view('fieldops::filament.forms.structure-location-picker')
-                        ->viewData([
+                        ->viewData(fn ($livewire): array => [
+                            // Unique per page load: the Livewire component id is regenerated on every mount
+                            // (and stays stable across the component's own requests).
+                            'storageNonce' => $livewire->getId(),
                             'terrainLabel' => $locationDefaults['terrain_label'],
                             'defaultLat' => $locationDefaults['lat'],
                             'defaultLng' => $locationDefaults['lng'],
