@@ -190,7 +190,7 @@ class CandidateApiTest extends TestCase
     {
         $uuid = (string) Str::uuid();
         $a = $this->report()->json('id');
-        $b = $this->report()->json('id');
+        $b = $this->report(['force' => true])->json('id'); // MAG-32: the same description within 10 minutes is braked unless forced
         $this->actingAs($this->user)->postJson("/api/v1/magazijn/candidates/$a/counts", ['quantity' => 1, 'client_uuid' => $uuid])->assertCreated();
 
         $this->actingAs($this->user)->postJson("/api/v1/magazijn/candidates/$b/counts", ['quantity' => 1, 'client_uuid' => $uuid])->assertStatus(409);
