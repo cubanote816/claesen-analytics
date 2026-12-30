@@ -17,6 +17,7 @@ use Modules\FieldOps\Services\FieldOpsTenantService;
 use Modules\FieldOps\Support\ElectricalBoardPinCatalog;
 use Modules\FieldOps\Support\StructurePinCatalog;
 use Modules\FieldOps\Support\TerrainPinCatalog;
+use Modules\FieldOps\Support\TranslatedName;
 
 /**
  * Read model for the external client portal.
@@ -81,7 +82,7 @@ class ClientPortalInfrastructureController extends Controller
     {
         return [
             'id' => $terrain->id,
-            'name' => $terrain->getTranslation('name', $locale, true),
+            'name' => TranslatedName::of($terrain, 'name', $locale) ?? '',
             'type' => $terrain->terrainType?->getTranslation('type', $locale, true),
             'pin' => [
                 'code' => $terrain->terrainType?->code,
