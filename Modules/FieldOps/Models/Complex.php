@@ -3,6 +3,7 @@
 namespace Modules\FieldOps\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Core\Models\User;
@@ -37,17 +38,41 @@ class Complex extends Model implements HasMedia
         'location_confirmed_at',
     ];
 
+    /** CLA-906: visible by default. The flag is NOT in $fillable on purpose: only ComplexSportsFacilityService writes it. */
+    protected $attributes = [
+        'is_sports_facility' => true,
+    ];
+
     protected $casts = [
         'lat' => 'float',
         'lng' => 'float',
         'zoom' => 'float',
         'location_confirmed_at' => 'datetime',
+        'is_sports_facility' => 'boolean',
+        'sports_facility_decided_at' => 'datetime',
         'version' => 'integer',
     ];
 
     protected static function newFactory(): ComplexFactory
     {
         return ComplexFactory::new();
+    }
+
+    /**
+     * Local scope (not global): only the endpoints that must hide non-sports complexes call it.
+     * Tenant scope, writes, idempotent retries and the client portal never do.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeSportsFacilities(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('is_sports_facility'), true);
+    }
+
+    public function sportsFacilityDecidedBy()
+    {
+        return $this->belongsTo(User::class, 'sports_facility_decided_by_user_id');
     }
 
     public function createdBy()

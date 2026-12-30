@@ -7,6 +7,7 @@ use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Modules\FieldOps\Filament\Resources\ComplexResource;
+use Modules\FieldOps\Filament\Resources\Complexes\Support\SportsSiteActions;
 
 class ViewComplex extends ViewRecord
 {
@@ -29,6 +30,7 @@ class ViewComplex extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            SportsSiteActions::toggle(),
             EditAction::make(),
         ];
     }
