@@ -618,12 +618,14 @@ php artisan magazijn:import-inventaris /ruta/Inventaris.xlsx --archive=2025 --co
 
 ```bash
 php artisan intelligence:sync-mirror
+php artisan intelligence:sync-mirror --projects   # CLA-910: todos los proyectos (activos e inactivos) + grupos de clientes, nada más
 ```
 
 **Notas:**
 - Solo lee de SQL Server (nunca escribe)
 - Escribe en tablas `mirror_*` en MySQL
 - Programado periódicamente (frecuencia según config)
+- La corrida programada solo copia los proyectos activos. `--projects` copia también los inactivos y los grupos de clientes (`intelligence_mirror_relation_groups` / `_members`), que es lo que necesita `fieldops:classify-sports-facilities`, sin la carga de `--full` (horas, facturas, costos, materiales y ofertas de todo el historial). En producción, solo con GO del propietario.
 
 ---
 
