@@ -361,6 +361,8 @@ Roadmap maestro del programa de mantenimiento y Claesen-Client: `docs/ai/fieldop
 - Las invitaciones de contacto normalizan el email, rechazan cuentas internas, almacenan solo el hash SHA-256 del código one-time y aplican capacidades en `fo_client_user`.
 - Claesen-Client es la Fase 4 del roadmap maestro. CLA-275 puede avanzar en modo `mock`, pero ninguna integración API se inicia antes de la aprobación visual del mockup y debe usar contratos tenant-safe del backend.
 
+- **Clasificador de complejos deportivos (CLA-911, solo simulación):** `ComplexSportsSignalClassifier::classify()` devuelve por complejo un grupo A–G (`SportsSignalGroup`), un código de motivo y el método de enlace (`address_seq` → `address_text` → `single_complex` → `none`). Lee **solo tablas locales** (`fo_complexes`, `fo_clients`, espejo `intelligence_mirror_projects` y `intelligence_mirror_relation_group_members`): nunca consulta `sqlsrv`, nunca escribe y **nunca usa el nombre del complejo**. Señales: `project.type` 4/5 = deporte, **0 = sin clasificar** (no «Industrie»), `customer_type` 2 ≈ club (hace falta **mayoría** estricta de los proyectos con tipo conocido, no uno solo), grupos de cliente 102–106 = club. Marca propuesta: A, B, D confirmadas; C, E «Por revisar» (jamás se ocultan solas); F, G deportivas por defecto. `fieldops:classify-sports-facilities` solo imprime (sin `--apply` hasta CLA-912); detalle en `commands-runbook.md`.
+
 ### Archivos clave
 
 ```
