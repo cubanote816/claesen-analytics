@@ -51,6 +51,7 @@ class ComplexMapService
     {
         $complexes = $this->tenants
             ->scopeForUser(Complex::query(), $user, Complex::class)
+            ->sportsFacilities()
             ->select(['id', 'client_id', 'name', 'city', 'country_code', 'lat', 'lng', 'location_confirmed_at', 'version'])
             ->with('client:id,name')
             ->orderBy('name')
@@ -244,7 +245,7 @@ class ComplexMapService
      * @param  array<int, int>  $complexIds
      * @return Collection<int, int>
      */
-    private function openRequestCountsForComplexes(array $complexIds): Collection
+    public function openRequestCountsForComplexes(array $complexIds): Collection
     {
         $pairs = $this->openRequestComplexPairsQuery($complexIds);
 
