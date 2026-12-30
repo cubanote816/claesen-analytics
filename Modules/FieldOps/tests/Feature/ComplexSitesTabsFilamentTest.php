@@ -23,7 +23,8 @@ use Tests\TestCase;
 
 /**
  * CLA-909 (022 part C, PR7): tabs of the Sites list. S14 (6): «Location to check» = Approximate + To locate;
- * S14 (7): «All» includes the hidden sites. «To review» waits for CLA-912 (review reason) and is not here yet.
+ * S14 (7): «All» includes the hidden sites. «To review» (CLA-912: review reason and no manual decision) is covered in
+ * ComplexSportsReviewFilamentTest; here it is only counted among the tabs.
  * The badges come from one aggregate query; the tabs narrow the same list that search and filters narrow.
  */
 class ComplexSitesTabsFilamentTest extends TestCase
@@ -107,19 +108,17 @@ class ComplexSitesTabsFilamentTest extends TestCase
 
     // ---------------------------------------------------------------- the tabs
 
-    public function test_the_page_has_the_tabs_all_location_to_check_and_hidden_in_that_order(): void
+    public function test_the_page_has_the_tabs_all_to_review_location_to_check_and_hidden_in_that_order(): void
     {
         $component = $this->list()->assertSuccessful();
 
         $tabs = $component->instance()->getCachedTabs();
-        $this->assertSame(['all', 'location_to_check', 'hidden'], array_keys($tabs));
+        $this->assertSame(['all', 'to_review', 'location_to_check', 'hidden'], array_keys($tabs));
         $this->assertSame('all', $component->get('activeTab'));
         $this->assertSame(
-            ['All', 'Location to check', 'Hidden in LightAtlas'],
+            ['All', 'To review', 'Location to check', 'Hidden in LightAtlas'],
             collect($tabs)->map(fn ($tab) => $tab->getLabel())->values()->all(),
         );
-        // «To review» depends on the review reason (CLA-912): not offered yet.
-        $this->assertArrayNotHasKey('to_review', $tabs);
         $component->assertSee('Location to check');
     }
 
@@ -207,7 +206,7 @@ class ComplexSitesTabsFilamentTest extends TestCase
         $shown = $this->confirmed();
         $hidden = $this->confirmed(['is_sports_facility' => false]);
 
-        $this->list('to_review')->assertSuccessful()->assertCanSeeTableRecords([$shown, $hidden]);
+        $this->list('no_such_tab')->assertSuccessful()->assertCanSeeTableRecords([$shown, $hidden]);
     }
 
     public function test_a_tab_can_be_opened_from_the_url(): void
@@ -233,12 +232,12 @@ class ComplexSitesTabsFilamentTest extends TestCase
         $this->confirmed();
 
         // All 7 (hidden ones included); to check = 2 shown + 2 hidden; hidden = 3.
-        $this->assertSame(['all' => 7, 'location_to_check' => 4, 'hidden' => 3], $this->badges($this->list()));
+        $this->assertSame(['all' => 7, 'to_review' => 0, 'location_to_check' => 4, 'hidden' => 3], $this->badges($this->list()));
     }
 
     public function test_the_badges_are_zero_when_there_are_no_sites(): void
     {
-        $this->assertSame(['all' => 0, 'location_to_check' => 0, 'hidden' => 0], $this->badges($this->list()));
+        $this->assertSame(['all' => 0, 'to_review' => 0, 'location_to_check' => 0, 'hidden' => 0], $this->badges($this->list()));
     }
 
     public function test_the_badges_match_what_each_tab_lists(): void
@@ -261,7 +260,7 @@ class ComplexSitesTabsFilamentTest extends TestCase
         $this->confirmed();
 
         // A site deleted before still appears in the list, so it counts too.
-        $this->assertSame(['all' => 2, 'location_to_check' => 1, 'hidden' => 1], $this->badges($this->list()));
+        $this->assertSame(['all' => 2, 'to_review' => 0, 'location_to_check' => 1, 'hidden' => 1], $this->badges($this->list()));
     }
 
     public function test_the_badges_do_not_follow_the_search_or_the_filters(): void
@@ -273,7 +272,7 @@ class ComplexSitesTabsFilamentTest extends TestCase
 
         $component = $this->list()->searchTable('Bocholt')->filterTable('client_id', $client->id);
 
-        $this->assertSame(['all' => 3, 'location_to_check' => 2, 'hidden' => 1], $this->badges($component));
+        $this->assertSame(['all' => 3, 'to_review' => 0, 'location_to_check' => 2, 'hidden' => 1], $this->badges($component));
     }
 
     public function test_the_badges_come_from_one_aggregate_query(): void
@@ -287,8 +286,8 @@ class ComplexSitesTabsFilamentTest extends TestCase
         $tabs = $page->getTabs();
         $queries = DB::getQueryLog();
 
-        $this->assertCount(3, $tabs);
-        $this->assertCount(1, $queries, 'the three badges must come from one query: '.json_encode(array_column($queries, 'query')));
+        $this->assertCount(4, $tabs);
+        $this->assertCount(1, $queries, 'the four badges must come from one query: '.json_encode(array_column($queries, 'query')));
         $this->assertStringContainsString('fo_complexes', $queries[0]['query']);
     }
 
@@ -297,7 +296,9 @@ class ComplexSitesTabsFilamentTest extends TestCase
         $client = FoClient::factory()->create();
         $build = function (int $count) use ($client): void {
             foreach (range(1, $count) as $i) {
-                $this->approximate(['client_id' => $client->id, 'is_sports_facility' => $i % 2 === 0]);
+                $site = $this->approximate(['client_id' => $client->id, 'is_sports_facility' => $i % 2 === 0]);
+                // Every site is also «To review», so that tab is not an empty list (an empty list costs fewer queries).
+                DB::table('fo_complexes')->where('id', $site->id)->update(['sports_facility_review_reason' => 'client_only_non_sports_projects']);
             }
         };
 
@@ -311,14 +312,14 @@ class ComplexSitesTabsFilamentTest extends TestCase
         DB::enableQueryLog();
         $build(10);
         $queries('all'); // warm-up: permission and config caches
-        $ten = ['all' => $queries('all'), 'location_to_check' => $queries('location_to_check'), 'hidden' => $queries('hidden')];
+        $ten = ['all' => $queries('all'), 'to_review' => $queries('to_review'), 'location_to_check' => $queries('location_to_check'), 'hidden' => $queries('hidden')];
 
         $build(40);
         $this->assertSame(50, Complex::query()->count());
-        $fifty = ['all' => $queries('all'), 'location_to_check' => $queries('location_to_check'), 'hidden' => $queries('hidden')];
+        $fifty = ['all' => $queries('all'), 'to_review' => $queries('to_review'), 'location_to_check' => $queries('location_to_check'), 'hidden' => $queries('hidden')];
 
         $this->assertSame($ten, $fifty, 'the page must not run a query per row, with or without a tab');
-        // A tab only adds a condition to the list query: the three tabs cost the same.
+        // A tab only adds a condition to the list query: the four tabs cost the same.
         $this->assertSame(1, count(array_unique($fifty)), 'a tab must not add queries: '.json_encode($fifty));
     }
 
@@ -411,7 +412,7 @@ class ComplexSitesTabsFilamentTest extends TestCase
 
         $this->assertFalse($site->fresh()->is_sports_facility);
         $this->assertSame([$site->id], $this->ids('hidden'));
-        $this->assertSame(['all' => 1, 'location_to_check' => 0, 'hidden' => 1], $this->badges($this->list()));
+        $this->assertSame(['all' => 1, 'to_review' => 0, 'location_to_check' => 0, 'hidden' => 1], $this->badges($this->list()));
         $this->assertNotNull($component);
     }
 
@@ -457,7 +458,7 @@ class ComplexSitesTabsFilamentTest extends TestCase
 
     public function test_the_tab_texts_exist_in_en_nl_fr_and_de(): void
     {
-        foreach (['tabs.all', 'tabs.location_to_check', 'tabs.hidden'] as $key) {
+        foreach (['tabs.all', 'tabs.to_review', 'tabs.location_to_check', 'tabs.hidden'] as $key) {
             $full = "fieldops::resource.complexes.{$key}";
             foreach (['en', 'nl', 'fr', 'de'] as $locale) {
                 $this->assertTrue(Lang::has($full, $locale, false), "{$full} is missing in {$locale}");

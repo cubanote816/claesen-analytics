@@ -834,27 +834,34 @@ php artisan fieldops:check-request-alerts
 - Programado cada hora con `withoutOverlapping()` desde `FieldOpsServiceProvider`, junto a `fieldops:generate-maintenance-work-orders`.
 - Ver el runbook operacional completo (qué hacer con cada tipo de alerta) en `docs/ai/production-readiness.md`, sección "Claesen-Client".
 
-### `fieldops:classify-sports-facilities` (SOLO simulación, CLA-911)
+### `fieldops:classify-sports-facilities` (simulación por defecto, `--apply` guarda grupo y motivo, CLA-911 / CLA-912)
 
-**Función:** Propone para cada complejo un grupo **A–G** con un código de motivo y cómo se enlazó, a partir del espejo del ERP. **Es siempre una simulación: no escribe nada** (`fo_complexes` no cambia) y no consulta el ERP (`sqlsrv`); lee solo `fo_complexes`, `fo_clients`, `intelligence_mirror_projects` y `intelligence_mirror_relation_group_members`. No tiene `--apply` (llega con CLA-912).
+**Función:** Propone para cada complejo un grupo **A–G** con un código de motivo y cómo se enlazó, a partir del espejo del ERP. **Sin `--apply` es una simulación: no escribe nada.** No consulta el ERP (`sqlsrv`); lee solo `fo_complexes`, `fo_clients`, `intelligence_mirror_projects` y `intelligence_mirror_relation_group_members`.
 
 ```bash
-php artisan fieldops:classify-sports-facilities
+php artisan fieldops:classify-sports-facilities                       # simulación: tablas + qué escribiría --apply
 php artisan fieldops:classify-sports-facilities --group=C,E --limit=50
 php artisan fieldops:classify-sports-facilities --group=G
+php artisan fieldops:classify-sports-facilities --apply               # guarda grupo y motivo (CLA-912)
 ```
 
-**Salida:** recuento por grupo (siempre los siete) con la marca propuesta, recuento por método de enlace (`address_seq`, `address_text`, `single_complex`, `none`), proyectos (total y enlazados) y proyectos sin datos (sin complejo, cliente fuera de FieldOps, tipo 0/vacío, `customer_type` 0/vacío), y una tabla por grupo (id, complejo, cliente, motivo, enlace).
+**Salida:** recuento por grupo (siempre los siete) con la marca propuesta, recuento por método de enlace (`address_seq`, `address_text`, `single_complex`, `none`), proyectos (total y enlazados) y proyectos sin datos (sin complejo, cliente fuera de FieldOps, tipo 0/vacío, `customer_type` 0/vacío), una tabla por grupo (id, complejo, cliente, motivo, enlace) y, al final, el resumen de lo guardado: clasificados, saltados (decisión manual), sin cambios, **«Would write» (simulación) / «Written» (`--apply`)** y cuántos quedan en «Por revisar».
 
-**Opciones:** `--group=` limita **las tablas** a esos grupos (repetible o separado por comas, mayúsculas o minúsculas; un grupo desconocido falla con código 1); los recuentos siempre cubren todos. `--limit=N` limita las filas de cada tabla (entero positivo; el encabezado conserva el total y se avisa de cuántas faltan).
+**Opciones:** `--group=` limita **las tablas** a esos grupos (repetible o separado por comas, mayúsculas o minúsculas; un grupo desconocido falla con código 1); los recuentos siempre cubren todos. `--limit=N` limita las filas de cada tabla (entero positivo; el encabezado conserva el total y se avisa de cuántas faltan). **`--apply`** guarda y **no se combina con `--group`** (falla con código 1 sin escribir: `--group` solo recorta lo impreso, `--apply` guarda los siete grupos).
+
+**`--apply` (CLA-912) escribe SOLO dos columnas de `fo_complexes`:** `sports_facility_erp_group` (A–G) y `sports_facility_review_reason` (código, solo C y E; `NULL` en los demás, y se limpia si el ERP ya no lo dice). **Nunca toca `is_sports_facility`**, ni `sports_facility_decided_*`, ni `version` ni `updated_at`; **salta todo complejo con decisión manual** (`sports_facility_decided_at` no nulo; el `UPDATE` repite la condición por si alguien decide a mitad de la corrida). Es idempotente: repetirlo no escribe nada si el ERP no cambió. Una transacción. «Por revisar» = motivo guardado y sin decisión manual.
 
 **Reglas (orden A → G, gana el primero):**
 - **A** hay un proyecto deportivo (`project.type` 4 o 5) enlazado al complejo · **B** el cliente es un club: está en un grupo 102–106 o **más de la mitad** de sus proyectos con `customer_type` conocido son 2 (mayoría, no uno solo: un contratista con un único proyecto de club no es un club; la mitad exacta no es mayoría) · **C** hay proyectos enlazados al complejo y todos son no deportivos · **D** el cliente solo tiene proyectos deportivos · **E** el cliente solo tiene proyectos no deportivos · **F** cliente con proyectos pero mixto o sin clasificar, sin enlace · **G** sin datos.
 - **`project.type` 0 y `customer_type` 0 = sin clasificar**, no «Industrie» ni «no deportivo»: un proyecto de tipo 0 enlazado impide C y E.
 - **Enlace proyecto → complejo** (el primero que coincide): `address_seq` (mismo cliente y `project_address_seq_nr` = `delivery_seq_nr`) → `address_text` (el texto libre de la dirección del proyecto contiene la calle del complejo, sin mayúsculas, tildes ni signos, con el número completo) → `single_complex` (el cliente tiene un solo complejo).
-- Marca propuesta (la usará CLA-912): A, B, D = deportiva confirmada; C, E = «Por revisar» (nunca se ocultan solos); F, G = deportiva por defecto. **El nombre del complejo nunca se usa** («Bosuilstadion» con solo proyectos no deportivos es C).
+- Marca (regla del propietario): A, B, D = deportiva confirmada por el ERP; **C, E = «Por revisar» con su motivo y NUNCA se ocultan solos**; F, G = deportiva por defecto. **El nombre del complejo nunca se usa** («Bosuilstadion» con solo proyectos no deportivos es C y sigue visible hasta que una persona decide).
 
-**Notas:** los complejos borrados (soft delete) no se clasifican. Las cifras dependen del espejo: ejecutar antes `intelligence:sync-mirror` si hace falta datos frescos (en producción, solo con GO).
+**Noche (S14 (5)):** `fieldops:sync-complexes-from-relation-deliveries` (encadenado tras `intelligence:sync-mirror`, también desde el sync manual y el reset QA) clasifica **solo los complejos que esa corrida CREA** (`ComplexRelationDeliverySyncService::createdComplexIds()`): guarda grupo y motivo, siguen deportivos y los C/E quedan en «Por revisar». Los complejos existentes o restaurados **no se reclasifican por la noche**; eso es este comando con `--apply`, a mano. Sin complejos nuevos no se llama al clasificador. Un fallo al clasificar se avisa y se registra, pero no hace fallar el sync (los complejos ya están guardados). El schedule no cambia. **No hace falta ninguna corrida `--full` del espejo** (en producción, solo con GO aparte).
+
+**Backoffice:** pestaña «To review» de Sites (badge en la misma consulta agregada que las otras), columna con el motivo traducido y acciones masivas «Sports site» / «Not a sports site» (esta última avisa del impacto como ocultar); confirmar guarda quién y cuándo con `ComplexSportsFacilityService` y saca el complejo de la pestaña.
+
+**Notas:** los complejos borrados (soft delete) no se clasifican ni salen en «Por revisar». Las cifras dependen del espejo: ejecutar antes `intelligence:sync-mirror` si hace falta datos frescos (en producción, solo con GO). **Producción: `--apply` no ejecutado y sin GO**; ejecutarlo primero en simulación y revisar los recuentos con el propietario. Deshacer: `UPDATE fo_complexes SET sports_facility_erp_group = NULL, sports_facility_review_reason = NULL WHERE sports_facility_decided_at IS NULL` (no cambia nada visible; una decisión manual no se ve afectada).
 
 ### `db:seed --class=FieldOpsInitialCatalogSeeder` (carga inicial de catálogos, CLA-878)
 

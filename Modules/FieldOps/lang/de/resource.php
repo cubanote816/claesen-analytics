@@ -45,6 +45,7 @@ return [
             'location' => 'Standort',
             'equipment' => 'Ausstattung',
             'open_requests' => 'Offene Meldungen',
+            'review_reason' => 'Grund der Prüfung',
         ],
         'status' => [
             'location_confirmed' => 'Standort bestätigt',
@@ -81,8 +82,13 @@ return [
             'electrical_boards' => '{1} :count Schaltschrank|[2,*] :count Schaltschränke',
             'none' => 'Noch nichts erfasst',
         ],
+        'review_reason' => [
+            'only_non_sports_projects_at_complex' => 'Das ERP hat auf dieser Anlage nur Nicht-Sport-Projekte.',
+            'client_only_non_sports_projects' => 'Alle ERP-Projekte dieses Kunden sind Nicht-Sport-Projekte.',
+        ],
         'tabs' => [
             'all' => 'Alle',
+            'to_review' => 'Zu prüfen',
             'location_to_check' => 'Position prüfen',
             'hidden' => 'In LightAtlas ausgeblendet',
         ],
@@ -91,6 +97,8 @@ return [
             'hide' => 'In LightAtlas ausblenden',
             'show' => 'In LightAtlas einblenden',
             'open' => 'Öffnen',
+            'confirm_sports' => 'Sportanlage',
+            'confirm_not_sports' => 'Keine Sportanlage',
         ],
         'sports_site' => [
             'hide_heading' => 'In LightAtlas ausblenden?',
@@ -106,6 +114,9 @@ return [
             ],
             'hidden_notification' => '{0} Keine Anlage zum Ausblenden.|{1} :count Anlage in LightAtlas ausgeblendet.|[2,*] :count Anlagen in LightAtlas ausgeblendet.',
             'shown_notification' => '{0} Keine Anlage zum Einblenden.|{1} :count Anlage in LightAtlas eingeblendet.|[2,*] :count Anlagen in LightAtlas eingeblendet.',
+            'confirm_not_sports_heading' => 'Keine Sportanlage?',
+            'confirm_sports_notification' => '{0} Keine Anlage zu bestätigen.|{1} :count Anlage als Sportanlage bestätigt.|[2,*] :count Anlagen als Sportanlagen bestätigt.',
+            'confirm_not_sports_notification' => '{0} Keine Anlage zu bestätigen.|{1} :count Anlage als Nicht-Sportanlage bestätigt und in LightAtlas ausgeblendet.|[2,*] :count Anlagen als Nicht-Sportanlagen bestätigt und in LightAtlas ausgeblendet.',
         ],
     ],
 
