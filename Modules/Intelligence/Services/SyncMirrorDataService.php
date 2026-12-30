@@ -117,6 +117,17 @@ class SyncMirrorDataService
         ]);
     }
 
+    /**
+     * CLA-910: every project (active and inactive) and the client groups, nothing
+     * else. Used by `intelligence:sync-mirror --projects` for the sports-site
+     * classifier, so it does not need the heavy `--full` history run.
+     */
+    public function syncProjectsAndClientGroups(): void
+    {
+        $this->syncProjects(true);
+        $this->syncRelationGroups();
+    }
+
     private function syncProjects(bool $fullHistory): void
     {
         $query = DB::connection('sqlsrv')->table('project');

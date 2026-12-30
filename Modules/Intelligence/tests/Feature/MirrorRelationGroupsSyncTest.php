@@ -243,6 +243,35 @@ class MirrorRelationGroupsSyncTest extends TestCase
      * Runs on the sqlite stand-in as the default connection: DDL on the real
      * test database would commit RefreshDatabase's transaction.
      */
+    public function test_the_projects_option_mirrors_every_project_and_the_groups_and_nothing_else(): void
+    {
+        $this->erpProject('P-ACTIVE', ['fl_active' => 1, 'customer_type' => 2]);
+        $this->erpProject('P-INACTIVE', ['fl_active' => 0, 'customer_type' => 3, 'project_address_seq_nr' => 4]);
+        $this->erp()->table('relation_groups')->insert(['id' => 103, 'descr_l1' => 'Voetbalclub', 'descr_l2' => null]);
+        $this->erp()->table('relation_group')->insert(['relation_id' => 7, 'group_id' => 103]);
+        $this->erpStatements = []; // only what the command sends counts, not the fixture inserts
+
+        $this->artisan('intelligence:sync-mirror', ['--projects' => true])->assertSuccessful();
+
+        // Inactive projects included (the nightly run only takes active ones).
+        $this->assertSame(['P-ACTIVE', 'P-INACTIVE'], MirrorProject::orderBy('id')->pluck('id')->all());
+        $this->assertSame(3, (int) MirrorProject::find('P-INACTIVE')->customer_type);
+        $this->assertSame(4, (int) MirrorProject::find('P-INACTIVE')->project_address_seq_nr);
+        $this->assertSame(1, MirrorRelationGroup::count());
+        $this->assertSame(1, MirrorRelationGroupMember::count());
+
+        // Read-only, and only the project and client-group tables (plus relation
+        // for the project location): no labor, invoices, costs, materials or estimates.
+        $this->assertNotEmpty($this->erpStatements);
+        foreach ($this->erpStatements as $sql) {
+            $this->assertMatchesRegularExpression('/^\s*select\b/i', $sql, $sql);
+            preg_match_all('/\bfrom\s+["`\[]?(\w+)/i', $sql, $tables);
+            foreach ($tables[1] as $table) {
+                $this->assertContains(strtolower($table), ['project', 'relation', 'txt', 'relation_groups', 'relation_group'], $sql);
+            }
+        }
+    }
+
     public function test_the_migrations_are_reversible(): void
     {
         $previous = DB::getDefaultConnection();
