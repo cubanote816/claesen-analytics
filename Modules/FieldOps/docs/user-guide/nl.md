@@ -414,7 +414,7 @@ Alleen voor uitzonderingen: sluit een werkorder met status [[label:fieldops::res
 
 ### [[action:fieldops::resource.work_orders.actions.cancel]] {#action-fo-maintenance-work-order-cancel}
 
-Voor elke werkorder die niet voltooid of al geannuleerd is. Een [[label:fieldops::resource.work_orders.fields.cancellation_reason]] is verplicht; wie de werkorder toewees, krijgt een bericht. Let op bij meldingen: een gekoppelde klantmelding wordt [[label:fieldops::resource.maintenance_requests.status.rejected]], je reden wordt de klant als antwoord getoond, en de klant krijgt een bericht.
+Voor elke werkorder die niet voltooid of al geannuleerd is. Het dialoogvenster vraagt twee teksten. De [[label:fieldops::resource.work_orders.fields.cancellation_reason]] is verplicht en alleen het kantoor ziet ze: ze blijft bij de werkorder en in de interne notities van de melding staan, en wie de werkorder toewees, krijgt een bericht. Het [[label:fieldops::resource.work_orders.fields.cancellation_client_message]] is optioneel en verschijnt alleen als de werkorder uit een klantmelding komt: de melding wordt [[label:fieldops::resource.maintenance_requests.status.rejected]], dit bericht is het antwoord dat de klant ziet en de klant krijgt het als bericht. Laat je het leeg, dan krijgt de klant een neutrale tekst in de eigen taal (de taal in het profiel: Nederlands, Engels, Frans of Duits; Engels voor elke andere), nooit de interne reden.
 
 ## Werkorders in de veldapp {#project-manager-field-app}
 

@@ -15,6 +15,8 @@ class MirrorProject extends Model
         'name',
         'descr',
         'relation_id',
+        'project_address_seq_nr', // CLA-910
+        'customer_type',          // CLA-910
         'category',
         'zipcode',
         'city',
@@ -34,6 +36,8 @@ class MirrorProject extends Model
         'date_start'     => 'date',
         'date_end'       => 'date',
         'last_modified_at' => 'datetime',
+        'project_address_seq_nr' => 'integer',
+        'customer_type'  => 'integer',
     ];
 
     private static array $typeLabels = [

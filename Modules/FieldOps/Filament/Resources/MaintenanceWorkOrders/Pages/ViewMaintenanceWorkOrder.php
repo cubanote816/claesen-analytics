@@ -160,10 +160,23 @@ class ViewMaintenanceWorkOrder extends ViewRecord
                 ->schema([
                     Textarea::make('cancellation_reason')
                         ->label(__('fieldops::resource.work_orders.fields.cancellation_reason'))
+                        ->helperText(__('fieldops::resource.work_orders.fields.cancellation_reason_help'))
                         ->required()->rows(3),
+                    // CLA-902: the only text a client request's reporter receives; hidden for orders without a request.
+                    Textarea::make('client_message')
+                        ->label(__('fieldops::resource.work_orders.fields.cancellation_client_message'))
+                        ->helperText(__('fieldops::resource.work_orders.fields.cancellation_client_message_help'))
+                        ->maxLength(2000)
+                        ->rows(3)
+                        ->visible(fn (): bool => $this->record->serviceRequest()->exists()),
                 ])
                 ->action(function (array $data): void {
-                    app(MaintenanceWorkOrderService::class)->cancel($this->record, auth()->id(), $data['cancellation_reason']);
+                    app(MaintenanceWorkOrderService::class)->cancel(
+                        $this->record,
+                        auth()->id(),
+                        $data['cancellation_reason'],
+                        $data['client_message'] ?? null,
+                    );
                     Notification::make()->title(__('fieldops::resource.work_orders.notifications.cancelled'))->danger()->send();
                     $this->refreshFormData(['status', 'cancelled_at', 'cancellation_reason']);
                 }),

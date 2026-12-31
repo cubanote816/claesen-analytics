@@ -346,6 +346,7 @@ Roadmap maestro del programa de mantenimiento y Claesen-Client: `docs/ai/fieldop
 - Cliente y contexto físico se derivan de FieldOps. No aceptar `client_id` ni `luminaire_position_id` del formulario/payload de creación de una orden.
 - Para luminarias, `luminaire_position_id` es el agregado estable. Reemplazar la instalación no debe mover la orden ni fragmentar el historial de esa posición.
 - `FoMaintenanceRecord` solo se crea cuando una orden se valida/cierra, excepto eventos de reemplazo atómico cubiertos por `LuminaireReplacementService`.
+- **Fechas con zona (CLA-896):** toda fecha-hora que llega a FieldOps con zona (`Z`, `+02:00`) se convierte a `config('app.timezone')` (Europe/Brussels) con `Modules\FieldOps\Support\FieldOpsDateTime::parse()/normalize()` ANTES de guardarla (`maintenance_at` de sustitución/retirada, `scheduled_for`, `due_at`, `completed_at`, filtros `from`/`to`); sin zona se lee como hora de Bruselas. No usar `Carbon::parse($input)` directo con entradas de usuario: Eloquent guarda el reloj de la zona de entrada y se pierde el desfase. `maintenance_at` no puede ser posterior a ahora + `FieldOpsDateTime::FUTURE_MARGIN_MINUTES` (5 min; `ReplaceLuminaireRequest` → 422, `LuminaireRemovalService` → `ValidationException`).
 - El histórico es inmutable en las superficies públicas: API y Filament son solo lectura. No registrar endpoints, formularios o acciones directas para crear, editar, eliminar o restaurar `FoMaintenanceRecord`.
 - Una asignación operacional solo puede apuntar a un empleado CAFCA vinculado a un `User` activo. `assigned_by_user_id` y `assigned_at` identifican la asignación vigente; no inferir al asignador desde `created_by_user_id`.
 - Toda transición y reasignación se registra en `fo_maintenance_work_order_events`. Este log es append-only: no se actualiza ni elimina mediante Eloquent.
@@ -353,6 +354,7 @@ Roadmap maestro del programa de mantenimiento y Claesen-Client: `docs/ai/fieldop
 - Las notificaciones operacionales FieldOps usan canales `database` y `mail`, se encolan después del commit y respetan `preferences_data.notifications.fieldopsDatabase|fieldopsEmail`. La API de notificaciones siempre filtra por usuario autenticado y `viewData.module=fieldops`.
 - Las incidencias del cliente pertenecen al dominio separado `MaintenanceRequest` de CLA-268; nunca deben volver a escribirse como registros históricos abiertos.
 - La conversión de solicitud a orden es idempotente mediante `work_order_id`; resolución y cancelación se sincronizan desde la orden sin exponer el workflow interno al cliente.
+- Cancelar una orden (CLA-902): `MaintenanceWorkOrderService::cancel($order, $userId, $motivoInterno, ?$mensajeCliente)`. El motivo interno (obligatorio) queda solo en la orden y como mensaje `internal` de la solicitud; al cliente solo llega `$mensajeCliente` (`public_response`, mensaje público y notificación) o, si está vacío, un texto neutro en el idioma del solicitante (`users.language` ∈ nl/en/fr/de; otro → en), clave `fieldops::resource.maintenance_requests.work_order_cancelled_neutral`. Una orden sin solicitud ignora el mensaje.
 - Conversación pública, notas internas y adjuntos privados son superficies distintas. Ninguna nota interna puede aparecer en recursos o notificaciones de cliente.
 - Confirmación y reapertura deben ser transiciones auditadas del dominio; no se permite editar el estado de la solicitud arbitrariamente.
 - Los mensajes de solicitud son append-only. Los adjuntos se guardan en `local` privado y solo se sirven mediante autorización tenant y visibilidad pública/interna.
@@ -360,6 +362,8 @@ Roadmap maestro del programa de mantenimiento y Claesen-Client: `docs/ai/fieldop
 - El intake IA solo puede sugerir categoría, impacto, resumen y preguntas. Si falla, degrada a valores seguros; nunca decide cliente, activo, autorización ni creación de orden.
 - Las invitaciones de contacto normalizan el email, rechazan cuentas internas, almacenan solo el hash SHA-256 del código one-time y aplican capacidades en `fo_client_user`.
 - Claesen-Client es la Fase 4 del roadmap maestro. CLA-275 puede avanzar en modo `mock`, pero ninguna integración API se inicia antes de la aprobación visual del mockup y debe usar contratos tenant-safe del backend.
+
+- **Clasificador de complejos deportivos (CLA-911, solo simulación):** `ComplexSportsSignalClassifier::classify()` devuelve por complejo un grupo A–G (`SportsSignalGroup`), un código de motivo y el método de enlace (`address_seq` → `address_text` → `single_complex` → `none`). Lee **solo tablas locales** (`fo_complexes`, `fo_clients`, espejo `intelligence_mirror_projects` y `intelligence_mirror_relation_group_members`): nunca consulta `sqlsrv`, nunca escribe y **nunca usa el nombre del complejo**. Señales: `project.type` 4/5 = deporte, **0 = sin clasificar** (no «Industrie»; cuenta como sin dato y no impide C, D ni E — CLA-922), `customer_type` 2 ≈ club (hace falta **mayoría** estricta de los proyectos con tipo conocido, no uno solo), grupos de cliente 102–106 = club. Marca propuesta: A, B, D confirmadas; C, E «Por revisar» (jamás se ocultan solas); F, G deportivas por defecto. `fieldops:classify-sports-facilities` solo imprime (sin `--apply` hasta CLA-912); detalle en `commands-runbook.md`.
 
 ### Archivos clave
 
@@ -531,6 +535,8 @@ Modules/FieldOps/Models/FoMaintenanceWorkOrderEvent.php
   mantienen ese patrón y los despachos con ids escalares (ADR D6). Cambiar
   la firma con parámetros obligatorios, o tocar modelos FieldOps, es un
   cambio multi-módulo que exige decisión humana previa.
+
+- **Espejo del ERP (CLA-910):** `intelligence_mirror_projects` guarda `project_address_seq_nr` y `customer_type`; `syncRelationGroups()` (después de `syncRelations`) copia `relation_groups` y `relation_group` a `intelligence_mirror_relation_groups` / `intelligence_mirror_relation_group_members`. Estas dos tablas se **reemplazan enteras** en cada sincronización (lo que desaparece del ERP desaparece del espejo; si la lectura falla, el espejo queda como estaba). Sobre `sqlsrv` solo se envían SELECT; las pruebas lo comprueban con el ERP simulado en sqlite.
 
 ### Archivos clave
 ```

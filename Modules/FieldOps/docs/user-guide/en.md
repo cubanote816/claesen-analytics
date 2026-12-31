@@ -414,7 +414,7 @@ For exceptional cases only: closes a work order that is [[label:fieldops::resour
 
 ### [[action:fieldops::resource.work_orders.actions.cancel]] {#action-fo-maintenance-work-order-cancel}
 
-For any work order that is not completed or already cancelled. A [[label:fieldops::resource.work_orders.fields.cancellation_reason]] is required; the person who assigned the work order is notified. Careful with requests: a linked client request becomes [[label:fieldops::resource.maintenance_requests.status.rejected]], your reason is shown to the client as the answer, and the client is notified.
+For any work order that is not completed or already cancelled. The dialog has two texts. The [[label:fieldops::resource.work_orders.fields.cancellation_reason]] is required and only the office sees it: it stays on the work order and in the internal notes of the request, and the person who assigned the work order is notified. The [[label:fieldops::resource.work_orders.fields.cancellation_client_message]] is optional and appears only when the work order came from a client request: the request becomes [[label:fieldops::resource.maintenance_requests.status.rejected]], this message is the answer the client sees and the client is notified with it. If you leave it empty, the client receives a neutral text in their own language (the language saved in their profile: Dutch, English, French or German; English for any other), never the internal reason.
 
 ## Work orders in the field app {#project-manager-field-app}
 
