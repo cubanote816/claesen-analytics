@@ -66,6 +66,31 @@ class ComplexEditLocationConfirmTest extends TestCase
         $this->assertSame([$lat, $lng], array_slice($this->stored($complex), 0, 2));
     }
 
+    public function test_picker_value_rounded_to_six_decimals_of_a_seven_decimal_coordinate_does_not_confirm(): void
+    {
+        $complex = Complex::factory()->create([
+            'lat' => 50.8292083,
+            'lng' => 4.7488961,
+            'zoom' => 17,
+            'location_confirmed_at' => null,
+        ]);
+        [$lat, $lng] = $this->stored($complex);
+        $this->assertSame(['50.8292083', '4.7488961'], [$lat, $lng]);
+
+        // Picker shows 6 decimals: 50.8292083 -> 50.829208, 4.7488961 -> 4.748896.
+        Livewire::test(EditComplex::class, ['record' => $complex->getRouteKey()])
+            ->set('data.lat', 50.829208)
+            ->set('data.lng', 4.748896)
+            ->set('data.zoom', 18)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $complex->refresh();
+        $this->assertEquals(18, $complex->zoom);
+        $this->assertNull($complex->location_confirmed_at);
+        $this->assertSame(['50.8292083', '4.7488961'], array_slice($this->stored($complex), 0, 2));
+    }
+
     public function test_complex_without_coordinates_saved_with_default_centre_stays_null_and_unconfirmed(): void
     {
         $complex = Complex::factory()->create([

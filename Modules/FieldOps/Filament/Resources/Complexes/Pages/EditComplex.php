@@ -92,6 +92,7 @@ class EditComplex extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            ComplexResource::confirmLocationAction(),
             RestoreAction::make(),
         ];
     }

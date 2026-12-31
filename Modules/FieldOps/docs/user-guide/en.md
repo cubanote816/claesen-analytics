@@ -49,7 +49,11 @@ Opens the complex with its map and its tabs.
 
 ### [[action:filament-actions::edit.single.label]] {#action-complex-edit}
 
-Change the [[label:fieldops::resource.complexes.fields.name]], the map position and zoom, and the photos and documents. Saving map coordinates here marks the complex as [[label:fieldops::resource.complexes.status.location_confirmed]] (nightly imports never overwrite confirmed coordinates).
+Change the [[label:fieldops::resource.complexes.fields.name]], the map position and zoom, and the photos and documents. Moving the pin on the map and saving marks the complex as [[label:fieldops::resource.complexes.status.location_confirmed]] (nightly imports never overwrite confirmed coordinates). Saving without moving the pin leaves the location as it was; to confirm the current position as it is, use [[action:fieldops::resource.complexes.actions.confirm_location]].
+
+### [[action:fieldops::resource.complexes.actions.confirm_location]] {#action-complex-confirmLocation}
+
+On the complex page and on its edit page, only while the complex has a position and is not yet [[label:fieldops::resource.complexes.status.location_confirmed]]: confirms the position it already has, without moving the pin. Use it when the approximate position is already right. A complex without a position (not geocoded yet) does not offer it: place the pin and save instead.
 
 ### [[action:filament-actions::restore.single.label]] {#action-complex-restore}
 
