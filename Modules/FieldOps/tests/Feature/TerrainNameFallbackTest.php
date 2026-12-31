@@ -215,12 +215,13 @@ class TerrainNameFallbackTest extends TestCase
             ->assertJsonPath('data.equipment.label', 'Terrain de QA');
 
         [, $clientToken] = $this->clientUser($a['client']);
-        // Client portal: a terrain with the locale the portal resolves keeps that text.
+        // Client portal: since CLA-918 it follows Accept-Language, so a terrain
+        // with text in the requested locale keeps that text.
         $this->app['auth']->forgetGuards();
-        $this->withToken($clientToken)
+        $this->withToken($clientToken)->withHeader('Accept-Language', 'fr')
             ->getJson('/api/v1/fieldops/client-portal/infrastructure')
             ->assertOk()
-            ->assertJsonPath('data.0.terrains.0.name', self::NAME);
+            ->assertJsonPath('data.0.terrains.0.name', 'Terrain de QA');
     }
 
     /**
