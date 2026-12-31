@@ -34,7 +34,7 @@ class CandidateMatcher
     private const STOP_WORDS = ['de', 'het', 'een', 'voor', 'met', 'en', 'van', 'tot', 'the', 'and', 'for', 'of'];
 
     /**
-     * @return list<array{type: string, id: int, label: string, reference: ?string, barcode: ?string, confidence: float, strength: string, reason: string}>
+     * @return list<array{type: string, id: int, label: string, reference: ?string, barcode: ?string, status?: string, confidence: float, strength: string, reason: string}>
      */
     public function suggest(?string $barcode, ?string $description, ?string $reference, ?string $supplierReference, ?int $exceptCandidateId = null): array
     {
@@ -66,7 +66,7 @@ class CandidateMatcher
                 'supplier_reference' => $candidate->supplier_reference,
             ]);
             if ($hit !== null) {
-                $found[] = ['type' => 'candidate', 'id' => $candidate->id, 'label' => $candidate->description, 'reference' => $candidate->supplier_reference, 'barcode' => $candidate->barcode] + $hit;
+                $found[] = ['type' => 'candidate', 'id' => $candidate->id, 'label' => $candidate->description, 'reference' => $candidate->supplier_reference, 'barcode' => $candidate->barcode, 'status' => $candidate->status] + $hit;
             }
         }
 
@@ -209,9 +209,9 @@ class CandidateMatcher
             return [];
         }
 
-        return Candidate::query()->where('status', Candidate::PENDING)
+        return Candidate::query()->whereIn('status', [Candidate::PENDING, Candidate::CREATED_IN_CAFCA])
             ->when($except !== null, fn ($q) => $q->where('id', '!=', $except))
-            ->whereRaw("($sql)", $bindings)->limit(300)->get(['id', 'supplier_reference', 'barcode', 'description']);
+            ->whereRaw("($sql)", $bindings)->limit(300)->get(['id', 'supplier_reference', 'barcode', 'description', 'status']);
     }
 
     /**

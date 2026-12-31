@@ -24,7 +24,7 @@ info:
     - *Who sees work orders.* One rule for the list, show, assigned, history, stats and export routes. Admin: all. Client-portal users: never (403). Technician and every role other than project manager (viewer, financial manager, HR manager, ...): only the orders assigned to their employee. Project manager: all orders with `fieldops.view-all-clients`, otherwise the orders of the clients assigned to them plus their own assignments; an order outside that scope is 403 on show and absent from every list. Employees without a linked employee see nothing.
     - *Who plans.* `PATCH /maintenance-work-orders/{id}/planning`, `POST …/return`, `POST /maintenance-requests/{id}/convert` and `PATCH …/respond` are for admin and for the project manager within their client scope (broad access = every client). A project manager who is only the assignee of an order of a foreign client can see and run it but cannot plan or return it.
     - *Visit notice to the client.* The system never notifies the client about a visit by itself: no create, convert, plan or generated order sends it. An admin or a project manager sends it by hand with `POST /maintenance-work-orders/{id}/notify-client` (Filament action «Notify client»), optionally with a message of their own (`message`, max 1000 characters). The recipients are the contacts of the client (active `fo_client_user` pivot with `can_view`, active user holding the `client` role); they receive a database and e-mail notice in their own language with site, equipment, date and the message. The first notice of an order is `planned`; when the previous notice was for another `scheduled_for` it is `rescheduled` and shows the old and the new date; sending again for the same date sends `planned` again (a reminder). Only an open order (`planned`, `assigned`, `in_progress`) with a `scheduled_for` strictly in the future can be announced. Each notice is recorded as a `client_notified` event (sender, date, number of recipients, message) and `client_notice` on the work order shows the latest one. The notice never names the technician or carries instructions. In the database notification the sender's text is appended to `data.body` after a blank line («Message: …») and also kept raw in `data.viewData.message`; it is plain text, render it as text, never as HTML.
-    - *Date-times.* `scheduled_for` and `due_at` are stored as Europe/Brussels wall-clock time; a UTC offset or `Z` in the input is ignored (pre-existing behaviour), so send Brussels local time.
+    - *Date-times (CLA-896).* Every date-time the API receives with a zone (`Z`, `+02:00`: `maintenance_at` of a luminaire replacement, `scheduled_for`, `due_at`, `completed_at`) is converted to Europe/Brussels before it is stored, so it comes back as the same instant (`08:00Z` in June returns `10:00+02:00`; in winter `09:00Z` returns `10:00+01:00`). A date-time without a zone is read as Brussels time. Before CLA-896 the offset was dropped and the wall clock kept (`08:00Z` came back as `08:00+02:00`, two hours early in summer, one in winter). The `from`/`to` list filters take the Brussels day of the instant they are given. Dates stored before CLA-896 are not corrected.
 
     **Errors.** 401 `{message}`, 403 `{message}`, 404 `{message}`, 409 `{message[, current_position_version]}` or C15 `{success: false, message, current_version, data}`, 422 `{message, errors}`, 429 as 422. Send `Accept: application/json` or the API still renders JSON for /api/* only.
 
@@ -1325,6 +1325,12 @@ paths:
         luminaire gets 403, never 200 or 409. A uuid that is new keeps the 422 conflicts above (stale `position_version`, `luminaire`,
         duplicate `serial_number`) and creates nothing. Without `client_uuid` a retry after a successful replacement gets 422
         `serial_number` (or `luminaire`), as before: re-read the position to find out whether it succeeded.
+
+        `maintenance_at` (CLA-896): when it carries a zone (`2026-06-15T08:00:00Z`) it is converted to Europe/Brussels before it is stored, so the
+        replacement comes back as the same instant (`previous_luminaire.removed_at`, `current_luminaire.installed_at`,
+        `maintenance_record.maintenance_at`); without a zone it is Brussels time. It cannot be later than now plus 5 minutes (clock-skew margin):
+        a later value answers 422 on `maintenance_at` and nothing is written. Omitted, it is now. Replacements stored before CLA-896 from a
+        zoned date may have their date shifted by 1 or 2 hours; they are not corrected.
       x-permissions: {technician: 'yes', project_manager: 'yes', admin: 'yes', read_only: 'no'}
       x-ticket-implemented: B1
       parameters:
@@ -2263,7 +2269,7 @@ paths:
         (status back to `planned`), an employee id assigns (status `assigned`; the employee must have an active user, else 422 on `assigned_employee_id`).
         Only orders in status `planned` or `assigned` can be edited: any other status answers 422 on `status`. `due_at` must be on or after
         `scheduled_for` (the new one, or the stored one when it is not sent). An empty body is accepted and changes nothing. A change of the assignee notifies the employee (as in the backoffice). Changing the date never notifies the client: the visit
-        notice is sent by hand (`POST /maintenance-work-orders/{id}/notify-client`). `scheduled_for`/`due_at` are stored as Europe/Brussels wall-clock time and any input offset is ignored.
+        notice is sent by hand (`POST /maintenance-work-orders/{id}/notify-client`). `scheduled_for`/`due_at` are converted to Europe/Brussels before they are stored (CLA-896): an offset or `Z` in the input keeps the same instant; a value without zone is read as Brussels time.
         Allowed for admin/super_admin and for a project manager whose client scope includes the order's client (broad access = every client). A project manager
         who is only the assignee of a foreign client's order, a technician, a viewer or a client gets 403.
       x-permissions: {technician: 'no', project_manager: 'yes, only for the orders of the clients they may see (403 otherwise)', admin: 'yes', read_only: 'no'}
@@ -2841,13 +2847,13 @@ components:
       name: from
       in: query
       required: false
-      description: Range start (start of that day). `scheduled_for` for open and all-status lists, close date for closed lists.
+      description: Range start (start of that day, Brussels day when a zoned value is sent). `scheduled_for` for open and all-status lists, close date for closed lists.
       schema: {type: string, format: date-time}
     workOrderTo:
       name: to
       in: query
       required: false
-      description: Range end (end of that day), >= from.
+      description: Range end (end of that day, Brussels day when a zoned value is sent), >= from.
       schema: {type: string, format: date-time}
     workOrderClientId:
       name: client_id
@@ -3940,7 +3946,7 @@ components:
         luminaire_subgroup_id: {type: integer}
         serial_number: {type: string, maxLength: 50}
         replacement_reason: {type: string, maxLength: 2000}
-        maintenance_at: {type: [string, 'null'], format: date-time}
+        maintenance_at: {type: [string, 'null'], format: date-time, description: 'Zoned values keep their instant (converted to Europe/Brussels before storing); no zone = Brussels time. Not later than now + 5 minutes, else 422.'}
         employee_id: {type: [string, 'null'], description: employees.id (string).}
         notes: {type: [string, 'null'], maxLength: 2000}
         root_cause: {type: [string, 'null'], maxLength: 1000}
@@ -4339,7 +4345,7 @@ components:
     WorkOrderSubmitRequest:
       type: object
       properties:
-        completed_at: {type: [string, 'null'], format: date-time}
+        completed_at: {type: [string, 'null'], format: date-time, description: 'Zoned values keep their instant (converted to Europe/Brussels before storing); no zone = Brussels time. Not before started_at.'}
         completion_details: {type: [object, array, 'null']}
         root_cause: {type: [string, 'null'], maxLength: 2000}
         solution_applied: {type: string, maxLength: 4000}
@@ -4387,7 +4393,7 @@ components:
       type: object
       description: >-
         Every property is optional (`sometimes`): only the keys sent change. `scheduled_for`, `priority` and `fo_maintenance_type_id` cannot be sent as null.
-        Date-times are read as Europe/Brussels wall-clock time; an offset in the value is ignored.
+        Date-times with an offset or `Z` keep their instant (converted to Europe/Brussels before storing, CLA-896); a date-time without zone is read as Brussels time.
       properties:
         fo_maintenance_type_id: {type: integer, description: Must exist.}
         assigned_employee_id: {type: [string, 'null'], description: 'employees.id of an assignable employee (active employee with an active user, see GET /assignable-employees). Omitted keeps the assignee; null unassigns.'}

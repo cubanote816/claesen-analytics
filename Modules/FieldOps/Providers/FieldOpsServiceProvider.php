@@ -75,6 +75,7 @@ class FieldOpsServiceProvider extends ServiceProvider
         $this->commands([
             \Modules\FieldOps\Console\Commands\SyncClientsFromRelationsCommand::class,
             \Modules\FieldOps\Console\Commands\SyncComplexesFromRelationDeliveriesCommand::class,
+            \Modules\FieldOps\Console\Commands\ClassifySportsFacilitiesCommand::class,
             \Modules\FieldOps\Console\Commands\GenerateMaintenanceWorkOrdersCommand::class,
             \Modules\FieldOps\Console\Commands\CheckMaintenanceRequestAlertsCommand::class,
         ]);

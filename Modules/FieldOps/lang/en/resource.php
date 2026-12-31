@@ -285,6 +285,7 @@ return [
         'position_conflict' => 'Another user changed this position. The latest saved position has been restored.',
         'validation' => [
             'terrain_override_not_on_frame' => 'The terrain override must belong to one of the frame\'s structures.',
+            'maintenance_at_future' => 'The date cannot be in the future.',
         ],
         'sections' => [
             'identity' => 'Product and identification',
