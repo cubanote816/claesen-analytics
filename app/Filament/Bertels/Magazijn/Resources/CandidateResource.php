@@ -6,6 +6,7 @@ namespace App\Filament\Bertels\Magazijn\Resources;
 
 use App\Filament\Bertels\Magazijn\Actions\ExportCandidatesAction;
 use App\Filament\Bertels\Magazijn\Actions\MarkCandidateCreatedAction;
+use App\Filament\Bertels\Magazijn\Actions\MarkCandidateDuplicateAction;
 use App\Filament\Bertels\Magazijn\Actions\MarkCandidateExistingAction;
 use App\Filament\Bertels\Magazijn\Actions\RejectCandidateAction;
 use App\Filament\Bertels\Magazijn\Resources\CandidateResource\Pages\ListCandidates;
@@ -155,10 +156,10 @@ class CandidateResource extends Resource
                     ->formatStateUsing(fn ($state): ?string => StockResource::formatQuantity($state))
                     ->placeholder(__('magazijn.stock.not_counted'))
                     ->alignEnd()
-                    // the LATEST count (highest id), not the biggest or the oldest; a counted 0 is a value
+                    // the LATEST count (highest id, not voided), not the biggest or the oldest; a counted 0 is a value
                     ->sortable(query: fn (Builder $query, string $direction): Builder => TableSort::nullsLast(
                         $query,
-                        CandidateCount::query()->select('quantity')->whereColumn('magazijn_candidate_counts.candidate_id', 'magazijn_candidates.id')->orderByDesc('magazijn_candidate_counts.id')->limit(1),
+                        CandidateCount::query()->select('quantity')->whereColumn('magazijn_candidate_counts.candidate_id', 'magazijn_candidates.id')->whereNull('magazijn_candidate_counts.voided_at')->orderByDesc('magazijn_candidate_counts.id')->limit(1),
                         $direction,
                     )),
                 TextColumn::make('location')
@@ -211,11 +212,13 @@ class CandidateResource extends Resource
                         Candidate::PENDING => Heroicon::Clock,
                         Candidate::EXISTING => Heroicon::Link,
                         Candidate::CREATED_IN_CAFCA => Heroicon::Check,
+                        Candidate::DUPLICATE => Heroicon::DocumentDuplicate,
                         default => Heroicon::XMark,
                     })
                     ->color(fn (string $state): string => match ($state) {
                         Candidate::PENDING => 'warning',
                         Candidate::REJECTED => 'danger',
+                        Candidate::DUPLICATE => 'gray',
                         default => 'success',
                     })
                     // logical order, not alphabetical
@@ -252,6 +255,7 @@ class CandidateResource extends Resource
             ->recordActions([
                 BertelsTable::iconAction(MarkCandidateExistingAction::make(), 'gray'),
                 BertelsTable::iconAction(MarkCandidateCreatedAction::make(), 'success'),
+                BertelsTable::iconAction(MarkCandidateDuplicateAction::make(), 'gray'),
                 BertelsTable::iconAction(RejectCandidateAction::make(), 'danger'),
             ])
             ->toolbarActions([
@@ -278,6 +282,11 @@ class CandidateResource extends Resource
                 TextEntry::make('source')->label(__('magazijn.candidates.fields.source'))->formatStateUsing(fn (string $state): string => __("magazijn.candidates.sources.$state")),
                 TextEntry::make('status')->label(__('magazijn.candidates.fields.status'))->badge()->formatStateUsing(fn (string $state): string => __("magazijn.candidates.statuses.$state")),
                 TextEntry::make('reason')->label(__('magazijn.candidates.fields.reason'))->placeholder('—')->visible(fn (Candidate $record): bool => $record->reason !== null),
+                TextEntry::make('duplicateOf.description')
+                    ->label(__('magazijn.candidates.fields.duplicate_of'))
+                    ->formatStateUsing(fn ($state, Candidate $record): string => '#'.$record->duplicate_of_id.' '.$state)
+                    ->url(fn (Candidate $record): string => static::getUrl('view', ['record' => $record->duplicate_of_id]))
+                    ->visible(fn (Candidate $record): bool => $record->duplicate_of_id !== null),
                 TextEntry::make('matchedProduct.reference')->label(__('magazijn.candidates.fields.matched_product'))->placeholder('—')->visible(fn (Candidate $record): bool => $record->matched_product_id !== null),
                 TextEntry::make('resolver.name')->label(__('magazijn.candidates.fields.resolved_by'))->placeholder('—')->visible(fn (Candidate $record): bool => $record->resolved_by !== null),
                 TextEntry::make('resolved_at')->label(__('magazijn.candidates.fields.resolved_at'))->dateTime('d/m/Y H:i')->visible(fn (Candidate $record): bool => $record->resolved_at !== null),
