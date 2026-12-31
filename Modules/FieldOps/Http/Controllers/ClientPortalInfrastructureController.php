@@ -34,7 +34,9 @@ class ClientPortalInfrastructureController extends Controller
         $user = $request->user();
         abort_unless($user && $this->tenants->isClientUser($user), 403);
 
-        $locale = $request->getLocale();
+        // The locale SetLocaleFromHeader put on the app (same source as the rest of
+        // the API). Request::getLocale() is never touched by that middleware. CLA-918.
+        $locale = app()->getLocale();
         $complexes = $this->tenants
             ->scopeForUser(Complex::query(), $user, Complex::class)
             ->with([

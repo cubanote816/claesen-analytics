@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Modules\FieldOps\Filament\Resources\TerrainResource;
+use Modules\FieldOps\Filament\Support\SearchesTerrainNames;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Services\FrameTerrainService;
 use Modules\FieldOps\Support\FieldOpsIdempotency;
@@ -28,6 +29,8 @@ use Modules\FieldOps\Support\TranslatedName;
  */
 class TerrainsRelationManager extends RelationManager
 {
+    use SearchesTerrainNames;
+
     protected static string $relationship = 'terrains';
 
     public static function getTitle(Model $ownerRecord, string $pageClass): string
@@ -80,8 +83,7 @@ class TerrainsRelationManager extends RelationManager
                     ->modalWidth('2xl')
                     ->recordSelect(fn (Select $select) => $select
                         ->searchable()
-                        ->getSearchResultsUsing(fn (string $search) => $this->terrainAttachQuery()
-                            ->where('name->nl', 'like', "%{$search}%")
+                        ->getSearchResultsUsing(fn (string $search) => $this->whereTerrainNameMatches($this->terrainAttachQuery(), $search)
                             ->limit(50)
                             ->get()
                             ->mapWithKeys(fn ($terrain) => [$terrain->id => TranslatedName::of($terrain, 'name')]))

@@ -40,6 +40,9 @@ class MaintenanceRequestService
         'other',
     ];
 
+    /** Languages the client-facing texts of FieldOps exist in (the `fieldops` lang folders). */
+    private const CLIENT_TEXT_LOCALES = ['nl', 'en', 'fr', 'de'];
+
     public const INTAKE_IMPACTS = ['low', 'medium', 'high', 'emergency', 'unknown'];
 
     public function __construct(
@@ -383,20 +386,54 @@ PROMPT;
         return $request->fresh('reporter');
     }
 
-    public function rejectFromWorkOrder(FoMaintenanceWorkOrder $order, string $reason): ?FoMaintenanceRequest
-    {
+    /**
+     * The work order of the request was cancelled (CLA-902, 022 F1). The client only ever sees
+     * $clientMessage: it goes to `public_response`, to the PUBLIC status message and, through
+     * `public_response`, to the client notification. A blank message becomes the neutral text in
+     * the requester's language. $internalReason is kept only as an INTERNAL message of the
+     * request, so the backoffice timeline still shows why; clients never get internal messages.
+     */
+    public function rejectFromWorkOrder(
+        FoMaintenanceWorkOrder $order,
+        ?string $clientMessage,
+        string $internalReason,
+        ?int $userId = null,
+    ): ?FoMaintenanceRequest {
         $request = FoMaintenanceRequest::query()->where('work_order_id', $order->id)->lockForUpdate()->first();
         if (! $request) {
             return null;
         }
 
+        $publicText = filled($clientMessage)
+            ? trim((string) $clientMessage)
+            : $this->neutralCancellationText($request);
+
         $request->update([
             'status' => MaintenanceRequestStatus::REJECTED,
-            'public_response' => $reason,
+            'public_response' => $publicText,
         ]);
-        $this->appendSystemMessage($request, $reason);
+        $this->appendSystemMessage($request, $publicText);
+        $request->messages()->create([
+            'user_id' => $userId,
+            'visibility' => FoMaintenanceRequestMessage::VISIBILITY_INTERNAL,
+            'type' => FoMaintenanceRequestMessage::TYPE_STATUS,
+            'body' => trim($internalReason),
+        ]);
 
         return $request->fresh('reporter');
+    }
+
+    /**
+     * Neutral "closed without work" text in the requester's language: `users.language` of the
+     * reporter when FieldOps ships that language (nl, en, fr, de), English otherwise (also when
+     * the request has no reporter). Never the locale of the office user who cancels.
+     */
+    private function neutralCancellationText(FoMaintenanceRequest $request): string
+    {
+        $language = $request->reporter?->language;
+        $locale = is_string($language) && in_array($language, self::CLIENT_TEXT_LOCALES, true) ? $language : 'en';
+
+        return __('fieldops::resource.maintenance_requests.work_order_cancelled_neutral', [], $locale);
     }
 
     public function assertCanViewAttachment(User $user, Media $media): FoMaintenanceRequest
