@@ -5,7 +5,10 @@ namespace Modules\Magazijn\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** MAG-11: history of the counts of a candidate; like StockCount, never edited. */
+/**
+ * MAG-11: history of the counts of a candidate; like StockCount, never edited.
+ * MAG-32: a mistaken count can be voided (voided_at/by, void_reason) by CandidateResolver::voidCount; it stays in the history.
+ */
 class CandidateCount extends Model
 {
     protected $table = 'magazijn_candidate_counts';
@@ -16,7 +19,7 @@ class CandidateCount extends Model
 
     protected function casts(): array
     {
-        return ['quantity' => 'decimal:3'];
+        return ['quantity' => 'decimal:3', 'voided_at' => 'datetime'];
     }
 
     public function candidate(): BelongsTo
@@ -27,5 +30,15 @@ class CandidateCount extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(config('auth.providers.users.model'));
+    }
+
+    public function voider(): BelongsTo
+    {
+        return $this->belongsTo(config('auth.providers.users.model'), 'voided_by');
+    }
+
+    public function isVoided(): bool
+    {
+        return $this->voided_at !== null;
     }
 }

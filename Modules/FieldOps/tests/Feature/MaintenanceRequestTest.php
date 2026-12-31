@@ -8,6 +8,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -389,6 +390,45 @@ class MaintenanceRequestTest extends TestCase
 
         $this->assertSame("/api/v1/fieldops/maintenance-request-attachments/{$attachmentId}", $url);
         $this->assertStringStartsNotWith('http', $url);
+    }
+
+    public function test_convert_keeps_the_instant_of_zoned_planning_dates(): void
+    {
+        $topology = $this->topology('Zoned Dates Client');
+        [, $clientToken] = $this->clientUser($topology['client']);
+        [, $adminToken] = $this->adminUser();
+        FoMaintenanceType::factory()->corrective()->create();
+        $requestId = $this->createRequest($clientToken, $topology['luminaire']);
+
+        // CLA-896: 08:00Z / 14:00Z in June are 10:00 / 16:00 Brussels time, not 08:00 / 14:00.
+        Auth::forgetGuards();
+        $orderId = $this->withToken($adminToken)
+            ->postJson("/api/v1/fieldops/maintenance-requests/{$requestId}/convert", [
+                'scheduled_for' => '2026-06-15T08:00:00Z',
+                'due_at' => '2026-06-15T14:00:00Z',
+            ])->assertOk()->json('work_order_id');
+
+        $this->assertSame('2026-06-15 10:00:00', (string) DB::table('fo_maintenance_work_orders')->where('id', $orderId)->value('scheduled_for'));
+        $this->assertSame('2026-06-15 16:00:00', (string) DB::table('fo_maintenance_work_orders')->where('id', $orderId)->value('due_at'));
+    }
+
+    public function test_convert_reads_planning_dates_without_zone_as_brussels_time(): void
+    {
+        $topology = $this->topology('Plain Dates Client');
+        [, $clientToken] = $this->clientUser($topology['client']);
+        [, $adminToken] = $this->adminUser();
+        FoMaintenanceType::factory()->corrective()->create();
+        $requestId = $this->createRequest($clientToken, $topology['luminaire']);
+
+        Auth::forgetGuards();
+        $orderId = $this->withToken($adminToken)
+            ->postJson("/api/v1/fieldops/maintenance-requests/{$requestId}/convert", [
+                'scheduled_for' => '2026-06-15 10:00:00',
+                'due_at' => '2026-06-15 16:00:00',
+            ])->assertOk()->json('work_order_id');
+
+        $this->assertSame('2026-06-15 10:00:00', (string) DB::table('fo_maintenance_work_orders')->where('id', $orderId)->value('scheduled_for'));
+        $this->assertSame('2026-06-15 16:00:00', (string) DB::table('fo_maintenance_work_orders')->where('id', $orderId)->value('due_at'));
     }
 
     public function test_resolution_confirmation_reopening_and_second_work_order_preserve_history(): void

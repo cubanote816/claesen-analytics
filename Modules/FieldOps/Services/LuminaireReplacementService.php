@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\FieldOps\Services;
 
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\FieldOps\Exceptions\ReplacementClientUuidReplay;
@@ -13,6 +12,7 @@ use Modules\FieldOps\Models\FoMaintenanceRecord;
 use Modules\FieldOps\Models\FoMaintenanceType;
 use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Models\LuminairePosition;
+use Modules\FieldOps\Support\FieldOpsDateTime;
 
 class LuminaireReplacementService
 {
@@ -67,8 +67,10 @@ class LuminaireReplacementService
                 }
 
                 $maintenanceAt = isset($data['maintenance_at'])
-                    ? Carbon::parse($data['maintenance_at'])
+                    ? FieldOpsDateTime::parse($data['maintenance_at'])
                     : now();
+                // Also guards the Filament flow, which bypasses ReplaceLuminaireRequest (CLA-896).
+                FieldOpsDateTime::assertNotFuture($maintenanceAt, 'maintenance_at');
 
                 $previous->forceFill([
                     'active_position_id' => null,

@@ -317,6 +317,7 @@ return [
         'position_conflict' => 'Un autre utilisateur a modifié cette position. La dernière position enregistrée a été rétablie.',
         'validation' => [
             'terrain_override_not_on_frame' => 'L\'exception de terrain doit appartenir à une des structures de ce cadre.',
+            'maintenance_at_future' => 'La date ne peut pas être dans le futur.',
         ],
         'sections' => [
             'identity' => 'Produit et identification',

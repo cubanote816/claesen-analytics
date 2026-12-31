@@ -12,6 +12,7 @@ class SyncMirrorCommand extends Command
                             {--force     : Skip confirmation prompt (use with --full in CI/scripts)}
                             {--materials : Sync the entire material catalog only}
                             {--relations : Sync CAFCA clients/relations only}
+                            {--projects  : Sync ALL projects (active and inactive) and the client groups only}
                             {--deliveries : Sync CAFCA relation_delivery (client site addresses) only}
                             {--estimates : Sync CAFCA estimate items (offer lines) only}
                             {--source=scheduled : Trigger source recorded on the sync run (scheduled|manual)}
@@ -34,6 +35,16 @@ class SyncMirrorCommand extends Command
             $this->info('Syncing CAFCA clients (relation table)...');
             $syncService->syncRelations();
             $this->info('Relations sync finished. Count: ' . \Modules\Performance\Models\Mirror\MirrorRelation::count());
+            return;
+        }
+
+        if ($this->option('projects')) {
+            // CLA-910: what the sports-site classifier needs, without the heavy
+            // history (labor, invoices, costs, materials, estimates). SELECT only.
+            $this->info('Syncing ALL CAFCA projects and client groups...');
+            $syncService->syncProjectsAndClientGroups();
+            $this->info('Projects sync finished. Count: ' . \Modules\Performance\Models\Mirror\MirrorProject::count()
+                . ' · client groups: ' . \Modules\Intelligence\Models\MirrorRelationGroup::count());
             return;
         }
 

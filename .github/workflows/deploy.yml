@@ -23,12 +23,24 @@ jobs:
 
       - name: Verify deployment
         shell: bash
+        # CLA-920: the runner is prod-priv-01 itself. backoffice.claesen.local is LAN-only and the
+        # runner cannot resolve it (no internal DNS); 127.0.0.1 is denied by nginx on purpose (tunnel
+        # traffic arrives as 127.0.0.1). So the check talks to the host's own LAN address, which the
+        # vhost already allows, keeping the real hostname for TLS/SNI. Nothing is exposed or changed
+        # in nginx. The address is detected at runtime (not written in this public repo, not logged).
         run: |
-          CODE=$(curl -skL https://backoffice.claesen.local/ -o /dev/null -w "%{http_code}")
-          echo "Health check: HTTP $CODE"
-          if [[ "$CODE" == "200" || "$CODE" == "302" ]]; then
-            echo "Deploy verificado OK"
-          else
-            echo "ERROR: HTTP $CODE inesperado"
+          LAN_IP=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit }}')
+          if [[ -z "$LAN_IP" ]]; then
+            echo "ERROR: could not detect the host LAN address"
             exit 1
           fi
+          CODE=000
+          for attempt in 1 2 3 4 5; do
+            CODE=$(curl -sk --max-time 10 --resolve "backoffice.claesen.local:443:${LAN_IP}" \
+              https://backoffice.claesen.local/up -o /dev/null -w "%{http_code}" || true)
+            echo "Health check /up, attempt ${attempt}: HTTP ${CODE}"
+            [[ "$CODE" == "200" ]] && { echo "Deploy verificado OK"; exit 0; }
+            sleep 5
+          done
+          echo "ERROR: HTTP ${CODE} inesperado en /up"
+          exit 1

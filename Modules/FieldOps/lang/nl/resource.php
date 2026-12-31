@@ -317,6 +317,7 @@ return [
         'position_conflict' => 'Een andere gebruiker heeft deze positie gewijzigd. De laatst opgeslagen positie is hersteld.',
         'validation' => [
             'terrain_override_not_on_frame' => 'De terreinuitzondering moet gekoppeld zijn aan een van de structuren van dit frame.',
+            'maintenance_at_future' => 'De datum mag niet in de toekomst liggen.',
         ],
         'sections' => [
             'identity' => 'Product en identificatie',
