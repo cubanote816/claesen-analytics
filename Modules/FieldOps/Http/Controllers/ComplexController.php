@@ -25,7 +25,6 @@ class ComplexController extends Controller
     {
         $complexes = app(FieldOpsTenantService::class)
             ->scopeForUser(Complex::query(), $request->user(), Complex::class)
-            ->sportsFacilities()
             ->with('client', 'createdBy', 'media')
             ->when($request->filled('client_id'), fn ($q) => $q->where('client_id', $request->integer('client_id')))
             ->when($request->filled('search'), function ($q) use ($request) {

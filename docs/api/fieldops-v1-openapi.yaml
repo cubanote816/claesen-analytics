@@ -276,8 +276,9 @@ paths:
       tags: [Complexes]
       x-status: implemented
       description: >-
-        Complexes marked as not a sports facility (`is_sports_facility` = false, CLA-906) are left out of the list and of `search`/`client_id`
-        results and of `meta.total`. `GET /complexes/{complexId}` still answers 200 for them.
+        Not filtered by `is_sports_facility`: complexes marked as not a sports facility (CLA-906) are returned like any other, with
+        `is_sports_facility` = false, and count in `search`/`client_id` results and in `meta.total`. Only the LightAtlas map endpoints
+        (`GET /complexes/map`, `GET /complexes/{complexId}/map`) hide them; `GET /complexes/{complexId}` answers 200.
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       x-pagination: paginate(50); data + meta {current_page, last_page, per_page, total}
       parameters:
@@ -3199,8 +3200,8 @@ components:
           type: boolean
           readOnly: true
           description: >-
-            CLA-906. true (default) = shown in LightAtlas. false = hidden from `GET /complexes`, `GET /complexes/map` and `GET /complexes/{id}/map`
-            (404); nothing else changes (detail, writes, retries, work orders, client portal). Not writable through the API: PUT/PATCH ignore it.
+            CLA-906. true (default) = shown in LightAtlas. false = hidden from `GET /complexes/map` and `GET /complexes/{id}/map`
+            (404); nothing else changes (`GET /complexes` still lists it with this flag, and so do detail, writes, retries, work orders, client portal). Not writable through the API: PUT/PATCH ignore it.
             Set only from the backoffice. The CAFCA sync never changes it.
         client: {$ref: '#/components/schemas/FoClient'}
         counts: {$ref: '#/components/schemas/ComplexCounts'}
