@@ -159,12 +159,13 @@ class BertelsTablePatternTest extends TestCase
     }
 
     // ---- B3 New products
-    public function test_new_products_has_the_five_tabs_waiting_first_and_no_status_filter(): void
+    public function test_new_products_has_the_six_tabs_waiting_first_and_no_status_filter(): void
     {
         $page = Livewire::test(ListCandidates::class);
 
-        $this->assertSame(['pending', 'existing', 'created_in_cafca', 'rejected', 'all'], array_keys($page->instance()->getCachedTabs()));
-        $this->assertSame(['Waiting', 'Existing article', 'Created in CAFCA', 'Rejected', 'All'], array_values(array_map(fn ($tab) => $tab->getLabel(), $page->instance()->getCachedTabs())));
+        // MAG-32: the status `duplicate` gets its tab before All
+        $this->assertSame(['pending', 'existing', 'created_in_cafca', 'rejected', 'duplicate', 'all'], array_keys($page->instance()->getCachedTabs()));
+        $this->assertSame(['Waiting', 'Existing article', 'Created in CAFCA', 'Rejected', 'Duplicate', 'All'], array_values(array_map(fn ($tab) => $tab->getLabel(), $page->instance()->getCachedTabs())));
         $this->assertSame('pending', $page->get('activeTab'));
         $page->assertTableFilterExists('source')->assertTableFilterExists('has_suggestion');
         $this->assertNull($page->instance()->getTable()->getFilter('status'), 'the tabs replace the status filter');
@@ -187,7 +188,7 @@ class BertelsTablePatternTest extends TestCase
         $table = $this->table(ListCandidates::class);
 
         $this->assertSame('Resolve', (string) $table->getRecordActionsColumnLabel());
-        $this->assertRowActions($table, $candidate, ['mark_existing' => 'Is existing article', 'mark_created_in_cafca' => 'Created in CAFCA', 'reject' => 'Reject']);
+        $this->assertRowActions($table, $candidate, ['mark_existing' => 'Is existing article', 'mark_created_in_cafca' => 'Created in CAFCA', 'mark_duplicate' => 'Duplicate of candidate…', 'reject' => 'Reject']);
     }
 
     /** @param  array<string, string>  $expected  name => label, in order */
