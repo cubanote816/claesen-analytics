@@ -49,7 +49,11 @@ Opent het complex met de kaart en de tabbladen.
 
 ### [[action:filament-actions::edit.single.label]] {#action-complex-edit}
 
-Wijzig de [[label:fieldops::resource.complexes.fields.name]], de positie en zoom op de kaart, en de foto's en documenten. Wanneer je hier kaartcoördinaten bewaart, krijgt het complex de status [[label:fieldops::resource.complexes.status.location_confirmed]] (nachtelijke synchronisaties overschrijven bevestigde coördinaten nooit).
+Wijzig de [[label:fieldops::resource.complexes.fields.name]], de positie en zoom op de kaart, en de foto's en documenten. Wanneer je de pin op de kaart verplaatst en bewaart, krijgt het complex de status [[label:fieldops::resource.complexes.status.location_confirmed]] (nachtelijke synchronisaties overschrijven bevestigde coördinaten nooit). Bewaren zonder de pin te verplaatsen laat de locatie zoals ze was; om de huidige positie ongewijzigd te bevestigen gebruik je [[action:fieldops::resource.complexes.actions.confirm_location]].
+
+### [[action:fieldops::resource.complexes.actions.confirm_location]] {#action-complex-confirmLocation}
+
+Op de complexpagina en op de bewerkpagina, alleen zolang het complex een positie heeft en nog niet de status [[label:fieldops::resource.complexes.status.location_confirmed]] heeft: bevestigt de bestaande positie zonder de pin te verplaatsen. Gebruik dit wanneer de benaderende positie al klopt. Een complex zonder positie (nog niet gegeocodeerd) biedt de actie niet aan: plaats de pin en bewaar.
 
 ### [[action:filament-actions::restore.single.label]] {#action-complex-restore}
 

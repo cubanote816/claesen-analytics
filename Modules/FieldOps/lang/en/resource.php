@@ -46,6 +46,12 @@ return [
             'location_confirmed' => 'Location confirmed',
             'location_unconfirmed' => 'Location unconfirmed',
         ],
+        'actions' => [
+            'confirm_location' => 'Confirm location',
+        ],
+        'notifications' => [
+            'location_confirmed' => 'Location confirmed.',
+        ],
     ],
 
     'terrains' => [

@@ -46,6 +46,12 @@ return [
             'location_confirmed' => 'Localisation confirmée',
             'location_unconfirmed' => 'Localisation non confirmée',
         ],
+        'actions' => [
+            'confirm_location' => 'Confirmer la position',
+        ],
+        'notifications' => [
+            'location_confirmed' => 'Position confirmée.',
+        ],
     ],
 
     'terrains' => [
