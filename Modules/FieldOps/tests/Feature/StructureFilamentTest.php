@@ -187,6 +187,48 @@ class StructureFilamentTest extends TestCase
         $this->assertDatabaseCount('fo_structures', 1);
     }
 
+    public function test_a_validation_error_keeps_the_chosen_position_and_does_not_clear_it(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $terrain = Terrain::factory()->create([
+            'lat' => 51.164145,
+            'lng' => 5.163746,
+        ]);
+
+        // The pin was moved (lat/lng set) but the required structure type is missing.
+        $component = Livewire::test(CreateStructure::class)
+            ->set('terrainIds', [$terrain->id])
+            ->set('data.height_cm', 900)
+            ->set('data.lat', 50.829208)
+            ->set('data.lng', 4.748896)
+            ->call('create')
+            ->assertHasFormErrors(['structure_type_id' => 'required'])
+            ->assertNotDispatched('fieldops-structure-location-clear')
+            ->assertNotDispatched('fieldops-structure-location-restored')
+            ->assertSet('data.lat', 50.829208)
+            ->assertSet('data.lng', 4.748896);
+
+        $this->assertDatabaseCount('fo_structures', 0);
+        $this->assertEquals(50.829208, (float) $component->get('data.lat'));
+        $this->assertEquals(4.748896, (float) $component->get('data.lng'));
+        $this->assertSame(['lat' => 50.829208, 'lng' => 4.748896], $component->get('lastSelectedLocation'));
+
+        // Fixing the field and submitting again creates the pole at the same place and only now clears.
+        $component
+            ->set('data.structure_type_id', StructureType::factory()->create()->id)
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertDispatched('fieldops-structure-location-clear');
+
+        $structure = Structure::query()->sole();
+        $this->assertEquals(50.829208, (float) $structure->lat);
+        $this->assertEquals(4.748896, (float) $structure->lng);
+    }
+
     public function test_structure_create_shortcuts_relink_new_records_back_to_the_structure(): void
     {
         $user = User::factory()->create();

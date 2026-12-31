@@ -58,3 +58,32 @@ test('a second pole does not start where the previous one was placed', async ({ 
     expect(await pinLabel(page)).toBe(initial);
     expect(await pinLabel(page)).not.toBe(moved);
 });
+
+// 022 F3 / 025 point 3: a create rejected by a validation error is NOT a new page load. The
+// component stays mounted, so the pin must stay where the user put it (and nothing is cleared).
+test('the pin stays where it was moved when the create is rejected by a validation error', async ({ page }) => {
+    await login(page);
+
+    await page.goto(createUrl());
+    const map = page.locator('.fieldops-structure-location-picker__map');
+    await expect(map.locator('.leaflet-marker-icon')).toBeVisible();
+    const initial = await pinLabel(page);
+
+    const box = (await map.boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.25);
+    await expect.poll(() => pinLabel(page)).not.toBe(initial);
+    const moved = await pinLabel(page);
+
+    // Let the 350 ms poller and the Livewire commit hook run before submitting.
+    await page.waitForTimeout(1000);
+
+    // Submit with the required structure type left empty: validation must reject it, no redirect.
+    await page.locator('button[type=submit]', { hasText: /create|aanmaken|crear|créer/i }).first().click();
+    await expect(page.locator('.fi-fo-field-wrp-error-message, [data-validation-error]').first()).toBeVisible();
+    expect(page.url()).toContain('/structures/create');
+
+    // The pin did not jump back to the default nor anywhere else, also after the poller and commit hook ran again.
+    await page.waitForTimeout(1500);
+    expect(await pinLabel(page)).toBe(moved);
+    await expect(map.locator('.leaflet-marker-icon')).toBeVisible();
+});
