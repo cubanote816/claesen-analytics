@@ -4847,6 +4847,15 @@ components:
         location_confirmed_at: {type: [string, 'null'], format: date-time}
         counts: {$ref: '#/components/schemas/ComplexCounts'}
         open_requests: {type: integer}
+        client:
+          description: Owning client (id and name only), `null` when the complex has no client. Added by CLA-897; additive.
+          oneOf:
+          - type: object
+            properties:
+              id: {type: integer}
+              name: {type: string}
+            required: [id, name]
+          - {type: 'null'}
         version: {type: integer, minimum: 1, readOnly: true}
       required:
       - id
@@ -4858,6 +4867,7 @@ components:
       - location_confirmed_at
       - counts
       - open_requests
+      - client
       - version
     TerrainMapItem:
       type: object
