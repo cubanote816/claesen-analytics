@@ -256,6 +256,7 @@ return [
         'position_conflict' => 'Ein anderer Benutzer hat diese Position geändert. Die zuletzt gespeicherte Position wurde wiederhergestellt.',
         'validation' => [
             'terrain_override_not_on_frame' => 'Die Spielfeld-Ausnahme muss einer der Strukturen dieses Rahmens zugeordnet sein.',
+            'maintenance_at_future' => 'Das Datum darf nicht in der Zukunft liegen.',
         ],
         'sections' => [
             'identity' => 'Produkt und Identifikation',
