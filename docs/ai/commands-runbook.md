@@ -618,12 +618,14 @@ php artisan magazijn:import-inventaris /ruta/Inventaris.xlsx --archive=2025 --co
 
 ```bash
 php artisan intelligence:sync-mirror
+php artisan intelligence:sync-mirror --projects   # CLA-910: todos los proyectos (activos e inactivos) + grupos de clientes, nada más
 ```
 
 **Notas:**
 - Solo lee de SQL Server (nunca escribe)
 - Escribe en tablas `mirror_*` en MySQL
 - Programado periódicamente (frecuencia según config)
+- La corrida programada solo copia los proyectos activos. `--projects` copia también los inactivos y los grupos de clientes (`intelligence_mirror_relation_groups` / `_members`), que es lo que necesita `fieldops:classify-sports-facilities`, sin la carga de `--full` (horas, facturas, costos, materiales y ofertas de todo el historial). En producción, solo con GO del propietario.
 
 ---
 
@@ -852,8 +854,8 @@ php artisan fieldops:classify-sports-facilities --apply               # guarda g
 **`--apply` (CLA-912) escribe SOLO dos columnas de `fo_complexes`:** `sports_facility_erp_group` (A–G) y `sports_facility_review_reason` (código, solo C y E; `NULL` en los demás, y se limpia si el ERP ya no lo dice). **Nunca toca `is_sports_facility`**, ni `sports_facility_decided_*`, ni `version` ni `updated_at`; **salta todo complejo con decisión manual** (`sports_facility_decided_at` no nulo; el `UPDATE` repite la condición por si alguien decide a mitad de la corrida). Es idempotente: repetirlo no escribe nada si el ERP no cambió. Una transacción. «Por revisar» = motivo guardado y sin decisión manual.
 
 **Reglas (orden A → G, gana el primero):**
-- **A** hay un proyecto deportivo (`project.type` 4 o 5) enlazado al complejo · **B** el cliente es un club: está en un grupo 102–106 o **más de la mitad** de sus proyectos con `customer_type` conocido son 2 (mayoría, no uno solo: un contratista con un único proyecto de club no es un club; la mitad exacta no es mayoría) · **C** hay proyectos enlazados al complejo y todos son no deportivos · **D** el cliente solo tiene proyectos deportivos · **E** el cliente solo tiene proyectos no deportivos · **F** cliente con proyectos pero mixto o sin clasificar, sin enlace · **G** sin datos.
-- **`project.type` 0 y `customer_type` 0 = sin clasificar**, no «Industrie» ni «no deportivo»: un proyecto de tipo 0 enlazado impide C y E.
+- **A** hay un proyecto deportivo (`project.type` 4 o 5) enlazado al complejo · **B** el cliente es un club: está en un grupo 102–106 o **más de la mitad** de sus proyectos con `customer_type` conocido son 2 (mayoría, no uno solo: un contratista con un único proyecto de club no es un club; la mitad exacta no es mayoría) · **C** hay proyectos clasificados enlazados al complejo y todos son no deportivos · **D** los proyectos clasificados del cliente son todos deportivos · **E** los proyectos clasificados del cliente son todos no deportivos · **F** cliente con proyectos pero mixto, o solo sin clasificar, sin enlace · **G** sin datos.
+- **`project.type` 0 y `customer_type` 0 = sin clasificar**, no «Industrie» ni «no deportivo». Un proyecto de tipo 0 cuenta como **sin dato**: no impide C, D ni E (CLA-922, decisión del propietario del 2026-12-31). Un cliente con solo proyectos de tipo 0 cae en F (`client_only_unclassified_projects`).
 - **Enlace proyecto → complejo** (el primero que coincide): `address_seq` (mismo cliente y `project_address_seq_nr` = `delivery_seq_nr`) → `address_text` (el texto libre de la dirección del proyecto contiene la calle del complejo, sin mayúsculas, tildes ni signos, con el número completo) → `single_complex` (el cliente tiene un solo complejo).
 - Marca (regla del propietario): A, B, D = deportiva confirmada por el ERP; **C, E = «Por revisar» con su motivo y NUNCA se ocultan solos**; F, G = deportiva por defecto. **El nombre del complejo nunca se usa** («Bosuilstadion» con solo proyectos no deportivos es C y sigue visible hasta que una persona decide).
 

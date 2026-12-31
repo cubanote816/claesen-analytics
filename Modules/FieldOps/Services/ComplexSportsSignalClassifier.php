@@ -42,11 +42,12 @@ use Modules\Performance\Models\Mirror\MirrorProject;
  *  B  the client is a club: it is in a club group, or MORE THAN HALF of its
  *     projects with a known customer type are customer_type 2 («majority, not
  *     just one»: a contractor with a single club project is not a club).
- *  C  projects are linked to the complex and every one is non-sports
- *     (none sports, none unclassified).
- *  D  the client has projects and all are sports.
- *  E  the client has projects and all are non-sports.
- *  F  the client has projects but none of the above (mixed or unclassified), no link.
+ *  C  projects are linked to the complex and every classified one is non-sports.
+ *  D  the client has classified projects and all are sports.
+ *  E  the client has classified projects and all are non-sports.
+ *  F  the client has projects but none of the above (mixed, or only unclassified), no link.
+ * Unclassified projects (type 0 / empty) are NO DATA: they never block C, D or E
+ * (CLA-922, owner decision 2026-12-31: «Ignore type 0, treat it as no data»).
  *  G  no ERP data for the client.
  * A, B, D = sports confirmed; C, E = «Por revisar», never hidden by this
  * classifier; F, G = sports by default (see SportsSignalGroup::proposedMark()).
@@ -218,18 +219,22 @@ class ComplexSportsSignalClassifier
             return [SportsSignalGroup::B, 'client_club_customer_type_majority'];
         }
 
-        if ($cp !== null && $cp['non_sports'] > 0 && $cp['sports'] === 0 && $cp['unclassified'] === 0) {
+        // CLA-922: unclassified projects are no data, so only classified ones count.
+        if ($cp !== null && $cp['non_sports'] > 0 && $cp['sports'] === 0) {
             return [SportsSignalGroup::C, 'only_non_sports_projects_at_complex'];
         }
 
-        if ($cl !== null && $cl['total'] > 0 && $cl['sports'] === $cl['total']) {
+        $clientClassified = $cl !== null ? $cl['sports'] + $cl['non_sports'] : 0;
+        if ($clientClassified > 0 && $cl['sports'] === $clientClassified) {
             return [SportsSignalGroup::D, 'client_only_sports_projects'];
         }
-        if ($cl !== null && $cl['total'] > 0 && $cl['non_sports'] === $cl['total']) {
+        if ($clientClassified > 0 && $cl['non_sports'] === $clientClassified) {
             return [SportsSignalGroup::E, 'client_only_non_sports_projects'];
         }
         if ($cl !== null && $cl['total'] > 0) {
-            return [SportsSignalGroup::F, 'client_mixed_projects_no_link'];
+            return $clientClassified > 0
+                ? [SportsSignalGroup::F, 'client_mixed_projects_no_link']
+                : [SportsSignalGroup::F, 'client_only_unclassified_projects'];
         }
 
         return [SportsSignalGroup::G, 'no_erp_data'];
