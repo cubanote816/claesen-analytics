@@ -73,6 +73,78 @@ class ClientPortalInfrastructureTest extends TestCase
             ->getJson('/api/v1/fieldops/client-portal/infrastructure')->assertForbidden();
     }
 
+    /**
+     * CLA-918 — the portal answers in the language SetLocaleFromHeader selected
+     * (the app locale), not in Request::getLocale() (which the middleware never sets).
+     *
+     * @return array<string, array{0: string, 1: string, 2: string}>
+     */
+    public static function portalLocales(): array
+    {
+        return [
+            'nl' => ['nl', 'Terrein NL', 'Type NL'],
+            'fr' => ['fr', 'Terrain FR', 'Type FR'],
+            'de' => ['de', 'Platz DE', 'Typ DE'],
+            'en' => ['en', 'Terrain EN', 'Type EN'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('portalLocales')]
+    public function test_client_portal_answers_in_the_accept_language_locale(string $locale, string $terrainName, string $typeName): void
+    {
+        [$token, $terrain] = $this->localizedPortal();
+
+        $this->withToken($token)->withHeaders(['Accept-Language' => $locale])
+            ->getJson('/api/v1/fieldops/client-portal/infrastructure')
+            ->assertOk()
+            ->assertJsonPath('data.0.terrains.0.id', $terrain->id)
+            ->assertJsonPath('data.0.terrains.0.name', $terrainName)
+            ->assertJsonPath('data.0.terrains.0.type', $typeName);
+    }
+
+    public function test_client_portal_without_accept_language_uses_the_middleware_default(): void
+    {
+        [$token] = $this->localizedPortal();
+
+        // A real request without Accept-Language: SetLocaleFromHeader falls back to the
+        // first supported language (nl). The test client always injects
+        // `en-us,en;q=0.5` unless the server variable is blanked, so blank it.
+        $this->withToken($token)->withServerVariables(['HTTP_ACCEPT_LANGUAGE' => ''])->getJson('/api/v1/fieldops/client-portal/infrastructure')
+            ->assertOk()
+            ->assertJsonPath('data.0.terrains.0.name', 'Terrein NL')
+            ->assertJsonPath('data.0.terrains.0.type', 'Type NL');
+    }
+
+    public function test_client_portal_with_an_unsupported_language_uses_the_middleware_default(): void
+    {
+        [$token] = $this->localizedPortal();
+
+        $this->withToken($token)->withHeaders(['Accept-Language' => 'es-ES,es;q=0.9'])
+            ->getJson('/api/v1/fieldops/client-portal/infrastructure')
+            ->assertOk()
+            ->assertJsonPath('data.0.terrains.0.name', 'Terrein NL')
+            ->assertJsonPath('data.0.terrains.0.type', 'Type NL');
+    }
+
+    /** @return array{0: string, 1: Terrain} */
+    private function localizedPortal(): array
+    {
+        $client = FoClient::factory()->create();
+        $complex = Complex::factory()->create(['client_id' => $client->id]);
+        $terrainType = TerrainType::factory()->create([
+            'code' => 'soccer',
+            'type' => ['nl' => 'Type NL', 'fr' => 'Type FR', 'de' => 'Typ DE', 'en' => 'Type EN'],
+        ]);
+        $terrain = Terrain::factory()->create([
+            'complex_id' => $complex->id,
+            'terrain_type_id' => $terrainType->id,
+            'name' => ['nl' => 'Terrein NL', 'fr' => 'Terrain FR', 'de' => 'Platz DE', 'en' => 'Terrain EN'],
+        ]);
+        [, $token] = $this->clientUser($client);
+
+        return [$token, $terrain];
+    }
+
     private function clientUser(FoClient $client): array
     {
         $user = UserFactory::new()->create();
