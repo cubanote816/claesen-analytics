@@ -11,7 +11,7 @@ class SyncComplexesFromRelationDeliveriesCommand extends Command
 {
     protected $signature = 'fieldops:sync-complexes-from-relation-deliveries';
 
-    protected $description = 'Import/update Complex records from CAFCA relation_delivery rows already mirrored locally, linked to an already-synced FoClient. Complexes created by this run are classified (group A–G, review reason) from the mirror.';
+    protected $description = 'Import/update Complex records from CAFCA relation_delivery rows already mirrored locally, linked to an already-synced FoClient. Afterwards every non-deleted complex without a manual decision is classified (group A–G, review reason) from the mirror, only to propose «To review».';
 
     public function handle(ComplexRelationDeliverySyncService $service, ComplexSportsReviewService $review): int
     {
@@ -21,35 +21,34 @@ class SyncComplexesFromRelationDeliveriesCommand extends Command
 
         $this->info("Done. {$count} complex(es) processed.");
 
-        $this->classifyNewComplexes($service->createdComplexIds(), $review);
+        $this->classifyComplexes($review);
 
         return self::SUCCESS;
     }
 
     /**
-     * CLA-912 (S14 (5)): ONLY the complexes this run created are classified; existing ones are never reclassified at
-     * night (that is `fieldops:classify-sports-facilities --apply`, by hand). They stay sports facilities; group C/E
-     * ones land in «To review». A failure here is reported but does not fail the sync: the complexes are already saved.
-     *
-     * @param  list<int>  $createdIds
+     * CLA-912 (S14 (5), owner decision 027 point 5): ALL non-deleted complexes without a manual decision are classified
+     * at night, new and existing alike, through the same service as `fieldops:classify-sports-facilities --apply`. It
+     * stores only the group and the review reason: never `is_sports_facility` (nothing is hidden by itself), never
+     * `decided_*`, never `version` / `updated_at`. A complex with a manual decision is skipped. A complex whose signal
+     * is no longer C/E gets its reason cleared and so leaves «To review». A failure here is reported and logged but
+     * does not fail the sync: the complexes are already saved.
      */
-    private function classifyNewComplexes(array $createdIds, ComplexSportsReviewService $review): void
+    private function classifyComplexes(ComplexSportsReviewService $review): void
     {
-        if ($createdIds === []) {
-            return;
-        }
-
         try {
-            $result = $review->classifyAndStore(write: true, onlyComplexIds: $createdIds);
+            $result = $review->classifyAndStore(write: true);
         } catch (Throwable $e) {
             report($e);
-            $this->warn('The new complexes were saved but could not be classified: '.$e->getMessage());
+            $this->warn('The complexes were synced but could not be classified: '.$e->getMessage());
 
             return;
         }
 
         $this->info(sprintf(
-            '%d new complex(es) classified, %d to review (none hidden).',
+            '%d complex(es) considered, %d skipped (manual decision), %d changed, %d to review (none hidden).',
+            $result->considered,
+            $result->skippedManual,
             $result->written,
             $result->toReview,
         ));

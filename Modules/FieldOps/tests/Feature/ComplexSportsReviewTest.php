@@ -26,8 +26,8 @@ use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
- * CLA-912 (019 phase 2, PR5) — the group A–G and the review reason are STORED (`--apply`, nightly for new
- * complexes). They never change `is_sports_facility`, never override a manual decision, and «To review»
+ * CLA-912 (019 phase 2, PR5) — the group A–G and the review reason are STORED (`--apply`, and nightly for every
+ * complex without a manual decision, S14 (5)). They never change `is_sports_facility`, never override a manual decision, and «To review»
  * (reason C/E and no manual decision) is what the backoffice confirms.
  */
 class ComplexSportsReviewTest extends TestCase
@@ -437,15 +437,17 @@ class ComplexSportsReviewTest extends TestCase
         $this->assertEqualsCanonicalizing(SportsReviewReason::ALL, array_values(array_unique($reasons)));
     }
 
-    // ---------------------------------------------------------------- nightly (new complexes only)
+    // ---------------------------------------------------------------- nightly (every complex without a manual decision)
 
-    public function test_the_sync_classifies_only_the_complexes_it_creates(): void
+    public function test_the_sync_classifies_new_and_existing_complexes_without_a_manual_decision(): void
     {
-        // An existing complex of a client that would be group E: it is NOT reclassified at night.
+        // An EXISTING complex whose only linked project is non-sports, group C (its delivery is not in the mirror, so the sync does not
+        // touch the row): the nightly run now proposes «To review» for it, writing only group and reason.
         $old = $this->client(21, 'Old client');
         $existing = $this->complex($old, 1, 'Old complex');
         $this->project($old, 1, 1);
-        $this->delivery(21, 1, 'Old complex renamed');
+        DB::table('fo_complexes')->where('id', $existing->id)->update(['updated_at' => '2020-01-01 00:00:00']);
+        $before = (array) DB::table('fo_complexes')->where('id', $existing->id)->first();
 
         // Two new complexes of a client whose only projects are non-sports: group E → To review, not hidden.
         $nonSports = $this->client(22, 'Airport NV');
@@ -462,12 +464,18 @@ class ComplexSportsReviewTest extends TestCase
         $this->client(24, 'Unknown');
         $this->delivery(24, 1, 'Somewhere');
 
+        $flagsBefore = Complex::query()->orderBy('id')->pluck('is_sports_facility', 'id')->all();
+
         $this->assertSame(0, $this->sync());
 
-        $existing = $existing->fresh();
-        $this->assertSame('Old complex renamed', $existing->name);
-        $this->assertNull($existing->sports_facility_erp_group, 'existing complexes are not reclassified at night');
-        $this->assertNull($existing->sports_facility_review_reason);
+        $after = (array) DB::table('fo_complexes')->where('id', $existing->id)->first();
+        $this->assertSame('C', $after['sports_facility_erp_group'], 'existing complexes are classified at night');
+        $this->assertSame(self::REASON_C, $after['sports_facility_review_reason']);
+        $this->assertSame(
+            collect($before)->except(['sports_facility_erp_group', 'sports_facility_review_reason'])->all(),
+            collect($after)->except(['sports_facility_erp_group', 'sports_facility_review_reason'])->all(),
+            'only the group and the reason change: not the flag, not decided_*, not version, not updated_at',
+        );
 
         $airports = Complex::query()->where('relation_id', 22)->get();
         $this->assertCount(2, $airports);
@@ -487,11 +495,73 @@ class ComplexSportsReviewTest extends TestCase
         $this->assertSame('G', $unknown->sports_facility_erp_group);
         $this->assertTrue($unknown->is_sports_facility);
 
-        $this->assertEqualsCanonicalizing($airports->pluck('id')->all(), Complex::toReview()->pluck('id')->all());
+        $this->assertEqualsCanonicalizing(
+            [$existing->id, ...$airports->pluck('id')->all()],
+            Complex::toReview()->pluck('id')->all(),
+        );
+        // Nothing is hidden by the night and no flag changed.
         $this->assertSame(0, Complex::query()->where('is_sports_facility', false)->count());
+        foreach ($flagsBefore as $id => $flag) {
+            $this->assertSame((bool) $flag, (bool) Complex::query()->find($id)->is_sports_facility);
+        }
     }
 
-    public function test_the_sync_does_not_classify_a_restored_complex_and_a_second_sync_adds_nothing(): void
+    public function test_the_sync_never_touches_a_complex_with_a_manual_decision(): void
+    {
+        $client = $this->client(25, 'Airport NV');
+        $this->project($client, 1);
+        $hiddenByHand = $this->complex($client, 1, 'Hidden by hand');
+        $shownByHand = $this->complex($client, 2, 'Shown by hand');
+        $undecided = $this->complex($client, 3, 'Undecided');
+        $this->decide($hiddenByHand, false);
+        $this->decide($shownByHand, true);
+        // What an earlier run stored; the night would now say E for all three.
+        DB::table('fo_complexes')->whereIn('id', [$hiddenByHand->id, $shownByHand->id, $undecided->id])
+            ->update(['sports_facility_erp_group' => 'G', 'sports_facility_review_reason' => null]);
+        DB::table('fo_complexes')->where('id', $shownByHand->id)
+            ->update(['sports_facility_erp_group' => 'C', 'sports_facility_review_reason' => self::REASON_C]);
+        $decidedBefore = [
+            'hidden' => (array) DB::table('fo_complexes')->where('id', $hiddenByHand->id)->first(),
+            'shown' => (array) DB::table('fo_complexes')->where('id', $shownByHand->id)->first(),
+        ];
+
+        $this->assertSame(0, $this->sync());
+
+        $this->assertSame($decidedBefore['hidden'], (array) DB::table('fo_complexes')->where('id', $hiddenByHand->id)->first());
+        $this->assertSame($decidedBefore['shown'], (array) DB::table('fo_complexes')->where('id', $shownByHand->id)->first());
+        $this->assertFalse($hiddenByHand->fresh()->is_sports_facility);
+        $this->assertTrue($shownByHand->fresh()->is_sports_facility);
+        $this->assertSame($this->admin->id, $hiddenByHand->fresh()->sports_facility_decided_by_user_id);
+
+        // The undecided one beside them is classified.
+        $this->assertSame('E', $undecided->fresh()->sports_facility_erp_group);
+        $this->assertSame(self::REASON_E, $undecided->fresh()->sports_facility_review_reason);
+        $this->assertEqualsCanonicalizing([$undecided->id], Complex::toReview()->pluck('id')->all());
+    }
+
+    public function test_a_complex_that_stops_being_c_or_e_leaves_to_review_and_its_reason_is_cleared(): void
+    {
+        $client = $this->client(26, 'Was non sports');
+        $complex = $this->complex($client, 1, 'Sporthal');
+        // An earlier night put it in review (only non-sports projects)…
+        DB::table('fo_complexes')->where('id', $complex->id)->update([
+            'sports_facility_erp_group' => 'E', 'sports_facility_review_reason' => self::REASON_E,
+        ]);
+        $this->assertSame([$complex->id], Complex::toReview()->pluck('id')->all());
+        // …and now the ERP has a sports project for the complex (group A).
+        $this->project($client, 4, 1);
+
+        $this->assertSame(0, $this->sync());
+
+        $fresh = $complex->fresh();
+        $this->assertSame('A', $fresh->sports_facility_erp_group);
+        $this->assertNull($fresh->sports_facility_review_reason, 'the reason disappears with the signal');
+        $this->assertSame([], Complex::toReview()->pluck('id')->all());
+        $this->assertTrue($fresh->is_sports_facility);
+        $this->assertNull($fresh->sports_facility_decided_at);
+    }
+
+    public function test_a_restored_complex_is_classified_and_a_second_sync_keeps_the_proposal_current(): void
     {
         $client = $this->client(31, 'Airport NV');
         $this->project($client, 1);
@@ -502,14 +572,17 @@ class ComplexSportsReviewTest extends TestCase
 
         $this->sync();
 
-        $this->assertNull(Complex::withTrashed()->find($deleted->id)->sports_facility_erp_group, 'restored, not created');
+        $restored = Complex::query()->find($deleted->id);
+        $this->assertNotNull($restored, 'the sync restored it');
+        $this->assertSame('E', $restored->sports_facility_erp_group, 'restored = a non-deleted complex without a decision: classified');
         $new = Complex::query()->where('relation_id', 31)->where('delivery_seq_nr', 2)->firstOrFail();
         $this->assertSame('E', $new->sports_facility_erp_group);
 
-        // Same night again: nothing is created, nothing is reclassified.
+        // Same night again: the proposal is recomputed from the mirror, so a stale value heals.
         DB::table('fo_complexes')->where('id', $new->id)->update(['sports_facility_erp_group' => 'G', 'sports_facility_review_reason' => null]);
         $this->sync();
-        $this->assertSame('G', $new->fresh()->sports_facility_erp_group);
+        $this->assertSame('E', $new->fresh()->sports_facility_erp_group);
+        $this->assertSame(self::REASON_E, $new->fresh()->sports_facility_review_reason);
     }
 
     public function test_a_manual_decision_survives_the_following_nightly_syncs(): void
@@ -529,7 +602,7 @@ class ComplexSportsReviewTest extends TestCase
         $this->assertSame($this->admin->id, $fresh->sports_facility_decided_by_user_id);
     }
 
-    public function test_the_service_exposes_the_ids_it_created_and_the_sync_command_skips_the_classifier_when_none(): void
+    public function test_the_service_exposes_the_ids_it_created_and_the_second_run_creates_none(): void
     {
         $client = $this->client(51, 'Alken');
         $this->delivery(51, 1, 'Sporthal');
@@ -542,8 +615,9 @@ class ComplexSportsReviewTest extends TestCase
         $this->assertSame(1, $service->sync());
         $this->assertSame([], $service->createdComplexIds(), 'the second run creates nothing');
 
-        $this->mock(ComplexSportsSignalClassifier::class, fn ($m) => $m->shouldNotReceive('classify'));
+        // Existing complexes are classified every night, even when the run creates nothing.
         $this->assertSame(0, $this->sync());
+        $this->assertSame('G', Complex::query()->where('relation_id', 51)->firstOrFail()->sports_facility_erp_group);
         $this->assertNotNull($client->fresh());
     }
 
@@ -558,6 +632,22 @@ class ComplexSportsReviewTest extends TestCase
         $complex = Complex::query()->where('relation_id', 61)->firstOrFail();
         $this->assertTrue($complex->is_sports_facility);
         $this->assertNull($complex->sports_facility_erp_group);
+    }
+
+    public function test_a_failing_classification_leaves_existing_complexes_untouched_and_does_not_fail_the_sync(): void
+    {
+        $client = $this->client(62, 'Old client');
+        $existing = $this->complex($client, 1, 'Old complex');
+        $this->project($client, 1, 1);
+        $this->delivery(62, 2, 'Second site');
+        $this->mock(ComplexSportsSignalClassifier::class, fn ($m) => $m->shouldReceive('classify')->andThrow(new \RuntimeException('mirror unavailable')));
+
+        $this->assertSame(0, $this->sync());
+        $this->assertStringContainsString('could not be classified', Artisan::output());
+
+        $this->assertNull($existing->fresh()->sports_facility_erp_group);
+        $this->assertNull($existing->fresh()->sports_facility_review_reason);
+        $this->assertSame(2, Complex::query()->where('relation_id', 62)->count(), 'the complexes of the sync are saved');
     }
 
     public function test_the_nightly_schedule_is_not_changed_by_the_classification(): void

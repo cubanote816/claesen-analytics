@@ -35,7 +35,7 @@ class ComplexSportsReviewService
     /**
      * Classify and store (or only count, when `$write` is false).
      *
-     * @param  array<int, int>|null  $onlyComplexIds  null = every complex (`--apply`); a list = only those (nightly: the complexes the sync just created)
+     * @param  array<int, int>|null  $onlyComplexIds  null = every complex (`--apply` and the nightly sync, S14 (5)); a list = only those (no caller today)
      */
     public function classifyAndStore(bool $write, ?array $onlyComplexIds = null): SportsStoreResult
     {
