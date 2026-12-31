@@ -14,6 +14,7 @@ use Modules\FieldOps\Models\FoMaintenanceWorkOrder;
 use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Support\FieldOpsDateTime;
 use Modules\FieldOps\Support\MaintainableType;
 
 /**
@@ -278,8 +279,8 @@ class WorkOrderReportingService
      */
     private function applyDateRange(Builder $query, array $filters, string $bucket): void
     {
-        $from = isset($filters['from']) ? CarbonImmutable::parse((string) $filters['from'])->startOfDay() : null;
-        $to = isset($filters['to']) ? CarbonImmutable::parse((string) $filters['to'])->endOfDay() : null;
+        $from = isset($filters['from']) ? FieldOpsDateTime::parse((string) $filters['from'])->toImmutable()->startOfDay() : null;
+        $to = isset($filters['to']) ? FieldOpsDateTime::parse((string) $filters['to'])->toImmutable()->endOfDay() : null;
 
         if ($from === null && $to === null) {
             return;
@@ -355,11 +356,11 @@ class WorkOrderReportingService
     private function resolveRange(array $filters): array
     {
         $to = isset($filters['to'])
-            ? CarbonImmutable::parse((string) $filters['to'])->endOfDay()
+            ? FieldOpsDateTime::parse((string) $filters['to'])->toImmutable()->endOfDay()
             : CarbonImmutable::now()->endOfDay();
 
         $from = isset($filters['from'])
-            ? CarbonImmutable::parse((string) $filters['from'])->startOfDay()
+            ? FieldOpsDateTime::parse((string) $filters['from'])->toImmutable()->startOfDay()
             : $to->subDays(self::DEFAULT_WINDOW_DAYS)->startOfDay();
 
         return [$from, $to];
