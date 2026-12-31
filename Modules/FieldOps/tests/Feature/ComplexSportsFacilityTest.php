@@ -33,8 +33,8 @@ use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
- * CLA-906 (019 phase 1) — `fo_complexes.is_sports_facility`: a plain column that only the map list,
- * the detail map and the complexes list filter on. Tenant scope, writes, idempotent retries and the
+ * CLA-906 (019 phase 1) — `fo_complexes.is_sports_facility`: a plain column that only the map list
+ * and the detail map filter on (`GET /complexes` is NOT filtered: owner decision, S14.1/S15). Tenant scope, writes, idempotent retries and the
  * client portal never look at it.
  */
 class ComplexSportsFacilityTest extends TestCase
@@ -282,24 +282,29 @@ class ComplexSportsFacilityTest extends TestCase
             ->assertJsonPath('data.is_sports_facility', true);
     }
 
-    public function test_hidden_complex_leaves_the_map_and_the_complex_list_and_comes_back_when_unhidden(): void
+    public function test_hidden_complex_leaves_the_map_but_stays_in_the_complex_list_with_its_flag_and_the_map_gets_it_back_when_unhidden(): void
     {
+        $client = FoClient::factory()->create();
         $visible = Complex::factory()->create(['name' => 'Sporthal Visible']);
-        $hidden = Complex::factory()->create(['name' => 'Sporthal Hidden']);
+        $hidden = Complex::factory()->create(['name' => 'Sporthal Hidden', 'client_id' => $client->id]);
 
         $this->hide($hidden);
 
         $map = $this->asUser($this->admin)->getJson(self::BASE.'/complexes/map')->assertOk();
         $this->assertSame([$visible->id], collect($map->json('data'))->pluck('id')->all());
 
+        // GET /complexes is NOT filtered (owner, S14.1/S15): hidden complexes stay, with the flag exposed.
         $list = $this->asUser($this->admin)->getJson(self::BASE.'/complexes')->assertOk();
-        $this->assertSame([$visible->id], collect($list->json('data'))->pluck('id')->all());
-        $this->assertSame(1, $list->json('meta.total'));
+        $this->assertEqualsCanonicalizing([$visible->id, $hidden->id], collect($list->json('data'))->pluck('id')->all());
+        $this->assertSame(2, $list->json('meta.total'));
+        $rows = collect($list->json('data'))->keyBy('id');
+        $this->assertTrue($rows[$visible->id]['is_sports_facility']);
+        $this->assertFalse($rows[$hidden->id]['is_sports_facility']);
 
         $search = $this->asUser($this->admin)->getJson(self::BASE.'/complexes?search=Sporthal')->assertOk();
-        $this->assertSame([$visible->id], collect($search->json('data'))->pluck('id')->all());
-        $byClient = $this->asUser($this->admin)->getJson(self::BASE.'/complexes?client_id='.($hidden->client_id ?? 0))->assertOk();
-        $this->assertNotContains($hidden->id, collect($byClient->json('data'))->pluck('id')->all());
+        $this->assertEqualsCanonicalizing([$visible->id, $hidden->id], collect($search->json('data'))->pluck('id')->all());
+        $byClient = $this->asUser($this->admin)->getJson(self::BASE.'/complexes?client_id='.$client->id)->assertOk();
+        $this->assertSame([$hidden->id], collect($byClient->json('data'))->pluck('id')->all());
 
         $this->service()->setForComplexes([$hidden->id], true, $this->admin);
 
@@ -307,9 +312,10 @@ class ComplexSportsFacilityTest extends TestCase
         $this->assertEqualsCanonicalizing([$visible->id, $hidden->id], collect($map->json('data'))->pluck('id')->all());
         $list = $this->asUser($this->admin)->getJson(self::BASE.'/complexes')->assertOk();
         $this->assertEqualsCanonicalizing([$visible->id, $hidden->id], collect($list->json('data'))->pluck('id')->all());
+        $this->assertTrue(collect($list->json('data'))->keyBy('id')[$hidden->id]['is_sports_facility']);
     }
 
-    public function test_hidden_complex_is_also_left_out_of_a_scoped_technicians_map_and_list(): void
+    public function test_hidden_complex_is_left_out_of_a_scoped_technicians_map_but_not_of_the_list(): void
     {
         $client = FoClient::factory()->create();
         $visible = Complex::factory()->create(['client_id' => $client->id]);
@@ -322,7 +328,7 @@ class ComplexSportsFacilityTest extends TestCase
         $map = $this->asUser($tech)->getJson(self::BASE.'/complexes/map')->assertOk();
         $this->assertSame([$visible->id], collect($map->json('data'))->pluck('id')->all());
         $list = $this->asUser($tech)->getJson(self::BASE.'/complexes')->assertOk();
-        $this->assertSame([$visible->id], collect($list->json('data'))->pluck('id')->all());
+        $this->assertEqualsCanonicalizing([$visible->id, $hidden->id], collect($list->json('data'))->pluck('id')->all());
     }
 
     // ---------------------------------------------------------------- detail map / show
@@ -512,6 +518,9 @@ class ComplexSportsFacilityTest extends TestCase
 
     public function test_map_query_count_does_not_change_with_hidden_complexes_or_more_rows(): void
     {
+        // Sanctum updates last_used_at only when the clock crosses a second
+        // between the two measured requests: freeze it (same fix as CLA-897).
+        $this->freezeTime();
         Complex::factory()->count(2)->create();
         $this->hide(Complex::factory()->create());
         $this->admin->getAllPermissions();
