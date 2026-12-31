@@ -13,6 +13,7 @@ use Livewire\Livewire;
 use Modules\Core\Models\User;
 use Modules\FieldOps\Filament\Resources\ComplexResource;
 use Modules\FieldOps\Filament\Resources\Complexes\Pages\ListComplexes;
+use Modules\FieldOps\Filament\Resources\Complexes\Support\ComplexLocationState;
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\FoClient;
 use Modules\FieldOps\Models\Structure;
@@ -22,9 +23,10 @@ use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
- * CLA-909 (022 part C, PR7): tabs of the Sites list. S14 (6): «Location to check» = Approximate + To locate;
- * S14 (7): «All» includes the hidden sites. «To review» (CLA-912: review reason and no manual decision) is covered in
- * ComplexSportsReviewFilamentTest; here it is only counted among the tabs.
+ * CLA-909 (022 part C, PR7): tabs of the Sites list. S14 (2) / 027 point 2: «Location to check» = no coordinates, OR the
+ * fake point 50.503887, 4.469936, OR no street, OR a street without a house number (no digit) — not «everything
+ * not confirmed». S14 (3): «All» includes the hidden sites. «To review» (CLA-912: review reason and no manual
+ * decision) is covered in ComplexSportsReviewFilamentTest; here it is only counted among the tabs.
  * The badges come from one aggregate query; the tabs narrow the same list that search and filters narrow.
  */
 class ComplexSitesTabsFilamentTest extends TestCase
@@ -75,17 +77,17 @@ class ComplexSitesTabsFilamentTest extends TestCase
 
     private function confirmed(array $attributes = []): Complex
     {
-        return $this->site($attributes + ['lat' => 51.1, 'lng' => 5.1, 'location_confirmed_at' => now()]);
+        return $this->site($attributes + ['street' => 'Dorpsstraat 1', 'lat' => 51.1, 'lng' => 5.1, 'location_confirmed_at' => now()]);
     }
 
     private function approximate(array $attributes = []): Complex
     {
-        return $this->site($attributes + ['lat' => 51.2, 'lng' => 5.2, 'location_confirmed_at' => null]);
+        return $this->site($attributes + ['street' => 'Dorpsstraat 2', 'lat' => 51.2, 'lng' => 5.2, 'location_confirmed_at' => null]);
     }
 
     private function toLocate(array $attributes = []): Complex
     {
-        return $this->site($attributes + ['lat' => null, 'lng' => null, 'location_confirmed_at' => null]);
+        return $this->site($attributes + ['street' => 'Dorpsstraat 3', 'lat' => null, 'lng' => null, 'location_confirmed_at' => null]);
     }
 
     /** @return array<int, int> ids shown by the list in the given tab */
@@ -154,31 +156,83 @@ class ComplexSitesTabsFilamentTest extends TestCase
         );
     }
 
-    public function test_location_to_check_shows_approximate_and_to_locate_sites_only(): void
+    public function test_location_to_check_shows_a_site_for_each_of_the_four_conditions(): void
     {
-        $confirmed = $this->confirmed();
-        $approximate = $this->approximate();
-        $toLocate = $this->toLocate();
-        $noLng = $this->site(['lat' => 51.3, 'lng' => null, 'location_confirmed_at' => null]);
-        // A confirmation date without a point is still «To locate».
-        $confirmedWithoutPoint = $this->toLocate(['location_confirmed_at' => now()]);
+        $noCoordinates = $this->toLocate();
+        $noLng = $this->site(['street' => 'Dorpsstraat 4', 'lat' => 51.3, 'lng' => null, 'location_confirmed_at' => null]);
+        $noLat = $this->site(['street' => 'Dorpsstraat 5', 'lat' => null, 'lng' => 5.3, 'location_confirmed_at' => null]);
+        $fakePoint = $this->approximate(['lat' => '50.5038870', 'lng' => '4.4699360']);
+        $noStreet = $this->approximate(['street' => null]);
+        $blankStreet = $this->approximate(['street' => '   ']);
+        $emptyStreet = $this->approximate(['street' => '']);
+        $noNumber = $this->approximate(['street' => 'Dorpsstraat']);
 
-        $this->assertSame(
-            $this->idsOf([$approximate, $toLocate, $noLng, $confirmedWithoutPoint]),
-            $this->ids('location_to_check'),
-        );
-        $this->list('location_to_check')
-            ->assertCanNotSeeTableRecords([$confirmed])
-            ->assertCanSeeTableRecords([$approximate, $toLocate, $noLng, $confirmedWithoutPoint]);
+        $inTab = [$noCoordinates, $noLng, $noLat, $fakePoint, $noStreet, $blankStreet, $emptyStreet, $noNumber];
+        $this->assertSame($this->idsOf($inTab), $this->ids('location_to_check'));
+        $this->list('location_to_check')->assertCanSeeTableRecords($inTab);
     }
 
-    public function test_location_to_check_includes_hidden_sites_with_an_unchecked_location(): void
+    public function test_an_approximate_site_with_a_real_point_and_a_street_number_is_not_in_the_tab(): void
     {
-        $hiddenApproximate = $this->approximate(['is_sports_facility' => false]);
+        // The old rule («everything not confirmed») listed it; the owner's rule does not (027 point 2).
+        $approximate = $this->approximate();
+        $confirmed = $this->confirmed();
+        $nearFake = $this->approximate(['lat' => '50.5038871', 'lng' => '4.4699360']);
+        $onlyLatFake = $this->approximate(['lat' => '50.5038870', 'lng' => '4.4699361']);
+        $numberFirst = $this->approximate(['street' => '12 Rue de la Gare']);
+        $numberWithLetter = $this->approximate(['street' => 'Dorpsstraat 12/b']);
+
+        $this->assertSame([], $this->ids('location_to_check'));
+        $this->list('location_to_check')->assertCanNotSeeTableRecords([$approximate, $confirmed, $nearFake, $onlyLatFake, $numberFirst, $numberWithLetter]);
+        $this->assertSame(0, $this->badges($this->list())['location_to_check']);
+    }
+
+    public function test_a_confirmed_site_is_not_excluded_for_being_confirmed(): void
+    {
+        $confirmedNoNumber = $this->confirmed(['street' => 'Dorpsstraat']);
+        $confirmedNoStreet = $this->confirmed(['street' => null]);
+        $confirmedFakePoint = $this->confirmed(['lat' => '50.5038870', 'lng' => '4.4699360']);
+        $confirmedOk = $this->confirmed();
+
+        $this->assertSame($this->idsOf([$confirmedNoNumber, $confirmedNoStreet, $confirmedFakePoint]), $this->ids('location_to_check'));
+        $this->list('location_to_check')->assertCanNotSeeTableRecords([$confirmedOk]);
+    }
+
+    public function test_a_street_without_a_digit_counts_as_no_number_including_zonder_nummer(): void
+    {
+        // «z/n» / «zn» (zonder nummer) has no digit, so it is «no number».
+        $zn = $this->confirmed(['street' => 'Kerkstraat z/n']);
+        $znShort = $this->confirmed(['street' => 'Kerkstraat zn']);
+        $withNumber = $this->confirmed(['street' => 'Kerkstraat 7']);
+
+        $this->assertSame($this->idsOf([$zn, $znShort]), $this->ids('location_to_check'));
+        $this->list('location_to_check')->assertCanNotSeeTableRecords([$withNumber]);
+    }
+
+    public function test_the_location_column_states_do_not_change_with_the_tab_rule(): void
+    {
+        $approximateOk = $this->approximate(['name' => 'A']);
+        $confirmedNoNumber = $this->confirmed(['name' => 'B', 'street' => 'Dorpsstraat']);
+        $toLocate = $this->toLocate(['name' => 'C']);
+
+        $this->assertSame(
+            ['approximate', 'confirmed', 'to_locate'],
+            [
+                ComplexLocationState::for($approximateOk)->value,
+                ComplexLocationState::for($confirmedNoNumber)->value,
+                ComplexLocationState::for($toLocate)->value,
+            ],
+        );
+    }
+
+    public function test_location_to_check_includes_hidden_sites_with_a_location_to_check(): void
+    {
+        $hiddenToLocate = $this->toLocate(['is_sports_facility' => false]);
+        $hiddenApproximateOk = $this->approximate(['is_sports_facility' => false]);
         $hiddenConfirmed = $this->confirmed(['is_sports_facility' => false]);
 
-        $this->assertSame([$hiddenApproximate->id], $this->ids('location_to_check'));
-        $this->list('location_to_check')->assertCanNotSeeTableRecords([$hiddenConfirmed]);
+        $this->assertSame([$hiddenToLocate->id], $this->ids('location_to_check'));
+        $this->list('location_to_check')->assertCanNotSeeTableRecords([$hiddenApproximateOk, $hiddenConfirmed]);
     }
 
     public function test_hidden_shows_the_sites_that_are_not_sports_facilities(): void
@@ -231,8 +285,9 @@ class ComplexSitesTabsFilamentTest extends TestCase
         $this->toLocate(['is_sports_facility' => false]);
         $this->confirmed();
 
-        // All 7 (hidden ones included); to check = 2 shown + 2 hidden; hidden = 3.
-        $this->assertSame(['all' => 7, 'to_review' => 0, 'location_to_check' => 4, 'hidden' => 3], $this->badges($this->list()));
+        // All 7 (hidden ones included); to check = only the 2 without coordinates (1 shown + 1 hidden); hidden = 3.
+        // The approximate sites have a real point and a street number: the old rule counted them (4), this one does not.
+        $this->assertSame(['all' => 7, 'to_review' => 0, 'location_to_check' => 2, 'hidden' => 3], $this->badges($this->list()));
     }
 
     public function test_the_badges_are_zero_when_there_are_no_sites(): void
@@ -253,9 +308,25 @@ class ComplexSitesTabsFilamentTest extends TestCase
         }
     }
 
+    public function test_the_location_badge_equals_the_rows_for_every_condition(): void
+    {
+        $this->toLocate();
+        $this->approximate(['lat' => '50.5038870', 'lng' => '4.4699360']);
+        $this->approximate(['street' => null]);
+        $this->confirmed(['street' => 'Dorpsstraat z/n', 'is_sports_facility' => false]);
+        $this->approximate();
+        $this->approximate();
+        $this->confirmed();
+
+        $badges = $this->badges($this->list());
+        $this->assertSame(4, $badges['location_to_check']);
+        $this->assertSame(4, $this->list('location_to_check')->instance()->getTableRecords()->total());
+        $this->assertSame(7, $badges['all']);
+    }
+
     public function test_the_badges_count_the_same_sites_the_list_can_show(): void
     {
-        $deleted = $this->approximate(['is_sports_facility' => false]);
+        $deleted = $this->toLocate(['is_sports_facility' => false]);
         $deleted->delete();
         $this->confirmed();
 
@@ -266,7 +337,7 @@ class ComplexSitesTabsFilamentTest extends TestCase
     public function test_the_badges_do_not_follow_the_search_or_the_filters(): void
     {
         $client = FoClient::factory()->create(['name' => 'Bocholt VV']);
-        $this->approximate(['client_id' => $client->id]);
+        $this->toLocate(['client_id' => $client->id]);
         $this->toLocate();
         $this->confirmed(['is_sports_facility' => false]);
 
@@ -278,7 +349,7 @@ class ComplexSitesTabsFilamentTest extends TestCase
     public function test_the_badges_come_from_one_aggregate_query(): void
     {
         $this->site(['is_sports_facility' => false]);
-        $this->approximate();
+        $this->toLocate();
         $page = $this->list()->instance();
 
         DB::enableQueryLog();
@@ -296,7 +367,7 @@ class ComplexSitesTabsFilamentTest extends TestCase
         $client = FoClient::factory()->create();
         $build = function (int $count) use ($client): void {
             foreach (range(1, $count) as $i) {
-                $site = $this->approximate(['client_id' => $client->id, 'is_sports_facility' => $i % 2 === 0]);
+                $site = $this->toLocate(['client_id' => $client->id, 'is_sports_facility' => $i % 2 === 0]); // rows in every tab
                 // Every site is also «To review», so that tab is not an empty list (an empty list costs fewer queries).
                 DB::table('fo_complexes')->where('id', $site->id)->update(['sports_facility_review_reason' => 'client_only_non_sports_projects']);
             }
@@ -328,11 +399,11 @@ class ComplexSitesTabsFilamentTest extends TestCase
     public function test_a_tab_combines_with_the_search(): void
     {
         $client = FoClient::factory()->create(['name' => 'Bocholt VV']);
-        $byClient = $this->approximate(['name' => 'Terreinen', 'client_id' => $client->id]);
-        $byName = $this->approximate(['name' => 'Bocholt Zuid']);
+        $byClient = $this->toLocate(['name' => 'Terreinen', 'client_id' => $client->id]);
+        $byName = $this->toLocate(['name' => 'Bocholt Zuid']);
         $byCity = $this->toLocate(['name' => 'Elsewhere', 'city' => 'Bocholt']);
         $confirmed = $this->confirmed(['name' => 'Bocholt confirmed']);
-        $unrelated = $this->approximate(['name' => 'Genk']);
+        $unrelated = $this->toLocate(['name' => 'Genk']);
 
         $this->list('location_to_check')
             ->searchTable('Bocholt')
@@ -361,10 +432,10 @@ class ComplexSitesTabsFilamentTest extends TestCase
     {
         $client = FoClient::factory()->create();
         $other = FoClient::factory()->create();
-        $withEquipment = $this->approximate(['client_id' => $client->id]);
+        $withEquipment = $this->toLocate(['client_id' => $client->id]);
         Structure::factory()->create(['complex_id' => $withEquipment->id]);
-        $withoutEquipment = $this->approximate(['client_id' => $client->id]);
-        $otherClient = $this->approximate(['client_id' => $other->id]);
+        $withoutEquipment = $this->toLocate(['client_id' => $client->id]);
+        $otherClient = $this->toLocate(['client_id' => $other->id]);
         $confirmedSameClient = $this->confirmed(['client_id' => $client->id]);
 
         $this->list('location_to_check')
@@ -381,8 +452,8 @@ class ComplexSitesTabsFilamentTest extends TestCase
 
     public function test_a_tab_combines_with_the_sports_site_filter(): void
     {
-        $shown = $this->approximate();
-        $hidden = $this->approximate(['is_sports_facility' => false]);
+        $shown = $this->toLocate();
+        $hidden = $this->toLocate(['is_sports_facility' => false]);
 
         // «Hidden» + «Sports sites only» cannot match anything; «Hidden» + «Hidden in LightAtlas» is the tab itself.
         $this->list('hidden')->filterTable('is_sports_facility', true)->assertCanNotSeeTableRecords([$shown, $hidden]);
@@ -393,7 +464,7 @@ class ComplexSitesTabsFilamentTest extends TestCase
     public function test_changing_tab_goes_back_to_the_first_page(): void
     {
         foreach (range(1, 30) as $i) {
-            $this->approximate();
+            $this->toLocate();
         }
 
         $component = $this->list('all')->call('gotoPage', 2);
@@ -421,7 +492,7 @@ class ComplexSitesTabsFilamentTest extends TestCase
     public function test_the_row_still_shows_the_client_and_the_location_on_mobile_with_tabs(): void
     {
         $client = FoClient::factory()->create(['name' => 'Bocholt VV']);
-        $this->approximate(['name' => 'Terreinen', 'client_id' => $client->id]);
+        $this->approximate(['name' => 'Terreinen', 'street' => 'Dorpsstraat', 'client_id' => $client->id]);
 
         $component = $this->list('location_to_check');
         $table = $component->instance()->getTable();
