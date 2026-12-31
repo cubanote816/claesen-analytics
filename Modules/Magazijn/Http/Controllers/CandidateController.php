@@ -76,7 +76,10 @@ class CandidateController extends Controller
         );
     }
 
-    /** 201 created, 200 the retry of a request that already made it, 409 the uuid belongs to somebody else. */
+    /**
+     * 201 created, 200 the retry of a request that already made it, 409 the uuid belongs to somebody else.
+     * MAG-32: 200 with `repeated: true` when the same reporter just reported the same article (unless `force`).
+     */
     public function store(Request $request, CandidateRegistry $registry): JsonResponse
     {
         $data = $request->validate([
@@ -90,11 +93,13 @@ class CandidateController extends Controller
             'position' => ['nullable', 'string', 'max:100'],
             // decimal: some material is counted by the metre (like StoreCountRequest)
             'quantity' => ['nullable', 'numeric', 'decimal:0,3', 'min:0', 'max:999999'],
+            // MAG-32 S3: report it as new even though it looks like a recent report of this user
+            'force' => ['nullable', 'boolean'],
         ]);
 
-        [$candidate, $created] = $registry->report($request->user(), $data);
+        [$candidate, $created, $repeated] = $registry->report($request->user(), $data);
 
-        return response()->json(new CandidateResource($candidate->load(self::WITH)), $created ? 201 : 200);
+        return response()->json((new CandidateResource($candidate->load(self::WITH)))->resolve($request) + ['repeated' => $repeated], $created ? 201 : 200);
     }
 
     /** Countable while pending (409 `candidate_not_pending` otherwise). */
