@@ -303,10 +303,13 @@ class ComplexSportsSignalClassifierTest extends TestCase
         $signal = $this->classify()->signalFor($complex->id);
         $this->assertNotSame(SportsSignalGroup::C, $signal->group);
         $this->assertNotSame(SportsSignalGroup::E, $signal->group);
+        // Only type-0 projects: no signal from them (CLA-922).
         $this->assertSame(SportsSignalGroup::F, $signal->group);
+        $this->assertSame('client_only_unclassified_projects', $signal->reason);
     }
 
-    public function test_a_type_0_project_next_to_a_non_sports_one_keeps_the_complex_out_of_c_and_e(): void
+    // CLA-922 (owner, 2026-12-31): «Ignore type 0, treat it as no data».
+    public function test_a_type_0_project_next_to_a_non_sports_one_does_not_block_c(): void
     {
         $client = $this->client(271);
         $complex = $this->complex($client, 1);
@@ -314,7 +317,47 @@ class ComplexSportsSignalClassifierTest extends TestCase
         $this->project($client, 1, ['project_address_seq_nr' => 1]);
         $this->project($client, 0, ['project_address_seq_nr' => 1]);
 
-        $this->assertSame(SportsSignalGroup::F, $this->classify()->signalFor($complex->id)->group);
+        $this->assertSame(SportsSignalGroup::C, $this->classify()->signalFor($complex->id)->group);
+    }
+
+    public function test_type_0_projects_of_the_client_do_not_block_d(): void
+    {
+        $client = $this->client(272);
+        $complex = $this->complex($client, 1);
+        $this->complex($client, 2);
+        $this->project($client, 4, ['project_address_seq_nr' => 99, 'customer_type' => 1]);
+        $this->project($client, 0, ['project_address_seq_nr' => 98, 'customer_type' => 1]);
+
+        $signal = $this->classify()->signalFor($complex->id);
+        $this->assertSame(SportsSignalGroup::D, $signal->group);
+        $this->assertSame('client_only_sports_projects', $signal->reason);
+    }
+
+    public function test_type_0_projects_of_the_client_do_not_block_e(): void
+    {
+        $client = $this->client(273);
+        $complex = $this->complex($client, 1);
+        $this->complex($client, 2);
+        $this->project($client, 1, ['project_address_seq_nr' => 99, 'customer_type' => 1]);
+        $this->project($client, 0, ['project_address_seq_nr' => 98, 'customer_type' => 1]);
+
+        $signal = $this->classify()->signalFor($complex->id);
+        $this->assertSame(SportsSignalGroup::E, $signal->group);
+        $this->assertSame('client_only_non_sports_projects', $signal->reason);
+    }
+
+    public function test_a_client_with_classified_sports_and_non_sports_projects_and_no_link_is_still_f(): void
+    {
+        $client = $this->client(274);
+        $complex = $this->complex($client, 1);
+        $this->complex($client, 2);
+        $this->project($client, 4, ['project_address_seq_nr' => 99, 'customer_type' => 1]);
+        $this->project($client, 1, ['project_address_seq_nr' => 98, 'customer_type' => 1]);
+        $this->project($client, 0, ['project_address_seq_nr' => 97, 'customer_type' => 1]);
+
+        $signal = $this->classify()->signalFor($complex->id);
+        $this->assertSame(SportsSignalGroup::F, $signal->group);
+        $this->assertSame('client_mixed_projects_no_link', $signal->reason);
     }
 
     // ── The name is never a signal ──────────────────────────────────────
