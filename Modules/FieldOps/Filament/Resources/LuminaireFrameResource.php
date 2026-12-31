@@ -40,6 +40,7 @@ use Modules\FieldOps\Models\LuminaireType;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Services\FrameTerrainService;
+use Modules\FieldOps\Support\TranslatedName;
 
 class LuminaireFrameResource extends Resource
 {
@@ -703,6 +704,7 @@ class LuminaireFrameResource extends Resource
                     ->color('info'),
                 TextColumn::make('terrain.name')
                     ->label(__('fieldops::resource.luminaire_frames.fields.default_terrain'))
+                    ->getStateUsing(fn ($record) => $record->terrain ? TranslatedName::of($record->terrain, 'name') : null)
                     ->placeholder('—'),
                 TextColumn::make('sort_order')
                     ->label(__('fieldops::resource.luminaire_frames.fields.sort_order'))

@@ -22,6 +22,7 @@ use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Notifications\ClientRequestNotification;
 use Modules\FieldOps\Support\MaintainableType;
+use Modules\FieldOps\Support\TranslatedName;
 use Modules\Intelligence\Enums\AiFeature;
 use Modules\Intelligence\TextGeneration\TextGenerationManager;
 use Modules\Intelligence\TextGeneration\TextGenerationRequest;
@@ -579,8 +580,7 @@ PROMPT;
         if ($equipment instanceof Terrain) {
             return [
                 'kind' => 'terrain',
-                'name' => $equipment->getTranslation('name', app()->getLocale(), false)
-                    ?: $equipment->getTranslation('name', 'nl', false),
+                'name' => TranslatedName::of($equipment, 'name'),
                 'terrain_type_id' => $equipment->terrain_type_id,
                 'complex_id' => $equipment->complex_id,
                 'lat' => $equipment->lat,

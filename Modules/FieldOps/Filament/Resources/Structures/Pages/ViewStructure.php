@@ -13,6 +13,7 @@ use Modules\FieldOps\Filament\Support\FieldOpsBreadcrumbs;
 use Modules\FieldOps\Filament\Support\SearchesTerrainNames;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Support\FieldOpsIdempotency;
+use Modules\FieldOps\Support\TranslatedName;
 
 class ViewStructure extends ViewRecord
 {
@@ -60,15 +61,13 @@ class ViewStructure extends ViewRecord
                             ->limit(50)
                             ->get()
                             ->mapWithKeys(fn (Terrain $terrain) => [
-                                $terrain->id => $terrain->getTranslation('name', app()->getLocale(), false)
-                                    ?: $terrain->getTranslation('name', 'nl', false),
+                                $terrain->id => TranslatedName::of($terrain, 'name'),
                             ]))
                         ->getOptionLabelUsing(function ($value) {
                             $terrain = Terrain::find($value);
 
                             return $terrain
-                                ? ($terrain->getTranslation('name', app()->getLocale(), false)
-                                    ?: $terrain->getTranslation('name', 'nl', false))
+                                ? TranslatedName::of($terrain, 'name')
                                 : null;
                         })
                         ->options(fn (): array => $this->terrainAttachQuery()
@@ -76,8 +75,7 @@ class ViewStructure extends ViewRecord
                             ->limit(50)
                             ->get()
                             ->mapWithKeys(fn (Terrain $terrain) => [
-                                $terrain->id => $terrain->getTranslation('name', app()->getLocale(), false)
-                                    ?: $terrain->getTranslation('name', 'nl', false),
+                                $terrain->id => TranslatedName::of($terrain, 'name'),
                             ])
                             ->all()),
                 ])

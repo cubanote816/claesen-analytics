@@ -19,6 +19,7 @@ use Modules\FieldOps\Filament\Support\SearchesTerrainNames;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Services\FrameTerrainService;
 use Modules\FieldOps\Support\FieldOpsIdempotency;
+use Modules\FieldOps\Support\TranslatedName;
 
 /**
  * Structure belongsToMany Terrain (fo_structure_terrain) — a pole can sit on the
@@ -54,8 +55,7 @@ class TerrainsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('name')
                     ->label(__('fieldops::resource.terrains.fields.name'))
-                    ->getStateUsing(fn ($record) => $record->getTranslation('name', app()->getLocale(), false)
-                        ?: $record->getTranslation('name', 'nl', false))
+                    ->getStateUsing(fn ($record) => TranslatedName::of($record, 'name'))
                     ->url(fn (Terrain $record) => TerrainResource::getUrl('view', ['record' => $record]))
                     ->searchable(),
                 TextColumn::make('terrainType.type')
@@ -86,12 +86,12 @@ class TerrainsRelationManager extends RelationManager
                         ->getSearchResultsUsing(fn (string $search) => $this->whereTerrainNameMatches($this->terrainAttachQuery(), $search)
                             ->limit(50)
                             ->get()
-                            ->mapWithKeys(fn ($terrain) => [$terrain->id => $terrain->getTranslation('name', app()->getLocale(), false) ?: $terrain->getTranslation('name', 'nl', false)]))
+                            ->mapWithKeys(fn ($terrain) => [$terrain->id => TranslatedName::of($terrain, 'name')]))
                         ->getOptionLabelUsing(function ($value) {
                             $terrain = Terrain::find($value);
 
                             return $terrain
-                                ? ($terrain->getTranslation('name', app()->getLocale(), false) ?: $terrain->getTranslation('name', 'nl', false))
+                                ? TranslatedName::of($terrain, 'name')
                                 : null;
                         })
                         ->options(fn (): array => $this->terrainAttachQuery()
@@ -99,8 +99,7 @@ class TerrainsRelationManager extends RelationManager
                             ->limit(50)
                             ->get()
                             ->mapWithKeys(fn (Terrain $terrain) => [
-                                $terrain->id => $terrain->getTranslation('name', app()->getLocale(), false)
-                                    ?: $terrain->getTranslation('name', 'nl', false),
+                                $terrain->id => TranslatedName::of($terrain, 'name'),
                             ])
                             ->all())
                     )

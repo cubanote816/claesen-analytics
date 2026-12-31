@@ -34,6 +34,7 @@ use Modules\FieldOps\Filament\Resources\Complexes\RelationManagers\TerrainsRelat
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\FoClient;
 use Modules\FieldOps\Services\ComplexLocationService;
+use Modules\FieldOps\Support\TranslatedName;
 
 class ComplexResource extends Resource
 {
@@ -317,8 +318,7 @@ class ComplexResource extends Resource
         $terrainMarkers = $activeTerrains
             ->map(fn ($terrain) => [
                 'type' => 'terrain',
-                'label' => $terrain->getTranslation('name', app()->getLocale(), false)
-                    ?: $terrain->getTranslation('name', 'nl', false)
+                'label' => TranslatedName::of($terrain, 'name')
                     ?: '#'.$terrain->id,
                 'description' => $terrain->terrainType?->getTranslation('type', app()->getLocale(), false)
                     ?: $terrain->terrainType?->getTranslation('type', 'nl', false),

@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Gate;
 use Modules\FieldOps\Filament\Resources\TerrainResource;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Models\TerrainType;
+use Modules\FieldOps\Support\TranslatedName;
 
 class TerrainsRelationManager extends RelationManager
 {
@@ -66,8 +67,7 @@ class TerrainsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('name')
                     ->label(__('fieldops::resource.terrains.fields.name'))
-                    ->getStateUsing(fn ($record) => $record->getTranslation('name', app()->getLocale(), false)
-                        ?: $record->getTranslation('name', 'nl', false)
+                    ->getStateUsing(fn ($record) => TranslatedName::of($record, 'name')
                     )
                     ->searchable(),
                 TextColumn::make('terrainType.type')
