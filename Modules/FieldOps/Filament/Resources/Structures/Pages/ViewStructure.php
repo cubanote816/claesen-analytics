@@ -10,11 +10,14 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\FieldOps\Filament\Resources\StructureResource;
 use Modules\FieldOps\Filament\Support\FieldOpsBreadcrumbs;
+use Modules\FieldOps\Filament\Support\SearchesTerrainNames;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Support\FieldOpsIdempotency;
 
 class ViewStructure extends ViewRecord
 {
+    use SearchesTerrainNames;
+
     protected static string $resource = StructureResource::class;
 
     // See ViewTerrain::getResourceBreadcrumbs() / FieldOpsBreadcrumbs docblock.
@@ -53,8 +56,7 @@ class ViewStructure extends ViewRecord
                         ->label(__('fieldops::resource.terrains.model_label'))
                         ->searchable()
                         ->required()
-                        ->getSearchResultsUsing(fn (string $search) => $this->terrainAttachQuery()
-                            ->where('name->nl', 'like', "%{$search}%")
+                        ->getSearchResultsUsing(fn (string $search) => $this->whereTerrainNameMatches($this->terrainAttachQuery(), $search)
                             ->limit(50)
                             ->get()
                             ->mapWithKeys(fn (Terrain $terrain) => [
