@@ -362,6 +362,8 @@ Roadmap maestro del programa de mantenimiento y Claesen-Client: `docs/ai/fieldop
 - Las invitaciones de contacto normalizan el email, rechazan cuentas internas, almacenan solo el hash SHA-256 del código one-time y aplican capacidades en `fo_client_user`.
 - Claesen-Client es la Fase 4 del roadmap maestro. CLA-275 puede avanzar en modo `mock`, pero ninguna integración API se inicia antes de la aprobación visual del mockup y debe usar contratos tenant-safe del backend.
 
+- **Clasificador de complejos deportivos (CLA-911, solo simulación):** `ComplexSportsSignalClassifier::classify()` devuelve por complejo un grupo A–G (`SportsSignalGroup`), un código de motivo y el método de enlace (`address_seq` → `address_text` → `single_complex` → `none`). Lee **solo tablas locales** (`fo_complexes`, `fo_clients`, espejo `intelligence_mirror_projects` y `intelligence_mirror_relation_group_members`): nunca consulta `sqlsrv`, nunca escribe y **nunca usa el nombre del complejo**. Señales: `project.type` 4/5 = deporte, **0 = sin clasificar** (no «Industrie»; cuenta como sin dato y no impide C, D ni E — CLA-922), `customer_type` 2 ≈ club (hace falta **mayoría** estricta de los proyectos con tipo conocido, no uno solo), grupos de cliente 102–106 = club. Marca propuesta: A, B, D confirmadas; C, E «Por revisar» (jamás se ocultan solas); F, G deportivas por defecto. `fieldops:classify-sports-facilities` solo imprime (sin `--apply` hasta CLA-912); detalle en `commands-runbook.md`.
+
 ### Archivos clave
 
 ```
@@ -532,6 +534,8 @@ Modules/FieldOps/Models/FoMaintenanceWorkOrderEvent.php
   mantienen ese patrón y los despachos con ids escalares (ADR D6). Cambiar
   la firma con parámetros obligatorios, o tocar modelos FieldOps, es un
   cambio multi-módulo que exige decisión humana previa.
+
+- **Espejo del ERP (CLA-910):** `intelligence_mirror_projects` guarda `project_address_seq_nr` y `customer_type`; `syncRelationGroups()` (después de `syncRelations`) copia `relation_groups` y `relation_group` a `intelligence_mirror_relation_groups` / `intelligence_mirror_relation_group_members`. Estas dos tablas se **reemplazan enteras** en cada sincronización (lo que desaparece del ERP desaparece del espejo; si la lectura falla, el espejo queda como estaba). Sobre `sqlsrv` solo se envían SELECT; las pruebas lo comprueban con el ERP simulado en sqlite.
 
 ### Archivos clave
 ```

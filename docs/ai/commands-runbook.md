@@ -618,12 +618,14 @@ php artisan magazijn:import-inventaris /ruta/Inventaris.xlsx --archive=2025 --co
 
 ```bash
 php artisan intelligence:sync-mirror
+php artisan intelligence:sync-mirror --projects   # CLA-910: todos los proyectos (activos e inactivos) + grupos de clientes, nada más
 ```
 
 **Notas:**
 - Solo lee de SQL Server (nunca escribe)
 - Escribe en tablas `mirror_*` en MySQL
 - Programado periódicamente (frecuencia según config)
+- La corrida programada solo copia los proyectos activos. `--projects` copia también los inactivos y los grupos de clientes (`intelligence_mirror_relation_groups` / `_members`), que es lo que necesita `fieldops:classify-sports-facilities`, sin la carga de `--full` (horas, facturas, costos, materiales y ofertas de todo el historial). En producción, solo con GO del propietario.
 
 ---
 
@@ -833,6 +835,28 @@ php artisan fieldops:check-request-alerts
 - Se auto-resuelve solo (marca `resolved_at`) en la corrida siguiente una vez que la condición deja de cumplirse; la misma fila se reutiliza si la solicitud vuelve a incumplir en un ciclo posterior (reapertura), por lo que sí puede volver a notificar.
 - Programado cada hora con `withoutOverlapping()` desde `FieldOpsServiceProvider`, junto a `fieldops:generate-maintenance-work-orders`.
 - Ver el runbook operacional completo (qué hacer con cada tipo de alerta) en `docs/ai/production-readiness.md`, sección "Claesen-Client".
+
+### `fieldops:classify-sports-facilities` (SOLO simulación, CLA-911)
+
+**Función:** Propone para cada complejo un grupo **A–G** con un código de motivo y cómo se enlazó, a partir del espejo del ERP. **Es siempre una simulación: no escribe nada** (`fo_complexes` no cambia) y no consulta el ERP (`sqlsrv`); lee solo `fo_complexes`, `fo_clients`, `intelligence_mirror_projects` y `intelligence_mirror_relation_group_members`. No tiene `--apply` (llega con CLA-912).
+
+```bash
+php artisan fieldops:classify-sports-facilities
+php artisan fieldops:classify-sports-facilities --group=C,E --limit=50
+php artisan fieldops:classify-sports-facilities --group=G
+```
+
+**Salida:** recuento por grupo (siempre los siete) con la marca propuesta, recuento por método de enlace (`address_seq`, `address_text`, `single_complex`, `none`), proyectos (total y enlazados) y proyectos sin datos (sin complejo, cliente fuera de FieldOps, tipo 0/vacío, `customer_type` 0/vacío), y una tabla por grupo (id, complejo, cliente, motivo, enlace).
+
+**Opciones:** `--group=` limita **las tablas** a esos grupos (repetible o separado por comas, mayúsculas o minúsculas; un grupo desconocido falla con código 1); los recuentos siempre cubren todos. `--limit=N` limita las filas de cada tabla (entero positivo; el encabezado conserva el total y se avisa de cuántas faltan).
+
+**Reglas (orden A → G, gana el primero):**
+- **A** hay un proyecto deportivo (`project.type` 4 o 5) enlazado al complejo · **B** el cliente es un club: está en un grupo 102–106 o **más de la mitad** de sus proyectos con `customer_type` conocido son 2 (mayoría, no uno solo: un contratista con un único proyecto de club no es un club; la mitad exacta no es mayoría) · **C** hay proyectos clasificados enlazados al complejo y todos son no deportivos · **D** los proyectos clasificados del cliente son todos deportivos · **E** los proyectos clasificados del cliente son todos no deportivos · **F** cliente con proyectos pero mixto, o solo sin clasificar, sin enlace · **G** sin datos.
+- **`project.type` 0 y `customer_type` 0 = sin clasificar**, no «Industrie» ni «no deportivo». Un proyecto de tipo 0 cuenta como **sin dato**: no impide C, D ni E (CLA-922, decisión del propietario del 2026-12-31). Un cliente con solo proyectos de tipo 0 cae en F (`client_only_unclassified_projects`).
+- **Enlace proyecto → complejo** (el primero que coincide): `address_seq` (mismo cliente y `project_address_seq_nr` = `delivery_seq_nr`) → `address_text` (el texto libre de la dirección del proyecto contiene la calle del complejo, sin mayúsculas, tildes ni signos, con el número completo) → `single_complex` (el cliente tiene un solo complejo).
+- Marca propuesta (la usará CLA-912): A, B, D = deportiva confirmada; C, E = «Por revisar» (nunca se ocultan solos); F, G = deportiva por defecto. **El nombre del complejo nunca se usa** («Bosuilstadion» con solo proyectos no deportivos es C).
+
+**Notas:** los complejos borrados (soft delete) no se clasifican. Las cifras dependen del espejo: ejecutar antes `intelligence:sync-mirror` si hace falta datos frescos (en producción, solo con GO).
 
 ### `db:seed --class=FieldOpsInitialCatalogSeeder` (carga inicial de catálogos, CLA-878)
 
