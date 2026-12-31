@@ -83,6 +83,8 @@ class ComplexMapClientTest extends TestCase
 
     public function test_map_query_count_is_the_same_for_2_and_50_complexes(): void
     {
+        // Sanctum writes `last_used_at` once per second: a second boundary between two measurements adds one query.
+        $this->freezeTime();
         $this->seedComplexes(2);
         $this->admin->getAllPermissions();
         $token = $this->admin->createToken('cla-897-budget')->plainTextToken;
@@ -97,6 +99,8 @@ class ComplexMapClientTest extends TestCase
 
     public function test_detail_map_query_count_does_not_depend_on_other_complexes(): void
     {
+        // Sanctum writes `last_used_at` once per second: a second boundary between two measurements adds one query.
+        $this->freezeTime();
         $this->seedComplexes(2);
         $first = Complex::query()->orderBy('id')->firstOrFail();
         $this->admin->getAllPermissions();

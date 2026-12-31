@@ -20,6 +20,7 @@ use Modules\FieldOps\Models\FoMaintenanceType;
 use Modules\FieldOps\Models\FoMaintenanceWorkOrder;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Notifications\ClientRequestNotification;
+use Modules\FieldOps\Support\FieldOpsDateTime;
 use Modules\FieldOps\Support\MaintainableType;
 
 class MaintenanceWorkOrderService
@@ -31,6 +32,9 @@ class MaintenanceWorkOrderService
 
     public function create(array $data, ?int $userId): FoMaintenanceWorkOrder
     {
+        // CLA-896: a zoned date is converted to the application timezone before it is stored.
+        $data = FieldOpsDateTime::normalize($data, ['scheduled_for', 'due_at']);
+
         // Filament's Select stores the chosen employee id as an options() array
         // key, and PHP unconditionally coerces numeric-looking string array keys
         // (e.g. legacy employee id "100") to int — so $data may carry an int here
@@ -112,6 +116,9 @@ class MaintenanceWorkOrderService
 
     public function updatePlanning(FoMaintenanceWorkOrder $order, array $data, int $userId): FoMaintenanceWorkOrder
     {
+        // CLA-896: see create().
+        $data = FieldOpsDateTime::normalize($data, ['scheduled_for', 'due_at']);
+
         // See create() above: normalize the Select-derived employee id back to
         // string before it reaches strictly-typed code or gets compared/persisted.
         // Only the fields sent change (CLA-866): an omitted assigned_employee_id keeps the
@@ -341,7 +348,7 @@ class MaintenanceWorkOrderService
                 throw ValidationException::withMessages(['status' => __('fieldops::resource.work_orders.validation.cannot_submit')]);
             }
 
-            $completedAt = Carbon::parse($data['completed_at'] ?? now());
+            $completedAt = FieldOpsDateTime::parse($data['completed_at'] ?? now());
             if ($order->started_at && $completedAt->lt($order->started_at)) {
                 throw ValidationException::withMessages(['completed_at' => __('fieldops::resource.work_orders.validation.completion_before_start')]);
             }

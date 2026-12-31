@@ -365,6 +365,15 @@ Candidatos que el almacén reporta desde la app y que la oficina da de alta en C
 - [ ] Una sola vez, con el archivo real: `php artisan magazijn:import-candidates /tmp/Inventaris.xlsx --user=<email> --sheet=2026 --dry-run` (solo la hoja 2026, decisión del usuario: ≈312 candidatos; no escribe nada) y después el mismo comando sin `--dry-run`. Repetirlo no duplica. Borrar el archivo de `/tmp` al terminar.
 - [ ] Comprobar en el panel `bertels` → Magazijn → Nieuwe producten: lista, filtros, "Is bestaand artikel", "Aangemaakt in CAFCA", "Afwijzen" y la exportación a Excel; con un usuario Claesen no `super_admin` la pantalla da 403.
 
+### Anti-duplicados de productos nuevos (MAG-32)
+
+Freno en el servidor para reportes repetidos, "Telling ongeldig maken" y "Dubbel van kandidaat…". Solo MySQL propio; no toca CAFCA ni los conteos de stock.
+
+- [ ] Desplegar el **backend antes que la app**: una app vieja recibe `repeated: true` con el candidato existente (inofensivo); la app nueva necesita `force`/`repeated` y el `status` de las sugerencias.
+- [ ] `php artisan migrate`: añade `voided_at`, `voided_by`, `void_reason` a `magazijn_candidate_counts` y `duplicate_of_id` a `magazijn_candidates` (aditivas, nullable, reversibles).
+- [ ] Comprobar en el panel `bertels` → Magazijn → Nieuwe producten: "Dubbel van kandidaat…" en un candidato pendiente, la pestaña "Dubbel" y "Telling ongeldig maken" en la tabla de conteos.
+- [ ] Desplegar la app (`electro-bertels-magazijn`, rama de MAG-32) a mano en prod-priv-01 y probar: dos toques en "Product melden" crean un solo producto; con coincidencias se abre "Lijkt op een bestaand product".
+
 ### Datos que faltan — "Aanvullingen" y foto del producto (MAG-21 / MAG-22)
 
 Tras un conteo, la app (o un invitado) sugiere el código de barras y/o la marca de un producto que no los tiene y puede subir una foto del producto. Son SUGERENCIAS en MySQL propio: no se escribe nada en CAFCA ni en las columnas del producto; la oficina las introduce en CAFCA a mano.
