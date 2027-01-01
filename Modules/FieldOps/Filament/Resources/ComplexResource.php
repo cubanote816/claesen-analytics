@@ -21,7 +21,9 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,6 +33,7 @@ use Modules\FieldOps\Filament\Resources\Complexes\Pages\ListComplexes;
 use Modules\FieldOps\Filament\Resources\Complexes\Pages\ViewComplex;
 use Modules\FieldOps\Filament\Resources\Complexes\RelationManagers\ElectricalBoardsRelationManager;
 use Modules\FieldOps\Filament\Resources\Complexes\RelationManagers\TerrainsRelationManager;
+use Modules\FieldOps\Filament\Resources\Complexes\Support\SportsSiteActions;
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\FoClient;
 use Modules\FieldOps\Services\ComplexLocationService;
@@ -231,6 +234,11 @@ class ComplexResource extends Resource
                                 'color' => 'gray',
                             ] : null,
                             ['label' => 'zoom '.$record->zoom, 'color' => 'gray'],
+                            // CLA-907: say it on the page when LightAtlas does not show this site.
+                            $record->is_sports_facility ? null : [
+                                'label' => __('fieldops::resource.complexes.status.hidden_in_lightatlas'),
+                                'color' => 'danger',
+                            ],
                             [
                                 'label' => $record->location_confirmed_at
                                     ? __('fieldops::resource.complexes.status.location_confirmed')
@@ -395,6 +403,12 @@ class ComplexResource extends Resource
                     ->label(__('fieldops::resource.complexes.fields.client'))
                     ->searchable()
                     ->sortable(),
+                IconColumn::make('is_sports_facility')
+                    ->label(__('fieldops::resource.complexes.fields.is_sports_facility'))
+                    ->boolean()
+                    ->sortable()
+                    // Click = the same action as the row/page button; it asks first only when hiding a site that holds something.
+                    ->action(SportsSiteActions::toggle()),
                 TextColumn::make('terrains_count')
                     ->label(__('fieldops::resource.complexes.fields.terrains_count'))
                     ->counts(['terrains' => fn (Builder $query) => $query->whereNull('archived_at')])
@@ -414,6 +428,16 @@ class ComplexResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                TernaryFilter::make('is_sports_facility')
+                    ->label(__('fieldops::resource.complexes.filters.sports_site.label'))
+                    ->placeholder(__('fieldops::resource.complexes.filters.sports_site.all'))
+                    ->trueLabel(__('fieldops::resource.complexes.filters.sports_site.sports'))
+                    ->falseLabel(__('fieldops::resource.complexes.filters.sports_site.hidden'))
+                    ->queries(
+                        true: fn (Builder $query) => $query->where('is_sports_facility', true),
+                        false: fn (Builder $query) => $query->where('is_sports_facility', false),
+                        blank: fn (Builder $query) => $query,
+                    ),
                 TrashedFilter::make(),
             ])
             ->recordActions([
@@ -423,6 +447,8 @@ class ComplexResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    SportsSiteActions::hideBulk(),
+                    SportsSiteActions::showBulk(),
                     DeleteBulkAction::make(),
                     RestoreBulkAction::make(),
                 ]),

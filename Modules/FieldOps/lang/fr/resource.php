@@ -41,13 +41,40 @@ return [
             'zoom' => 'Niveau de zoom',
             'location_confirmed' => 'Statut de localisation',
             'terrains_count' => 'Terrains',
+            'is_sports_facility' => 'Site sportif',
         ],
         'status' => [
             'location_confirmed' => 'Localisation confirmée',
             'location_unconfirmed' => 'Localisation non confirmée',
+            'hidden_in_lightatlas' => 'Masqué dans LightAtlas',
+        ],
+        'filters' => [
+            'sports_site' => [
+                'label' => 'Site sportif',
+                'all' => 'Tous',
+                'sports' => 'Sites sportifs',
+                'hidden' => 'Masqués dans LightAtlas',
+            ],
         ],
         'actions' => [
+            'hide' => 'Masquer dans LightAtlas',
+            'show' => 'Afficher dans LightAtlas',
             'confirm_location' => 'Confirmer la position',
+        ],
+        'sports_site' => [
+            'hide_heading' => 'Masquer dans LightAtlas ?',
+            'impact_single' => 'Ce site a :items. Rien n’est supprimé : si vous l’affichez de nouveau dans LightAtlas, tout revient comme avant.',
+            'impact_bulk' => 'Ces :count sites ont ensemble :items. Rien n’est supprimé : si vous les affichez de nouveau dans LightAtlas, tout revient comme avant.',
+            'hide_plain' => '{0} Aucun site ne change.|{1} :count site ne sera plus affiché dans LightAtlas.|[2,*] :count sites ne seront plus affichés dans LightAtlas.',
+            'counts' => [
+                'fields' => '[0,1] :count terrain|[2,*] :count terrains',
+                'poles' => '[0,1] :count mât|[2,*] :count mâts',
+                'electrical_boards' => '[0,1] :count armoire électrique|[2,*] :count armoires électriques',
+                'open_requests' => '[0,1] :count demande ouverte|[2,*] :count demandes ouvertes',
+                'open_work_orders' => '[0,1] :count bon de travail ouvert|[2,*] :count bons de travail ouverts',
+            ],
+            'hidden_notification' => '{0} Aucun site à masquer.|{1} :count site masqué dans LightAtlas.|[2,*] :count sites masqués dans LightAtlas.',
+            'shown_notification' => '{0} Aucun site à afficher.|{1} :count site affiché dans LightAtlas.|[2,*] :count sites affichés dans LightAtlas.',
         ],
         'notifications' => [
             'location_confirmed' => 'Position confirmée.',

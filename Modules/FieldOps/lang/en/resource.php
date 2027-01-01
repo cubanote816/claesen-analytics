@@ -41,13 +41,40 @@ return [
             'zoom' => 'Zoom level',
             'location_confirmed' => 'Location status',
             'terrains_count' => 'Terrains',
+            'is_sports_facility' => 'Sports site',
         ],
         'status' => [
             'location_confirmed' => 'Location confirmed',
             'location_unconfirmed' => 'Location unconfirmed',
+            'hidden_in_lightatlas' => 'Hidden in LightAtlas',
+        ],
+        'filters' => [
+            'sports_site' => [
+                'label' => 'Sports site',
+                'all' => 'All',
+                'sports' => 'Sports sites',
+                'hidden' => 'Hidden in LightAtlas',
+            ],
         ],
         'actions' => [
+            'hide' => 'Hide in LightAtlas',
+            'show' => 'Show in LightAtlas',
             'confirm_location' => 'Confirm location',
+        ],
+        'sports_site' => [
+            'hide_heading' => 'Hide in LightAtlas?',
+            'impact_single' => 'This site has :items. Nothing is deleted: when you show it again in LightAtlas, everything comes back as it was.',
+            'impact_bulk' => 'These :count sites together have :items. Nothing is deleted: when you show them again in LightAtlas, everything comes back as it was.',
+            'hide_plain' => '{0} No site changes.|{1} :count site will no longer show in LightAtlas.|[2,*] :count sites will no longer show in LightAtlas.',
+            'counts' => [
+                'fields' => '{1} :count field|[2,*] :count fields',
+                'poles' => '{1} :count pole|[2,*] :count poles',
+                'electrical_boards' => '{1} :count electrical board|[2,*] :count electrical boards',
+                'open_requests' => '{1} :count open request|[2,*] :count open requests',
+                'open_work_orders' => '{1} :count open work order|[2,*] :count open work orders',
+            ],
+            'hidden_notification' => '{0} No site to hide.|{1} :count site hidden in LightAtlas.|[2,*] :count sites hidden in LightAtlas.',
+            'shown_notification' => '{0} No site to show.|{1} :count site shown in LightAtlas.|[2,*] :count sites shown in LightAtlas.',
         ],
         'notifications' => [
             'location_confirmed' => 'Location confirmed.',

@@ -43,6 +43,8 @@ Deleting a complex, terrain, structure, luminaire frame or electrical board move
 
 [[nav:navigation.groups.field_operations > fieldops::resource.complexes.navigation]] lists the complexes. They come from the company's other systems, so there is no button to create one, and the client and address cannot be changed here. A complex page has a map and the tabs [[label:fieldops::resource.terrains.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]].
 
+Not every complex is a sports site. The [[label:fieldops::resource.complexes.fields.is_sports_facility]] column of the list tells which ones LightAtlas shows: a sports site is shown (everything starts like that), one that is [[label:fieldops::resource.complexes.status.hidden_in_lightatlas]] is left out of the map and the list of sites in LightAtlas. Nothing is deleted when you hide a site, and showing it again brings it back exactly as it was. Clients, work orders and offline changes already on a technician's phone are not affected. Use the [[label:fieldops::resource.complexes.filters.sports_site.label]] filter to see only sports sites, only the hidden ones, or all of them (the default). Only admins and super admins can change it.
+
 ### [[action:filament-actions::view.single.label]] {#action-complex-view}
 
 Opens the complex with its map and its tabs.
@@ -54,6 +56,18 @@ Change the [[label:fieldops::resource.complexes.fields.name]], the map position 
 ### [[action:fieldops::resource.complexes.actions.confirm_location]] {#action-complex-confirmLocation}
 
 On the complex page and on its edit page, only while the complex has a position and is not yet [[label:fieldops::resource.complexes.status.location_confirmed]]: confirms the position it already has, without moving the pin. Use it when the approximate position is already right. A complex without a position (not geocoded yet) does not offer it: place the pin and save instead.
+
+### [[action:fieldops::resource.complexes.actions.hide]] / [[action:fieldops::resource.complexes.actions.show]] {#action-complex-toggleSportsSite}
+
+Click the [[label:fieldops::resource.complexes.fields.is_sports_facility]] icon in the list, or use the button on the complex page, to hide a site in LightAtlas or to show it again. The record keeps who decided and when. When the site you hide has fields, poles, electrical boards, open requests or open work orders, a dialog first shows how many of each; confirm to hide it. Showing a site again never asks. Deleted complexes cannot be hidden or shown.
+
+### [[action:fieldops::resource.complexes.actions.hide]] {#action-complex-hideInLightAtlas_bulk}
+
+Select sites in the list and hide them together. The dialog adds up what the selected sites hold (fields, poles, electrical boards, open requests, open work orders). Sites that are already hidden, and deleted ones, are left as they are.
+
+### [[action:fieldops::resource.complexes.actions.show]] {#action-complex-showInLightAtlas_bulk}
+
+Select sites in the list and show them again in LightAtlas, unchanged.
 
 ### [[action:filament-actions::restore.single.label]] {#action-complex-restore}
 

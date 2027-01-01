@@ -41,13 +41,40 @@ return [
             'zoom' => 'Zoomniveau',
             'location_confirmed' => 'Locatiestatus',
             'terrains_count' => 'Terreinen',
+            'is_sports_facility' => 'Sportcomplex',
         ],
         'status' => [
             'location_confirmed' => 'Locatie bevestigd',
             'location_unconfirmed' => 'Locatie niet bevestigd',
+            'hidden_in_lightatlas' => 'Verborgen in LightAtlas',
+        ],
+        'filters' => [
+            'sports_site' => [
+                'label' => 'Sportcomplex',
+                'all' => 'Alle',
+                'sports' => 'Sportcomplexen',
+                'hidden' => 'Verborgen in LightAtlas',
+            ],
         ],
         'actions' => [
+            'hide' => 'Verberg in LightAtlas',
+            'show' => 'Toon in LightAtlas',
             'confirm_location' => 'Locatie bevestigen',
+        ],
+        'sports_site' => [
+            'hide_heading' => 'Verbergen in LightAtlas?',
+            'impact_single' => 'Dit complex heeft :items. Er wordt niets verwijderd: als je het opnieuw toont in LightAtlas, komt alles terug zoals het was.',
+            'impact_bulk' => 'Deze :count complexen hebben samen :items. Er wordt niets verwijderd: als je ze opnieuw toont in LightAtlas, komt alles terug zoals het was.',
+            'hide_plain' => '{0} Geen enkel complex verandert.|{1} :count complex wordt niet meer getoond in LightAtlas.|[2,*] :count complexen worden niet meer getoond in LightAtlas.',
+            'counts' => [
+                'fields' => '{1} :count terrein|[2,*] :count terreinen',
+                'poles' => '{1} :count mast|[2,*] :count masten',
+                'electrical_boards' => '{1} :count elektrische kast|[2,*] :count elektrische kasten',
+                'open_requests' => '{1} :count open melding|[2,*] :count open meldingen',
+                'open_work_orders' => '{1} :count open werkorder|[2,*] :count open werkorders',
+            ],
+            'hidden_notification' => '{0} Geen complex om te verbergen.|{1} :count complex verborgen in LightAtlas.|[2,*] :count complexen verborgen in LightAtlas.',
+            'shown_notification' => '{0} Geen complex om te tonen.|{1} :count complex getoond in LightAtlas.|[2,*] :count complexen getoond in LightAtlas.',
         ],
         'notifications' => [
             'location_confirmed' => 'Locatie bevestigd.',
