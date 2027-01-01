@@ -8,6 +8,7 @@
 ## Reglas globales (todos los módulos)
 
 1. **SQL Server es ReadOnly.** Jamás usar `save()`, `update()`, `create()`, `delete()` sobre la conexión `sqlsrv`. Los modelos Cafca tienen `ReadOnlyTrait` que lanza `LogicException` si se intenta mutar.
+   - **Guardia de red de seguridad (CLA-846).** `App\Database\CafcaReadOnlyGuard` (registrada en `AppServiceProvider::register()`) engancha `beforeExecuting` en toda conexión con driver `sqlsrv` y, fail-closed, solo deja pasar `SELECT`/`WITH` sin palabras de escritura/DDL/exec (quita comentarios —los de bloque anidan como en T-SQL; uno sin cerrar se bloquea—, literales e identificadores entre `[]`/`""` antes de analizar). Si bloquea, lanza `CafcaWriteAttemptException` y loguea en `critical` (conexión + máx. ~200 caracteres del SQL, nunca bindings). Cubre `Model::insert()`, update/delete del query builder, `DB::statement`/`unprepared`/`affectingStatement` y SQL crudo, que `ReadOnlyTrait` no cubre. Las conexiones sqlite renombradas `sqlsrv` en tests no se guardan (el driver decide, no el nombre). **Es solo una red de seguridad:** el login de SQL Server sigue siendo `db_owner`; la solución real es un login de solo lectura en SQL Server (CLA-846).
 
 2. **Filament V5 únicamente.** Usar `Filament\Schemas\Schema` para Forms e Infolists. Las clases de V3/V4 no existen en esta versión y causarán errores fatales.
 
