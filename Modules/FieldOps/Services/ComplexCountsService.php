@@ -53,7 +53,8 @@ class ComplexCountsService
         return $counts;
     }
 
-    private function terrains(array $ids)
+    /** @param array<int, int> $ids */
+    public function terrains(array $ids)
     {
         return DB::table('fo_terrains')
             ->whereIn('complex_id', $ids)
@@ -64,7 +65,8 @@ class ComplexCountsService
             ->pluck('c', 'complex_id');
     }
 
-    private function structures(array $ids)
+    /** @param array<int, int> $ids */
+    public function structures(array $ids)
     {
         $owned = DB::table('fo_structures as s')
             ->whereIn('s.complex_id', $ids)
@@ -128,7 +130,11 @@ class ComplexCountsService
             ->pluck('c', 'complex_id');
     }
 
-    private function openWorkOrders(array $ids, User $user)
+    /**
+     * @param  array<int, int>  $ids
+     * @param  User|null  $user  null = every open order, whoever it is assigned to (hide-impact warning).
+     */
+    public function openWorkOrders(array $ids, ?User $user)
     {
         $openWorkOrders = function (Builder $q) use ($user): Builder {
             $q->whereNull('wo.deleted_at')
@@ -137,7 +143,7 @@ class ComplexCountsService
                     MaintenanceWorkOrderStatus::CANCELLED->value,
                 ]);
 
-            if (! $user->hasAnyRole(['super_admin', 'admin'])) {
+            if ($user !== null && ! $user->hasAnyRole(['super_admin', 'admin'])) {
                 $q->where('wo.assigned_employee_id', $user->employee_id ?: '__unlinked__');
             }
 

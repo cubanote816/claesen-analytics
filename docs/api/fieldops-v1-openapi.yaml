@@ -257,7 +257,9 @@ paths:
       summary: All visible complexes, light, unpaginated (map pins)
       tags: [Complexes]
       x-status: implemented
-      description: Registered before `/complexes/{complexId}`. Complexes without a location arrive with lat/lng null.
+      description: >-
+        Registered before `/complexes/{complexId}`. Complexes without a location arrive with lat/lng null. Complexes marked as not a sports facility
+        (`is_sports_facility` = false, CLA-906) are left out; marking one again brings it back unchanged.
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       responses:
         '200':
@@ -273,6 +275,10 @@ paths:
       summary: List complexes
       tags: [Complexes]
       x-status: implemented
+      description: >-
+        Not filtered by `is_sports_facility`: complexes marked as not a sports facility (CLA-906) are returned like any other, with
+        `is_sports_facility` = false, and count in `search`/`client_id` results and in `meta.total`. Only the LightAtlas map endpoints
+        (`GET /complexes/map`, `GET /complexes/{complexId}/map`) hide them; `GET /complexes/{complexId}` answers 200.
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       x-pagination: paginate(50); data + meta {current_page, last_page, per_page, total}
       parameters:
@@ -301,6 +307,9 @@ paths:
       summary: Everything of one complex in one call
       tags: [Complexes]
       x-status: implemented
+      description: >-
+        A complex marked as not a sports facility (`is_sports_facility` = false, CLA-906) answers 404 for every role, the same answer as an id that
+        does not exist; its work orders and the other endpoints keep working. Marking it again makes it answer 200 unchanged.
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       parameters:
       - {$ref: '#/components/parameters/complexId'}
@@ -324,7 +333,7 @@ paths:
       - {$ref: '#/components/parameters/complexId'}
       responses:
         '200':
-          description: Complex with counts.
+          description: Complex with counts. Also answers 200 for a complex hidden from LightAtlas; `is_sports_facility` says which.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ComplexResponse'}
@@ -3193,6 +3202,13 @@ components:
         lat: {type: [number, 'null'], minimum: -90, maximum: 90}
         lng: {type: [number, 'null'], minimum: -180, maximum: 180}
         zoom: {type: number, description: Defaults to 17.0 when unset.}
+        is_sports_facility:
+          type: boolean
+          readOnly: true
+          description: >-
+            CLA-906. true (default) = shown in LightAtlas. false = hidden from `GET /complexes/map` and `GET /complexes/{id}/map`
+            (404); nothing else changes (`GET /complexes` still lists it with this flag, and so do detail, writes, retries, work orders, client portal). Not writable through the API: PUT/PATCH ignore it.
+            Set only from the backoffice. The CAFCA sync never changes it.
         client: {$ref: '#/components/schemas/FoClient'}
         counts: {$ref: '#/components/schemas/ComplexCounts'}
         photos:
@@ -3229,6 +3245,7 @@ components:
       - lng
       - zoom
       - location_confirmed_at
+      - is_sports_facility
       - version
       - photos
       - documents
@@ -3236,7 +3253,7 @@ components:
       type: object
       description: >-
         All keys optional (`sometimes`). client_id, name, street, city and zipcode are accepted without error and silently ignored (CAFCA owns
-        them, D3). Only lat, lng and zoom are stored.
+        them, D3). Only lat, lng and zoom are stored. `is_sports_facility` and its decision columns (CLA-906) are not accepted either: they are ignored.
       properties:
         name:
           type: string
