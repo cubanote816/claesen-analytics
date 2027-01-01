@@ -12,12 +12,15 @@ use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Modules\Core\Models\User;
 use Modules\FieldOps\Filament\Resources\ComplexResource;
+use Modules\FieldOps\Filament\Resources\Complexes\Pages\EditComplex;
 use Modules\FieldOps\Filament\Resources\Complexes\Pages\ListComplexes;
+use Modules\FieldOps\Filament\Resources\Complexes\Pages\ViewComplex;
 use Modules\FieldOps\Filament\Resources\Complexes\Support\ComplexLocationState;
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\FoClient;
 use Modules\FieldOps\Models\Structure;
 use Modules\Intelligence\Services\GeminiService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -484,6 +487,136 @@ class ComplexSitesTabsFilamentTest extends TestCase
         $this->assertSame([$site->id], $this->ids('hidden'));
         $this->assertSame(['all' => 1, 'location_to_check' => 0, 'hidden' => 1], $this->badges($this->list()));
         $this->assertNotNull($component);
+    }
+
+    // ---------------------------------------------------------------- «Confirm location» (#274) x «Location to check» (#280)
+    //
+    // 050 point 3. The tab rule (`ComplexLocationState::sqlNeedsCheck()`) reads lat, lng and street only; the action
+    // (`ComplexLocationService::confirm()`) writes `location_confirmed_at` only and is hidden without coordinates. So
+    // confirming can never change tab membership: «not confirmed» is no longer a reason to be in the tab. These tests
+    // run the real action and then read the real list tab and its badge.
+
+    /** Runs the real «Confirm location» action on the given page and asserts it went through. */
+    private function confirmLocation(Complex $site, string $page = ViewComplex::class): void
+    {
+        Livewire::test($page, ['record' => $site->getRouteKey()])
+            ->assertActionVisible('confirmLocation')
+            ->callAction('confirmLocation')
+            ->assertHasNoActionErrors();
+
+        $this->assertNotNull($site->fresh()->location_confirmed_at, 'the action must have confirmed the location');
+    }
+
+    /** @return array<string, array{0: class-string}> */
+    public static function confirmPages(): array
+    {
+        return [
+            'view page' => [ViewComplex::class],
+            'edit page' => [EditComplex::class],
+        ];
+    }
+
+    public function test_confirming_a_site_at_the_fake_point_keeps_it_in_location_to_check(): void
+    {
+        $fake = $this->approximate(['street' => 'Dorpsstraat 10', 'lat' => 50.5038870, 'lng' => 4.4699360]);
+        $this->assertSame([$fake->id], $this->ids('location_to_check'));
+        $this->assertSame(1, $this->badges($this->list())['location_to_check']);
+
+        $this->confirmLocation($fake);
+
+        $this->assertSame([$fake->id], $this->ids('location_to_check'));
+        $this->assertSame(1, $this->badges($this->list())['location_to_check']);
+        $this->list('location_to_check')->assertCanSeeTableRecords([$fake]);
+        $this->assertSame(ComplexLocationState::Confirmed, ComplexLocationState::for($fake->fresh()));
+    }
+
+    /** @return array<string, array{0: ?string}> */
+    public static function noStreets(): array
+    {
+        return [
+            'null street' => [null],
+            'empty street' => [''],
+            'blank street' => ['   '],
+        ];
+    }
+
+    #[DataProvider('noStreets')]
+    public function test_confirming_a_site_with_no_street_keeps_it_in_location_to_check(?string $street): void
+    {
+        $noStreet = $this->approximate(['street' => $street]);
+        $this->assertSame([$noStreet->id], $this->ids('location_to_check'));
+
+        $this->confirmLocation($noStreet);
+
+        $this->assertSame([$noStreet->id], $this->ids('location_to_check'));
+        $this->assertSame(1, $this->badges($this->list())['location_to_check']);
+        $this->list('location_to_check')->assertCanSeeTableRecords([$noStreet]);
+    }
+
+    public function test_confirming_a_site_whose_street_has_no_number_keeps_it_in_location_to_check(): void
+    {
+        $noNumber = $this->approximate(['street' => 'Kerkstraat z/n']);
+        $this->assertSame([$noNumber->id], $this->ids('location_to_check'));
+
+        $this->confirmLocation($noNumber);
+
+        $this->assertSame([$noNumber->id], $this->ids('location_to_check'));
+        $this->assertSame(1, $this->badges($this->list())['location_to_check']);
+        $this->list('location_to_check')->assertCanSeeTableRecords([$noNumber]);
+        $this->assertSame('Kerkstraat z/n', $noNumber->fresh()->street);
+    }
+
+    public function test_a_site_with_no_coordinates_cannot_be_confirmed_and_stays_in_location_to_check(): void
+    {
+        $toLocate = $this->toLocate();
+
+        Livewire::test(ViewComplex::class, ['record' => $toLocate->getRouteKey()])->assertActionHidden('confirmLocation');
+        Livewire::test(EditComplex::class, ['record' => $toLocate->getRouteKey()])->assertActionHidden('confirmLocation');
+
+        $this->assertNull($toLocate->fresh()->location_confirmed_at);
+        $this->assertSame([$toLocate->id], $this->ids('location_to_check'));
+        $this->assertSame(1, $this->badges($this->list())['location_to_check']);
+    }
+
+    #[DataProvider('confirmPages')]
+    public function test_confirming_a_site_with_a_real_point_and_a_street_number_was_not_and_is_not_in_the_tab(string $page): void
+    {
+        $ok = $this->approximate(['street' => 'Dorpsstraat 12', 'lat' => 50.8292083, 'lng' => 4.7488961]);
+        $this->assertSame([], $this->ids('location_to_check'));
+        $this->assertSame(0, $this->badges($this->list())['location_to_check']);
+        $this->assertSame(ComplexLocationState::Approximate, ComplexLocationState::for($ok->fresh()));
+        $this->list()->assertTableColumnStateSet('location_state', 'approximate', $ok);
+
+        $this->confirmLocation($ok, $page);
+
+        $this->assertSame([], $this->ids('location_to_check'));
+        $this->assertSame(0, $this->badges($this->list())['location_to_check']);
+        $this->list('location_to_check')->assertCanNotSeeTableRecords([$ok]);
+        $this->assertSame(ComplexLocationState::Confirmed, ComplexLocationState::for($ok->fresh()));
+        $this->list()->assertTableColumnStateSet('location_state', 'confirmed', $ok);
+    }
+
+    #[DataProvider('confirmPages')]
+    public function test_confirming_never_changes_the_membership_or_the_badge_of_any_site(string $page): void
+    {
+        $fake = $this->approximate(['street' => 'Dorpsstraat 20', 'lat' => 50.5038870, 'lng' => 4.4699360]);
+        $noStreet = $this->approximate(['street' => null]);
+        $noNumber = $this->approximate(['street' => 'Kerkstraat z/n']);
+        $ok = $this->approximate(['street' => 'Dorpsstraat 21']);
+        $toLocate = $this->toLocate();
+
+        $before = $this->ids('location_to_check');
+        $badgeBefore = $this->badges($this->list());
+        $this->assertSame($this->idsOf([$fake, $noStreet, $noNumber, $toLocate]), $before);
+
+        foreach ([$fake, $noStreet, $noNumber, $ok] as $site) {
+            $this->confirmLocation($site, $page);
+        }
+
+        $this->assertSame($before, $this->ids('location_to_check'));
+        $this->assertSame($badgeBefore, $this->badges($this->list()));
+        $this->assertSame(4, $this->badges($this->list())['location_to_check']);
+        $this->assertNull($toLocate->fresh()->location_confirmed_at);
     }
 
     // ---------------------------------------------------------------- mobile
