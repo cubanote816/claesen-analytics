@@ -17,6 +17,7 @@ use Modules\FieldOps\Services\FieldOpsTenantService;
 use Modules\FieldOps\Support\ElectricalBoardPinCatalog;
 use Modules\FieldOps\Support\StructurePinCatalog;
 use Modules\FieldOps\Support\TerrainPinCatalog;
+use Modules\FieldOps\Support\TranslatedName;
 
 /**
  * Read model for the external client portal.
@@ -33,7 +34,9 @@ class ClientPortalInfrastructureController extends Controller
         $user = $request->user();
         abort_unless($user && $this->tenants->isClientUser($user), 403);
 
-        $locale = $request->getLocale();
+        // The locale SetLocaleFromHeader put on the app (same source as the rest of
+        // the API). Request::getLocale() is never touched by that middleware. CLA-918.
+        $locale = app()->getLocale();
         $complexes = $this->tenants
             ->scopeForUser(Complex::query(), $user, Complex::class)
             ->with([
@@ -81,7 +84,7 @@ class ClientPortalInfrastructureController extends Controller
     {
         return [
             'id' => $terrain->id,
-            'name' => $terrain->getTranslation('name', $locale, true),
+            'name' => TranslatedName::of($terrain, 'name', $locale) ?? '',
             'type' => $terrain->terrainType?->getTranslation('type', $locale, true),
             'pin' => [
                 'code' => $terrain->terrainType?->code,
