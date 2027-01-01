@@ -308,6 +308,44 @@ final class WebsiteContentEditorTest extends TestCase
         Queue::assertPushed(TranslateModelAttributesJob::class, 1);
     }
 
+    public function test_saving_translatable_text_offers_a_link_to_translation_review_for_that_page_only_then(): void
+    {
+        $this->actingAsRole('super_admin');
+        $state = $this->state();
+        $this->save($state);
+
+        $expectedUrl = \App\Filament\Clusters\Website\Pages\TranslationReviewPage::getUrl(['filters' => ['page' => ['value' => 'home']]]);
+
+        // Only a non-translatable field changed: plain notification, no action.
+        $state['hero']['credit_name'] = 'Andere arena';
+        $this->save($state)->assertNotified(
+            \Filament\Notifications\Notification::make()->title(__('website.content.editor.saved'))->success()
+        );
+        $this->assertNull($this->lastNotificationAction());
+
+        // A translatable text changed: the notification offers the review, pointing at the page filter.
+        $state['hero']['kicker'] = 'Nieuwe kicker';
+        $this->save($state);
+        $action = $this->lastNotificationAction();
+        $this->assertNotNull($action);
+        $this->assertSame(__('website.content.editor.review_translations_action'), $action['label']);
+        $this->assertSame($expectedUrl, $action['url']);
+        $this->assertStringContainsString('home', $expectedUrl);
+    }
+
+    /** @return ?array{label: string, url: ?string} the first action of the latest notification sent */
+    private function lastNotificationAction(): ?array
+    {
+        app(\Filament\Notifications\NotificationMailbox::class)->flush();
+        $component = new \Filament\Notifications\Livewire\Notifications;
+        $component->mount();
+        $component->pullNotifications();
+        $last = $component->notifications->last()?->toArray();
+        $actions = array_values($last['actions'] ?? []);
+
+        return $actions === [] ? null : ['label' => (string) $actions[0]['label'], 'url' => $actions[0]['url'] ?? null];
+    }
+
     /** @return array<string, array{0: class-string, 1: string, 2: string}> */
     public static function newPages(): array
     {

@@ -69,6 +69,24 @@ final class ContentSchema
         return ($definition->repeaters[$repeater] ?? null)?->fields[$field] ?? null;
     }
 
+    /**
+     * The row's address in the editor's own words: "Home › Hero › Kicker", a repeater item as
+     * "Home › Stats bar › Stat label (item 2)". An address outside the registry falls back to its keys.
+     */
+    public static function addressLabel(string $page, string $section, string $key, int $itemIndex = ContentEntry::NO_ITEM): string
+    {
+        $definition = self::section($page, $section);
+        $field = self::field($page, $section, $key);
+
+        $label = implode(' › ', [
+            isset(self::registry()[$page]) ? __(self::pageLabelKey($page)) : $page,
+            $definition !== null ? __($definition->labelKey) : $section,
+            $field?->label() ?? $key,
+        ]);
+
+        return $itemIndex >= 1 ? $label.' ('.__('website.translation_review.item', ['n' => $itemIndex]).')' : $label;
+    }
+
     /** True only for an existing field with an item_index that fits it. */
     public static function isValidAddress(string $page, string $section, string $key, int $itemIndex): bool
     {

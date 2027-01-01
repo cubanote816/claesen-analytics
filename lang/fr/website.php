@@ -241,6 +241,8 @@ return [
             'status' => 'Statut',
             'error' => 'Erreur',
             'updated_at' => 'Mis à jour',
+            'source_text' => 'Texte source',
+            'proposal' => 'Proposition',
         ],
         'statuses' => [
             'missing' => 'Manquant',
@@ -251,11 +253,16 @@ return [
             'published' => 'Publié',
             'failed' => 'Échec',
         ],
+        'item' => 'élément :n',
         'filters' => [
+            'page' => 'Page',
+            'section' => 'Section',
+            'locale' => 'Langue',
             'fieldops' => 'FieldOps (catalogues)',
         ],
 
         'actions' => [
+            'approve_selected' => 'Approuver la sélection',
             'edit' => 'Modifier',
             'edit_value' => 'Traduction (:locale)',
             'approve' => 'Approuver',
@@ -264,6 +271,7 @@ return [
             'retranslate_confirm' => "La valeur approuvée sera remplacée par une nouvelle traduction IA et devra être approuvée à nouveau. Continuer ?",
         ],
         'notifications' => [
+            'bulk_approved' => ':approved approuvé(s), :skipped ignoré(s) (déjà approuvés ou sans traduction).',
             'updated' => 'Statut de traduction mis à jour',
             'empty_value' => 'Cette traduction est vide : elle ne peut donc être ni approuvée ni publiée. Veuillez d’abord la modifier.',
             'no_source_text' => 'Il n’y a pas de texte source à traduire. Veuillez d’abord modifier le contenu.',
@@ -496,6 +504,7 @@ return [
             'translation_title' => 'Traductions',
             'source_note' => 'Rédigez chaque texte une seule fois, en néerlandais, français, anglais ou allemand. L\'IA détecte la langue, place le texte au bon endroit et traduit les trois autres ; les traductions attendent dans Translation review avant publication.',
             'review_translations' => 'Vérifier les traductions avant publication',
+            'review_translations_action' => 'Réviser les traductions',
             'review_translations_helper' => 'Activé : chaque traduction attend son approbation dans Translation review. Désactivé : les traductions sont utilisées dès que l\'IA les écrit.',
             'description' => 'Modifiez les textes de la page dans la langue de votre choix ; l\'IA la détecte et complète les autres langues.',
             'placeholders' => 'Utilisez exactement les mêmes variables : :expected.',

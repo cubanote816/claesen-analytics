@@ -10,6 +10,8 @@ use App\Filament\Clusters\Website\WebsiteAccess;
 use App\Filament\Clusters\Website\WebsiteCluster;
 use App\Filament\Clusters\Website\WebsiteNavigationBadges;
 use App\Filament\Clusters\Website\WebsiteNavigationGroups;
+use App\Filament\Clusters\Website\Pages\TranslationReviewPage;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -209,7 +211,9 @@ trait BuildsContentPage
         // Only this page of this site, and only rows that exist in the registry. A row whose value
         // is unchanged is not saved at all, so the AI translator and the activity log fire only for
         // real changes; the translator itself runs from the model events (HasAiTranslations).
-        DB::transaction(function () use ($desired, $siteId, $page, $mode): void {
+        $translatableChanged = false;
+
+        DB::transaction(function () use ($desired, $siteId, $page, $mode, &$translatableChanged): void {
             $existing = $this->storedEntries($siteId);
             $states = $this->statesOf($existing);
             $texts = $this->textsOf($existing, $states);
@@ -227,6 +231,7 @@ trait BuildsContentPage
 
                 if ($entry === null) {
                     [$section, $key, $item] = explode('|', $address);
+                    $translatableChanged = $translatableChanged || ContentSchema::field($page, $section, $key)?->translatable === true;
                     $slot = self::slotFor($page, $section, $key, null);
                     self::inLocale($slot, fn () => ContentEntry::query()->create([
                         'site_id' => $siteId, 'page' => $page, 'section' => $section, 'key' => $key,
@@ -249,6 +254,7 @@ trait BuildsContentPage
                         $entry->markApprovedTranslationsStale($slot, $rowStates);
                     }
                     $entry->setTranslation('value', $slot, $value);
+                    $translatableChanged = $translatableChanged || $translatable;
                 }
                 $entry->translation_mode = $mode;
 
@@ -263,7 +269,20 @@ trait BuildsContentPage
             }
         });
 
-        Notification::make()->title(__('website.content.editor.saved'))->success()->send();
+        $notification = Notification::make()->title(__('website.content.editor.saved'))->success();
+
+        // CLA-862: changed texts are translated asynchronously, so the editor is offered (never
+        // redirected to) the review of this page.
+        if ($translatableChanged) {
+            $notification->actions([
+                Action::make('review_translations')
+                    ->label(__('website.content.editor.review_translations_action'))
+                    ->button()
+                    ->url(TranslationReviewPage::getUrl(['filters' => ['page' => ['value' => $page]]])),
+            ]);
+        }
+
+        $notification->send();
     }
 
     private function fillFromStored(): void

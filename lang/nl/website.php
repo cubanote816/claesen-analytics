@@ -326,6 +326,8 @@ return [
             'status' => 'Status',
             'error' => 'Fout',
             'updated_at' => 'Bijgewerkt',
+            'source_text' => 'Brontekst',
+            'proposal' => 'Voorstel',
         ],
         // Los siete estados del ciclo de vida (documentados en TranslationState), dichos
         // como los diría quien aprueba. «Nagekeken» es la misma palabra que ya usa la
@@ -340,11 +342,16 @@ return [
             'failed' => 'Mislukt',
         ],
 
+        'item' => 'item :n',
         'filters' => [
+            'page' => 'Pagina',
+            'section' => 'Sectie',
+            'locale' => 'Taal',
             'fieldops' => 'FieldOps (catalogi)',
         ],
 
         'actions' => [
+            'approve_selected' => 'Geselecteerde goedkeuren',
             'edit' => 'Bewerken',
             'edit_value' => 'Vertaling (:locale)',
             'approve' => 'Goedkeuren',
@@ -353,6 +360,7 @@ return [
             'retranslate_confirm' => 'De goedgekeurde waarde wordt overschreven door een nieuwe AI-vertaling en moet opnieuw worden goedgekeurd. Doorgaan?',
         ],
         'notifications' => [
+            'bulk_approved' => ':approved goedgekeurd, :skipped overgeslagen (al goedgekeurd of zonder vertaling).',
             'updated' => 'Vertaalstatus bijgewerkt',
             'empty_value' => 'Deze vertaling is leeg en kan daarom niet worden goedgekeurd of gepubliceerd. Bewerk ze eerst.',
             'no_source_text' => 'Er is geen brontekst om van te vertalen. Bewerk eerst de inhoud.',
@@ -521,6 +529,7 @@ return [
             'translation_title' => 'Vertalingen',
             'source_note' => 'Schrijf elke tekst één keer, in het Nederlands, Frans, Engels of Duits. De AI herkent de taal, plaatst de tekst op de juiste plek en vertaalt de andere drie; de vertalingen wachten in Translation review voor publicatie.',
             'review_translations' => 'Vertalingen controleren vóór publicatie',
+            'review_translations_action' => 'Vertalingen nakijken',
             'review_translations_helper' => 'Aan: elke vertaling wacht op goedkeuring in Translation review. Uit: vertalingen worden gebruikt zodra de AI ze schrijft.',
             'description' => 'Bewerk de teksten van de pagina in de taal die u wilt; de AI herkent die en vult de andere talen aan.',
             'placeholders' => 'Gebruik exact dezelfde plaatshouders: :expected.',
