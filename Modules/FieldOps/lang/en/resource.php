@@ -59,6 +59,7 @@ return [
         'actions' => [
             'hide' => 'Hide in LightAtlas',
             'show' => 'Show in LightAtlas',
+            'confirm_location' => 'Confirm location',
         ],
         'sports_site' => [
             'hide_heading' => 'Hide in LightAtlas?',
@@ -74,9 +75,6 @@ return [
             ],
             'hidden_notification' => '{0} No site to hide.|{1} :count site hidden in LightAtlas.|[2,*] :count sites hidden in LightAtlas.',
             'shown_notification' => '{0} No site to show.|{1} :count site shown in LightAtlas.|[2,*] :count sites shown in LightAtlas.',
-        ],
-        'actions' => [
-            'confirm_location' => 'Confirm location',
         ],
         'notifications' => [
             'location_confirmed' => 'Location confirmed.',

@@ -59,6 +59,7 @@ return [
         'actions' => [
             'hide' => 'Masquer dans LightAtlas',
             'show' => 'Afficher dans LightAtlas',
+            'confirm_location' => 'Confirmer la position',
         ],
         'sports_site' => [
             'hide_heading' => 'Masquer dans LightAtlas ?',
@@ -74,9 +75,6 @@ return [
             ],
             'hidden_notification' => '{0} Aucun site à masquer.|{1} :count site masqué dans LightAtlas.|[2,*] :count sites masqués dans LightAtlas.',
             'shown_notification' => '{0} Aucun site à afficher.|{1} :count site affiché dans LightAtlas.|[2,*] :count sites affichés dans LightAtlas.',
-        ],
-        'actions' => [
-            'confirm_location' => 'Confirmer la position',
         ],
         'notifications' => [
             'location_confirmed' => 'Position confirmée.',

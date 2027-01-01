@@ -59,6 +59,7 @@ return [
         'actions' => [
             'hide' => 'Verberg in LightAtlas',
             'show' => 'Toon in LightAtlas',
+            'confirm_location' => 'Locatie bevestigen',
         ],
         'sports_site' => [
             'hide_heading' => 'Verbergen in LightAtlas?',
@@ -74,9 +75,6 @@ return [
             ],
             'hidden_notification' => '{0} Geen complex om te verbergen.|{1} :count complex verborgen in LightAtlas.|[2,*] :count complexen verborgen in LightAtlas.',
             'shown_notification' => '{0} Geen complex om te tonen.|{1} :count complex getoond in LightAtlas.|[2,*] :count complexen getoond in LightAtlas.',
-        ],
-        'actions' => [
-            'confirm_location' => 'Locatie bevestigen',
         ],
         'notifications' => [
             'location_confirmed' => 'Locatie bevestigd.',
