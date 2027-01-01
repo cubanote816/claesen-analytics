@@ -75,6 +75,12 @@ return [
             'hidden_notification' => '{0} Geen complex om te verbergen.|{1} :count complex verborgen in LightAtlas.|[2,*] :count complexen verborgen in LightAtlas.',
             'shown_notification' => '{0} Geen complex om te tonen.|{1} :count complex getoond in LightAtlas.|[2,*] :count complexen getoond in LightAtlas.',
         ],
+        'actions' => [
+            'confirm_location' => 'Locatie bevestigen',
+        ],
+        'notifications' => [
+            'location_confirmed' => 'Locatie bevestigd.',
+        ],
     ],
 
     'terrains' => [
@@ -512,7 +518,10 @@ return [
             'override_reason' => 'Reden uitzonderlijke afsluiting',
             'override_reason_help' => 'Verplichte auditnotitie waarom dit werk zonder ingediende terreinuitvoering wordt afgesloten.',
             'self_execution_reason' => 'Direct uitgevoerd en afgesloten door de aanmaker, zonder aparte indiening vanaf het terrein.',
-            'cancellation_reason' => 'Reden voor annulering',
+            'cancellation_reason' => 'Reden voor annulering (intern)',
+            'cancellation_reason_help' => 'Alleen zichtbaar voor het kantoor. De klant krijgt deze tekst nooit.',
+            'cancellation_client_message' => 'Bericht voor de klant',
+            'cancellation_client_message_help' => 'Wordt naar de klant gestuurd. Als het leeg is, krijgt de klant een neutraal bericht.',
             'assigned_by' => 'Toegewezen door',
             'assigned_at' => 'Toegewezen op',
             'returned_by' => 'Teruggestuurd door',
@@ -833,6 +842,7 @@ return [
             'internal_note' => 'Interne notitie',
             'cancellation_reason' => 'Reden voor annulering',
         ],
+        'work_order_cancelled_neutral' => 'We hebben uw melding afgesloten zonder de werken uit te voeren. Neem gerust contact met ons op als u vragen hebt.',
         'notifications' => [
             'updated' => 'Servicemelding bijgewerkt',
             'work_order_created' => 'Werkorder aangemaakt',

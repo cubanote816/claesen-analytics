@@ -17,6 +17,7 @@ use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Models\LuminaireFrame;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Support\TranslatedName;
 
 /**
  * Builds the ancestor chain for CLA-278's hierarchical breadcrumbs
@@ -92,7 +93,7 @@ class FieldOpsBreadcrumbs
     {
         return [
             ...static::terrainAncestors($terrain),
-            TerrainResource::getUrl('view', ['record' => $terrain]) => (string) $terrain->name,
+            TerrainResource::getUrl('view', ['record' => $terrain]) => TranslatedName::of($terrain, 'name') ?? '#'.$terrain->id,
         ];
     }
 

@@ -30,6 +30,7 @@ class ViewComplex extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            ComplexResource::confirmLocationAction(),
             SportsSiteActions::toggle(),
             EditAction::make(),
         ];

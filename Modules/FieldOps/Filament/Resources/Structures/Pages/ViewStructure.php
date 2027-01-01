@@ -10,11 +10,15 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\FieldOps\Filament\Resources\StructureResource;
 use Modules\FieldOps\Filament\Support\FieldOpsBreadcrumbs;
+use Modules\FieldOps\Filament\Support\SearchesTerrainNames;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Support\FieldOpsIdempotency;
+use Modules\FieldOps\Support\TranslatedName;
 
 class ViewStructure extends ViewRecord
 {
+    use SearchesTerrainNames;
+
     protected static string $resource = StructureResource::class;
 
     // See ViewTerrain::getResourceBreadcrumbs() / FieldOpsBreadcrumbs docblock.
@@ -53,20 +57,17 @@ class ViewStructure extends ViewRecord
                         ->label(__('fieldops::resource.terrains.model_label'))
                         ->searchable()
                         ->required()
-                        ->getSearchResultsUsing(fn (string $search) => $this->terrainAttachQuery()
-                            ->where('name->nl', 'like', "%{$search}%")
+                        ->getSearchResultsUsing(fn (string $search) => $this->whereTerrainNameMatches($this->terrainAttachQuery(), $search)
                             ->limit(50)
                             ->get()
                             ->mapWithKeys(fn (Terrain $terrain) => [
-                                $terrain->id => $terrain->getTranslation('name', app()->getLocale(), false)
-                                    ?: $terrain->getTranslation('name', 'nl', false),
+                                $terrain->id => TranslatedName::of($terrain, 'name'),
                             ]))
                         ->getOptionLabelUsing(function ($value) {
                             $terrain = Terrain::find($value);
 
                             return $terrain
-                                ? ($terrain->getTranslation('name', app()->getLocale(), false)
-                                    ?: $terrain->getTranslation('name', 'nl', false))
+                                ? TranslatedName::of($terrain, 'name')
                                 : null;
                         })
                         ->options(fn (): array => $this->terrainAttachQuery()
@@ -74,8 +75,7 @@ class ViewStructure extends ViewRecord
                             ->limit(50)
                             ->get()
                             ->mapWithKeys(fn (Terrain $terrain) => [
-                                $terrain->id => $terrain->getTranslation('name', app()->getLocale(), false)
-                                    ?: $terrain->getTranslation('name', 'nl', false),
+                                $terrain->id => TranslatedName::of($terrain, 'name'),
                             ])
                             ->all()),
                 ])

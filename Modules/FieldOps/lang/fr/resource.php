@@ -75,6 +75,12 @@ return [
             'hidden_notification' => '{0} Aucun site à masquer.|{1} :count site masqué dans LightAtlas.|[2,*] :count sites masqués dans LightAtlas.',
             'shown_notification' => '{0} Aucun site à afficher.|{1} :count site affiché dans LightAtlas.|[2,*] :count sites affichés dans LightAtlas.',
         ],
+        'actions' => [
+            'confirm_location' => 'Confirmer la position',
+        ],
+        'notifications' => [
+            'location_confirmed' => 'Position confirmée.',
+        ],
     ],
 
     'terrains' => [
@@ -512,7 +518,10 @@ return [
             'override_reason' => 'Motif de clôture exceptionnelle',
             'override_reason_help' => 'Note d\'audit obligatoire expliquant pourquoi ce travail est clôturé sans exécution de terrain soumise.',
             'self_execution_reason' => 'Exécuté et clôturé immédiatement par son créateur, sans soumission de terrain distincte.',
-            'cancellation_reason' => 'Motif d\'annulation',
+            'cancellation_reason' => 'Motif d\'annulation (interne)',
+            'cancellation_reason_help' => 'Visible uniquement par le bureau. Le client ne reçoit jamais ce texte.',
+            'cancellation_client_message' => 'Message au client',
+            'cancellation_client_message_help' => 'Envoyé au client. S\'il est vide, le client reçoit un message neutre.',
             'assigned_by' => 'Assigné par',
             'assigned_at' => 'Assigné le',
             'returned_by' => 'Renvoyé par',
@@ -833,6 +842,7 @@ return [
             'internal_note' => 'Note interne',
             'cancellation_reason' => 'Motif d\'annulation',
         ],
+        'work_order_cancelled_neutral' => 'Nous avons clôturé votre demande sans effectuer l\'intervention. N\'hésitez pas à nous contacter pour toute question.',
         'notifications' => [
             'updated' => 'Demande de service mise à jour',
             'work_order_created' => 'Bon de travail créé',
