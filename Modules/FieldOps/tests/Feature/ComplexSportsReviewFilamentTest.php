@@ -357,6 +357,128 @@ class ComplexSportsReviewFilamentTest extends TestCase
         }
     }
 
+    // ---------------------------------------------------------------- CLA-933: no repeated actions in the tab
+
+    public function test_to_review_offers_only_the_two_confirm_actions_in_bulk(): void
+    {
+        $this->review();
+
+        $this->list()
+            ->assertTableBulkActionVisible('confirmSportsSite')
+            ->assertTableBulkActionVisible('confirmNotSportsSite')
+            ->assertTableBulkActionHidden('hideInLightAtlas')
+            ->assertTableBulkActionHidden('showInLightAtlas')
+            ->assertTableBulkActionHidden('restore');
+
+        // The other tabs keep Hide / Show in LightAtlas and have no confirm actions.
+        foreach (['all', 'hidden', 'location_to_check'] as $tab) {
+            $this->list($tab)
+                ->assertTableBulkActionVisible('hideInLightAtlas')
+                ->assertTableBulkActionVisible('showInLightAtlas')
+                ->assertTableBulkActionHidden('confirmSportsSite')
+                ->assertTableBulkActionHidden('confirmNotSportsSite');
+        }
+    }
+
+    public function test_to_review_rows_offer_only_sports_site_and_not_a_sports_site(): void
+    {
+        $site = $this->review();
+
+        $this->list()
+            ->assertTableActionVisible('confirmSportsSiteRow', $site)
+            ->assertTableActionVisible('confirmNotSportsSiteRow', $site)
+            ->assertTableActionHasLabel('confirmSportsSiteRow', 'Sports site', $site)
+            ->assertTableActionHasLabel('confirmNotSportsSiteRow', 'Not a sports site', $site)
+            ->assertTableActionHidden('toggleSportsSite', $site)
+            ->assertTableActionVisible('view', $site)
+            ->assertTableActionVisible('edit', $site);
+
+        // Outside the tab the row keeps the «Sports site» switch and has no confirm actions.
+        $this->list('all')
+            ->assertTableActionHidden('confirmSportsSiteRow', $site)
+            ->assertTableActionHidden('confirmNotSportsSiteRow', $site)
+            ->assertTableActionVisible('toggleSportsSite', $site);
+    }
+
+    public function test_the_row_action_sports_site_records_who_and_when_and_leaves_to_review(): void
+    {
+        $site = $this->review();
+        $other = $this->review();
+
+        $this->list()->callTableAction('confirmSportsSiteRow', $site)->assertHasNoTableActionErrors();
+
+        $fresh = $site->fresh();
+        $this->assertTrue($fresh->is_sports_facility);
+        $this->assertSame($this->admin->id, $fresh->sports_facility_decided_by_user_id);
+        $this->assertNotNull($fresh->sports_facility_decided_at);
+        $this->assertNull($other->fresh()->sports_facility_decided_at);
+        $this->assertSame([$other->id], $this->ids());
+    }
+
+    public function test_the_row_action_not_a_sports_site_warns_first_then_hides_and_leaves_to_review(): void
+    {
+        $site = $this->review();
+        Terrain::factory()->create(['complex_id' => $site->id]);
+
+        $component = $this->list()->mountTableAction('confirmNotSportsSiteRow', $site);
+
+        $component->assertMountedActionModalSee(['1 field', 'Nothing is deleted']);
+        $this->assertTrue($site->fresh()->is_sports_facility, 'mounting alone changes nothing');
+
+        $component->callMountedTableAction()->assertHasNoTableActionErrors();
+
+        $fresh = $site->fresh();
+        $this->assertFalse($fresh->is_sports_facility);
+        $this->assertSame($this->admin->id, $fresh->sports_facility_decided_by_user_id);
+        $this->assertNotNull($fresh->sports_facility_decided_at);
+        $this->assertSame([], $this->ids());
+        $this->assertSame([$site->id], $this->ids('hidden'));
+    }
+
+    public function test_the_row_confirm_actions_refuse_a_user_who_lost_access_between_mounting_and_calling(): void
+    {
+        $site = $this->review();
+        $component = $this->list()->mountTableAction('confirmNotSportsSiteRow', $site);
+
+        $this->actingAs($this->userWithRole('technician'));
+
+        try {
+            $component->callMountedTableAction();
+        } catch (\Throwable) {
+            // Forbidden is the expected outcome; what matters is that nothing was recorded or hidden.
+        }
+        $this->assertNull($site->fresh()->sports_facility_decided_at);
+        $this->assertTrue($site->fresh()->is_sports_facility);
+    }
+
+    // ---------------------------------------------------------------- CLA-933: room for the reason
+
+    public function test_to_review_hides_equipment_to_make_room_for_the_reason(): void
+    {
+        $this->review();
+
+        $this->list()
+            ->assertTableColumnVisible('sports_facility_review_reason')
+            ->assertTableColumnHidden('equipment')
+            ->assertTableColumnVisible('open_requests_count')
+            ->assertTableColumnVisible('name')
+            ->assertTableColumnVisible('city')
+            ->assertTableColumnVisible('location_state')
+            ->assertTableColumnVisible('is_sports_facility');
+
+        foreach (['all', 'hidden', 'location_to_check'] as $tab) {
+            $this->list($tab)->assertTableColumnVisible('equipment')->assertTableColumnVisible('open_requests_count');
+        }
+    }
+
+    public function test_the_reason_column_has_a_minimum_width(): void
+    {
+        $column = $this->list()->instance()->getTable()->getColumn('sports_facility_review_reason');
+
+        $this->assertMatchesRegularExpression('/min-width:\s*\d+(\.\d+)?rem/', (string) ($column->getExtraHeaderAttributes()['style'] ?? ''));
+        $this->assertMatchesRegularExpression('/min-width:\s*\d+(\.\d+)?rem/', (string) ($column->getExtraCellAttributes()['style'] ?? ''));
+    }
+
     public function test_hiding_with_the_existing_bulk_action_also_takes_a_site_out_of_to_review(): void
     {
         $site = $this->review();
