@@ -33,7 +33,7 @@ FieldOps describes every installation from the top down:
 
 Only [[label:fieldops::resource.clients.navigation]] and [[label:fieldops::resource.complexes.navigation]] are in the menu. You reach everything else by opening a complex and following its tabs, or by clicking a marker on the map; the breadcrumb at the top shows the path you took.
 
-Deleting a complex, terrain, structure, luminaire frame or electrical board moves it to the bin: it is not erased and can be restored. A deleted complex stays in the complexes list (the trashed filter shows only the deleted ones). In the admin panel luminaires have no delete button: you [replace](#action-luminaire-replaceLuminaire) or [retire](#action-luminaire-removeLuminaire) them, so their history stays. A luminaire deleted elsewhere (in the field app, for example) can be restored.
+Deleting a complex, terrain, structure, luminaire frame or electrical board moves it to the bin: it is not erased and can be restored. A complex deleted before stays in the complexes list, but the list has no delete button and no trashed filter any more: to take a site out of LightAtlas, switch its [[label:fieldops::resource.complexes.fields.is_sports_facility]] off. In the admin panel luminaires have no delete button: you [replace](#action-luminaire-replaceLuminaire) or [retire](#action-luminaire-removeLuminaire) them, so their history stays. A luminaire deleted elsewhere (in the field app, for example) can be restored.
 
 ## Clients {#clients}
 
@@ -42,6 +42,12 @@ Deleting a complex, terrain, structure, luminaire frame or electrical board move
 ## Complexes {#complexes}
 
 [[nav:navigation.groups.field_operations > fieldops::resource.complexes.navigation]] lists the complexes. They come from the company's other systems, so there is no button to create one, and the client and address cannot be changed here. A complex page has a map and the tabs [[label:fieldops::resource.terrains.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]].
+
+The list shows one row per site: the [[label:fieldops::resource.complexes.fields.name]] with the client underneath, the [[label:fieldops::resource.complexes.fields.city]], the [[label:fieldops::resource.complexes.fields.location]] ([[label:fieldops::resource.complexes.location_state.confirmed]]: a point someone placed or confirmed; [[label:fieldops::resource.complexes.location_state.approximate]]: a point found from the address that nobody confirmed; [[label:fieldops::resource.complexes.location_state.to_locate]]: no point yet), the [[label:fieldops::resource.complexes.fields.equipment]] (fields, poles and electrical boards), the [[label:fieldops::resource.complexes.fields.open_requests]] and the [[label:fieldops::resource.complexes.fields.is_sports_facility]] switch. Search by name, client or city. The filters narrow the list by [[label:fieldops::resource.complexes.filters.client]], by [[label:fieldops::resource.complexes.filters.equipment.label]] (with or without) and by open requests ([[label:fieldops::resource.complexes.filters.open_requests.with]] or [[label:fieldops::resource.complexes.filters.open_requests.without]]). The list shows 25 sites per page. On a phone each site is a card that keeps the client and the location in view. Above the list, tabs split the sites and show how many each holds: [[label:fieldops::resource.complexes.tabs.all]] (every site, the hidden ones too), [[label:fieldops::resource.complexes.tabs.to_review]] (sites the company's other systems cannot confirm as sports sites; see below), [[label:fieldops::resource.complexes.tabs.location_to_check]] (the sites with no coordinates, or at the placeholder point 50.503887, 4.469936, or with no street, or with a street that has no house number, such as «z/n»; a site someone confirmed is not left out of it for that reason alone) and [[label:fieldops::resource.complexes.tabs.hidden]] (the sites LightAtlas does not show). A tab works together with the search and the filters: it narrows the same list. The numbers on the tabs count all sites and do not change with the search or the filters.
+
+Not every complex is a sports site. The [[label:fieldops::resource.complexes.fields.is_sports_facility]] column of the list tells which ones LightAtlas shows: a sports site is shown (everything starts like that), one that is [[label:fieldops::resource.complexes.status.hidden_in_lightatlas]] is left out of the map and the list of sites in LightAtlas. Nothing is deleted when you hide a site, and showing it again brings it back exactly as it was. Clients, work orders and offline changes already on a technician's phone are not affected. Use the [[label:fieldops::resource.complexes.filters.sports_site.label]] filter to see only sports sites, only the hidden ones, or all of them (the default). Only admins and super admins can change it.
+
+The [[label:fieldops::resource.complexes.tabs.to_review]] tab lists the sites where the company's other systems suggest the site may not be a sports site: the only projects they hold for the site, or for its client, are not sports projects. The column [[label:fieldops::resource.complexes.fields.review_reason]] says why. Nothing is hidden by itself and the name of a site is never used: those sites keep showing in LightAtlas until someone decides. Select them and use [[action:fieldops::resource.complexes.actions.confirm_sports]] (they stay shown) or [[action:fieldops::resource.complexes.actions.confirm_not_sports]] (they are hidden in LightAtlas, after the same warning as hiding). The decision is recorded with who and when, and the site leaves the tab. A site somebody already decided by hand is never put back in the tab. New sites that arrive from the company's other systems start as sports sites. Every night the suggestion is checked again for all the sites nobody decided by hand, new and existing: a site can enter the tab, and it leaves it by itself when the suggestion no longer applies. This only proposes: nothing is hidden by itself and a decision made by hand is never touched.
 
 ### [[action:filament-actions::view.single.label]] {#action-complex-view}
 
@@ -55,13 +61,29 @@ Change the [[label:fieldops::resource.complexes.fields.name]], the map position 
 
 On the complex page and on its edit page, only while the complex has a position and is not yet [[label:fieldops::resource.complexes.status.location_confirmed]]: confirms the position it already has, without moving the pin. Use it when the approximate position is already right. A complex without a position (not geocoded yet) does not offer it: place the pin and save instead.
 
+### [[action:fieldops::resource.complexes.actions.hide]] / [[action:fieldops::resource.complexes.actions.show]] {#action-complex-toggleSportsSite}
+
+Click the [[label:fieldops::resource.complexes.fields.is_sports_facility]] icon in the list, or use the button on the complex page, to hide a site in LightAtlas or to show it again. The record keeps who decided and when. When the site you hide has fields, poles, electrical boards, open requests or open work orders, a dialog first shows how many of each; confirm to hide it. Showing a site again never asks. Deleted complexes cannot be hidden or shown.
+
+### [[action:fieldops::resource.complexes.actions.hide]] {#action-complex-hideInLightAtlas_bulk}
+
+Select sites in the list and hide them together. The dialog adds up what the selected sites hold (fields, poles, electrical boards, open requests, open work orders). Sites that are already hidden, and deleted ones, are left as they are.
+
+### [[action:fieldops::resource.complexes.actions.confirm_sports]] {#action-complex-confirmSportsSite_bulk}
+
+In the [[label:fieldops::resource.complexes.tabs.to_review]] tab: select sites and confirm them as sports sites. They stay shown in LightAtlas; the decision is recorded (who and when) and they leave the tab.
+
+### [[action:fieldops::resource.complexes.actions.confirm_not_sports]] {#action-complex-confirmNotSportsSite_bulk}
+
+In the [[label:fieldops::resource.complexes.tabs.to_review]] tab: select sites and confirm they are not sports sites. A dialog first adds up what they hold (fields, poles, electrical boards, open requests, open work orders); nothing is deleted. They are hidden in LightAtlas, the decision is recorded (who and when) and they leave the tab. Showing them again later brings everything back.
+
+### [[action:fieldops::resource.complexes.actions.show]] {#action-complex-showInLightAtlas_bulk}
+
+Select sites in the list and show them again in LightAtlas, unchanged.
+
 ### [[action:filament-actions::restore.single.label]] {#action-complex-restore}
 
 Brings back a deleted complex.
-
-### [[action:filament-actions::delete.multiple.label]] {#action-complex-delete_bulk}
-
-Select complexes in the list and move them to the bin. A single complex cannot be deleted from its own page.
 
 ### [[action:filament-actions::restore.multiple.label]] {#action-complex-restore_bulk}
 

@@ -33,7 +33,7 @@ FieldOps beschrijft elke installatie van boven naar beneden:
 
 Alleen [[label:fieldops::resource.clients.navigation]] en [[label:fieldops::resource.complexes.navigation]] staan in het menu. Al de rest bereik je door een complex te openen en de tabbladen te volgen, of door op een marker op de kaart te klikken; het kruimelpad bovenaan toont de weg die je volgde.
 
-Verwijder je een complex, terrein, structuur, armatuurframe of elektriciteitsbord, dan gaat het naar de prullenbak: het is niet gewist en je kunt het herstellen. Een verwijderd complex blijft in de lijst met complexen staan (met de filter op verwijderde items zie je alleen die). In het beheerpaneel hebben armaturen geen verwijderknop: je [vervangt](#action-luminaire-replaceLuminaire) ze of [neemt ze uit dienst](#action-luminaire-removeLuminaire), zodat hun geschiedenis bewaard blijft. Een armatuur dat elders (bijvoorbeeld in de veldapp) is verwijderd, kun je herstellen.
+Verwijder je een complex, terrein, structuur, armatuurframe of elektriciteitsbord, dan gaat het naar de prullenbak: het is niet gewist en je kunt het herstellen. Een eerder verwijderd complex blijft in de lijst met complexen staan, maar de lijst heeft geen verwijderknop en geen filter op verwijderde items meer: om een complex uit LightAtlas te halen, zet je [[label:fieldops::resource.complexes.fields.is_sports_facility]] uit. In het beheerpaneel hebben armaturen geen verwijderknop: je [vervangt](#action-luminaire-replaceLuminaire) ze of [neemt ze uit dienst](#action-luminaire-removeLuminaire), zodat hun geschiedenis bewaard blijft. Een armatuur dat elders (bijvoorbeeld in de veldapp) is verwijderd, kun je herstellen.
 
 ## Klanten {#clients}
 
@@ -42,6 +42,12 @@ Verwijder je een complex, terrein, structuur, armatuurframe of elektriciteitsbor
 ## Complexen {#complexes}
 
 [[nav:navigation.groups.field_operations > fieldops::resource.complexes.navigation]] toont de complexen. Ze komen uit de andere systemen van het bedrijf, dus er is geen knop om er een aan te maken, en de klant en het adres kun je hier niet wijzigen. De pagina van een complex heeft een kaart en de tabbladen [[label:fieldops::resource.terrains.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]].
+
+De lijst toont één rij per complex: de [[label:fieldops::resource.complexes.fields.name]] met de klant eronder, de [[label:fieldops::resource.complexes.fields.city]], de [[label:fieldops::resource.complexes.fields.location]] ([[label:fieldops::resource.complexes.location_state.confirmed]]: een punt dat iemand plaatste of bevestigde; [[label:fieldops::resource.complexes.location_state.approximate]]: een punt uit het adres dat niemand bevestigde; [[label:fieldops::resource.complexes.location_state.to_locate]]: nog geen punt), de [[label:fieldops::resource.complexes.fields.equipment]] (terreinen, masten en elektrische kasten), de [[label:fieldops::resource.complexes.fields.open_requests]] en de schakelaar [[label:fieldops::resource.complexes.fields.is_sports_facility]]. Zoek op naam, klant of stad. De filters beperken de lijst op [[label:fieldops::resource.complexes.filters.client]], op [[label:fieldops::resource.complexes.filters.equipment.label]] (met of zonder) en op open meldingen ([[label:fieldops::resource.complexes.filters.open_requests.with]] of [[label:fieldops::resource.complexes.filters.open_requests.without]]). De lijst toont 25 complexen per pagina. Op een telefoon is elk complex een kaart waarop de klant en de locatie zichtbaar blijven. Boven de lijst verdelen tabbladen de complexen en tonen ze hoeveel er in zitten: [[label:fieldops::resource.complexes.tabs.all]] (elk complex, ook de verborgen), [[label:fieldops::resource.complexes.tabs.to_review]] (complexen die de andere systemen van het bedrijf niet als sportcomplex kunnen bevestigen; zie hieronder), [[label:fieldops::resource.complexes.tabs.location_to_check]] (de complexen zonder coördinaten, of op het vervangpunt 50.503887, 4.469936, of zonder straat, of met een straat zonder huisnummer, zoals «z/n»; een complex dat iemand bevestigde valt daar niet alleen daarom buiten) en [[label:fieldops::resource.complexes.tabs.hidden]] (de complexen die LightAtlas niet toont). Een tabblad werkt samen met zoeken en filters: het beperkt dezelfde lijst. De aantallen op de tabbladen tellen alle complexen en veranderen niet met zoeken of filters.
+
+Niet elk complex is een sportcomplex. De kolom [[label:fieldops::resource.complexes.fields.is_sports_facility]] van de lijst zegt welke complexen LightAtlas toont: een sportcomplex wordt getoond (zo begint alles), een complex dat [[label:fieldops::resource.complexes.status.hidden_in_lightatlas]] is, blijft weg uit de kaart en de lijst met complexen in LightAtlas. Bij het verbergen wordt niets verwijderd en als je het opnieuw toont, komt alles terug zoals het was. Klanten, werkorders en offline wijzigingen die al op de telefoon van een technieker staan, worden niet geraakt. Met de filter [[label:fieldops::resource.complexes.filters.sports_site.label]] zie je enkel sportcomplexen, enkel de verborgen complexen of alle (standaard). Alleen admins en super admins kunnen dit wijzigen.
+
+Het tabblad [[label:fieldops::resource.complexes.tabs.to_review]] toont de complexen waarvoor de andere systemen van het bedrijf aangeven dat het misschien geen sportcomplex is: de enige projecten die ze voor het complex of voor de klant bevatten, zijn geen sportprojecten. De kolom [[label:fieldops::resource.complexes.fields.review_reason]] zegt waarom. Er wordt niets vanzelf verborgen en de naam van een complex wordt nooit gebruikt: deze complexen blijven in LightAtlas getoond tot iemand beslist. Selecteer ze en gebruik [[action:fieldops::resource.complexes.actions.confirm_sports]] (ze blijven getoond) of [[action:fieldops::resource.complexes.actions.confirm_not_sports]] (ze worden verborgen in LightAtlas, na dezelfde waarschuwing als bij verbergen). De beslissing wordt bewaard met wie en wanneer en het complex verlaat het tabblad. Een complex waarover iemand al met de hand besliste, komt nooit terug in het tabblad. Nieuwe complexen uit de andere systemen van het bedrijf beginnen als sportcomplex. Elke nacht wordt de aanwijzing opnieuw nagekeken voor alle complexen waarover niemand met de hand besliste, nieuwe en bestaande: een complex kan in het tabblad komen en verlaat het vanzelf als de aanwijzing niet meer geldt. Dit stelt alleen voor: er wordt niets vanzelf verborgen en een beslissing met de hand wordt nooit aangeraakt.
 
 ### [[action:filament-actions::view.single.label]] {#action-complex-view}
 
@@ -55,13 +61,29 @@ Wijzig de [[label:fieldops::resource.complexes.fields.name]], de positie en zoom
 
 Op de complexpagina en op de bewerkpagina, alleen zolang het complex een positie heeft en nog niet de status [[label:fieldops::resource.complexes.status.location_confirmed]] heeft: bevestigt de bestaande positie zonder de pin te verplaatsen. Gebruik dit wanneer de benaderende positie al klopt. Een complex zonder positie (nog niet gegeocodeerd) biedt de actie niet aan: plaats de pin en bewaar.
 
+### [[action:fieldops::resource.complexes.actions.hide]] / [[action:fieldops::resource.complexes.actions.show]] {#action-complex-toggleSportsSite}
+
+Klik in de lijst op het pictogram van [[label:fieldops::resource.complexes.fields.is_sports_facility]], of gebruik de knop op de pagina van het complex, om het in LightAtlas te verbergen of opnieuw te tonen. Het complex bewaart wie het besliste en wanneer. Heeft het complex dat je verbergt terreinen, masten, elektrische kasten, open meldingen of open werkorders, dan toont een venster eerst hoeveel van elk; bevestig om het te verbergen. Opnieuw tonen vraagt nooit om bevestiging. Verwijderde complexen kun je niet verbergen of tonen.
+
+### [[action:fieldops::resource.complexes.actions.hide]] {#action-complex-hideInLightAtlas_bulk}
+
+Selecteer complexen in de lijst en verberg ze samen. Het venster telt op wat de geselecteerde complexen bevatten (terreinen, masten, elektrische kasten, open meldingen, open werkorders). Complexen die al verborgen zijn en verwijderde complexen blijven zoals ze zijn.
+
+### [[action:fieldops::resource.complexes.actions.confirm_sports]] {#action-complex-confirmSportsSite_bulk}
+
+In het tabblad [[label:fieldops::resource.complexes.tabs.to_review]]: selecteer complexen en bevestig ze als sportcomplex. Ze blijven getoond in LightAtlas; de beslissing wordt bewaard (wie en wanneer) en ze verlaten het tabblad.
+
+### [[action:fieldops::resource.complexes.actions.confirm_not_sports]] {#action-complex-confirmNotSportsSite_bulk}
+
+In het tabblad [[label:fieldops::resource.complexes.tabs.to_review]]: selecteer complexen en bevestig dat het geen sportcomplexen zijn. Een venster telt eerst op wat ze bevatten (terreinen, masten, elektrische kasten, open meldingen, open werkorders); er wordt niets verwijderd. Ze worden verborgen in LightAtlas, de beslissing wordt bewaard (wie en wanneer) en ze verlaten het tabblad. Later opnieuw tonen brengt alles terug.
+
+### [[action:fieldops::resource.complexes.actions.show]] {#action-complex-showInLightAtlas_bulk}
+
+Selecteer complexen in de lijst en toon ze opnieuw in LightAtlas, ongewijzigd.
+
 ### [[action:filament-actions::restore.single.label]] {#action-complex-restore}
 
 Haalt een verwijderd complex terug.
-
-### [[action:filament-actions::delete.multiple.label]] {#action-complex-delete_bulk}
-
-Selecteer complexen in de lijst en verplaats ze naar de prullenbak. Een enkel complex kun je niet vanaf de eigen pagina verwijderen.
 
 ### [[action:filament-actions::restore.multiple.label]] {#action-complex-restore_bulk}
 

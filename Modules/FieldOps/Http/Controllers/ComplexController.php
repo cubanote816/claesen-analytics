@@ -2,6 +2,7 @@
 
 namespace Modules\FieldOps\Http\Controllers;
 
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -59,6 +60,12 @@ class ComplexController extends Controller
 
     public function detailMap(Request $request, Complex $complex, ComplexMapService $maps): JsonResponse
     {
+        // CLA-906 (S14.2): a complex marked "not a sports facility" has no map for any role.
+        // Same exception as a missing id, so the answer does not reveal that it exists.
+        if (! $complex->is_sports_facility) {
+            throw (new ModelNotFoundException)->setModel(Complex::class, [$complex->getKey()]);
+        }
+
         return response()->json([
             'success' => true,
             'data' => $maps->detailForComplex($complex, $request->user()),

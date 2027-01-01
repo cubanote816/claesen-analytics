@@ -6,6 +6,7 @@ use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Enums\Width;
 use Modules\FieldOps\Filament\Resources\ComplexResource;
+use Modules\FieldOps\Filament\Resources\Complexes\Support\SportsSiteActions;
 
 class EditComplex extends EditRecord
 {
@@ -93,6 +94,7 @@ class EditComplex extends EditRecord
     {
         return [
             ComplexResource::confirmLocationAction(),
+            SportsSiteActions::toggle(),
             RestoreAction::make(),
         ];
     }

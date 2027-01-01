@@ -5,7 +5,6 @@ namespace Modules\FieldOps\Filament\Resources;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
@@ -20,9 +19,12 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
@@ -31,10 +33,14 @@ use Modules\FieldOps\Filament\Resources\Complexes\Pages\ListComplexes;
 use Modules\FieldOps\Filament\Resources\Complexes\Pages\ViewComplex;
 use Modules\FieldOps\Filament\Resources\Complexes\RelationManagers\ElectricalBoardsRelationManager;
 use Modules\FieldOps\Filament\Resources\Complexes\RelationManagers\TerrainsRelationManager;
+use Modules\FieldOps\Filament\Resources\Complexes\Support\ComplexListQuery;
+use Modules\FieldOps\Filament\Resources\Complexes\Support\ComplexLocationState;
+use Modules\FieldOps\Filament\Resources\Complexes\Support\SportsSiteActions;
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\FoClient;
 use Modules\FieldOps\Services\ComplexLocationService;
 use Modules\FieldOps\Support\TranslatedName;
+use Modules\FieldOps\Support\SportsReviewReason;
 
 class ComplexResource extends Resource
 {
@@ -231,6 +237,11 @@ class ComplexResource extends Resource
                                 'color' => 'gray',
                             ] : null,
                             ['label' => 'zoom '.$record->zoom, 'color' => 'gray'],
+                            // CLA-907: say it on the page when LightAtlas does not show this site.
+                            $record->is_sports_facility ? null : [
+                                'label' => __('fieldops::resource.complexes.status.hidden_in_lightatlas'),
+                                'color' => 'danger',
+                            ],
                             [
                                 'label' => $record->location_confirmed_at
                                     ? __('fieldops::resource.complexes.status.location_confirmed')
@@ -382,48 +393,134 @@ class ComplexResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            // CLA-908: every count of the page comes from this one query (no query per row).
+            ->modifyQueryUsing(fn (Builder $query): Builder => ComplexListQuery::apply($query))
+            ->defaultSort('name')
+            ->defaultPaginationPageOption(25)
+            ->paginationPageOptions([10, 25, 50, 100])
+            ->searchPlaceholder(__('fieldops::resource.complexes.search_placeholder'))
+            // On a phone each row becomes a card: the client (under the name) and the location stay in it.
+            ->stackedOnMobile()
             ->columns([
                 TextColumn::make('name')
                     ->label(__('fieldops::resource.complexes.fields.name'))
-                    ->searchable()
+                    ->weight(FontWeight::SemiBold)
+                    ->description(fn (Complex $record): ?string => $record->client?->name)
+                    // The client is shown under the name, so it is searched with the name (and the city, below).
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
+
+                        return $query->where(fn (Builder $inner) => $inner
+                            ->where('fo_complexes.name', 'like', $like)
+                            ->orWhereHas('client', fn (Builder $client) => $client->where('name', 'like', $like)));
+                    })
                     ->sortable(),
+                // CLA-912: why the site is in «To review» (group C or E of the ERP signals). Only that tab shows it.
+                TextColumn::make('sports_facility_review_reason')
+                    ->label(__('fieldops::resource.complexes.fields.review_reason'))
+                    ->state(fn (Complex $record): ?string => $record->isToReview() ? $record->sports_facility_review_reason : null)
+                    ->formatStateUsing(fn (?string $state): ?string => SportsReviewReason::label($state))
+                    ->placeholder('—')
+                    ->wrap()
+                    ->visible(fn (\Livewire\Component $livewire): bool => ($livewire->activeTab ?? null) === ListComplexes::TAB_TO_REVIEW),
                 TextColumn::make('city')
                     ->label(__('fieldops::resource.complexes.fields.city'))
+                    ->placeholder('—')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('client.name')
-                    ->label(__('fieldops::resource.complexes.fields.client'))
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('terrains_count')
-                    ->label(__('fieldops::resource.complexes.fields.terrains_count'))
-                    ->counts(['terrains' => fn (Builder $query) => $query->whereNull('archived_at')])
-                    ->sortable(),
-                TextColumn::make('location_confirmed_at')
-                    ->label(__('fieldops::resource.complexes.fields.location_confirmed'))
+                TextColumn::make('location_state')
+                    ->label(__('fieldops::resource.complexes.fields.location'))
+                    ->state(fn (Complex $record): string => ComplexLocationState::for($record)->value)
+                    ->formatStateUsing(fn (string $state): string => ComplexLocationState::from($state)->label())
+                    ->icon(fn (string $state): string => ComplexLocationState::from($state)->icon())
+                    ->color(fn (string $state): string => ComplexLocationState::from($state)->color())
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query
+                        ->orderByRaw(ComplexLocationState::sqlRank().' '.($direction === 'desc' ? 'desc' : 'asc'))),
+                TextColumn::make('equipment')
+                    ->label(__('fieldops::resource.complexes.fields.equipment'))
+                    ->state(fn (Complex $record): array => array_keys(array_filter(
+                        array_map(fn (string $attribute): int => (int) $record->{$attribute}, ComplexListQuery::EQUIPMENT),
+                    )))
                     ->badge()
-                    ->getStateUsing(fn (Complex $record): string => $record->location_confirmed_at
-                        ? __('fieldops::resource.complexes.status.location_confirmed')
-                        : __('fieldops::resource.complexes.status.location_unconfirmed'))
-                    ->color(fn (Complex $record): string => $record->location_confirmed_at ? 'success' : 'warning')
+                    ->color('gray')
+                    ->icon(fn (string $state): string => match ($state) {
+                        'fields' => 'heroicon-m-squares-2x2',
+                        'poles' => 'heroicon-m-light-bulb',
+                        default => 'heroicon-m-bolt',
+                    })
+                    ->formatStateUsing(fn (string $state, Complex $record): string => trans_choice(
+                        "fieldops::resource.complexes.equipment.{$state}",
+                        $count = (int) $record->{ComplexListQuery::EQUIPMENT[$state]},
+                        ['count' => $count],
+                    ))
+                    ->placeholder(__('fieldops::resource.complexes.equipment.none'))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query
+                        ->orderByRaw(ComplexListQuery::equipmentSql().' '.($direction === 'desc' ? 'desc' : 'asc'))),
+                TextColumn::make('open_requests_count')
+                    ->label(__('fieldops::resource.complexes.fields.open_requests'))
+                    ->numeric()
+                    ->badge()
+                    ->color(fn (int|string|null $state): string => (int) $state > 0 ? 'danger' : 'gray')
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query
+                        ->orderByRaw(ComplexListQuery::openRequestsSql().' '.($direction === 'desc' ? 'desc' : 'asc'))),
+                IconColumn::make('is_sports_facility')
+                    ->label(__('fieldops::resource.complexes.fields.is_sports_facility'))
+                    ->boolean()
                     ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                    // Click = the same action as the row/page button; it asks first only when hiding a site that holds something.
+                    ->action(SportsSiteActions::toggle()),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                TrashedFilter::make(),
+                SelectFilter::make('client_id')
+                    ->label(__('fieldops::resource.complexes.filters.client'))
+                    ->relationship('client', 'name')
+                    ->searchable()
+                    ->preload(),
+                TernaryFilter::make('equipment')
+                    ->label(__('fieldops::resource.complexes.filters.equipment.label'))
+                    ->trueLabel(__('fieldops::resource.complexes.filters.equipment.with'))
+                    ->falseLabel(__('fieldops::resource.complexes.filters.equipment.without'))
+                    ->queries(
+                        true: fn (Builder $query) => $query->whereRaw(ComplexListQuery::equipmentSql().' > 0'),
+                        false: fn (Builder $query) => $query->whereRaw(ComplexListQuery::equipmentSql().' = 0'),
+                        blank: fn (Builder $query) => $query,
+                    ),
+                TernaryFilter::make('open_requests')
+                    ->label(__('fieldops::resource.complexes.filters.open_requests.label'))
+                    ->trueLabel(__('fieldops::resource.complexes.filters.open_requests.with'))
+                    ->falseLabel(__('fieldops::resource.complexes.filters.open_requests.without'))
+                    ->queries(
+                        true: fn (Builder $query) => $query->whereRaw(ComplexListQuery::openRequestsSql().' > 0'),
+                        false: fn (Builder $query) => $query->whereRaw(ComplexListQuery::openRequestsSql().' = 0'),
+                        blank: fn (Builder $query) => $query,
+                    ),
+                TernaryFilter::make('is_sports_facility')
+                    ->label(__('fieldops::resource.complexes.filters.sports_site.label'))
+                    ->placeholder(__('fieldops::resource.complexes.filters.sports_site.all'))
+                    ->trueLabel(__('fieldops::resource.complexes.filters.sports_site.sports'))
+                    ->falseLabel(__('fieldops::resource.complexes.filters.sports_site.hidden'))
+                    ->queries(
+                        true: fn (Builder $query) => $query->where('is_sports_facility', true),
+                        false: fn (Builder $query) => $query->where('is_sports_facility', false),
+                        blank: fn (Builder $query) => $query,
+                    ),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()->label(__('fieldops::resource.complexes.actions.open')),
                 EditAction::make(),
+                // Only for a site deleted before: S14 (8) removes the delete actions, not the way back.
                 RestoreAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    SportsSiteActions::confirmSportsBulk(),
+                    SportsSiteActions::confirmNotSportsBulk(),
+                    SportsSiteActions::hideBulk(),
+                    SportsSiteActions::showBulk(),
                     RestoreBulkAction::make(),
                 ]),
             ]);
