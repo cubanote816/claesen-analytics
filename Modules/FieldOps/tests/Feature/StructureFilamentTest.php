@@ -112,6 +112,266 @@ class StructureFilamentTest extends TestCase
             ->assertHasNoFormErrors();
     }
 
+    public function test_structure_create_picker_storage_key_is_unique_per_page_load(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $terrain = Terrain::factory()->create([
+            'lat' => 51.164145,
+            'lng' => 5.163746,
+        ]);
+        StructureType::factory()->create();
+
+        $url = '/structures/create?terrain_ids%5B0%5D='.$terrain->id;
+        $nonces = [];
+
+        foreach ([1, 2] as $_) {
+            $html = $this->get($url)->assertOk()->getContent();
+
+            $this->assertMatchesRegularExpression('/storageNonce:\s*(?:\'|&quot;)([A-Za-z0-9-]{8,})/', $html);
+            preg_match('/storageNonce:\s*(?:\'|&quot;)([A-Za-z0-9-]{8,})/', $html, $m);
+            $nonces[] = $m[1];
+        }
+
+        $this->assertNotSame($nonces[0], $nonces[1]);
+    }
+
+    public function test_structure_picker_only_persists_coordinates_on_user_actions_and_cleans_up(): void
+    {
+        // The Alpine component ships inside the Livewire snapshot (escaped), so assert on the view source.
+        $html = (string) file_get_contents(
+            base_path('Modules/FieldOps/resources/views/filament/forms/structure-location-picker.blade.php'),
+        );
+
+        // The generic sync (poller, Livewire commit hook, initial paint) never writes to storage.
+        $this->assertSame(1, preg_match('/syncFromLatLng\(latlng, moveMap = true, syncCenterFields = false\) \{(.*?)\n\s*\},\s*\}\)\);/s', $html, $m));
+        $this->assertStringNotContainsString('persistCoords', $m[1]);
+
+        // Drag end and click are the user actions that persist.
+        $this->assertStringContainsString("this.marker.on('dragend', () => this.persistCoords(", $html);
+        $this->assertStringContainsString("this.map.on('click', (event) => this.persistCoords(event.latlng.lat, event.latlng.lng));", $html);
+
+        // Teardown releases the poller and the window listeners.
+        $this->assertStringContainsString('destroy() {', $html);
+        $this->assertStringContainsString('window.clearInterval(this.statePoller)', $html);
+        $this->assertStringContainsString("window.removeEventListener('fieldops-structure-location-clear'", $html);
+        $this->assertStringContainsString("window.removeEventListener('fieldops-structure-location-restored'", $html);
+        $this->assertStringContainsString("window.removeEventListener('fieldops-structure-location-commit'", $html);
+    }
+
+    public function test_creating_a_structure_dispatches_the_location_clear_event(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $terrain = Terrain::factory()->create([
+            'lat' => 51.164145,
+            'lng' => 5.163746,
+        ]);
+
+        Livewire::test(CreateStructure::class)
+            ->set('terrainIds', [$terrain->id])
+            ->set('data.structure_type_id', StructureType::factory()->create()->id)
+            ->set('data.height_cm', 900)
+            ->set('data.lat', 51.1)
+            ->set('data.lng', 5.1)
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertDispatched('fieldops-structure-location-clear');
+
+        $this->assertDatabaseCount('fo_structures', 1);
+    }
+
+    public function test_a_validation_error_keeps_the_chosen_position_and_does_not_clear_it(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        $terrain = Terrain::factory()->create([
+            'lat' => 51.164145,
+            'lng' => 5.163746,
+        ]);
+
+        // The pin was moved (lat/lng set) but the required structure type is missing.
+        $component = Livewire::test(CreateStructure::class)
+            ->set('terrainIds', [$terrain->id])
+            ->set('data.height_cm', 900)
+            ->set('data.lat', 50.829208)
+            ->set('data.lng', 4.748896)
+            ->call('create')
+            ->assertHasFormErrors(['structure_type_id' => 'required'])
+            ->assertNotDispatched('fieldops-structure-location-clear')
+            ->assertNotDispatched('fieldops-structure-location-restored')
+            ->assertSet('data.lat', 50.829208)
+            ->assertSet('data.lng', 4.748896);
+
+        $this->assertDatabaseCount('fo_structures', 0);
+        $this->assertEquals(50.829208, (float) $component->get('data.lat'));
+        $this->assertEquals(4.748896, (float) $component->get('data.lng'));
+        $this->assertSame(['lat' => 50.829208, 'lng' => 4.748896], $component->get('lastSelectedLocation'));
+
+        // Fixing the field and submitting again creates the pole at the same place and only now clears.
+        $component
+            ->set('data.structure_type_id', StructureType::factory()->create()->id)
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertDispatched('fieldops-structure-location-clear');
+
+        $structure = Structure::query()->sole();
+        $this->assertEquals(50.829208, (float) $structure->lat);
+        $this->assertEquals(4.748896, (float) $structure->lng);
+    }
+
+    private function signInAsSuperAdmin(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $this->actingAs($user);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+    }
+
+    public function test_create_another_keeps_the_terrain_and_starts_the_new_pin_at_its_centre(): void
+    {
+        $this->signInAsSuperAdmin();
+
+        $terrain = Terrain::factory()->create(['lat' => 50.868377, 'lng' => 4.694418]);
+        $defaultLat = (float) config('fieldops.default_map.lat');
+        $defaultLng = (float) config('fieldops.default_map.lng');
+
+        // Same entry as the real page: /structures/create?terrain_ids[0]=X, then the pin is moved away.
+        $component = Livewire::withQueryParams(['terrain_ids' => [$terrain->id]])
+            ->test(CreateStructure::class)
+            ->assertSet('data.lat', 50.868377)
+            ->set('data.structure_type_id', StructureType::factory()->create()->id)
+            ->set('data.height_cm', 900)
+            ->set('data.lat', 50.871)
+            ->set('data.lng', 4.699)
+            ->call('createAnother')
+            ->assertHasNoFormErrors()
+            ->assertDispatched('fieldops-structure-location-clear');
+
+        $this->assertDatabaseCount('fo_structures', 1);
+
+        // The Livewire request that created the pole carries no terrain_ids query parameter.
+        $this->assertEquals([$terrain->id], array_map('intval', (array) $component->get('data.terrain_ids')));
+
+        foreach (['lat' => 50.868377, 'lng' => 4.694418] as $field => $expected) {
+            $this->assertEqualsWithDelta($expected, (float) $component->get('data.'.$field), 0.0000005);
+            $this->assertEqualsWithDelta($expected, (float) $component->get('data.map_center_'.$field), 0.0000005);
+        }
+
+        $this->assertNotEqualsWithDelta($defaultLat, (float) $component->get('data.lat'), 0.01);
+        $this->assertNotEqualsWithDelta($defaultLng, (float) $component->get('data.lng'), 0.01);
+        // What the user typed for the first pole is cleared, the terrain is not.
+        $this->assertNull($component->get('data.height_cm'));
+        $this->assertNull($component->get('data.structure_type_id'));
+    }
+
+    public function test_create_another_from_a_terrain_picked_in_the_select_starts_at_its_centre(): void
+    {
+        $this->signInAsSuperAdmin();
+
+        $first = Terrain::factory()->create(['lat' => 50.868377, 'lng' => 4.694418]);
+        $second = Terrain::factory()->create(['lat' => 51.220000, 'lng' => 4.400000]);
+
+        // /structures/create without a terrain, the terrain is picked in «Terrains».
+        $component = Livewire::test(CreateStructure::class)
+            ->set('data.terrain_ids', [$first->id])
+            ->set('data.structure_type_id', StructureType::factory()->create()->id)
+            ->set('data.height_cm', 900)
+            ->call('createAnother')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseCount('fo_structures', 1);
+        $this->assertEquals([$first->id], array_map('intval', (array) $component->get('data.terrain_ids')));
+        $this->assertEqualsWithDelta(50.868377, (float) $component->get('data.lat'), 0.0000005);
+        $this->assertEqualsWithDelta(4.694418, (float) $component->get('data.lng'), 0.0000005);
+
+        // The new form's pin was not moved yet: another terrain moves it, the baseline followed the new form.
+        $component->set('data.terrain_ids', [$second->id]);
+        $this->assertEqualsWithDelta(51.22, (float) $component->get('data.lat'), 0.0000005);
+        $this->assertEqualsWithDelta(4.4, (float) $component->get('data.lng'), 0.0000005);
+    }
+
+    public function test_picking_the_first_terrain_moves_a_pin_the_user_has_not_moved(): void
+    {
+        $this->signInAsSuperAdmin();
+
+        $terrain = Terrain::factory()->create(['lat' => 50.868377, 'lng' => 4.694418]);
+
+        $component = Livewire::test(CreateStructure::class)
+            ->assertSet('data.lat', (float) config('fieldops.default_map.lat'))
+            ->set('data.terrain_ids', [$terrain->id]);
+
+        foreach (['lat' => 50.868377, 'lng' => 4.694418] as $field => $expected) {
+            $this->assertEqualsWithDelta($expected, (float) $component->get('data.'.$field), 0.0000005);
+            // The picker follows the centre fields, so they move together with the pin.
+            $this->assertEqualsWithDelta($expected, (float) $component->get('data.map_center_'.$field), 0.0000005);
+        }
+    }
+
+    public function test_picking_a_terrain_does_not_touch_a_pin_the_user_already_moved(): void
+    {
+        $this->signInAsSuperAdmin();
+
+        $terrain = Terrain::factory()->create(['lat' => 50.868377, 'lng' => 4.694418]);
+
+        $component = Livewire::test(CreateStructure::class)
+            ->set('data.lat', 50.500001)
+            ->set('data.lng', 4.500002)
+            ->set('data.terrain_ids', [$terrain->id]);
+
+        $this->assertEqualsWithDelta(50.500001, (float) $component->get('data.lat'), 0.0000005);
+        $this->assertEqualsWithDelta(4.500002, (float) $component->get('data.lng'), 0.0000005);
+
+        // A later terrain change still leaves the moved pin alone.
+        $other = Terrain::factory()->create(['lat' => 51.3, 'lng' => 4.1]);
+        $component->set('data.terrain_ids', [$other->id]);
+        $this->assertEqualsWithDelta(50.500001, (float) $component->get('data.lat'), 0.0000005);
+        $this->assertEqualsWithDelta(4.500002, (float) $component->get('data.lng'), 0.0000005);
+    }
+
+    public function test_picking_a_terrain_without_coordinates_leaves_the_pin_alone(): void
+    {
+        $this->signInAsSuperAdmin();
+
+        $complex = Complex::factory()->create(['lat' => null, 'lng' => null]);
+        $terrain = Terrain::factory()->create(['lat' => null, 'lng' => null, 'complex_id' => $complex->id]);
+
+        Livewire::test(CreateStructure::class)
+            ->set('data.terrain_ids', [$terrain->id])
+            ->assertSet('data.lat', (float) config('fieldops.default_map.lat'))
+            ->assertSet('data.lng', (float) config('fieldops.default_map.lng'));
+    }
+
+    public function test_the_location_picker_updates_its_centre_key_before_dispatching_and_ignores_its_own_events(): void
+    {
+        // Browser-only behaviour (RangeError in syncFromLatLng -> syncExternalState -> stateInputHandler):
+        // asserted on the view source, the browser run is in tests/e2e/structure-pin-start.spec.ts.
+        $html = (string) file_get_contents(
+            base_path('Modules/FieldOps/resources/views/filament/forms/structure-location-picker.blade.php'),
+        );
+
+        $this->assertSame(1, preg_match('/syncExternalState\(force = false\) \{(.*?)\n                \},\n\n                needsPersistedCoords/s', $html, $m));
+        $body = $m[1];
+
+        // lastCenterKey is updated BEFORE syncFromLatLng dispatches the input events, in both branches.
+        $this->assertLessThan(strpos($body, 'this.syncFromLatLng(persisted'), strpos($body, 'this.lastCenterKey = '));
+        $this->assertLessThan(strpos($body, 'this.syncFromLatLng(center'), strrpos(substr($body, 0, strpos($body, 'this.syncFromLatLng(center')), 'this.lastCenterKey = '));
+        $this->assertStringNotContainsString('this.syncFromLatLng(center, true, true);\n                        this.lastCenterKey', $body);
+
+        // The centre-field listener ignores the events syncFromLatLng dispatches itself.
+        $this->assertMatchesRegularExpression('/this\.stateInputHandler = \(\) => \{\s*if \(this\.dispatchingStateEvents\) \{\s*return;\s*\}\s*this\.syncExternalState\(false\);/', $html);
+        $this->assertMatchesRegularExpression('/this\.dispatchingStateEvents = true;.*?finally \{\s*this\.dispatchingStateEvents = false;/s', $html);
+    }
+
     public function test_structure_create_shortcuts_relink_new_records_back_to_the_structure(): void
     {
         $user = User::factory()->create();
