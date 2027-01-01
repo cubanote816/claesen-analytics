@@ -3,6 +3,7 @@
 namespace Modules\FieldOps\Filament\Resources;
 
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -15,6 +16,7 @@ use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ViewField;
 use Filament\Infolists\Components\ViewEntry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -31,6 +33,8 @@ use Modules\FieldOps\Filament\Resources\Complexes\RelationManagers\ElectricalBoa
 use Modules\FieldOps\Filament\Resources\Complexes\RelationManagers\TerrainsRelationManager;
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\FoClient;
+use Modules\FieldOps\Services\ComplexLocationService;
+use Modules\FieldOps\Support\TranslatedName;
 
 class ComplexResource extends Resource
 {
@@ -50,6 +54,36 @@ class ComplexResource extends Resource
     public static function canCreate(): bool
     {
         return false;
+    }
+
+    /**
+     * 022 F2: confirms the stored position without moving the pin. Shared by the
+     * view and edit pages; only who can edit complexes in the back office
+     * (admin / super_admin; a technician cannot reach this resource at all).
+     */
+    public static function confirmLocationAction(): Action
+    {
+        $canRun = fn (Complex $record): bool => static::canAccess() && static::canEdit($record);
+
+        return Action::make('confirmLocation')
+            ->label(__('fieldops::resource.complexes.actions.confirm_location'))
+            ->icon(Heroicon::OutlinedMapPin)
+            ->color('success')
+            ->visible(fn (Complex $record): bool => ! $record->trashed()
+                && app(ComplexLocationService::class)->canConfirm($record)
+                && $canRun($record))
+            ->action(function (Complex $record) use ($canRun): void {
+                abort_unless($canRun($record), 403);
+
+                if (! app(ComplexLocationService::class)->confirm($record)) {
+                    return;
+                }
+
+                Notification::make()
+                    ->title(__('fieldops::resource.complexes.notifications.location_confirmed'))
+                    ->success()
+                    ->send();
+            });
     }
 
     public static function getNavigationGroup(): ?string
@@ -284,8 +318,7 @@ class ComplexResource extends Resource
         $terrainMarkers = $activeTerrains
             ->map(fn ($terrain) => [
                 'type' => 'terrain',
-                'label' => $terrain->getTranslation('name', app()->getLocale(), false)
-                    ?: $terrain->getTranslation('name', 'nl', false)
+                'label' => TranslatedName::of($terrain, 'name')
                     ?: '#'.$terrain->id,
                 'description' => $terrain->terrainType?->getTranslation('type', app()->getLocale(), false)
                     ?: $terrain->terrainType?->getTranslation('type', 'nl', false),

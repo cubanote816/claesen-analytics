@@ -46,6 +46,12 @@ return [
             'location_confirmed' => 'Standort bestätigt',
             'location_unconfirmed' => 'Standort nicht bestätigt',
         ],
+        'actions' => [
+            'confirm_location' => 'Position bestätigen',
+        ],
+        'notifications' => [
+            'location_confirmed' => 'Position bestätigt.',
+        ],
     ],
 
     'terrains' => [
@@ -483,7 +489,10 @@ return [
             'override_reason' => 'Grund für den Ausnahmeabschluss',
             'override_reason_help' => 'Erforderlicher Prüfvermerk, der erklärt, warum dieser Auftrag ohne eingereichte Ausführung vor Ort abgeschlossen wird.',
             'self_execution_reason' => 'Vom Ersteller ausgeführt und sofort abgeschlossen, ohne separate Einreichung vor Ort.',
-            'cancellation_reason' => 'Stornierungsgrund',
+            'cancellation_reason' => 'Stornierungsgrund (intern)',
+            'cancellation_reason_help' => 'Nur für das Büro sichtbar. Der Kunde erhält diesen Text nie.',
+            'cancellation_client_message' => 'Nachricht an den Kunden',
+            'cancellation_client_message_help' => 'Wird an den Kunden gesendet. Wenn leer, erhält der Kunde eine neutrale Nachricht.',
             'assigned_by' => 'Zugewiesen von',
             'assigned_at' => 'Zugewiesen am',
             'returned_by' => 'Zurückgegeben von',
@@ -804,6 +813,7 @@ return [
             'internal_note' => 'Interne Notiz',
             'cancellation_reason' => 'Stornierungsgrund',
         ],
+        'work_order_cancelled_neutral' => 'Wir haben Ihre Meldung abgeschlossen, ohne die Arbeiten auszuführen. Bei Fragen kontaktieren Sie uns gerne.',
         'notifications' => [
             'updated' => 'Serviceanfrage aktualisiert',
             'work_order_created' => 'Arbeitsauftrag erstellt',

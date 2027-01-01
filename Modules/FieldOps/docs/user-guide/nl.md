@@ -49,7 +49,11 @@ Opent het complex met de kaart en de tabbladen.
 
 ### [[action:filament-actions::edit.single.label]] {#action-complex-edit}
 
-Wijzig de [[label:fieldops::resource.complexes.fields.name]], de positie en zoom op de kaart, en de foto's en documenten. Wanneer je hier kaartcoördinaten bewaart, krijgt het complex de status [[label:fieldops::resource.complexes.status.location_confirmed]] (nachtelijke synchronisaties overschrijven bevestigde coördinaten nooit).
+Wijzig de [[label:fieldops::resource.complexes.fields.name]], de positie en zoom op de kaart, en de foto's en documenten. Wanneer je de pin op de kaart verplaatst en bewaart, krijgt het complex de status [[label:fieldops::resource.complexes.status.location_confirmed]] (nachtelijke synchronisaties overschrijven bevestigde coördinaten nooit). Bewaren zonder de pin te verplaatsen laat de locatie zoals ze was; om de huidige positie ongewijzigd te bevestigen gebruik je [[action:fieldops::resource.complexes.actions.confirm_location]].
+
+### [[action:fieldops::resource.complexes.actions.confirm_location]] {#action-complex-confirmLocation}
+
+Op de complexpagina en op de bewerkpagina, alleen zolang het complex een positie heeft en nog niet de status [[label:fieldops::resource.complexes.status.location_confirmed]] heeft: bevestigt de bestaande positie zonder de pin te verplaatsen. Gebruik dit wanneer de benaderende positie al klopt. Een complex zonder positie (nog niet gegeocodeerd) biedt de actie niet aan: plaats de pin en bewaar.
 
 ### [[action:filament-actions::restore.single.label]] {#action-complex-restore}
 
@@ -414,7 +418,7 @@ Alleen voor uitzonderingen: sluit een werkorder met status [[label:fieldops::res
 
 ### [[action:fieldops::resource.work_orders.actions.cancel]] {#action-fo-maintenance-work-order-cancel}
 
-Voor elke werkorder die niet voltooid of al geannuleerd is. Een [[label:fieldops::resource.work_orders.fields.cancellation_reason]] is verplicht; wie de werkorder toewees, krijgt een bericht. Let op bij meldingen: een gekoppelde klantmelding wordt [[label:fieldops::resource.maintenance_requests.status.rejected]], je reden wordt de klant als antwoord getoond, en de klant krijgt een bericht.
+Voor elke werkorder die niet voltooid of al geannuleerd is. Het dialoogvenster vraagt twee teksten. De [[label:fieldops::resource.work_orders.fields.cancellation_reason]] is verplicht en alleen het kantoor ziet ze: ze blijft bij de werkorder en in de interne notities van de melding staan, en wie de werkorder toewees, krijgt een bericht. Het [[label:fieldops::resource.work_orders.fields.cancellation_client_message]] is optioneel en verschijnt alleen als de werkorder uit een klantmelding komt: de melding wordt [[label:fieldops::resource.maintenance_requests.status.rejected]], dit bericht is het antwoord dat de klant ziet en de klant krijgt het als bericht. Laat je het leeg, dan krijgt de klant een neutrale tekst in de eigen taal (de taal in het profiel: Nederlands, Engels, Frans of Duits; Engels voor elke andere), nooit de interne reden.
 
 ## Werkorders in de veldapp {#project-manager-field-app}
 
