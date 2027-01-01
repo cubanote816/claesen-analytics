@@ -515,7 +515,7 @@ The work order becomes [[label:fieldops::resource.work_orders.status.awaiting_va
 
 ## Catalogs {#catalogs}
 
-The catalogs are the lists the rest of FieldOps chooses from: the types of terrain, structure, frame and luminaire, maintenance types, and the access, safety and electrical board types. Only a super admin sees them; each one is its own item in [[nav:navigation.groups.field_operations > fieldops::resource.catalogs.terrain_types]] and the items below it.
+The catalogs are the lists the rest of FieldOps chooses from: the types of terrain, structure, frame and luminaire, maintenance types, and the access, safety and electrical board types. Only a super admin sees them; they sit behind one item, [[nav:navigation.groups.field_operations > fieldops::resource.catalogs.navigation]]; open it to see the catalogs listed below it.
 
 They all work the same way: add an entry with the button at the top of the list, change it with the edit button on its row, and delete it from its edit page or by selecting rows. Deleting moves most entries to the bin, where they stay visible in the list and can be restored. Luminaire types and luminaire subgroups are the exception: they are deleted permanently, and only when nothing uses them anymore.
 

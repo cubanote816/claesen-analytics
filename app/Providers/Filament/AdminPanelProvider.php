@@ -260,9 +260,11 @@ HTML
                 // the item icons and the AI Management parent would lose its own.
                 NavigationGroup::make('Intelligence Hub')
                     ->label(fn () => __('navigation.groups.intelligence_hub')),
+                // CLA-935: no group icon, like Content & Website (CLA-808) and Intelligence Hub
+                // (CLA-810): with one, Filament strips the item icons and the entries (and the
+                // Catalogs parent) would lose their own.
                 NavigationGroup::make('Field Operations')
-                    ->label(fn () => __('navigation.groups.field_operations'))
-                    ->icon('heroicon-o-wrench-screwdriver'),
+                    ->label(fn () => __('navigation.groups.field_operations')),
                 NavigationGroup::make('User Management')
                     ->label(fn () => __('navigation.groups.user_management'))
                     ->icon('heroicon-o-cog-6-tooth'),
@@ -413,6 +415,8 @@ HTML
                     ], fn (NavigationItem $item): bool => $item->isVisible()))),
                 // CLA-810: Intelligence Hub › AI Management › AI Providers, AI Usage & Costs.
                 \Modules\Intelligence\Filament\Navigation\AiManagementNavigation::item(),
+                // CLA-935: Field Operations › Catalogs, the parent of the nine catalog resources.
+                \Modules\FieldOps\Filament\Navigation\CatalogsNavigation::item(),
                 // CLA-644: switching panels lives in the company selector in the topbar,
                 // not among navigation items. The audited route and guard are unchanged.
             ]);
