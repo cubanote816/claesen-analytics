@@ -99,6 +99,7 @@ return [
             'open' => 'Ouvrir',
             'confirm_sports' => 'Site sportif',
             'confirm_not_sports' => 'Pas un site sportif',
+            'confirm_location' => 'Confirmer la position',
         ],
         'sports_site' => [
             'hide_heading' => 'Masquer dans LightAtlas ?',
@@ -117,9 +118,6 @@ return [
             'confirm_not_sports_heading' => 'Pas un site sportif ?',
             'confirm_sports_notification' => '{0} Aucun site à confirmer.|{1} :count site confirmé comme site sportif.|[2,*] :count sites confirmés comme sites sportifs.',
             'confirm_not_sports_notification' => '{0} Aucun site à confirmer.|{1} :count site confirmé comme non sportif et masqué dans LightAtlas.|[2,*] :count sites confirmés comme non sportifs et masqués dans LightAtlas.',
-        ],
-        'actions' => [
-            'confirm_location' => 'Confirmer la position',
         ],
         'notifications' => [
             'location_confirmed' => 'Position confirmée.',

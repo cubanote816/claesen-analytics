@@ -99,6 +99,7 @@ return [
             'open' => 'Öffnen',
             'confirm_sports' => 'Sportanlage',
             'confirm_not_sports' => 'Keine Sportanlage',
+            'confirm_location' => 'Position bestätigen',
         ],
         'sports_site' => [
             'hide_heading' => 'In LightAtlas ausblenden?',
@@ -117,9 +118,6 @@ return [
             'confirm_not_sports_heading' => 'Keine Sportanlage?',
             'confirm_sports_notification' => '{0} Keine Anlage zu bestätigen.|{1} :count Anlage als Sportanlage bestätigt.|[2,*] :count Anlagen als Sportanlagen bestätigt.',
             'confirm_not_sports_notification' => '{0} Keine Anlage zu bestätigen.|{1} :count Anlage als Nicht-Sportanlage bestätigt und in LightAtlas ausgeblendet.|[2,*] :count Anlagen als Nicht-Sportanlagen bestätigt und in LightAtlas ausgeblendet.',
-        ],
-        'actions' => [
-            'confirm_location' => 'Position bestätigen',
         ],
         'notifications' => [
             'location_confirmed' => 'Position bestätigt.',

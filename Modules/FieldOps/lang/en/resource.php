@@ -99,6 +99,7 @@ return [
             'open' => 'Open',
             'confirm_sports' => 'Sports site',
             'confirm_not_sports' => 'Not a sports site',
+            'confirm_location' => 'Confirm location',
         ],
         'sports_site' => [
             'hide_heading' => 'Hide in LightAtlas?',
@@ -117,9 +118,6 @@ return [
             'confirm_not_sports_heading' => 'Not a sports site?',
             'confirm_sports_notification' => '{0} No site to confirm.|{1} :count site confirmed as a sports site.|[2,*] :count sites confirmed as sports sites.',
             'confirm_not_sports_notification' => '{0} No site to confirm.|{1} :count site confirmed as not a sports site and hidden in LightAtlas.|[2,*] :count sites confirmed as not sports sites and hidden in LightAtlas.',
-        ],
-        'actions' => [
-            'confirm_location' => 'Confirm location',
         ],
         'notifications' => [
             'location_confirmed' => 'Location confirmed.',

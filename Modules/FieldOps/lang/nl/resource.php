@@ -99,6 +99,7 @@ return [
             'open' => 'Openen',
             'confirm_sports' => 'Sportcomplex',
             'confirm_not_sports' => 'Geen sportcomplex',
+            'confirm_location' => 'Locatie bevestigen',
         ],
         'sports_site' => [
             'hide_heading' => 'Verbergen in LightAtlas?',
@@ -117,9 +118,6 @@ return [
             'confirm_not_sports_heading' => 'Geen sportcomplex?',
             'confirm_sports_notification' => '{0} Geen complex om te bevestigen.|{1} :count complex bevestigd als sportcomplex.|[2,*] :count complexen bevestigd als sportcomplex.',
             'confirm_not_sports_notification' => '{0} Geen complex om te bevestigen.|{1} :count complex bevestigd als geen sportcomplex en verborgen in LightAtlas.|[2,*] :count complexen bevestigd als geen sportcomplex en verborgen in LightAtlas.',
-        ],
-        'actions' => [
-            'confirm_location' => 'Locatie bevestigen',
         ],
         'notifications' => [
             'location_confirmed' => 'Locatie bevestigd.',
