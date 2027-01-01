@@ -26,7 +26,9 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -39,6 +41,7 @@ use Modules\FieldOps\Filament\Resources\Terrains\RelationManagers\StructuresRela
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Models\TerrainType;
+use Modules\FieldOps\Support\TranslatedName;
 
 class TerrainResource extends Resource
 {
@@ -54,6 +57,18 @@ class TerrainResource extends Resource
     // only reachable navigating from a Complex's Terrains tab, never as a flat sidebar
     // entry. Routes/pages stay registered; this only hides the sidebar item.
     protected static bool $shouldRegisterNavigation = false;
+
+    // CLA-904: Filament's default title reads the `name` attribute, which only knows the
+    // current locale and `nl`; a terrain written in another language showed "" (page title,
+    // breadcrumb). Use any language that has text before giving up and showing the id.
+    public static function getRecordTitle(?Model $record): string|Htmlable|null
+    {
+        if (! $record instanceof Terrain) {
+            return static::getModelLabel();
+        }
+
+        return TranslatedName::of($record, 'name') ?? '#'.$record->id;
+    }
 
     public static function canAccess(): bool
     {
@@ -193,8 +208,7 @@ class TerrainResource extends Resource
                 ->hiddenLabel()
                 ->state(fn (Terrain $record) => [
                     'eyebrow' => static::getModelLabel(),
-                    'name' => $record->getTranslation('name', app()->getLocale(), false)
-                        ?: $record->getTranslation('name', 'nl', false)
+                    'name' => TranslatedName::of($record, 'name')
                         ?: '#'.$record->id,
                     'chips' => $record->isArchived() ? [[
                         'label' => __('fieldops::resource.terrains.status.archived'),
@@ -283,8 +297,7 @@ class TerrainResource extends Resource
         $terrainMarker = static::hasCoordinates($record)
             ? collect([[
                 'type' => 'terrain',
-                'label' => $record->getTranslation('name', app()->getLocale(), false)
-                    ?: $record->getTranslation('name', 'nl', false)
+                'label' => TranslatedName::of($record, 'name')
                     ?: '#'.$record->id,
                 'description' => $record->terrainType?->getTranslation('type', app()->getLocale(), false)
                     ?: $record->terrainType?->getTranslation('type', 'nl', false),
@@ -443,8 +456,7 @@ class TerrainResource extends Resource
             ->columns([
                 TextColumn::make('name')
                     ->label(__('fieldops::resource.terrains.fields.name'))
-                    ->getStateUsing(fn ($record) => $record->getTranslation('name', app()->getLocale(), false)
-                        ?: $record->getTranslation('name', 'nl', false)
+                    ->getStateUsing(fn ($record) => TranslatedName::of($record, 'name')
                     )
                     ->searchable(),
                 TextColumn::make('complex.name')

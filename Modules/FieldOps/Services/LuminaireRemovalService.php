@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\FieldOps\Services;
 
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\FieldOps\Models\FoMaintenanceRecord;
 use Modules\FieldOps\Models\FoMaintenanceType;
 use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Models\LuminairePosition;
+use Modules\FieldOps\Support\FieldOpsDateTime;
 
 class LuminaireRemovalService
 {
@@ -32,7 +32,9 @@ class LuminaireRemovalService
                 throw ValidationException::withMessages(['position_version' => __('fieldops::resource.luminaires.position_conflict')]);
             }
 
-            $removedAt = isset($data['maintenance_at']) ? Carbon::parse($data['maintenance_at']) : now();
+            $removedAt = isset($data['maintenance_at']) ? FieldOpsDateTime::parse($data['maintenance_at']) : now();
+            // No FormRequest guards this flow (Filament action only), so the future-date rule lives here.
+            FieldOpsDateTime::assertNotFuture($removedAt, 'maintenance_at');
             $reason = trim((string) $data['removal_reason']);
 
             $installation->forceFill([

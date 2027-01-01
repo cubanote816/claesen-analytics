@@ -46,6 +46,12 @@ return [
             'location_confirmed' => 'Location confirmed',
             'location_unconfirmed' => 'Location unconfirmed',
         ],
+        'actions' => [
+            'confirm_location' => 'Confirm location',
+        ],
+        'notifications' => [
+            'location_confirmed' => 'Location confirmed.',
+        ],
     ],
 
     'terrains' => [
@@ -256,6 +262,7 @@ return [
         'position_conflict' => 'Another user changed this position. The latest saved position has been restored.',
         'validation' => [
             'terrain_override_not_on_frame' => 'The terrain override must belong to one of the frame\'s structures.',
+            'maintenance_at_future' => 'The date cannot be in the future.',
         ],
         'sections' => [
             'identity' => 'Product and identification',
@@ -482,7 +489,10 @@ return [
             'override_reason' => 'Exceptional closure reason',
             'override_reason_help' => 'Required audit note explaining why this work is being closed without a submitted field execution.',
             'self_execution_reason' => 'Executed and closed immediately by the creator, without a separate field submission.',
-            'cancellation_reason' => 'Cancellation reason',
+            'cancellation_reason' => 'Cancellation reason (internal)',
+            'cancellation_reason_help' => 'Only visible to the office. The client never receives this text.',
+            'cancellation_client_message' => 'Message to the client',
+            'cancellation_client_message_help' => 'Sent to the client. If empty, they receive a neutral message.',
             'assigned_by' => 'Assigned by',
             'assigned_at' => 'Assigned at',
             'returned_by' => 'Returned by',
@@ -806,6 +816,7 @@ return [
             'internal_note' => 'Internal note',
             'cancellation_reason' => 'Cancellation reason',
         ],
+        'work_order_cancelled_neutral' => 'We have closed your request without carrying out the work. Please contact us if you have any questions.',
         'notifications' => [
             'updated' => 'Service request updated',
             'work_order_created' => 'Work order created',

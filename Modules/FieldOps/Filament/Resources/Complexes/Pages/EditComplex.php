@@ -28,11 +28,57 @@ class EditComplex extends EditRecord
         return $data;
     }
 
+    /**
+     * Largest coordinate difference still treated as "the pin did not move":
+     * the picker rounds to 6 decimals while the column keeps 7.
+     */
+    private const PIN_MOVE_TOLERANCE = 5e-7;
+
+    /**
+     * The picker rewrites lat/lng on every page load (rounded to 6 decimals,
+     * or the default centre when the complex has no location). Only a pin the
+     * user really moved may change the stored point and confirm it, as in the
+     * API update (ComplexController).
+     */
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        if (is_numeric($data['lat'] ?? null) && is_numeric($data['lng'] ?? null)) {
-            $data['location_confirmed_at'] = now();
+        $originalLat = $this->record->lat;
+        $originalLng = $this->record->lng;
+        $hadCoordinates = $originalLat !== null && $originalLng !== null;
+
+        // Never let a plain save touch the confirmation stamp.
+        unset($data['location_confirmed_at']);
+
+        if (! is_numeric($data['lat'] ?? null) || ! is_numeric($data['lng'] ?? null)) {
+            return $data;
         }
+
+        $lat = (float) $data['lat'];
+        $lng = (float) $data['lng'];
+
+        if ($hadCoordinates) {
+            $moved = abs($lat - (float) $originalLat) > self::PIN_MOVE_TOLERANCE
+                || abs($lng - (float) $originalLng) > self::PIN_MOVE_TOLERANCE;
+
+            if (! $moved) {
+                // Keep the stored 7-decimal point instead of the rounded one.
+                $data['lat'] = $originalLat;
+                $data['lng'] = $originalLng;
+
+                return $data;
+            }
+        } elseif (
+            abs($lat - (float) config('fieldops.default_map.lat')) <= self::PIN_MOVE_TOLERANCE
+            && abs($lng - (float) config('fieldops.default_map.lng')) <= self::PIN_MOVE_TOLERANCE
+        ) {
+            // Untouched default centre of a complex without location: not a real pin.
+            $data['lat'] = null;
+            $data['lng'] = null;
+
+            return $data;
+        }
+
+        $data['location_confirmed_at'] = now();
 
         return $data;
     }
@@ -46,6 +92,7 @@ class EditComplex extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            ComplexResource::confirmLocationAction(),
             RestoreAction::make(),
         ];
     }

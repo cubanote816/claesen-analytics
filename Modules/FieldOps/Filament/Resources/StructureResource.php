@@ -42,6 +42,7 @@ use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\StructureType;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Services\StructureHeightSync;
+use Modules\FieldOps\Support\TranslatedName;
 
 class StructureResource extends Resource
 {
@@ -144,8 +145,7 @@ class StructureResource extends Resource
                             ->limit(100)
                             ->get()
                             ->mapWithKeys(fn (Terrain $terrain) => [
-                                $terrain->id => $terrain->getTranslation('name', app()->getLocale(), false)
-                                    ?: $terrain->getTranslation('name', 'nl', false),
+                                $terrain->id => TranslatedName::of($terrain, 'name'),
                             ])
                             ->all()),
                     TextInput::make('height_cm')
@@ -273,8 +273,7 @@ class StructureResource extends Resource
 
                 if ($location) {
                     return $location + [
-                        'terrain_label' => $terrain->getTranslation('name', app()->getLocale(), false)
-                            ?: $terrain->getTranslation('name', 'nl', false)
+                        'terrain_label' => TranslatedName::of($terrain, 'name')
                             ?: '#'.$terrain->id,
                     ];
                 }
@@ -389,8 +388,7 @@ class StructureResource extends Resource
         $terrainMarkers = $record->terrains
             ->map(fn ($terrain) => [
                 'type' => 'terrain',
-                'label' => $terrain->getTranslation('name', app()->getLocale(), false)
-                    ?: $terrain->getTranslation('name', 'nl', false)
+                'label' => TranslatedName::of($terrain, 'name')
                     ?: '#'.$terrain->id,
                 'description' => $terrain->terrainType?->getTranslation('type', app()->getLocale(), false)
                     ?: $terrain->terrainType?->getTranslation('type', 'nl', false),

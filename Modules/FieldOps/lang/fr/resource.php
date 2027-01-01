@@ -46,6 +46,12 @@ return [
             'location_confirmed' => 'Localisation confirmée',
             'location_unconfirmed' => 'Localisation non confirmée',
         ],
+        'actions' => [
+            'confirm_location' => 'Confirmer la position',
+        ],
+        'notifications' => [
+            'location_confirmed' => 'Position confirmée.',
+        ],
     ],
 
     'terrains' => [
@@ -256,6 +262,7 @@ return [
         'position_conflict' => 'Un autre utilisateur a modifié cette position. La dernière position enregistrée a été rétablie.',
         'validation' => [
             'terrain_override_not_on_frame' => 'L\'exception de terrain doit appartenir à une des structures de ce cadre.',
+            'maintenance_at_future' => 'La date ne peut pas être dans le futur.',
         ],
         'sections' => [
             'identity' => 'Produit et identification',
@@ -482,7 +489,10 @@ return [
             'override_reason' => 'Motif de clôture exceptionnelle',
             'override_reason_help' => 'Note d\'audit obligatoire expliquant pourquoi ce travail est clôturé sans exécution de terrain soumise.',
             'self_execution_reason' => 'Exécuté et clôturé immédiatement par son créateur, sans soumission de terrain distincte.',
-            'cancellation_reason' => 'Motif d\'annulation',
+            'cancellation_reason' => 'Motif d\'annulation (interne)',
+            'cancellation_reason_help' => 'Visible uniquement par le bureau. Le client ne reçoit jamais ce texte.',
+            'cancellation_client_message' => 'Message au client',
+            'cancellation_client_message_help' => 'Envoyé au client. S\'il est vide, le client reçoit un message neutre.',
             'assigned_by' => 'Assigné par',
             'assigned_at' => 'Assigné le',
             'returned_by' => 'Renvoyé par',
@@ -803,6 +813,7 @@ return [
             'internal_note' => 'Note interne',
             'cancellation_reason' => 'Motif d\'annulation',
         ],
+        'work_order_cancelled_neutral' => 'Nous avons clôturé votre demande sans effectuer l\'intervention. N\'hésitez pas à nous contacter pour toute question.',
         'notifications' => [
             'updated' => 'Demande de service mise à jour',
             'work_order_created' => 'Bon de travail créé',
