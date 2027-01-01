@@ -13,12 +13,11 @@ use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\FoClient;
 use Modules\Intelligence\Models\MirrorRelationGroupMember;
 use Modules\Performance\Models\Mirror\MirrorProject;
-use Symfony\Component\Console\Exception\InvalidOptionException;
 use Tests\TestCase;
 
 /**
- * CLA-911 — `fieldops:classify-sports-facilities` is a DRY RUN: it prints the
- * groups A–G and writes nothing (`--apply` comes later, CLA-912).
+ * CLA-911 — `fieldops:classify-sports-facilities` is a DRY RUN by default: it prints the
+ * groups A–G and writes nothing (`--apply`, CLA-912, is tested in ComplexSportsReviewTest).
  */
 class ClassifySportsFacilitiesCommandTest extends TestCase
 {
@@ -215,18 +214,17 @@ class ClassifySportsFacilitiesCommandTest extends TestCase
         }
     }
 
-    public function test_the_apply_option_does_not_exist_yet(): void
+    public function test_without_apply_it_stays_a_dry_run_that_writes_nothing_in_fo_complexes(): void
     {
+        // CLA-912 added `--apply`; the default is still the dry run of CLA-911 (the storing itself is tested in
+        // ComplexSportsReviewTest).
         $this->seedAllGroups();
         $before = $this->rows('fo_complexes');
 
-        try {
-            $this->runCommand(['--apply' => true]);
-            $this->fail('--apply must not exist in this PR (CLA-912).');
-        } catch (InvalidOptionException $e) {
-            $this->assertSame('The "--apply" option does not exist.', $e->getMessage());
-        }
+        [$code, $output] = $this->runCommand();
 
+        $this->assertSame(0, $code);
+        $this->assertStringContainsString('DRY RUN', $output);
         $this->assertSame($before, $this->rows('fo_complexes'));
     }
 

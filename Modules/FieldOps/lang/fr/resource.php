@@ -45,6 +45,7 @@ return [
             'location' => 'Position',
             'equipment' => 'Équipements',
             'open_requests' => 'Demandes ouvertes',
+            'review_reason' => 'Raison de la vérification',
         ],
         'status' => [
             'location_confirmed' => 'Localisation confirmée',
@@ -81,8 +82,13 @@ return [
             'electrical_boards' => '{1} :count Armoire électrique|[2,*] :count Armoires électriques',
             'none' => 'Rien d’enregistré',
         ],
+        'review_reason' => [
+            'only_non_sports_projects_at_complex' => 'L’ERP n’a que des projets non sportifs sur ce site.',
+            'client_only_non_sports_projects' => 'Tous les projets ERP de ce client sont des projets non sportifs.',
+        ],
         'tabs' => [
             'all' => 'Tous',
+            'to_review' => 'À examiner',
             'location_to_check' => 'Position à vérifier',
             'hidden' => 'Masqué dans LightAtlas',
         ],
@@ -91,6 +97,8 @@ return [
             'hide' => 'Masquer dans LightAtlas',
             'show' => 'Afficher dans LightAtlas',
             'open' => 'Ouvrir',
+            'confirm_sports' => 'Site sportif',
+            'confirm_not_sports' => 'Pas un site sportif',
             'confirm_location' => 'Confirmer la position',
         ],
         'sports_site' => [
@@ -107,6 +115,9 @@ return [
             ],
             'hidden_notification' => '{0} Aucun site à masquer.|{1} :count site masqué dans LightAtlas.|[2,*] :count sites masqués dans LightAtlas.',
             'shown_notification' => '{0} Aucun site à afficher.|{1} :count site affiché dans LightAtlas.|[2,*] :count sites affichés dans LightAtlas.',
+            'confirm_not_sports_heading' => 'Pas un site sportif ?',
+            'confirm_sports_notification' => '{0} Aucun site à confirmer.|{1} :count site confirmé comme site sportif.|[2,*] :count sites confirmés comme sites sportifs.',
+            'confirm_not_sports_notification' => '{0} Aucun site à confirmer.|{1} :count site confirmé comme non sportif et masqué dans LightAtlas.|[2,*] :count sites confirmés comme non sportifs et masqués dans LightAtlas.',
         ],
         'notifications' => [
             'location_confirmed' => 'Position confirmée.',

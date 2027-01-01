@@ -45,6 +45,7 @@ return [
             'location' => 'Location',
             'equipment' => 'Equipment',
             'open_requests' => 'Open requests',
+            'review_reason' => 'Why review',
         ],
         'status' => [
             'location_confirmed' => 'Location confirmed',
@@ -81,8 +82,13 @@ return [
             'electrical_boards' => '{1} :count Electrical board|[2,*] :count Electrical boards',
             'none' => 'Nothing recorded yet',
         ],
+        'review_reason' => [
+            'only_non_sports_projects_at_complex' => 'The ERP only has non-sports projects at this site.',
+            'client_only_non_sports_projects' => 'All the ERP projects of this client are non-sports projects.',
+        ],
         'tabs' => [
             'all' => 'All',
+            'to_review' => 'To review',
             'location_to_check' => 'Location to check',
             'hidden' => 'Hidden in LightAtlas',
         ],
@@ -91,6 +97,8 @@ return [
             'hide' => 'Hide in LightAtlas',
             'show' => 'Show in LightAtlas',
             'open' => 'Open',
+            'confirm_sports' => 'Sports site',
+            'confirm_not_sports' => 'Not a sports site',
             'confirm_location' => 'Confirm location',
         ],
         'sports_site' => [
@@ -107,6 +115,9 @@ return [
             ],
             'hidden_notification' => '{0} No site to hide.|{1} :count site hidden in LightAtlas.|[2,*] :count sites hidden in LightAtlas.',
             'shown_notification' => '{0} No site to show.|{1} :count site shown in LightAtlas.|[2,*] :count sites shown in LightAtlas.',
+            'confirm_not_sports_heading' => 'Not a sports site?',
+            'confirm_sports_notification' => '{0} No site to confirm.|{1} :count site confirmed as a sports site.|[2,*] :count sites confirmed as sports sites.',
+            'confirm_not_sports_notification' => '{0} No site to confirm.|{1} :count site confirmed as not a sports site and hidden in LightAtlas.|[2,*] :count sites confirmed as not sports sites and hidden in LightAtlas.',
         ],
         'notifications' => [
             'location_confirmed' => 'Location confirmed.',

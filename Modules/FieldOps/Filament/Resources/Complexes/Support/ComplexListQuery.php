@@ -66,4 +66,13 @@ final class ComplexListQuery
     {
         return 'coalesce('.self::REQUESTS.'.c, 0)';
     }
+
+    /**
+     * SQL of «To review» (CLA-912): a review reason, no manual decision, not deleted. The same condition as
+     * Complex::scopeToReview(), for the aggregate query of the tab badges.
+     */
+    public static function toReviewSql(string $table = 'fo_complexes'): string
+    {
+        return "({$table}.sports_facility_review_reason is not null and {$table}.sports_facility_decided_at is null and {$table}.deleted_at is null)";
+    }
 }

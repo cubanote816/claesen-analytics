@@ -8,7 +8,21 @@ use Modules\Performance\Models\Mirror\MirrorRelationDelivery;
 
 class ComplexRelationDeliverySyncService
 {
+    /** @var list<int> ids of the complexes the last sync() created (not the ones it updated or restored) */
+    private array $createdComplexIds = [];
+
     public function __construct(private readonly GeocodingService $geocoding) {}
+
+    /**
+     * CLA-912: the complexes the last sync() CREATED, so only those get classified at night (S14 (5)); an existing
+     * or restored complex is never reclassified by the sync.
+     *
+     * @return list<int>
+     */
+    public function createdComplexIds(): array
+    {
+        return $this->createdComplexIds;
+    }
 
     /**
      * Upsert Complex records from CAFCA relation_delivery rows already mirrored
@@ -26,6 +40,7 @@ class ComplexRelationDeliverySyncService
     public function sync(): int
     {
         $count = 0;
+        $this->createdComplexIds = [];
 
         MirrorRelationDelivery::query()
             ->where('fl_active', true)
@@ -44,6 +59,7 @@ class ComplexRelationDeliverySyncService
                         'relation_id' => $delivery->relation_id,
                         'delivery_seq_nr' => $delivery->seq_nr,
                     ]);
+                    $isNew = ! $complex->exists;
 
                     $complex->fill([
                         'client_id' => $clientId,
@@ -71,6 +87,10 @@ class ComplexRelationDeliverySyncService
                     }
 
                     $complex->save();
+
+                    if ($isNew) {
+                        $this->createdComplexIds[] = (int) $complex->getKey();
+                    }
 
                     $count++;
                 }

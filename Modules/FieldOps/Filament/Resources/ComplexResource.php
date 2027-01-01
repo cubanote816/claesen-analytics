@@ -40,6 +40,7 @@ use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\FoClient;
 use Modules\FieldOps\Services\ComplexLocationService;
 use Modules\FieldOps\Support\TranslatedName;
+use Modules\FieldOps\Support\SportsReviewReason;
 
 class ComplexResource extends Resource
 {
@@ -414,6 +415,14 @@ class ComplexResource extends Resource
                             ->orWhereHas('client', fn (Builder $client) => $client->where('name', 'like', $like)));
                     })
                     ->sortable(),
+                // CLA-912: why the site is in «To review» (group C or E of the ERP signals). Only that tab shows it.
+                TextColumn::make('sports_facility_review_reason')
+                    ->label(__('fieldops::resource.complexes.fields.review_reason'))
+                    ->state(fn (Complex $record): ?string => $record->isToReview() ? $record->sports_facility_review_reason : null)
+                    ->formatStateUsing(fn (?string $state): ?string => SportsReviewReason::label($state))
+                    ->placeholder('—')
+                    ->wrap()
+                    ->visible(fn (\Livewire\Component $livewire): bool => ($livewire->activeTab ?? null) === ListComplexes::TAB_TO_REVIEW),
                 TextColumn::make('city')
                     ->label(__('fieldops::resource.complexes.fields.city'))
                     ->placeholder('—')
@@ -508,6 +517,8 @@ class ComplexResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
+                    SportsSiteActions::confirmSportsBulk(),
+                    SportsSiteActions::confirmNotSportsBulk(),
                     SportsSiteActions::hideBulk(),
                     SportsSiteActions::showBulk(),
                     RestoreBulkAction::make(),

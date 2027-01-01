@@ -5,27 +5,38 @@ declare(strict_types=1);
 namespace Modules\FieldOps\Console\Commands;
 
 use Illuminate\Console\Command;
+use Modules\FieldOps\Services\ComplexSportsReviewService;
 use Modules\FieldOps\Services\ComplexSportsSignalClassifier;
 use Modules\FieldOps\Support\ComplexSportsSignalLinks;
 use Modules\FieldOps\Support\SportsSignalGroup;
 use Modules\FieldOps\Support\SportsSignalReport;
+use Modules\FieldOps\Support\SportsStoreResult;
 
 /**
- * CLA-911 (019 phase 2, PR4) — DRY RUN of the sports-facility classification.
+ * CLA-911 (019 phase 2, PR4) — sports-facility classification, DRY RUN by default.
  *
- * Prints the groups A–G proposed from the ERP mirror and writes nothing; it
- * has no `--apply` (that arrives with CLA-912). Reads only local tables.
+ * Prints the groups A–G proposed from the ERP mirror and writes nothing. CLA-912 adds `--apply`, which stores ONLY
+ * the group (`sports_facility_erp_group`) and, for C/E, the review reason (`sports_facility_review_reason`): it
+ * never changes `is_sports_facility` and skips every complex with a manual decision. Reads only local tables.
  */
 class ClassifySportsFacilitiesCommand extends Command
 {
     protected $signature = 'fieldops:classify-sports-facilities
         {--group=* : Only list these groups in the tables (A–G; repeat or comma-separate). Counts always cover every group}
-        {--limit= : Maximum rows per group table}';
+        {--limit= : Maximum rows per group table}
+        {--apply : Store the group and the review reason in fo_complexes (never is_sports_facility; complexes with a manual decision are skipped). Without it nothing is written}';
 
-    protected $description = 'DRY RUN: classify complexes into groups A–G from the ERP mirror (project types, customer types, client groups) and print the result. Writes nothing.';
+    protected $description = 'Classify complexes into groups A–G from the ERP mirror (project types, customer types, client groups) and print the result. DRY RUN unless --apply, which stores only the group and the review reason (never is_sports_facility).';
 
-    public function handle(ComplexSportsSignalClassifier $classifier): int
+    public function handle(ComplexSportsSignalClassifier $classifier, ComplexSportsReviewService $review): int
     {
+        $apply = (bool) $this->option('apply');
+        if ($apply && $this->option('group') !== []) {
+            $this->error('--group only narrows the printed tables, while --apply stores every group. Run --apply without --group.');
+
+            return self::FAILURE;
+        }
+
         $groups = $this->selectedGroups();
         if ($groups === null) {
             return self::FAILURE;
@@ -38,7 +49,11 @@ class ClassifySportsFacilitiesCommand extends Command
 
         $report = $classifier->classify();
 
-        $this->line('DRY RUN — nothing is written: fo_complexes is not changed and the ERP is not queried.');
+        if ($apply) {
+            $this->line('APPLY — only the group and the review reason are stored in fo_complexes; is_sports_facility is never changed, complexes with a manual decision are skipped, the ERP is not queried.');
+        } else {
+            $this->line('DRY RUN — nothing is written: fo_complexes is not changed and the ERP is not queried.');
+        }
         $this->newLine();
 
         $this->printCounts($report);
@@ -47,6 +62,8 @@ class ClassifySportsFacilitiesCommand extends Command
         foreach ($groups as $group) {
             $this->printGroup($report, $group, $limit);
         }
+
+        $this->printStorage($review->store($report, write: $apply));
 
         return self::SUCCESS;
     }
@@ -143,6 +160,23 @@ class ClassifySportsFacilitiesCommand extends Command
             ['Project type unclassified (0 or empty)', $stats['type_unclassified']],
             ['Customer type unclassified (0 or empty)', $stats['customer_type_unclassified']],
         ]);
+    }
+
+    private function printStorage(SportsStoreResult $result): void
+    {
+        $this->newLine();
+        $this->info($result->applied ? 'Stored (group + review reason only)' : 'What --apply would store (group + review reason only)');
+        $this->table(['Complexes', 'Count'], [
+            ['Classified', $result->considered],
+            ['Skipped (manual decision)', $result->skippedManual],
+            ['Unchanged (already stored)', $result->unchanged],
+            [$result->applied ? 'Written' : 'Would write', $result->applied ? $result->written : $result->planned],
+            ['To review (reason C/E, no manual decision)', $result->toReview],
+        ]);
+
+        if (! $result->applied) {
+            $this->line('Run again with --apply to store them. is_sports_facility is never changed, and nothing is hidden.');
+        }
     }
 
     private function printGroup(SportsSignalReport $report, SportsSignalGroup $group, ?int $limit): void

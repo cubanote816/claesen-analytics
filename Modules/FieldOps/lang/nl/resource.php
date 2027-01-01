@@ -45,6 +45,7 @@ return [
             'location' => 'Locatie',
             'equipment' => 'Uitrusting',
             'open_requests' => 'Openstaande meldingen',
+            'review_reason' => 'Reden om te beoordelen',
         ],
         'status' => [
             'location_confirmed' => 'Locatie bevestigd',
@@ -81,8 +82,13 @@ return [
             'electrical_boards' => '{1} :count Elektrische kast|[2,*] :count Elektrische kasten',
             'none' => 'Nog niets geregistreerd',
         ],
+        'review_reason' => [
+            'only_non_sports_projects_at_complex' => 'De ERP heeft op dit complex alleen niet-sportprojecten.',
+            'client_only_non_sports_projects' => 'Alle ERP-projecten van deze klant zijn niet-sportprojecten.',
+        ],
         'tabs' => [
             'all' => 'Alle',
+            'to_review' => 'Te beoordelen',
             'location_to_check' => 'Locatie controleren',
             'hidden' => 'Verborgen in LightAtlas',
         ],
@@ -91,6 +97,8 @@ return [
             'hide' => 'Verberg in LightAtlas',
             'show' => 'Toon in LightAtlas',
             'open' => 'Openen',
+            'confirm_sports' => 'Sportcomplex',
+            'confirm_not_sports' => 'Geen sportcomplex',
             'confirm_location' => 'Locatie bevestigen',
         ],
         'sports_site' => [
@@ -107,6 +115,9 @@ return [
             ],
             'hidden_notification' => '{0} Geen complex om te verbergen.|{1} :count complex verborgen in LightAtlas.|[2,*] :count complexen verborgen in LightAtlas.',
             'shown_notification' => '{0} Geen complex om te tonen.|{1} :count complex getoond in LightAtlas.|[2,*] :count complexen getoond in LightAtlas.',
+            'confirm_not_sports_heading' => 'Geen sportcomplex?',
+            'confirm_sports_notification' => '{0} Geen complex om te bevestigen.|{1} :count complex bevestigd als sportcomplex.|[2,*] :count complexen bevestigd als sportcomplex.',
+            'confirm_not_sports_notification' => '{0} Geen complex om te bevestigen.|{1} :count complex bevestigd als geen sportcomplex en verborgen in LightAtlas.|[2,*] :count complexen bevestigd als geen sportcomplex en verborgen in LightAtlas.',
         ],
         'notifications' => [
             'location_confirmed' => 'Locatie bevestigd.',
