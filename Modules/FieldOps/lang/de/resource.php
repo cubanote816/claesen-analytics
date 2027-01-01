@@ -91,6 +91,7 @@ return [
             'hide' => 'In LightAtlas ausblenden',
             'show' => 'In LightAtlas einblenden',
             'open' => 'Öffnen',
+            'confirm_location' => 'Position bestätigen',
         ],
         'sports_site' => [
             'hide_heading' => 'In LightAtlas ausblenden?',
@@ -106,9 +107,6 @@ return [
             ],
             'hidden_notification' => '{0} Keine Anlage zum Ausblenden.|{1} :count Anlage in LightAtlas ausgeblendet.|[2,*] :count Anlagen in LightAtlas ausgeblendet.',
             'shown_notification' => '{0} Keine Anlage zum Einblenden.|{1} :count Anlage in LightAtlas eingeblendet.|[2,*] :count Anlagen in LightAtlas eingeblendet.',
-        ],
-        'actions' => [
-            'confirm_location' => 'Position bestätigen',
         ],
         'notifications' => [
             'location_confirmed' => 'Position bestätigt.',
