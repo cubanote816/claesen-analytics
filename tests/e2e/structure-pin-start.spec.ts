@@ -87,3 +87,94 @@ test('the pin stays where it was moved when the create is rejected by a validati
     expect(await pinLabel(page)).toBe(moved);
     await expect(map.locator('.leaflet-marker-icon')).toBeVisible();
 });
+
+// CLA-905 follow-up (mailbox 056): «Create & create another» is a Livewire request, not a page load, so
+// the new form must keep the terrain(s) and start at that terrain's centre (not at the 46 km away default).
+// WRITTEN, NOT RUN in a browser by the agent that added it.
+const DEFAULT_CENTRE_LABEL = '51.163500, 5.164000';
+
+async function moveThePin(page: Page): Promise<string> {
+    const map = page.locator('.fieldops-structure-location-picker__map');
+    await expect(map.locator('.leaflet-marker-icon')).toBeVisible();
+    const before = await pinLabel(page);
+    const box = (await map.boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.25);
+    await expect.poll(() => pinLabel(page)).not.toBe(before);
+    // Give the 350 ms poller and the Livewire commit hook time to run.
+    await page.waitForTimeout(1000);
+
+    return pinLabel(page);
+}
+
+async function pickFirstTerrainInTheSelect(page: Page) {
+    // Filament's searchable multi select: open the «Terrains» field and take its first option.
+    const field = page.locator('.fi-fo-field').filter({ hasText: /terrains|terreinen|terrenos|terrains/i }).first();
+    await field.locator('button, input').first().click();
+    await page.locator('[role=option]').first().click();
+}
+
+test('create & create another keeps the terrain and starts the next pin at that terrain centre', async ({ page }) => {
+    await login(page);
+
+    await page.goto(createUrl());
+    const map = page.locator('.fieldops-structure-location-picker__map');
+    await expect(map.locator('.leaflet-marker-icon')).toBeVisible();
+    const terrainCentre = await pinLabel(page);
+    expect(terrainCentre).not.toBe(DEFAULT_CENTRE_LABEL);
+
+    const moved = await moveThePin(page);
+    expect(moved).not.toBe(terrainCentre);
+
+    await page.locator('select').first().selectOption({ index: 1 }).catch(() => {});
+    await page.locator('button[type=submit]', { hasText: /create|aanmaken|crear|créer/i }).first().click().catch(() => {});
+    await page.getByRole('button', { name: /create & create another|nog een|crear y|créer et/i }).first().click();
+
+    // No redirect: the same Livewire page with a new, empty form.
+    await page.waitForTimeout(2000);
+    expect(page.url()).toContain('/structures/create');
+
+    // The terrain was kept and the pin started at its centre, not at the default centre and not where pole 1 was.
+    await expect.poll(() => pinLabel(page)).toBe(terrainCentre);
+    expect(await pinLabel(page)).not.toBe(DEFAULT_CENTRE_LABEL);
+    expect(await pinLabel(page)).not.toBe(moved);
+    // The «Terrains» field still shows a selected terrain (its badge is not empty).
+    await expect(page.locator('.fi-fo-field').filter({ hasText: /terrains|terreinen|terrenos/i }).first().locator('.fi-badge, .fi-select-input-value-badge')).not.toHaveCount(0);
+});
+
+test('picking the first terrain moves a pin that was not moved, and leaves a moved one alone', async ({ page }) => {
+    await login(page);
+
+    // /structures/create without a terrain starts at the default centre.
+    await page.goto('/structures/create');
+    const map = page.locator('.fieldops-structure-location-picker__map');
+    await expect(map.locator('.leaflet-marker-icon')).toBeVisible();
+    await page.waitForTimeout(1000);
+    expect(await pinLabel(page)).toBe(DEFAULT_CENTRE_LABEL);
+
+    await pickFirstTerrainInTheSelect(page);
+    await expect.poll(() => pinLabel(page), { timeout: 10_000 }).not.toBe(DEFAULT_CENTRE_LABEL);
+
+    // Once the user moved the pin, a later terrain change does not touch it.
+    const moved = await moveThePin(page);
+    await pickFirstTerrainInTheSelect(page).catch(() => {});
+    await page.waitForTimeout(1500);
+    expect(await pinLabel(page)).toBe(moved);
+});
+
+test('the location picker never raises «Maximum call stack size exceeded»', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => {
+        if (message.type() === 'error') {
+            errors.push(message.text());
+        }
+    });
+
+    await login(page);
+    await page.goto(createUrl());
+    await expect(page.locator('.fieldops-structure-location-picker__map .leaflet-marker-icon')).toBeVisible();
+    await moveThePin(page);
+    await page.waitForTimeout(1500);
+
+    expect(errors.filter((message) => /Maximum call stack size exceeded|RangeError/i.test(message))).toEqual([]);
+});

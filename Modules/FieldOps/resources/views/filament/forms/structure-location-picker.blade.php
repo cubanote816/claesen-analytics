@@ -324,6 +324,9 @@
                 locationClearHandler: null,
                 livewireCommitHandler: null,
                 stateInputHandler: null,
+                // True while syncFromLatLng() dispatches input/change on the fields: the centre-field
+                // listener must not treat its own events as an external change (stack overflow).
+                dispatchingStateEvents: false,
                 storageKey: null,
                 destroyed: false,
 
@@ -422,7 +425,13 @@
                 },
 
                 bindStateObservers() {
-                    this.stateInputHandler = () => this.syncExternalState(false);
+                    this.stateInputHandler = () => {
+                        if (this.dispatchingStateEvents) {
+                            return;
+                        }
+
+                        this.syncExternalState(false);
+                    };
 
                     [this.centerLatInput, this.centerLngInput].forEach((input) => {
                         if (! input) {
@@ -588,8 +597,9 @@
                     const livePin = this.readPinCoords();
 
                     if (persisted && this.needsPersistedCoords(livePin, persisted)) {
-                        this.syncFromLatLng(persisted, true, true);
+                        // Remember the key BEFORE syncFromLatLng() dispatches events that call back in here.
                         this.lastCenterKey = `${persisted.lat.toFixed(6)},${persisted.lng.toFixed(6)}`;
+                        this.syncFromLatLng(persisted, true, true);
                         return;
                     }
 
@@ -597,8 +607,9 @@
                     const centerKey = `${center.lat.toFixed(6)},${center.lng.toFixed(6)}`;
 
                     if (force || centerKey !== this.lastCenterKey) {
-                        this.syncFromLatLng(center, true, true);
+                        // Remember the key BEFORE syncFromLatLng() dispatches events that call back in here.
                         this.lastCenterKey = centerKey;
+                        this.syncFromLatLng(center, true, true);
                     }
                 },
 
@@ -618,32 +629,38 @@
                     this.currentPinCoords = { lat: parsedLat, lng: parsedLng };
                     this.coordsLabel = `${lat}, ${lng}`;
 
-                    if (this.latInput) {
-                        this.latInput.value = lat;
-                        this.latInput.dispatchEvent(new Event('input', { bubbles: true }));
-                        this.latInput.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
+                    this.dispatchingStateEvents = true;
 
-                    if (this.lngInput) {
-                        this.lngInput.value = lng;
-                        this.lngInput.dispatchEvent(new Event('input', { bubbles: true }));
-                        this.lngInput.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
-
-                    if (syncCenterFields) {
-                        if (this.centerLatInput) {
-                            this.centerLatInput.value = lat;
-                            this.centerLatInput.dispatchEvent(new Event('input', { bubbles: true }));
-                            this.centerLatInput.dispatchEvent(new Event('change', { bubbles: true }));
+                    try {
+                        if (this.latInput) {
+                            this.latInput.value = lat;
+                            this.latInput.dispatchEvent(new Event('input', { bubbles: true }));
+                            this.latInput.dispatchEvent(new Event('change', { bubbles: true }));
                         }
 
-                        if (this.centerLngInput) {
-                            this.centerLngInput.value = lng;
-                            this.centerLngInput.dispatchEvent(new Event('input', { bubbles: true }));
-                            this.centerLngInput.dispatchEvent(new Event('change', { bubbles: true }));
+                        if (this.lngInput) {
+                            this.lngInput.value = lng;
+                            this.lngInput.dispatchEvent(new Event('input', { bubbles: true }));
+                            this.lngInput.dispatchEvent(new Event('change', { bubbles: true }));
                         }
 
-                        this.currentCenterCoords = { lat: parsedLat, lng: parsedLng };
+                        if (syncCenterFields) {
+                            if (this.centerLatInput) {
+                                this.centerLatInput.value = lat;
+                                this.centerLatInput.dispatchEvent(new Event('input', { bubbles: true }));
+                                this.centerLatInput.dispatchEvent(new Event('change', { bubbles: true }));
+                            }
+
+                            if (this.centerLngInput) {
+                                this.centerLngInput.value = lng;
+                                this.centerLngInput.dispatchEvent(new Event('input', { bubbles: true }));
+                                this.centerLngInput.dispatchEvent(new Event('change', { bubbles: true }));
+                            }
+
+                            this.currentCenterCoords = { lat: parsedLat, lng: parsedLng };
+                        }
+                    } finally {
+                        this.dispatchingStateEvents = false;
                     }
 
                     if (! this.map || ! this.marker) {

@@ -136,6 +136,8 @@ class StructureResource extends Resource
                         ->label(__('fieldops::resource.terrains.plural_label'))
                         ->multiple()
                         ->searchable()
+                        // CreateStructure moves a pin the user has not moved yet to the picked terrain's centre.
+                        ->live()
                         ->visible(fn (string $operation): bool => $operation === 'create')
                         ->required(fn (string $operation): bool => $operation === 'create')
                         ->default(fn () => Arr::wrap(request()->input('terrain_ids', [])))
@@ -250,7 +252,7 @@ class StructureResource extends Resource
      * @param  array<int, int|string>  $terrainIds
      * @return array{lat: float, lng: float, zoom: int, terrain_label: ?string}
      */
-    protected static function resolveLocationDefaults(array $terrainIds = []): array
+    public static function resolveLocationDefaults(array $terrainIds = []): array
     {
         $fallbackLat = (float) config('fieldops.default_map.lat');
         $fallbackLng = (float) config('fieldops.default_map.lng');
