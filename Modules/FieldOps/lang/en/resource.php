@@ -81,6 +81,11 @@ return [
             'electrical_boards' => '{1} :count Electrical board|[2,*] :count Electrical boards',
             'none' => 'Nothing recorded yet',
         ],
+        'tabs' => [
+            'all' => 'All',
+            'location_to_check' => 'Location to check',
+            'hidden' => 'Hidden in LightAtlas',
+        ],
         'search_placeholder' => 'Name, client or city',
         'actions' => [
             'hide' => 'Hide in LightAtlas',

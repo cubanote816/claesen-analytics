@@ -81,6 +81,11 @@ return [
             'electrical_boards' => '{1} :count Armoire électrique|[2,*] :count Armoires électriques',
             'none' => 'Rien d’enregistré',
         ],
+        'tabs' => [
+            'all' => 'Tous',
+            'location_to_check' => 'Position à vérifier',
+            'hidden' => 'Masqué dans LightAtlas',
+        ],
         'search_placeholder' => 'Nom, client ou ville',
         'actions' => [
             'hide' => 'Masquer dans LightAtlas',
