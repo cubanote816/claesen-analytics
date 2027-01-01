@@ -636,4 +636,20 @@ class ComplexDuplicateTest extends TestCase
         $this->assertEqualsCanonicalizing([$asked->id, $stays->id], Complex::query()->toReview()->pluck('id')->all());
         $this->assertTrue($asked->fresh()->isToReview());
     }
+
+    public function test_the_to_review_tab_sql_agrees_with_the_model_scope_for_duplicates(): void
+    {
+        $kept = Complex::factory()->create();
+        $asked = Complex::factory()->create(['sports_facility_review_reason' => SportsReviewReason::ONLY_NON_SPORTS_AT_COMPLEX]);
+        Complex::factory()->create(['sports_facility_review_reason' => SportsReviewReason::CLIENT_ONLY_NON_SPORTS]);
+        $tabIds = fn () => Complex::query()
+            ->whereRaw(\Modules\FieldOps\Filament\Resources\Complexes\Support\ComplexListQuery::toReviewSql())
+            ->orderBy('id')->pluck('id')->all();
+
+        $this->mark($asked, $kept);
+
+        // The Sites tab badge and rows use this SQL: it must leave the duplicate out, like the scope.
+        $this->assertSame(Complex::query()->toReview()->orderBy('id')->pluck('id')->all(), $tabIds());
+        $this->assertNotContains($asked->id, $tabIds());
+    }
 }
