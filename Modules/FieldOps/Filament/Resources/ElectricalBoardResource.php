@@ -36,6 +36,7 @@ use Modules\FieldOps\Models\ElectricalBoard;
 use Modules\FieldOps\Models\ElectricalBoardType;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Support\TranslatedName;
 
 class ElectricalBoardResource extends Resource
 {
@@ -299,7 +300,7 @@ class ElectricalBoardResource extends Resource
                         'lat' => (float) $terrain->lat,
                         'lng' => (float) $terrain->lng,
                         'zoom' => 17,
-                        'complex_label' => $terrain->name,
+                        'complex_label' => TranslatedName::of($terrain, 'name') ?? '',
                     ];
                 }
 
@@ -308,7 +309,7 @@ class ElectricalBoardResource extends Resource
                         'lat' => (float) $terrain->complex->lat,
                         'lng' => (float) $terrain->complex->lng,
                         'zoom' => 16,
-                        'complex_label' => $terrain->name,
+                        'complex_label' => TranslatedName::of($terrain, 'name') ?? '',
                     ];
                 }
 
@@ -316,7 +317,7 @@ class ElectricalBoardResource extends Resource
                     'lat' => $fallbackLat,
                     'lng' => $fallbackLng,
                     'zoom' => $fallbackZoom,
-                    'complex_label' => $terrain->name,
+                    'complex_label' => TranslatedName::of($terrain, 'name') ?? '',
                 ];
             }
         }
@@ -402,8 +403,7 @@ class ElectricalBoardResource extends Resource
         $terrainMarkers = $record->terrains
             ->map(fn ($terrain) => [
                 'type' => 'terrain',
-                'label' => $terrain->getTranslation('name', app()->getLocale(), false)
-                    ?: $terrain->getTranslation('name', 'nl', false)
+                'label' => TranslatedName::of($terrain, 'name')
                     ?: '#'.$terrain->id,
                 'description' => $terrain->terrainType?->getTranslation('type', app()->getLocale(), false)
                     ?: $terrain->terrainType?->getTranslation('type', 'nl', false),
@@ -471,7 +471,7 @@ class ElectricalBoardResource extends Resource
             [
                 'label' => __('fieldops::resource.terrains.plural_label'),
                 'items' => $record->terrains()->get()->map(fn ($terrain) => [
-                    'label' => $terrain->getTranslation('name', app()->getLocale(), false) ?: $terrain->getTranslation('name', 'nl', false),
+                    'label' => TranslatedName::of($terrain, 'name'),
                     'url' => \Modules\FieldOps\Filament\Resources\TerrainResource::getUrl('view', ['record' => $terrain]),
                 ])->all(),
             ],

@@ -55,7 +55,11 @@ Opens the complex with its map and its tabs.
 
 ### [[action:filament-actions::edit.single.label]] {#action-complex-edit}
 
-Change the [[label:fieldops::resource.complexes.fields.name]], the map position and zoom, and the photos and documents. Saving map coordinates here marks the complex as [[label:fieldops::resource.complexes.status.location_confirmed]] (nightly imports never overwrite confirmed coordinates).
+Change the [[label:fieldops::resource.complexes.fields.name]], the map position and zoom, and the photos and documents. Moving the pin on the map and saving marks the complex as [[label:fieldops::resource.complexes.status.location_confirmed]] (nightly imports never overwrite confirmed coordinates). Saving without moving the pin leaves the location as it was; to confirm the current position as it is, use [[action:fieldops::resource.complexes.actions.confirm_location]].
+
+### [[action:fieldops::resource.complexes.actions.confirm_location]] {#action-complex-confirmLocation}
+
+On the complex page and on its edit page, only while the complex has a position and is not yet [[label:fieldops::resource.complexes.status.location_confirmed]]: confirms the position it already has, without moving the pin. Use it when the approximate position is already right. A complex without a position (not geocoded yet) does not offer it: place the pin and save instead.
 
 ### [[action:fieldops::resource.complexes.actions.hide]] / [[action:fieldops::resource.complexes.actions.show]] {#action-complex-toggleSportsSite}
 
@@ -436,7 +440,7 @@ For exceptional cases only: closes a work order that is [[label:fieldops::resour
 
 ### [[action:fieldops::resource.work_orders.actions.cancel]] {#action-fo-maintenance-work-order-cancel}
 
-For any work order that is not completed or already cancelled. A [[label:fieldops::resource.work_orders.fields.cancellation_reason]] is required; the person who assigned the work order is notified. Careful with requests: a linked client request becomes [[label:fieldops::resource.maintenance_requests.status.rejected]], your reason is shown to the client as the answer, and the client is notified.
+For any work order that is not completed or already cancelled. The dialog has two texts. The [[label:fieldops::resource.work_orders.fields.cancellation_reason]] is required and only the office sees it: it stays on the work order and in the internal notes of the request, and the person who assigned the work order is notified. The [[label:fieldops::resource.work_orders.fields.cancellation_client_message]] is optional and appears only when the work order came from a client request: the request becomes [[label:fieldops::resource.maintenance_requests.status.rejected]], this message is the answer the client sees and the client is notified with it. If you leave it empty, the client receives a neutral text in their own language (the language saved in their profile: Dutch, English, French or German; English for any other), never the internal reason.
 
 ## Work orders in the field app {#project-manager-field-app}
 

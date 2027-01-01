@@ -11,6 +11,7 @@ use Modules\FieldOps\Models\ElectricalBoard;
 use Modules\FieldOps\Models\Luminaire;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Support\TranslatedName;
 
 class MaintenanceEquipmentContextService
 {
@@ -136,8 +137,7 @@ class MaintenanceEquipmentContextService
         }
 
         if ($equipment instanceof Terrain) {
-            $name = $equipment->getTranslation('name', app()->getLocale(), false)
-                ?: $equipment->getTranslation('name', 'nl', false);
+            $name = TranslatedName::of($equipment, 'name');
 
             return $name ?: __('fieldops::resource.terrains.model_label').' #'.$equipment->id;
         }
