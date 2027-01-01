@@ -42,6 +42,9 @@ return [
             'location_confirmed' => 'Location status',
             'terrains_count' => 'Terrains',
             'is_sports_facility' => 'Sports site',
+            'location' => 'Location',
+            'equipment' => 'Equipment',
+            'open_requests' => 'Open requests',
         ],
         'status' => [
             'location_confirmed' => 'Location confirmed',
@@ -55,10 +58,34 @@ return [
                 'sports' => 'Sports sites',
                 'hidden' => 'Hidden in LightAtlas',
             ],
+            'client' => 'Client',
+            'equipment' => [
+                'label' => 'Equipment',
+                'with' => 'With equipment',
+                'without' => 'Without equipment',
+            ],
+            'open_requests' => [
+                'label' => 'Requests',
+                'with' => 'With open requests',
+                'without' => 'No open requests',
+            ],
         ],
+        'location_state' => [
+            'confirmed' => 'Confirmed',
+            'approximate' => 'Approximate',
+            'to_locate' => 'To locate',
+        ],
+        'equipment' => [
+            'fields' => '{1} :count Field|[2,*] :count Fields',
+            'poles' => '{1} :count Pole|[2,*] :count Poles',
+            'electrical_boards' => '{1} :count Electrical board|[2,*] :count Electrical boards',
+            'none' => 'Nothing recorded yet',
+        ],
+        'search_placeholder' => 'Name, client or city',
         'actions' => [
             'hide' => 'Hide in LightAtlas',
             'show' => 'Show in LightAtlas',
+            'open' => 'Open',
             'confirm_location' => 'Confirm location',
         ],
         'sports_site' => [

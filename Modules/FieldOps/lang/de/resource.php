@@ -42,6 +42,9 @@ return [
             'location_confirmed' => 'Standortstatus',
             'terrains_count' => 'Spielfelder',
             'is_sports_facility' => 'Sportanlage',
+            'location' => 'Standort',
+            'equipment' => 'Ausstattung',
+            'open_requests' => 'Offene Meldungen',
         ],
         'status' => [
             'location_confirmed' => 'Standort bestätigt',
@@ -55,10 +58,34 @@ return [
                 'sports' => 'Sportanlagen',
                 'hidden' => 'In LightAtlas ausgeblendet',
             ],
+            'client' => 'Kunde',
+            'equipment' => [
+                'label' => 'Ausstattung',
+                'with' => 'Mit Ausstattung',
+                'without' => 'Ohne Ausstattung',
+            ],
+            'open_requests' => [
+                'label' => 'Meldungen',
+                'with' => 'Mit offenen Meldungen',
+                'without' => 'Ohne offene Meldungen',
+            ],
         ],
+        'location_state' => [
+            'confirmed' => 'Bestätigt',
+            'approximate' => 'Ungefähre Position',
+            'to_locate' => 'Zu verorten',
+        ],
+        'equipment' => [
+            'fields' => '{1} :count Platz|[2,*] :count Plätze',
+            'poles' => '{1} :count Mast|[2,*] :count Masten',
+            'electrical_boards' => '{1} :count Schaltschrank|[2,*] :count Schaltschränke',
+            'none' => 'Noch nichts erfasst',
+        ],
+        'search_placeholder' => 'Name, Kunde oder Ort',
         'actions' => [
             'hide' => 'In LightAtlas ausblenden',
             'show' => 'In LightAtlas einblenden',
+            'open' => 'Öffnen',
             'confirm_location' => 'Position bestätigen',
         ],
         'sports_site' => [

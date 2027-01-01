@@ -33,7 +33,7 @@ FieldOps describes every installation from the top down:
 
 Only [[label:fieldops::resource.clients.navigation]] and [[label:fieldops::resource.complexes.navigation]] are in the menu. You reach everything else by opening a complex and following its tabs, or by clicking a marker on the map; the breadcrumb at the top shows the path you took.
 
-Deleting a complex, terrain, structure, luminaire frame or electrical board moves it to the bin: it is not erased and can be restored. A deleted complex stays in the complexes list (the trashed filter shows only the deleted ones). In the admin panel luminaires have no delete button: you [replace](#action-luminaire-replaceLuminaire) or [retire](#action-luminaire-removeLuminaire) them, so their history stays. A luminaire deleted elsewhere (in the field app, for example) can be restored.
+Deleting a complex, terrain, structure, luminaire frame or electrical board moves it to the bin: it is not erased and can be restored. A complex deleted before stays in the complexes list, but the list has no delete button and no trashed filter any more: to take a site out of LightAtlas, switch its [[label:fieldops::resource.complexes.fields.is_sports_facility]] off. In the admin panel luminaires have no delete button: you [replace](#action-luminaire-replaceLuminaire) or [retire](#action-luminaire-removeLuminaire) them, so their history stays. A luminaire deleted elsewhere (in the field app, for example) can be restored.
 
 ## Clients {#clients}
 
@@ -42,6 +42,8 @@ Deleting a complex, terrain, structure, luminaire frame or electrical board move
 ## Complexes {#complexes}
 
 [[nav:navigation.groups.field_operations > fieldops::resource.complexes.navigation]] lists the complexes. They come from the company's other systems, so there is no button to create one, and the client and address cannot be changed here. A complex page has a map and the tabs [[label:fieldops::resource.terrains.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]].
+
+The list shows one row per site: the [[label:fieldops::resource.complexes.fields.name]] with the client underneath, the [[label:fieldops::resource.complexes.fields.city]], the [[label:fieldops::resource.complexes.fields.location]] ([[label:fieldops::resource.complexes.location_state.confirmed]]: a point someone placed or confirmed; [[label:fieldops::resource.complexes.location_state.approximate]]: a point found from the address that nobody confirmed; [[label:fieldops::resource.complexes.location_state.to_locate]]: no point yet), the [[label:fieldops::resource.complexes.fields.equipment]] (fields, poles and electrical boards), the [[label:fieldops::resource.complexes.fields.open_requests]] and the [[label:fieldops::resource.complexes.fields.is_sports_facility]] switch. Search by name, client or city. The filters narrow the list by [[label:fieldops::resource.complexes.filters.client]], by [[label:fieldops::resource.complexes.filters.equipment.label]] (with or without) and by open requests ([[label:fieldops::resource.complexes.filters.open_requests.with]] or [[label:fieldops::resource.complexes.filters.open_requests.without]]). The list shows 25 sites per page. On a phone each site is a card that keeps the client and the location in view.
 
 Not every complex is a sports site. The [[label:fieldops::resource.complexes.fields.is_sports_facility]] column of the list tells which ones LightAtlas shows: a sports site is shown (everything starts like that), one that is [[label:fieldops::resource.complexes.status.hidden_in_lightatlas]] is left out of the map and the list of sites in LightAtlas. Nothing is deleted when you hide a site, and showing it again brings it back exactly as it was. Clients, work orders and offline changes already on a technician's phone are not affected. Use the [[label:fieldops::resource.complexes.filters.sports_site.label]] filter to see only sports sites, only the hidden ones, or all of them (the default). Only admins and super admins can change it.
 
@@ -72,10 +74,6 @@ Select sites in the list and show them again in LightAtlas, unchanged.
 ### [[action:filament-actions::restore.single.label]] {#action-complex-restore}
 
 Brings back a deleted complex.
-
-### [[action:filament-actions::delete.multiple.label]] {#action-complex-delete_bulk}
-
-Select complexes in the list and move them to the bin. A single complex cannot be deleted from its own page.
 
 ### [[action:filament-actions::restore.multiple.label]] {#action-complex-restore_bulk}
 

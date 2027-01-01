@@ -42,6 +42,9 @@ return [
             'location_confirmed' => 'Statut de localisation',
             'terrains_count' => 'Terrains',
             'is_sports_facility' => 'Site sportif',
+            'location' => 'Position',
+            'equipment' => 'Équipements',
+            'open_requests' => 'Demandes ouvertes',
         ],
         'status' => [
             'location_confirmed' => 'Localisation confirmée',
@@ -55,10 +58,34 @@ return [
                 'sports' => 'Sites sportifs',
                 'hidden' => 'Masqués dans LightAtlas',
             ],
+            'client' => 'Client',
+            'equipment' => [
+                'label' => 'Équipements',
+                'with' => 'Avec équipements',
+                'without' => 'Sans équipements',
+            ],
+            'open_requests' => [
+                'label' => 'Demandes',
+                'with' => 'Avec demandes ouvertes',
+                'without' => 'Sans demande ouverte',
+            ],
         ],
+        'location_state' => [
+            'confirmed' => 'Confirmée',
+            'approximate' => 'Position approximative',
+            'to_locate' => 'À localiser',
+        ],
+        'equipment' => [
+            'fields' => '{1} :count Terrain|[2,*] :count Terrains',
+            'poles' => '{1} :count Mât|[2,*] :count Mâts',
+            'electrical_boards' => '{1} :count Armoire électrique|[2,*] :count Armoires électriques',
+            'none' => 'Rien d’enregistré',
+        ],
+        'search_placeholder' => 'Nom, client ou ville',
         'actions' => [
             'hide' => 'Masquer dans LightAtlas',
             'show' => 'Afficher dans LightAtlas',
+            'open' => 'Ouvrir',
             'confirm_location' => 'Confirmer la position',
         ],
         'sports_site' => [
