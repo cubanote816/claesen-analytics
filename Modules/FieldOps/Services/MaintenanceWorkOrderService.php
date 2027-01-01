@@ -547,9 +547,18 @@ class MaintenanceWorkOrderService
         return $order->fresh(['maintenanceRecord', 'assignedBy', 'serviceRequest.reporter']);
     }
 
-    public function cancel(FoMaintenanceWorkOrder $order, int $userId, string $reason): FoMaintenanceWorkOrder
+    /**
+     * Cancels the order (CLA-902, 022 F1). $reason is the INTERNAL reason: it stays on the order
+     * (`cancellation_reason`, event data) and, when the order comes from a client request, as an
+     * internal message of that request; it is never shown to the client. $clientMessage is the
+     * optional text for the client: it is the only thing the request's `public_response`, its
+     * public status message and the client notification carry. When it is blank the client
+     * receives a neutral text in their language (see MaintenanceRequestService::rejectFromWorkOrder()).
+     * An order without a request has no client: $clientMessage is then ignored.
+     */
+    public function cancel(FoMaintenanceWorkOrder $order, int $userId, string $reason, ?string $clientMessage = null): FoMaintenanceWorkOrder
     {
-        $order = DB::transaction(function () use ($order, $userId, $reason): FoMaintenanceWorkOrder {
+        $order = DB::transaction(function () use ($order, $userId, $reason, $clientMessage): FoMaintenanceWorkOrder {
             $order = FoMaintenanceWorkOrder::query()->lockForUpdate()->findOrFail($order->id);
             if (in_array($order->status, [MaintenanceWorkOrderStatus::COMPLETED, MaintenanceWorkOrderStatus::CANCELLED], true)) {
                 throw ValidationException::withMessages(['status' => __('fieldops::resource.work_orders.validation.cannot_cancel')]);
@@ -562,7 +571,7 @@ class MaintenanceWorkOrderService
                 'cancelled_by_user_id' => $userId,
                 'cancellation_reason' => $reason,
             ]);
-            app(MaintenanceRequestService::class)->rejectFromWorkOrder($order, $reason);
+            app(MaintenanceRequestService::class)->rejectFromWorkOrder($order, $clientMessage, $reason, $userId);
             $this->recordEvent(
                 $order,
                 MaintenanceWorkOrderEventType::CANCELLED,

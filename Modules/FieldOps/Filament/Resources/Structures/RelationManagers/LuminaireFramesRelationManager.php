@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Modules\FieldOps\Filament\Resources\LuminaireFrameResource;
 use Modules\FieldOps\Models\LuminaireFrame;
 use Modules\FieldOps\Services\FrameTerrainService;
+use Modules\FieldOps\Support\TranslatedName;
 
 /**
  * Structure belongsToMany LuminaireFrame (fo_luminaire_frame_structure) — attach/detach
@@ -62,6 +63,7 @@ class LuminaireFramesRelationManager extends RelationManager
                     ->color('info'),
                 TextColumn::make('terrain.name')
                     ->label(__('fieldops::resource.luminaire_frames.fields.default_terrain'))
+                    ->getStateUsing(fn ($record) => $record->terrain ? TranslatedName::of($record->terrain, 'name') : null)
                     ->placeholder('—'),
                 TextColumn::make('luminaires_count')
                     ->label(__('fieldops::resource.luminaire_frames.fields.luminaires_count'))
