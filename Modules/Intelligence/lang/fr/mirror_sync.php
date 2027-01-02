@@ -3,7 +3,7 @@
 return [
     'navigation_label' => 'Statut de la synchronisation miroir',
     'title' => 'Statut de la synchronisation miroir',
-    'description' => 'Le miroir conserve une copie locale des données CAFCA ERP utilisées dans le panneau (Safety, Performance, FieldOps). Il s\'actualise automatiquement chaque jour à 04:00 et peut aussi être actualisé manuellement ici.',
+    'description' => 'Le miroir conserve une copie locale des données CAFCA ERP utilisées dans le panneau (Safety, Performance, LightAtlas). Il s\'actualise automatiquement chaque jour à 04:00 et peut aussi être actualisé manuellement ici.',
     'labels' => [
         'last_sync' => 'Dernière synchronisation réussie',
         'never_synced' => 'Jamais synchronisé',

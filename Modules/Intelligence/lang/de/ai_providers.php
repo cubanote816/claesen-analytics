@@ -17,7 +17,7 @@ return [
     'modules' => [
         'intelligence' => 'Intelligence',
         'mailing' => 'Mailing',
-        'fieldops' => 'Feldeinsatz',
+        'fieldops' => 'LightAtlas',
         'performance' => 'Leistung',
         'opportunities' => 'Chancen',
         'magazijn' => 'Magazijn',

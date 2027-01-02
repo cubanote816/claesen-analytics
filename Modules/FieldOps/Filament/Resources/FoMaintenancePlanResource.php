@@ -31,7 +31,7 @@ class FoMaintenancePlanResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowPathRoundedSquare;
 
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 5;
 
     public static function canAccess(): bool
     {

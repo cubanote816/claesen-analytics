@@ -20,19 +20,50 @@
         ->values()
         ->all();
 
+    // CLA-937 (E1b): fields, poles and boards are drawn with the approved LightAtlas pins, state «ok»
+    // (this map marks nothing as fault). Each distinct drawing travels once in `pins`; a marker points at
+    // it by key. The site («C») has no drawing yet (S18(3)), so it keeps its letter and gets no `pin`.
+    // Only the type code reaches LightAtlasPinDrawings, which falls back for anything it does not know.
+    $pins = [];
+    $markers = array_map(function ($marker) use (&$pins) {
+        $kind = match ($marker['type'] ?? null) {
+            'terrain' => 'field',
+            'structure' => 'pole',
+            'electrical-board' => 'board',
+            default => null,
+        };
+
+        if ($kind === null) {
+            return $marker;
+        }
+
+        $code = match ($kind) {
+            'field' => $marker['terrainTypeCode'] ?? null,
+            'pole' => $marker['structureTypeCode'] ?? null,
+            default => null,
+        };
+        $code = is_string($code) ? $code : null;
+        $icon = \Modules\FieldOps\Support\LightAtlasPinDrawings::icon($kind, $code);
+        $pinKey = md5($icon['url']);
+        $pins[$pinKey] = $icon;
+
+        return $marker + ['pin' => $pinKey];
+    }, $markers);
+
     $hasMap = ! empty($markers);
     $mapConfig = [
         'markers' => $markers,
+        'pins' => (object) $pins,
         'defaultLat' => (float) config('fieldops.default_map.lat'),
         'defaultLng' => (float) config('fieldops.default_map.lng'),
         'defaultZoom' => (int) config('fieldops.default_map.zoom'),
     ];
 
     $typeStyles = [
-        'complex' => ['label' => 'Complex', 'color' => '#e6007e', 'text' => '#ffffff', 'initial' => 'C'],
-        'terrain' => ['label' => 'Terrain', 'color' => '#a5d610', 'text' => '#102014', 'initial' => 'T'],
-        'structure' => ['label' => 'Structure', 'color' => '#f59e0b', 'text' => '#111827', 'initial' => 'S'],
-        'electrical-board' => ['label' => 'Electrical board', 'color' => '#00aeef', 'text' => '#ffffff', 'initial' => 'E'],
+        'complex' => ['label' => __('fieldops::resource.map_panel.types.complex'), 'color' => '#e6007e', 'text' => '#ffffff', 'initial' => 'C'],
+        'terrain' => ['label' => __('fieldops::resource.map_panel.types.terrain'), 'color' => '#a5d610', 'text' => '#102014', 'initial' => 'T'],
+        'structure' => ['label' => __('fieldops::resource.map_panel.types.structure'), 'color' => '#f59e0b', 'text' => '#111827', 'initial' => 'S'],
+        'electrical-board' => ['label' => __('fieldops::resource.map_panel.types.electrical-board'), 'color' => '#00aeef', 'text' => '#ffffff', 'initial' => 'E'],
     ];
 
 @endphp
@@ -445,7 +476,7 @@
         <div class="fieldops-map-panel__header-copy">
             <div class="fieldops-map-panel__eyebrow">
                 <span class="fieldops-map-panel__eyebrow-bar"></span>
-                FieldOps map
+                {{ __('fieldops::resource.map_panel.eyebrow') }}
             </div>
             <h3 class="fieldops-map-panel__title">{{ $data['title'] }}</h3>
             @if (! empty($data['subtitle']))
@@ -477,9 +508,9 @@
             @else
                 <div class="fieldops-map-panel__empty">
                     <div class="fieldops-map-panel__empty-copy">
-                        <div class="fieldops-map-panel__empty-title">{{ $data['emptyTitle'] ?? 'No coordinates available yet' }}</div>
+                        <div class="fieldops-map-panel__empty-title">{{ $data['emptyTitle'] ?? __('fieldops::resource.map_panel.empty_title') }}</div>
                         <p class="fieldops-map-panel__empty-text">
-                            {{ $data['emptyDescription'] ?? 'Add coordinates to this record or one of its related records to show the map.' }}
+                            {{ $data['emptyDescription'] ?? __('fieldops::resource.map_panel.empty_description') }}
                         </p>
                     </div>
                 </div>
@@ -488,8 +519,8 @@
 
         <div class="fieldops-map-panel__rail">
             <div class="fieldops-map-panel__rail-header">
-                <div class="fieldops-map-panel__rail-title">Map objects</div>
-                <div class="fieldops-map-panel__rail-subtitle">Everything related to this record, including items without coordinates.</div>
+                <div class="fieldops-map-panel__rail-title">{{ __('fieldops::resource.map_panel.rail_title') }}</div>
+                <div class="fieldops-map-panel__rail-subtitle">{{ __('fieldops::resource.map_panel.rail_subtitle') }}</div>
             </div>
             <div class="fieldops-map-panel__rail-list">
                 @foreach ($items as $item)
@@ -522,11 +553,11 @@
                                     @if ($hasCoordinates)
                                         {{ number_format((float) $item['lat'], 6) }}, {{ number_format((float) $item['lng'], 6) }}
                                     @else
-                                        No coordinates yet
+                                        {{ __('fieldops::resource.map_panel.no_location') }}
                                     @endif
                                 </span>
                                 <span class="fieldops-map-panel__state {{ $hasCoordinates ? 'is-pinned' : 'is-unmapped' }}">
-                                    {{ $hasCoordinates ? 'Pinned' : 'Unmapped' }}
+                                    {{ $hasCoordinates ? __('fieldops::resource.map_panel.state_pinned') : __('fieldops::resource.map_panel.state_unmapped') }}
                                 </span>
                             </div>
                     @if (! empty($item['url']))
@@ -548,41 +579,6 @@
             if (window.fieldopsMapPanel) {
                 return;
             }
-
-            const buildTerrainMarkerSvg = (code, color) => {
-                const fill = color || '#e6007e';
-
-                switch (code) {
-@foreach (\Modules\FieldOps\Support\TerrainPinCatalog::definitions() as $pin)
-                    case '{{ $pin['code'] }}':
-                        return `{!! trim($pin['svg']) !!}`;
-@endforeach
-                    default:
-                        return `
-                            <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M20 4C14.48 4 10 8.48 10 14C10 21.5 20 36 20 36C20 36 30 21.5 30 14C30 8.48 25.52 4 20 4Z"
-                                      fill="${fill}"
-                                      stroke="white"
-                                      stroke-width="1"/>
-                                <line x1="16.5" y1="10" x2="16.5" y2="21" stroke="white" stroke-width="1.6" stroke-linecap="round"/>
-                                <path d="M16.5,10 L23,12.7 L16.5,15.4 Z" fill="white"/>
-                            </svg>
-                        `;
-                }
-            };
-
-            const buildStructureMarkerSvg = (code) => {
-                switch (code) {
-@foreach (\Modules\FieldOps\Support\StructurePinCatalog::definitions() as $pin)
-                    case '{{ $pin['code'] }}':
-                        return `{!! trim($pin['svg']) !!}`;
-@endforeach
-                    default:
-                        return `{!! trim(\Modules\FieldOps\Support\StructurePinCatalog::fallbackSvg()) !!}`;
-                }
-            };
-
-            const buildElectricalBoardMarkerSvg = () => `{!! trim(\Modules\FieldOps\Support\ElectricalBoardPinCatalog::svg()) !!}`;
 
             window.fieldopsLoadLeaflet = function () {
                 if (window.L) {
@@ -673,38 +669,21 @@
                         }
 
                         markers.forEach((marker) => {
-                            const accent = marker.type === 'complex'
-                                ? '#e6007e'
-                                : marker.type === 'terrain'
-                                    ? (marker.terrainTypeColor || '#a5d610')
-                                    : marker.type === 'structure'
-                                        ? '#f59e0b'
-                                        : '#00aeef';
+                            // Fields, poles and boards carry a LightAtlas drawing (`marker.pin`); only the site («C») is a letter.
+                            const accent = marker.type === 'complex' ? '#e6007e' : '#00aeef';
                             const initial = marker.initial || (marker.label ? marker.label.charAt(0).toUpperCase() : 'P');
-                            const icon = marker.type === 'terrain' && marker.terrainTypeCode
+                            const pin = marker.pin ? (config.pins || {})[marker.pin] : null;
+                            const icon = pin
                                 ? L.icon({
-                                    iconUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(buildTerrainMarkerSvg(marker.terrainTypeCode, accent))}`,
-                                    iconSize: [40, 40],
-                                    iconAnchor: [20, 40],
-                                    popupAnchor: [0, -12],
-                                })
-                                : marker.type === 'structure'
-                                ? L.icon({
-                                    iconUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(buildStructureMarkerSvg(marker.structureTypeCode))}`,
-                                    iconSize: [40, 57],
-                                    iconAnchor: [20, 56],
-                                    popupAnchor: [0, -30],
-                                })
-                                : marker.type === 'electrical-board'
-                                ? L.icon({
-                                    iconUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(buildElectricalBoardMarkerSvg())}`,
-                                    iconSize: [40, 40],
-                                    iconAnchor: [20, 36],
-                                    popupAnchor: [0, -12],
+                                    iconUrl: pin.url,
+                                    iconSize: pin.size,
+                                    iconAnchor: pin.anchor,
+                                    popupAnchor: pin.popupAnchor,
+                                    tooltipAnchor: pin.popupAnchor,
                                 })
                                 : L.divIcon({
                                     className: 'fieldops-map-pin',
-                                    html: '<span style="display:grid;width:34px;height:34px;place-items:center;border:3px solid #fff;border-radius:999px;background:' + accent + ';color:' + (marker.type === 'terrain' ? '#102014' : '#fff') + ';font-size:12px;font-weight:900;box-shadow:0 12px 26px rgba(15,23,42,.28),0 0 0 6px rgba(255,255,255,.28);">' + initial + '</span>',
+                                    html: '<span style="display:grid;width:34px;height:34px;place-items:center;border:3px solid #fff;border-radius:999px;background:' + accent + ';color:#fff;font-size:12px;font-weight:900;box-shadow:0 12px 26px rgba(15,23,42,.28),0 0 0 6px rgba(255,255,255,.28);">' + initial + '</span>',
                                     iconSize: [34, 34],
                                     iconAnchor: [17, 17],
                                     popupAnchor: [0, -12],
@@ -715,7 +694,7 @@
                             if (marker.label) {
                                 leafletMarker.bindTooltip(marker.label, {
                                     direction: 'top',
-                                    offset: [0, -12],
+                                    offset: pin ? [0, -4] : [0, -12],
                                     opacity: 0.95,
                                 });
                             }

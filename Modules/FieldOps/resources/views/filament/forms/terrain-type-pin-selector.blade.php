@@ -103,7 +103,7 @@
         }
 
         .fieldops-terrain-pin-selector__preview { width: 40px; height: 40px; }
-        .fieldops-terrain-pin-selector__preview svg { width: 100%; height: 100%; }
+        .fieldops-terrain-pin-selector__preview img { display: block; width: 100%; height: 100%; object-fit: contain; }
 
         .fieldops-terrain-pin-selector__title {
             font-size: 0.78rem;
@@ -153,12 +153,7 @@
             >
             <label for="{{ $genericInputId }}" class="fieldops-terrain-pin-selector__card">
                 <div class="fieldops-terrain-pin-selector__preview">
-                    <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M20 4C14.48 4 10 8.48 10 14C10 21.5 20 36 20 36C20 36 30 21.5 30 14C30 8.48 25.52 4 20 4Z"
-                              fill="#6b7488" stroke="white" stroke-width="1"/>
-                        <line x1="16.5" y1="10" x2="16.5" y2="21" stroke="white" stroke-width="1.6" stroke-linecap="round"/>
-                        <path d="M16.5,10 L23,12.7 L16.5,15.4 Z" fill="white"/>
-                    </svg>
+                    <img src="{{ \Modules\FieldOps\Support\LightAtlasPinDrawings::dataUri(\Modules\FieldOps\Support\LightAtlasPinDrawings::field(null)) }}" alt="" aria-hidden="true">
                 </div>
                 <div class="fieldops-terrain-pin-selector__title">{{ $genericLabel }}</div>
             </label>
@@ -168,7 +163,6 @@
             @php
                 $label = __($pin['labelKey']);
                 $inputId = $fieldId.'-pin-'.$pin['code'];
-                $previewSvg = str_replace('${fill}', $pin['defaultColor'], $pin['svg']);
             @endphp
             <div class="fieldops-terrain-pin-selector__item" x-show="search === '' || @js(mb_strtolower($label)).includes(search.toLowerCase()) || @js($pin['code']).includes(search.toLowerCase())">
                 <input
@@ -182,7 +176,7 @@
                 >
                 <label for="{{ $inputId }}" class="fieldops-terrain-pin-selector__card">
                     <div class="fieldops-terrain-pin-selector__preview">
-                        {!! $previewSvg !!}
+                        <img src="{{ \Modules\FieldOps\Support\LightAtlasPinDrawings::dataUri(\Modules\FieldOps\Support\LightAtlasPinDrawings::field($pin['code'])) }}" alt="" aria-hidden="true">
                     </div>
                     <div class="fieldops-terrain-pin-selector__title">{{ $label }}</div>
                 </label>
