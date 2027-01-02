@@ -56,7 +56,7 @@ class ComplexEditLocationMapTest extends TestCase
             ->assertOk()
             ->assertSee('fi-width-full', false)
             ->assertSee('fieldops-complex-location-picker', false)
-            ->assertSee('Adjust the complex location')
+            ->assertSee(__('fieldops::resource.complexes.map.title'))
             ->assertDontSee('Delete', false)
             ->assertDontSee('fi-sc-tabs', false)
             ->assertDontSee('Terrains', false)

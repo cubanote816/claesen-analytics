@@ -428,10 +428,10 @@ class StructureResource extends Resource
             ->all();
 
         return [
-            'title' => 'Map overview',
-            'subtitle' => 'Desktop location map for this structure, its terrains, and its electrical boards.',
-            'emptyTitle' => 'No coordinates available yet',
-            'emptyDescription' => 'Add coordinates to this structure or one of its related records to show the map.',
+            'title' => __('fieldops::resource.structures.map.panel_title'),
+            'subtitle' => __('fieldops::resource.structures.map.panel_subtitle'),
+            'emptyTitle' => __('fieldops::resource.map_panel.empty_title'),
+            'emptyDescription' => __('fieldops::resource.structures.map.panel_empty_description'),
             'summary' => [
                 ['value' => 1, 'label' => __('fieldops::resource.structures.model_label')],
                 ['value' => $record->terrains->count(), 'label' => __('fieldops::resource.terrains.plural_label')],

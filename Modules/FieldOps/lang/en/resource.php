@@ -1,7 +1,24 @@
 <?php
 
 return [
-    'nav_group' => 'Field Operations',
+    'nav_group' => 'LightAtlas',
+
+    'map_panel' => [
+        'eyebrow' => 'LightAtlas map',
+        'rail_title' => 'Objects on the map',
+        'rail_subtitle' => 'Everything related to this record, including items without coordinates.',
+        'no_location' => 'No location yet',
+        'state_pinned' => 'Located',
+        'state_unmapped' => 'To locate',
+        'empty_title' => 'No coordinates available yet',
+        'empty_description' => 'Add coordinates to this record or one of its related records to show the map.',
+        'types' => [
+            'complex' => 'Site',
+            'terrain' => 'Field',
+            'structure' => 'Pole',
+            'electrical-board' => 'Electrical board',
+        ],
+    ],
 
     'clients' => [
         'navigation' => 'Clients',
@@ -23,6 +40,16 @@ return [
     ],
 
     'complexes' => [
+        'map' => [
+            'title' => 'Adjust the site location',
+            'description' => 'Click on the map or drag the pin to update the site coordinates.',
+            'starting_from' => 'Starting from',
+            'default_center' => 'Starting from the default map center.',
+            'footer_sync' => 'Coordinates stay synchronized automatically.',
+            'footer_move' => 'Check the pin before saving.',
+            'panel_subtitle' => 'Map overview of this site, its fields and its electrical boards.',
+            'panel_empty_description' => 'No coordinates are available yet for this site, its fields or its electrical boards.',
+        ],
         'navigation' => 'Complexes',
         'model_label' => 'Complex',
         'plural_label' => 'Complexes',
@@ -125,6 +152,18 @@ return [
     ],
 
     'terrains' => [
+        'map' => [
+            'section_label' => 'Location',
+            'title' => 'Adjust the field pin',
+            'description' => 'Click on the map or drag the pin to set the exact field coordinates.',
+            'starting_from' => 'Starting from',
+            'default_center' => 'Starting from the default map center.',
+            'footer_sync' => 'Latitude and longitude stay synchronized automatically.',
+            'footer_move' => 'Check the pin before saving.',
+            'panel_title' => 'Map overview',
+            'panel_subtitle' => 'Map overview of this field, its poles and its electrical boards.',
+            'panel_empty_description' => 'No coordinates are available yet for this field, its poles or its electrical boards.',
+        ],
         'navigation' => 'Terrains',
         'model_label' => 'Terrain',
         'plural_label' => 'Terrains',
@@ -165,6 +204,18 @@ return [
     ],
 
     'structures' => [
+        'map' => [
+            'section_label' => 'Location',
+            'title' => 'Adjust the pole pin',
+            'description' => 'Click on the map or drag the pin to set the exact pole coordinates.',
+            'starting_from' => 'Starting from',
+            'default_center' => 'Starting from the default map center.',
+            'footer_sync' => 'Coordinates stay synchronized automatically.',
+            'footer_move' => 'Check the pin before saving.',
+            'panel_title' => 'Map overview',
+            'panel_subtitle' => 'Map overview of this pole, its fields and its electrical boards.',
+            'panel_empty_description' => 'Add coordinates to this pole or one of its related records to show the map.',
+        ],
         'navigation' => 'Structures',
         'model_label' => 'Structure',
         'plural_label' => 'Structures',
@@ -449,7 +500,9 @@ return [
             'starting_from' => 'Starting from',
             'default_center' => 'Starting from the default site center.',
             'footer_sync' => 'Latitude and longitude stay synchronized automatically.',
-            'footer_move' => 'Move the pin before saving.',
+            'footer_move' => 'Check the pin before saving.',
+            'panel_subtitle' => 'Map overview of this electrical board and the places where it is used.',
+            'panel_empty_description' => 'Add coordinates to this electrical board or one of the places where it is used to show the map.',
         ],
         'fields' => [
             'electrical_board_type' => 'Board type',
@@ -530,7 +583,7 @@ return [
         ],
         'sections' => [
             'context' => 'Equipment context',
-            'context_copy' => 'Equipment, client, site and physical position come from FieldOps and cannot be reassigned here.',
+            'context_copy' => 'Equipment, client, site and physical position come from the equipment record and cannot be reassigned here.',
             'planning' => 'Planning and assignment',
             'review' => 'Field report review',
             'review_copy' => 'Correct or complete what the field worker submitted before validating and closing this work order.',
@@ -632,8 +685,8 @@ return [
             'invalid_equipment' => 'This equipment type cannot receive maintenance work orders.',
             'terrain_archived' => 'This terrain is archived and cannot receive new maintenance requests or work orders.',
             'context_required' => 'Start maintenance planning from a luminaire, electrical board, structure or terrain.',
-            'missing_client' => 'This equipment is not connected to a client site. Correct its FieldOps topology before scheduling maintenance.',
-            'multiple_clients' => 'This equipment is connected to more than one client. Correct its FieldOps topology before scheduling maintenance.',
+            'missing_client' => 'This equipment is not connected to a client site. Correct its site connection before scheduling maintenance.',
+            'multiple_clients' => 'This equipment is connected to more than one client. Correct its site connection before scheduling maintenance.',
             'cannot_start' => 'Only planned or assigned work can be started.',
             'cannot_submit' => 'Only work in progress can be submitted from the field.',
             'completion_before_start' => 'Completion time cannot be before the field work started.',

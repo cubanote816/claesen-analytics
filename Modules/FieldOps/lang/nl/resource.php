@@ -1,7 +1,24 @@
 <?php
 
 return [
-    'nav_group' => 'Field Operations',
+    'nav_group' => 'LightAtlas',
+
+    'map_panel' => [
+        'eyebrow' => 'LightAtlas-kaart',
+        'rail_title' => 'Objecten op de kaart',
+        'rail_subtitle' => 'Alles wat bij dit record hoort, ook items zonder coördinaten.',
+        'no_location' => 'Nog geen locatie',
+        'state_pinned' => 'Gelokaliseerd',
+        'state_unmapped' => 'Te lokaliseren',
+        'empty_title' => 'Nog geen coördinaten beschikbaar',
+        'empty_description' => 'Voeg coördinaten toe aan dit record of een gekoppeld record om de kaart te tonen.',
+        'types' => [
+            'complex' => 'Complex',
+            'terrain' => 'Terrein',
+            'structure' => 'Mast',
+            'electrical-board' => 'Elektrische kast',
+        ],
+    ],
 
     'clients' => [
         'navigation' => 'Klanten',
@@ -23,6 +40,16 @@ return [
     ],
 
     'complexes' => [
+        'map' => [
+            'title' => 'Pas de locatie van het complex aan',
+            'description' => 'Klik op de kaart of sleep de pin om de coördinaten van het complex bij te werken.',
+            'starting_from' => 'Start vanaf',
+            'default_center' => 'Start vanaf het standaard midden van de kaart.',
+            'footer_sync' => 'Coördinaten blijven automatisch synchroon.',
+            'footer_move' => 'Controleer de pin voor het opslaan.',
+            'panel_subtitle' => 'Kaartoverzicht van dit complex, zijn terreinen en elektrische kasten.',
+            'panel_empty_description' => 'Er zijn nog geen coördinaten voor dit complex, zijn terreinen of elektrische kasten.',
+        ],
         'navigation' => 'Complexen',
         'model_label' => 'Complex',
         'plural_label' => 'Complexen',
@@ -125,6 +152,18 @@ return [
     ],
 
     'terrains' => [
+        'map' => [
+            'section_label' => 'Locatie',
+            'title' => 'Pas de pin van het terrein aan',
+            'description' => 'Klik op de kaart of sleep de pin om de exacte coördinaten van het terrein in te stellen.',
+            'starting_from' => 'Start vanaf',
+            'default_center' => 'Start vanaf het standaard midden van de kaart.',
+            'footer_sync' => 'Breedte- en lengtegraad blijven automatisch synchroon.',
+            'footer_move' => 'Controleer de pin voor het opslaan.',
+            'panel_title' => 'Kaartoverzicht',
+            'panel_subtitle' => 'Kaartoverzicht van dit terrein, zijn masten en elektrische kasten.',
+            'panel_empty_description' => 'Er zijn nog geen coördinaten voor dit terrein, zijn masten of elektrische kasten.',
+        ],
         'navigation' => 'Terreinen',
         'model_label' => 'Terrein',
         'plural_label' => 'Terreinen',
@@ -165,6 +204,18 @@ return [
     ],
 
     'structures' => [
+        'map' => [
+            'section_label' => 'Locatie',
+            'title' => 'Pas de pin van de mast aan',
+            'description' => 'Klik op de kaart of sleep de pin om de exacte coördinaten van de mast in te stellen.',
+            'starting_from' => 'Start vanaf',
+            'default_center' => 'Start vanaf het standaard midden van de kaart.',
+            'footer_sync' => 'Coördinaten blijven automatisch synchroon.',
+            'footer_move' => 'Controleer de pin voor het opslaan.',
+            'panel_title' => 'Kaartoverzicht',
+            'panel_subtitle' => 'Kaartoverzicht van deze mast, zijn terreinen en elektrische kasten.',
+            'panel_empty_description' => 'Voeg coördinaten toe aan deze mast of aan een gekoppeld record om de kaart te tonen.',
+        ],
         'navigation' => 'Structuren',
         'model_label' => 'Structuur',
         'plural_label' => 'Structuren',
@@ -450,6 +501,8 @@ return [
             'default_center' => 'Start vanaf het standaard midden van de site.',
             'footer_sync' => 'Breedte- en lengtegraad blijven automatisch synchroon.',
             'footer_move' => 'Verplaats de pin voor het opslaan.',
+            'panel_subtitle' => 'Kaartoverzicht van deze elektrische kast en de plaatsen waar ze wordt gebruikt.',
+            'panel_empty_description' => 'Voeg coördinaten toe aan deze elektrische kast of aan een plaats waar ze wordt gebruikt om de kaart te tonen.',
         ],
         'fields' => [
             'electrical_board_type' => 'Bordtype',
@@ -530,7 +583,7 @@ return [
         ],
         'sections' => [
             'context' => 'Uitrustingscontext',
-            'context_copy' => 'Uitrusting, klant, site en fysieke positie komen uit FieldOps en kunnen hier niet opnieuw worden toegewezen.',
+            'context_copy' => 'Uitrusting, klant, site en fysieke positie komen uit het uitrustingsrecord en kunnen hier niet opnieuw worden toegewezen.',
             'planning' => 'Planning en toewijzing',
             'review' => 'Beoordeling terreinrapport',
             'review_copy' => 'Corrigeer of vervolledig wat de terreinmedewerker heeft ingediend, voordat je deze werkorder valideert en afsluit.',
@@ -629,8 +682,8 @@ return [
             'invalid_equipment' => 'Dit uitrustingstype kan geen onderhoudswerkorders ontvangen.',
             'terrain_archived' => 'Dit terrein is gearchiveerd en kan geen nieuwe onderhoudsmeldingen of werkorders meer ontvangen.',
             'context_required' => 'Start de onderhoudsplanning vanuit een armatuur, elektrisch bord, structuur of terrein.',
-            'missing_client' => 'Deze uitrusting is niet gekoppeld aan een klantlocatie. Corrigeer eerst de FieldOps-topologie.',
-            'multiple_clients' => 'Deze uitrusting is gekoppeld aan meer dan één klant. Corrigeer eerst de FieldOps-topologie.',
+            'missing_client' => 'Deze uitrusting is niet gekoppeld aan een klantlocatie. Corrigeer eerst de koppeling met het complex.',
+            'multiple_clients' => 'Deze uitrusting is gekoppeld aan meer dan één klant. Corrigeer eerst de koppeling met het complex.',
             'cannot_start' => 'Alleen gepland of toegewezen werk kan worden gestart.',
             'cannot_submit' => 'Alleen werk dat bezig is kan vanaf locatie worden ingediend.',
             'completion_before_start' => 'Het voltooiingstijdstip kan niet vóór de start op locatie liggen.',

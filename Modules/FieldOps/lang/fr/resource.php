@@ -1,7 +1,24 @@
 <?php
 
 return [
-    'nav_group' => 'Opérations de terrain',
+    'nav_group' => 'LightAtlas',
+
+    'map_panel' => [
+        'eyebrow' => 'Carte LightAtlas',
+        'rail_title' => 'Objets sur la carte',
+        'rail_subtitle' => 'Tout ce qui se rapporte à cet enregistrement, y compris les éléments sans coordonnées.',
+        'no_location' => 'Pas encore de position',
+        'state_pinned' => 'Localisé',
+        'state_unmapped' => 'À localiser',
+        'empty_title' => 'Aucune coordonnée disponible pour le moment',
+        'empty_description' => 'Ajoutez des coordonnées à cet enregistrement ou à l\'un de ses enregistrements liés pour afficher la carte.',
+        'types' => [
+            'complex' => 'Complexe',
+            'terrain' => 'Terrain',
+            'structure' => 'Mât',
+            'electrical-board' => 'Armoire électrique',
+        ],
+    ],
 
     'clients' => [
         'navigation' => 'Clients',
@@ -23,6 +40,16 @@ return [
     ],
 
     'complexes' => [
+        'map' => [
+            'title' => 'Ajuster la position du complexe',
+            'description' => 'Cliquez sur la carte ou faites glisser le repère pour mettre à jour les coordonnées du complexe.',
+            'starting_from' => 'Point de départ',
+            'default_center' => 'Point de départ : centre par défaut de la carte.',
+            'footer_sync' => 'Les coordonnées restent synchronisées automatiquement.',
+            'footer_move' => 'Vérifiez le repère avant d\'enregistrer.',
+            'panel_subtitle' => 'Vue d\'ensemble de la carte de ce complexe, de ses terrains et de ses armoires électriques.',
+            'panel_empty_description' => 'Aucune coordonnée n\'est encore disponible pour ce complexe, ses terrains ou ses armoires électriques.',
+        ],
         'navigation' => 'Complexes',
         'model_label' => 'Complexe',
         'plural_label' => 'Complexes',
@@ -125,6 +152,18 @@ return [
     ],
 
     'terrains' => [
+        'map' => [
+            'section_label' => 'Emplacement',
+            'title' => 'Ajuster le repère du terrain',
+            'description' => 'Cliquez sur la carte ou faites glisser le repère pour définir les coordonnées exactes du terrain.',
+            'starting_from' => 'Point de départ',
+            'default_center' => 'Point de départ : centre par défaut de la carte.',
+            'footer_sync' => 'La latitude et la longitude restent synchronisées automatiquement.',
+            'footer_move' => 'Vérifiez le repère avant d\'enregistrer.',
+            'panel_title' => 'Vue d\'ensemble de la carte',
+            'panel_subtitle' => 'Vue d\'ensemble de la carte de ce terrain, de ses mâts et de ses armoires électriques.',
+            'panel_empty_description' => 'Aucune coordonnée n\'est encore disponible pour ce terrain, ses mâts ou ses armoires électriques.',
+        ],
         'navigation' => 'Terrains',
         'model_label' => 'Terrain',
         'plural_label' => 'Terrains',
@@ -165,6 +204,18 @@ return [
     ],
 
     'structures' => [
+        'map' => [
+            'section_label' => 'Emplacement',
+            'title' => 'Ajuster le repère du mât',
+            'description' => 'Cliquez sur la carte ou faites glisser le repère pour définir les coordonnées exactes du mât.',
+            'starting_from' => 'Point de départ',
+            'default_center' => 'Point de départ : centre par défaut de la carte.',
+            'footer_sync' => 'Les coordonnées restent synchronisées automatiquement.',
+            'footer_move' => 'Vérifiez le repère avant d\'enregistrer.',
+            'panel_title' => 'Vue d\'ensemble de la carte',
+            'panel_subtitle' => 'Vue d\'ensemble de la carte de ce mât, de ses terrains et de ses armoires électriques.',
+            'panel_empty_description' => 'Ajoutez des coordonnées à ce mât ou à l\'un de ses enregistrements liés pour afficher la carte.',
+        ],
         'navigation' => 'Structures',
         'model_label' => 'Structure',
         'plural_label' => 'Structures',
@@ -450,6 +501,8 @@ return [
             'default_center' => 'Point de départ : centre par défaut du site.',
             'footer_sync' => 'La latitude et la longitude restent synchronisées automatiquement.',
             'footer_move' => 'Déplacez le repère avant d\'enregistrer.',
+            'panel_subtitle' => 'Vue d\'ensemble de la carte de cette armoire électrique et des lieux où elle est utilisée.',
+            'panel_empty_description' => 'Ajoutez des coordonnées à cette armoire électrique ou à l\'un des lieux où elle est utilisée pour afficher la carte.',
         ],
         'fields' => [
             'electrical_board_type' => 'Type de tableau',
@@ -530,7 +583,7 @@ return [
         ],
         'sections' => [
             'context' => 'Contexte de l\'équipement',
-            'context_copy' => 'L\'équipement, le client, le site et la position physique proviennent de FieldOps et ne peuvent pas être réaffectés ici.',
+            'context_copy' => 'L\'équipement, le client, le site et la position physique proviennent de la fiche de l\'équipement et ne peuvent pas être réaffectés ici.',
             'planning' => 'Planification et affectation',
             'review' => 'Relecture du rapport de terrain',
             'review_copy' => 'Corrigez ou complétez ce que le technicien de terrain a soumis avant de valider et de clôturer ce bon de travail.',
@@ -629,8 +682,8 @@ return [
             'invalid_equipment' => 'Ce type d\'équipement ne peut pas recevoir de bons de travail de maintenance.',
             'terrain_archived' => 'Ce terrain est archivé et ne peut plus recevoir de nouvelles demandes de maintenance ni de nouveaux bons de travail.',
             'context_required' => 'Démarrez la planification de la maintenance depuis un luminaire, un tableau électrique, une structure ou un terrain.',
-            'missing_client' => 'Cet équipement n\'est relié à aucun site client. Corrigez sa topologie FieldOps avant de planifier une maintenance.',
-            'multiple_clients' => 'Cet équipement est relié à plusieurs clients. Corrigez sa topologie FieldOps avant de planifier une maintenance.',
+            'missing_client' => 'Cet équipement n\'est relié à aucun site client. Corrigez d\'abord sa liaison avec le complexe avant de planifier une maintenance.',
+            'multiple_clients' => 'Cet équipement est relié à plusieurs clients. Corrigez d\'abord sa liaison avec le complexe avant de planifier une maintenance.',
             'cannot_start' => 'Seuls les travaux planifiés ou assignés peuvent être démarrés.',
             'cannot_submit' => 'Seuls les travaux en cours peuvent être soumis depuis le terrain.',
             'completion_before_start' => 'L\'heure de fin ne peut pas précéder le début des travaux sur le terrain.',
