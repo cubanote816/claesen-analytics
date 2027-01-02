@@ -11,7 +11,11 @@ use RuntimeException;
  *
  * BACKOFFICE ONLY (S18(3)): the API pin catalogs (`StructurePinCatalog`, `TerrainPinCatalog`,
  * `ElectricalBoardPinCatalog`) and the client portal keep their own icons and are not read here.
- * There is no drawing for the site («C») marker, so none is exposed.
+ *
+ * CLA-939: the site (complex) marker is the approved pin, two fixed files (`site-confirmed.svg`,
+ * `site-approximate.svg`) exposed by `siteIcon()`; and `icon()` pads the viewBox by half the halo so the
+ * halo / white edge that sticks out of the viewBox (`overflow="visible"`) is not clipped inside an `<img>`.
+ * The public `pole()` / `field()` / `board()` stay the unpadded reference drawings.
  *
  * `resources/pins/pin-drawings.json` is the source of truth (paths, colours per state, sizes). The
  * `.svg` files next to it are the «ok» state reference, kept equal by a test.
@@ -29,8 +33,19 @@ final class LightAtlasPinDrawings
 
     private const FALLBACK_POLE = 'other';
 
-    /** Radius of the white dot on a field tile with no known sport (design brief: «ficha negra con un punto blanco»). */
-    private const FIELD_FALLBACK_DOT_RADIUS = 2.6;
+    /** Radius of the white dot on a field tile with no known sport: 3.5, the app's `blank` (design 063 point 3.1). */
+    private const FIELD_FALLBACK_DOT_RADIUS = 3.5;
+
+    /** The two approved site drawings, a fixed map: no caller input ever reaches a file name. */
+    private const SITE_FILES = [
+        'confirmed' => 'site-confirmed.svg',
+        'approximate' => 'site-approximate.svg',
+    ];
+
+    /** Site drawing (viewBox 0 0 34 42.5) rendered at 32×40 px, the tip (17,40) = (16,38) px. No padding: it fits. */
+    private const SITE_SIZE = [32, 40];
+
+    private const SITE_ANCHOR = [16, 38];
 
     private const PATH_RE = '/^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]*$/';
 
@@ -74,6 +89,14 @@ final class LightAtlasPinDrawings
      */
     public static function pole(?string $code, string $state = self::STATE_OK): string
     {
+        return self::drawPole($code, $state, null);
+    }
+
+    /**
+     * @param  array{viewBox: string, size: array{0: int, 1: int}}|null  $frame  the padded box of `icon()`; null = the reference drawing
+     */
+    private static function drawPole(?string $code, string $state, ?array $frame): string
+    {
         $pole = self::data()['pole'];
         $type = $pole['types'][self::knownKey($code, $pole['types'], self::FALLBACK_POLE)];
         $c = self::colors($state);
@@ -83,7 +106,7 @@ final class LightAtlasPinDrawings
         $edgeWidth = self::num($pole['edgeWidth']);
         $dash = self::dashAttr($c['dash']);
 
-        $svg = self::open($pole['viewBox'], self::size('pole'))
+        $svg = self::open($frame['viewBox'] ?? $pole['viewBox'], $frame['size'] ?? self::size('pole'))
             .'<path d="'.$silhouette.'" fill="none" stroke="'.$c['ring'].'" stroke-width="'.$ringWidth.'" stroke-linejoin="round"/>'
             .'<path d="'.$silhouette.'" fill="'.$c['edge'].'" stroke="'.$c['edge'].'" stroke-width="'.$edgeWidth.'"'.$dash.' stroke-linejoin="round"/>'
             .'<path d="'.$silhouette.'" fill="'.$c['body'].'"/>'
@@ -101,12 +124,20 @@ final class LightAtlasPinDrawings
      */
     public static function field(?string $code, string $state = self::STATE_OK): string
     {
+        return self::drawField($code, $state, null);
+    }
+
+    /**
+     * @param  array{viewBox: string, size: array{0: int, 1: int}}|null  $frame  the padded box of `icon()`; null = the reference drawing
+     */
+    private static function drawField(?string $code, string $state, ?array $frame): string
+    {
         $field = self::data()['field'];
         $c = self::colors($state);
         $tile = $field['tile'];
         $geometry = 'x="'.self::num($tile['x']).'" y="'.self::num($tile['y']).'" width="'.self::num($tile['width']).'" height="'.self::num($tile['height']).'" rx="'.self::num($tile['rx']).'"';
 
-        $svg = self::open($field['viewBox'], self::size('field'))
+        $svg = self::open($frame['viewBox'] ?? $field['viewBox'], $frame['size'] ?? self::size('field'))
             .'<rect '.$geometry.' fill="none" stroke="'.$c['ring'].'" stroke-width="'.self::num($field['ringWidth']).'"/>'
             .'<rect '.$geometry.' fill="'.$c['body'].'" stroke="'.$c['edge'].'" stroke-width="'.self::num($field['edgeWidth']).'"'.self::dashAttr($c['dash']).'/>';
 
@@ -140,12 +171,20 @@ final class LightAtlasPinDrawings
      */
     public static function board(string $state = self::STATE_OK): string
     {
+        return self::drawBoard($state, null);
+    }
+
+    /**
+     * @param  array{viewBox: string, size: array{0: int, 1: int}}|null  $frame  the padded box of `icon()`; null = the reference drawing
+     */
+    private static function drawBoard(string $state, ?array $frame): string
+    {
         $board = self::data()['board'];
         $c = self::colors($state);
         $box = $board['box'];
         $geometry = 'x="'.self::num($box['x']).'" y="'.self::num($box['y']).'" width="'.self::num($box['width']).'" height="'.self::num($box['height']).'" rx="'.self::num($box['rx']).'"';
 
-        return self::open($board['viewBox'], self::size('board'))
+        return self::open($frame['viewBox'] ?? $board['viewBox'], $frame['size'] ?? self::size('board'))
             .'<rect '.$geometry.' fill="none" stroke="'.$c['ring'].'" stroke-width="'.self::num($board['ringWidth']).'"/>'
             .'<rect '.$geometry.' fill="'.$c['body'].'" stroke="'.$c['edge'].'" stroke-width="'.self::num($board['edgeWidth']).'"'.self::dashAttr($c['dash']).'/>'
             .'<path d="'.self::path($board['bolt']).'" fill="'.$c['ink'].'"/>'
@@ -209,8 +248,13 @@ final class LightAtlasPinDrawings
     /**
      * Everything a Leaflet `L.icon` needs for one marker (CLA-937 E1b): the `data:` URI, the rendered size and
      * the anchor in PIXELS of that size (the pole's foot = the real position; field and board = the centre).
-     * The pixel anchor follows the SVG's default `meet` fit of the viewBox into width×height.
      * `popupAnchor` is the top of the icon, used for tooltips and popups.
+     *
+     * CLA-939 (063 point 2): the drawings stick out of their viewBox by half the halo (`overflow="visible"`),
+     * and an `<img>` clips what is outside. So the icon's viewBox is the drawing's one padded by `ringWidth / 2`
+     * on all four sides, and the size and anchor grow in the same proportion: the drawing keeps its scale
+     * (px per viewBox unit, the `meet` fit of the unpadded icon) and only the icon gets a little larger.
+     * The pixel anchor follows the SVG's default `meet` fit of the padded viewBox into width×height.
      *
      * @param  string  $kind  «pole», «field» or «board»
      * @param  ?string  $code  pole type code or sport code; ignored for «board». Unknown/empty → the fallback drawing
@@ -218,24 +262,57 @@ final class LightAtlasPinDrawings
      */
     public static function icon(string $kind, ?string $code = null, string $state = self::STATE_OK): array
     {
+        $frame = self::paddedFrame($kind);
         $svg = match ($kind) {
-            'pole' => self::pole($code, $state),
-            'field' => self::field($code, $state),
-            'board' => self::board($state),
+            'pole' => self::drawPole($code, $state, $frame),
+            'field' => self::drawField($code, $state, $frame),
+            'board' => self::drawBoard($state, $frame),
             default => throw new RuntimeException("Unknown pin kind [{$kind}]."),
         };
 
-        [$width, $height] = self::size($kind);
+        [$width, $height] = $frame['size'];
         $anchor = self::anchor($kind);
-        $scale = min($width / $anchor['width'], $height / $anchor['height']);
-        $x = (int) round(($width - $anchor['width'] * $scale) / 2 + $anchor['x'] * $scale);
-        $y = (int) round(($height - $anchor['height'] * $scale) / 2 + $anchor['y'] * $scale);
+        $scale = min($width / $frame['width'], $height / $frame['height']);
+        // round() to 6 decimals first: a .5 must not flip with floating-point noise.
+        $x = (int) round(round(($width - $frame['width'] * $scale) / 2 + ($anchor['x'] + $frame['pad']) * $scale, 6));
+        $y = (int) round(round(($height - $frame['height'] * $scale) / 2 + ($anchor['y'] + $frame['pad']) * $scale, 6));
 
         return [
             'url' => self::dataUri($svg),
             'size' => [$width, $height],
             'anchor' => [$x, $y],
             'popupAnchor' => [0, -$y],
+        ];
+    }
+
+    /**
+     * The approved site (complex) pin, CLA-939 (063 point 1): the confirmed or the approximate drawing.
+     * Same shape as `icon()`. 32×40 px, the tip (the real position) at (16,38) px, popup at the top of the tip.
+     * No padding: the design drawn here already fits its viewBox. Only a flag comes in; the file is picked from
+     * a fixed map, so no caller input reaches a path.
+     *
+     * @return array{url: string, size: array{0: int, 1: int}, anchor: array{0: int, 1: int}, popupAnchor: array{0: int, 1: int}}
+     */
+    public static function siteIcon(bool $approximate): array
+    {
+        $file = self::SITE_FILES[$approximate ? 'approximate' : 'confirmed'];
+        $path = __DIR__.'/../resources/pins/'.$file;
+        $svg = @file_get_contents($path);
+        if ($svg === false) {
+            throw new RuntimeException('LightAtlas site pin asset is missing: '.$path);
+        }
+
+        $svg = trim($svg);
+        if (preg_match('/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 34 42\.5" [^<>]*>(<(path|circle) [^<>]*\/>)+<\/svg>$/', $svg) !== 1
+            || preg_match('/<script|\son[a-z]+\s*=|href|foreignobject|javascript:/i', $svg) === 1) {
+            throw new RuntimeException('LightAtlas site pin asset is not the approved drawing: '.$file);
+        }
+
+        return [
+            'url' => self::dataUri($svg),
+            'size' => self::SITE_SIZE,
+            'anchor' => self::SITE_ANCHOR,
+            'popupAnchor' => [0, -self::SITE_ANCHOR[1]],
         ];
     }
 
@@ -303,6 +380,35 @@ final class LightAtlasPinDrawings
             'edge' => self::check($c['edge'], self::COLOR_RE),
             'ring' => self::check($c['ring'], self::COLOR_RE),
             'dash' => $c['dash'] === 'none' ? 'none' : self::check($c['dash'], self::DASH_RE),
+        ];
+    }
+
+    /**
+     * The icon's box: the viewBox of `$kind` padded by half its halo (`ringWidth`) on every side, and the size in
+     * px that keeps the drawing's scale (the `meet` fit of the unpadded viewBox into the reference size).
+     *
+     * @return array{viewBox: string, size: array{0: int, 1: int}, width: float, height: float, pad: float}
+     */
+    private static function paddedFrame(string $kind): array
+    {
+        [$minX, $minY, $width, $height] = array_map('floatval', explode(' ', self::viewBox($kind)));
+        $ringWidth = self::data()[$kind]['ringWidth'] ?? null;
+        if (! is_int($ringWidth) && ! is_float($ringWidth)) {
+            throw new RuntimeException('LightAtlas pin drawings asset holds a value that is not allowed in the markup.');
+        }
+
+        $pad = (float) $ringWidth / 2;
+        [$pxWidth, $pxHeight] = self::size($kind);
+        $scale = min($pxWidth / $width, $pxHeight / $height);
+        $paddedWidth = $width + 2 * $pad;
+        $paddedHeight = $height + 2 * $pad;
+
+        return [
+            'viewBox' => self::num($minX - $pad).' '.self::num($minY - $pad).' '.self::num($paddedWidth).' '.self::num($paddedHeight),
+            'size' => [(int) round($paddedWidth * $scale), (int) round($paddedHeight * $scale)],
+            'width' => $paddedWidth,
+            'height' => $paddedHeight,
+            'pad' => $pad,
         ];
     }
 

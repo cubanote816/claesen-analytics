@@ -362,6 +362,7 @@ class ComplexResource extends Resource
             ? collect([[
                 'type' => 'complex',
                 'label' => $record->name,
+                'locationState' => ComplexLocationState::for($record)->value,
                 'description' => collect([$record->street, $record->zipcode, $record->city])->filter()->implode(', '),
                 'lat' => $record->lat,
                 'lng' => $record->lng,

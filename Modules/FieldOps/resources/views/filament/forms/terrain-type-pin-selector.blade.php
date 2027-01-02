@@ -153,7 +153,7 @@
             >
             <label for="{{ $genericInputId }}" class="fieldops-terrain-pin-selector__card">
                 <div class="fieldops-terrain-pin-selector__preview">
-                    <img src="{{ \Modules\FieldOps\Support\LightAtlasPinDrawings::dataUri(\Modules\FieldOps\Support\LightAtlasPinDrawings::field(null)) }}" alt="" aria-hidden="true">
+                    <img src="{{ \Modules\FieldOps\Support\LightAtlasPinDrawings::icon('field', null)['url'] }}" alt="" aria-hidden="true">
                 </div>
                 <div class="fieldops-terrain-pin-selector__title">{{ $genericLabel }}</div>
             </label>
@@ -176,7 +176,7 @@
                 >
                 <label for="{{ $inputId }}" class="fieldops-terrain-pin-selector__card">
                     <div class="fieldops-terrain-pin-selector__preview">
-                        <img src="{{ \Modules\FieldOps\Support\LightAtlasPinDrawings::dataUri(\Modules\FieldOps\Support\LightAtlasPinDrawings::field($pin['code'])) }}" alt="" aria-hidden="true">
+                        <img src="{{ \Modules\FieldOps\Support\LightAtlasPinDrawings::icon('field', $pin['code'])['url'] }}" alt="" aria-hidden="true">
                     </div>
                     <div class="fieldops-terrain-pin-selector__title">{{ $label }}</div>
                 </label>

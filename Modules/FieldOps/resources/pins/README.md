@@ -12,6 +12,17 @@ the SVG from it, and the `.svg` files are the «ok» state reference (a test kee
 
 **Backoffice only.** These drawings are not served by the API: `StructurePinCatalog`,
 `TerrainPinCatalog`, `ElectricalBoardPinCatalog`, `PinCatalogController` and the client portal keep their
-own icons. There is no drawing for the site («C») marker, so none is exposed here.
+own icons.
+
+**Site (complex) pin** (CLA-939, design message 063): `site-confirmed.svg` and `site-approximate.svg`,
+copied read-only from `lightatlas-prompts/pin-complejo-design/svg/` (never from its `descartado/`). Fixed
+map in `LightAtlasPinDrawings::siteIcon(bool $approximate)`: 32×40 px, viewBox `0 0 34 42.5`, the tip
+(17,40) = (16,38) px, popup anchor (0,-38). They replace the «C» in the complex map panel (state from
+`ComplexLocationState`) and in the position picker (always the confirmed one). Not padded: it fits its viewBox.
+
+**Padded icons** (CLA-939): the drawings stick out of their viewBox by half the halo (`overflow="visible"`)
+and an `<img>` clips that. `LightAtlasPinDrawings::icon()` (and every `<img>` of the selectors) uses the
+viewBox padded by `ringWidth / 2` on each side, with size and anchor grown in the same proportion. The public
+`pole()` / `field()` / `board()` stay the unpadded reference drawings (equal to the `.svg` files here).
 
 Files are data: mode 644, never executable.

@@ -21,6 +21,9 @@
         'centerLatInputId' => 'form.map_center_lat',
         'centerLngInputId' => 'form.map_center_lng',
     ], $getViewData());
+
+    // CLA-939: the draggable marker is the approved site pin, always the confirmed drawing, anchored at its tip = the real point.
+    $pinIcon = \Modules\FieldOps\Support\LightAtlasPinDrawings::siteIcon(false);
 @endphp
 
 <div
@@ -35,6 +38,7 @@
         defaultLng: @js($data['defaultLng']),
         defaultZoom: @js($data['defaultZoom']),
         complexLabel: @js($data['complexLabel']),
+        pinIcon: @js($pinIcon),
     })"
     x-init="init()"
 >
@@ -199,28 +203,6 @@
             color: #94a3b8;
         }
 
-        .fieldops-complex-location-picker__pin {
-            width: 1.25rem;
-            height: 1.25rem;
-            border: 3px solid #fff;
-            border-radius: 999px 999px 999px 0;
-            background: #00aeef;
-            box-shadow: 0 12px 20px rgba(0, 174, 239, 0.35);
-            transform: rotate(-45deg);
-        }
-
-        .fieldops-complex-location-picker__pin::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            margin: auto;
-            width: 0.35rem;
-            height: 0.35rem;
-            border-radius: 999px;
-            background: #ffffff;
-            transform: rotate(45deg);
-        }
-
         @media (max-width: 768px) {
             .fieldops-complex-location-picker__header {
                 flex-direction: column;
@@ -352,11 +334,11 @@
 
                     this.marker = L.marker([initial.lat, initial.lng], {
                         draggable: true,
-                        icon: L.divIcon({
-                            className: '',
-                            html: '<div class="fieldops-complex-location-picker__pin"></div>',
-                            iconSize: [24, 24],
-                            iconAnchor: [12, 24],
+                        icon: L.icon({
+                            iconUrl: this.config.pinIcon.url,
+                            iconSize: this.config.pinIcon.size,
+                            iconAnchor: this.config.pinIcon.anchor,
+                            popupAnchor: this.config.pinIcon.popupAnchor,
                         }),
                     }).addTo(this.map);
 

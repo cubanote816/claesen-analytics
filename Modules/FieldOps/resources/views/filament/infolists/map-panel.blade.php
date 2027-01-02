@@ -6,7 +6,7 @@
      *     emptyTitle?: string,
      *     emptyDescription?: string,
      *     items?: array<int, array{type: string, label: string, description?: ?string, lat: float|int|string|null, lng: float|int|string|null, hasCoordinates?: bool, url?: ?string}>,
-     *     markers: array<int, array{type: string, label: string, description?: ?string, terrainTypeCode?: ?string, terrainTypeColor?: ?string, structureTypeCode?: ?string, structureTypeColor?: ?string, lat: float|int|string|null, lng: float|int|string|null, url?: ?string}>,
+     *     markers: array<int, array{type: string, label: string, description?: ?string, locationState?: ?string, terrainTypeCode?: ?string, terrainTypeColor?: ?string, structureTypeCode?: ?string, structureTypeColor?: ?string, lat: float|int|string|null, lng: float|int|string|null, url?: ?string}>,
      *     summary?: array<int, array{label: string, value: int|string}>,
      * } $data
     */
@@ -22,14 +22,16 @@
 
     // CLA-937 (E1b): fields, poles and boards are drawn with the approved LightAtlas pins, state «ok»
     // (this map marks nothing as fault). Each distinct drawing travels once in `pins`; a marker points at
-    // it by key. The site («C») has no drawing yet (S18(3)), so it keeps its letter and gets no `pin`.
-    // Only the type code reaches LightAtlasPinDrawings, which falls back for anything it does not know.
+    // it by key. CLA-939: the site is the approved complex pin, confirmed or approximate by the marker's
+    // `locationState` (`ComplexLocationState`: «approximate» → dashed drawing; anything else → confirmed).
+    // Only the type code / that one comparison reaches LightAtlasPinDrawings, which falls back for anything it does not know.
     $pins = [];
     $markers = array_map(function ($marker) use (&$pins) {
         $kind = match ($marker['type'] ?? null) {
             'terrain' => 'field',
             'structure' => 'pole',
             'electrical-board' => 'board',
+            'complex' => 'site',
             default => null,
         };
 
@@ -43,7 +45,9 @@
             default => null,
         };
         $code = is_string($code) ? $code : null;
-        $icon = \Modules\FieldOps\Support\LightAtlasPinDrawings::icon($kind, $code);
+        $icon = $kind === 'site'
+            ? \Modules\FieldOps\Support\LightAtlasPinDrawings::siteIcon(($marker['locationState'] ?? null) === 'approximate')
+            : \Modules\FieldOps\Support\LightAtlasPinDrawings::icon($kind, $code);
         $pinKey = md5($icon['url']);
         $pins[$pinKey] = $icon;
 
@@ -60,7 +64,7 @@
     ];
 
     $typeStyles = [
-        'complex' => ['label' => 'Complex', 'color' => '#e6007e', 'text' => '#ffffff', 'initial' => 'C'],
+        'complex' => ['label' => 'Complex', 'color' => '#00aeef', 'text' => '#ffffff'],
         'terrain' => ['label' => 'Terrain', 'color' => '#a5d610', 'text' => '#102014', 'initial' => 'T'],
         'structure' => ['label' => 'Structure', 'color' => '#f59e0b', 'text' => '#111827', 'initial' => 'S'],
         'electrical-board' => ['label' => 'Electrical board', 'color' => '#00aeef', 'text' => '#ffffff', 'initial' => 'E'],
@@ -669,8 +673,8 @@
                         }
 
                         markers.forEach((marker) => {
-                            // Fields, poles and boards carry a LightAtlas drawing (`marker.pin`); only the site («C») is a letter.
-                            const accent = marker.type === 'complex' ? '#e6007e' : '#00aeef';
+                            // Sites, fields, poles and boards carry a LightAtlas drawing (`marker.pin`); anything else is a letter.
+                            const accent = '#00aeef';
                             const initial = marker.initial || (marker.label ? marker.label.charAt(0).toUpperCase() : 'P');
                             const pin = marker.pin ? (config.pins || {})[marker.pin] : null;
                             const icon = pin

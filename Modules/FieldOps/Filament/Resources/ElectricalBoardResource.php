@@ -27,6 +27,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Arr;
+use Modules\FieldOps\Filament\Resources\Complexes\Support\ComplexLocationState;
 use Modules\FieldOps\Filament\Resources\ElectricalBoards\Pages\CreateElectricalBoard;
 use Modules\FieldOps\Filament\Resources\ElectricalBoards\Pages\EditElectricalBoard;
 use Modules\FieldOps\Filament\Resources\ElectricalBoards\Pages\ListElectricalBoards;
@@ -393,6 +394,7 @@ class ElectricalBoardResource extends Resource
             ->map(fn ($complex) => [
                 'type' => 'complex',
                 'label' => $complex->name,
+                'locationState' => ComplexLocationState::for($complex)->value,
                 'description' => collect([$complex->street, $complex->zipcode, $complex->city])->filter()->implode(', '),
                 'lat' => $complex->lat,
                 'lng' => $complex->lng,
