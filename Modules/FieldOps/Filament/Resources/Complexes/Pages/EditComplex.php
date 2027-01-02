@@ -6,6 +6,7 @@ use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Enums\Width;
 use Modules\FieldOps\Filament\Resources\ComplexResource;
+use Modules\FieldOps\Filament\Resources\Complexes\Support\LightAtlasLink;
 use Modules\FieldOps\Filament\Resources\Complexes\Support\SportsSiteActions;
 
 class EditComplex extends EditRecord
@@ -47,8 +48,11 @@ class EditComplex extends EditRecord
         $originalLng = $this->record->lng;
         $hadCoordinates = $originalLat !== null && $originalLng !== null;
 
-        // Never let a plain save touch the confirmation stamp.
+        // Never let a plain save touch the confirmation stamp, nor the zoom: the picker only writes
+        // `zoom` (map.getZoom()) when the pin is placed or moved, and it is applied below only then.
         unset($data['location_confirmed_at']);
+        $mapZoom = $this->usableZoom($data['zoom'] ?? null);
+        unset($data['zoom']);
 
         if (! is_numeric($data['lat'] ?? null) || ! is_numeric($data['lng'] ?? null)) {
             return $data;
@@ -81,7 +85,23 @@ class EditComplex extends EditRecord
 
         $data['location_confirmed_at'] = now();
 
+        if ($mapZoom !== null) {
+            $data['zoom'] = $mapZoom;
+        }
+
         return $data;
+    }
+
+    /** Same bounds as the API update (UpdateComplexRequest): 1 to 22, otherwise the stored zoom stays. */
+    private function usableZoom(mixed $zoom): ?float
+    {
+        if (! is_numeric($zoom)) {
+            return null;
+        }
+
+        $zoom = (float) $zoom;
+
+        return $zoom >= 1 && $zoom <= 22 ? $zoom : null;
     }
 
     protected function afterSave(): void
@@ -93,6 +113,7 @@ class EditComplex extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            LightAtlasLink::action(),
             ComplexResource::confirmLocationAction(),
             SportsSiteActions::toggle(),
             RestoreAction::make(),

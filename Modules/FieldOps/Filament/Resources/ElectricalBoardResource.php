@@ -37,6 +37,7 @@ use Modules\FieldOps\Models\ElectricalBoard;
 use Modules\FieldOps\Models\ElectricalBoardType;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Services\StructureHeightSync;
 use Modules\FieldOps\Support\TranslatedName;
 
 class ElectricalBoardResource extends Resource
@@ -423,7 +424,7 @@ class ElectricalBoardResource extends Resource
                 'label' => $structure->structureType?->getTranslation('name', app()->getLocale(), false)
                     ?: $structure->structureType?->getTranslation('name', 'nl', false)
                     ?: '#'.$structure->id,
-                'description' => $structure->height ? __('fieldops::resource.structures.fields.height').': '.$structure->height.'m' : null,
+                'description' => $structure->height_cm ? __('fieldops::resource.structures.fields.height_short').': '.StructureHeightSync::formatMetres($structure->height_cm) : null,
                 'lat' => $structure->lat,
                 'lng' => $structure->lng,
                 'hasCoordinates' => static::hasCoordinates($structure),
@@ -439,9 +440,9 @@ class ElectricalBoardResource extends Resource
 
         return [
             'title' => __('fieldops::resource.complexes.fields.map'),
-            'subtitle' => 'Desktop location map for this electrical board and related FieldOps assets.',
-            'emptyTitle' => 'No coordinates available yet',
-            'emptyDescription' => 'Add coordinates to this electrical board or one of its used-by records to show the map.',
+            'subtitle' => __('fieldops::resource.electrical_boards.map.panel_subtitle'),
+            'emptyTitle' => __('fieldops::resource.map_panel.empty_title'),
+            'emptyDescription' => __('fieldops::resource.electrical_boards.map.panel_empty_description'),
             'summary' => [
                 ['value' => 1, 'label' => __('fieldops::resource.electrical_boards.model_label')],
                 ['value' => $record->complexes->count() + $record->terrains->count() + $record->structures->count(), 'label' => __('fieldops::resource.electrical_boards.used_by_label')],

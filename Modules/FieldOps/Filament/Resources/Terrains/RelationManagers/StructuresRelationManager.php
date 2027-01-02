@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Modules\FieldOps\Filament\Resources\StructureResource;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Services\FrameTerrainService;
+use Modules\FieldOps\Services\StructureHeightSync;
 
 /**
  * Terrain belongsToMany Structure (fo_structure_terrain) — same pivot as
@@ -42,6 +43,8 @@ class StructuresRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('id')
+            ->modelLabel(__('fieldops::resource.structures.model_label'))
+            ->pluralModelLabel(__('fieldops::resource.structures.plural_label'))
             // via_terrain: so the Structure page's breadcrumb reflects the terrain the
             // user actually navigated through (Structure<->Terrain is a real M:N).
             ->recordUrl(fn ($record) => StructureResource::getUrl('view', [
@@ -55,9 +58,9 @@ class StructuresRelationManager extends RelationManager
                         ?: $record->structureType?->getTranslation('name', 'nl', false))
                     ->badge()
                     ->color('info'),
-                TextColumn::make('height')
+                TextColumn::make('height_cm')
                     ->label(__('fieldops::resource.structures.fields.height'))
-                    ->suffix(' cm'),
+                    ->formatStateUsing(fn (mixed $state): ?string => StructureHeightSync::formatMetres(is_numeric($state) ? (int) $state : null)),
             ])
             ->headerActions([
                 Action::make('createStructure')

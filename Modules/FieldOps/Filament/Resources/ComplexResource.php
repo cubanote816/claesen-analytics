@@ -10,9 +10,7 @@ use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Hidden;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ViewField;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Notifications\Notification;
@@ -37,8 +35,9 @@ use Modules\FieldOps\Filament\Resources\Complexes\Support\ComplexListQuery;
 use Modules\FieldOps\Filament\Resources\Complexes\Support\ComplexLocationState;
 use Modules\FieldOps\Filament\Resources\Complexes\Support\SportsSiteActions;
 use Modules\FieldOps\Models\Complex;
-use Modules\FieldOps\Models\FoClient;
+use Modules\FieldOps\Services\ComplexCountsService;
 use Modules\FieldOps\Services\ComplexLocationService;
+use Modules\FieldOps\Services\ComplexMapService;
 use Modules\FieldOps\Support\TranslatedName;
 use Modules\FieldOps\Support\SportsReviewReason;
 
@@ -50,7 +49,10 @@ class ComplexResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMapPin;
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 1;
+
+    /** Minimum width of the «Why review» column of the «To review» tab (CLA-933). */
+    private const REVIEW_REASON_MIN_WIDTH = '18rem';
 
     public static function canAccess(): bool
     {
@@ -121,52 +123,24 @@ class ComplexResource extends Resource
         $locationDefaults = static::resolveLocationDefaults($recordId);
 
         return $schema->components([
+            // CLA-936 (022 D1): name, client and address come from the ERP and the nightly update overwrites them,
+            // so they are text here (no inputs) and never part of the saved data. Same as the API (UpdateComplexRequest).
             Section::make()
                 ->columnSpanFull()
                 ->schema([
-                    TextInput::make('name')
-                        ->label(__('fieldops::resource.complexes.fields.name'))
-                        ->required()
-                        ->maxLength(255),
-                    Select::make('client_id')
-                        ->label(__('fieldops::resource.complexes.fields.client'))
-                        ->options(FoClient::orderBy('name')->pluck('name', 'id'))
-                        ->searchable()
-                        ->disabled()
-                        ->extraInputAttributes([
-                            'class' => 'bg-gray-100 text-gray-500 opacity-80 cursor-not-allowed dark:bg-gray-800 dark:text-gray-400',
-                        ])
-                        ->nullable(),
-                    TextInput::make('street')
-                        ->label(__('fieldops::resource.complexes.fields.street'))
-                        ->disabled()
-                        ->extraInputAttributes([
-                            'class' => 'bg-gray-100 text-gray-500 opacity-80 cursor-not-allowed dark:bg-gray-800 dark:text-gray-400',
-                        ])
-                        ->maxLength(255),
-                    TextInput::make('city')
-                        ->label(__('fieldops::resource.complexes.fields.city'))
-                        ->disabled()
-                        ->extraInputAttributes([
-                            'class' => 'bg-gray-100 text-gray-500 opacity-80 cursor-not-allowed dark:bg-gray-800 dark:text-gray-400',
-                        ])
-                        ->maxLength(255),
-                    TextInput::make('zipcode')
-                        ->label(__('fieldops::resource.complexes.fields.zipcode'))
-                        ->disabled()
-                        ->extraInputAttributes([
-                            'class' => 'bg-gray-100 text-gray-500 opacity-80 cursor-not-allowed dark:bg-gray-800 dark:text-gray-400',
-                        ])
-                        ->maxLength(20),
-                    TextInput::make('zoom')
-                        ->label(__('fieldops::resource.complexes.fields.zoom'))
-                        ->numeric()
-                        ->default(17.0)
-                        ->nullable(),
-                ])->columns(3),
+                    ViewField::make('erp_block')
+                        ->hiddenLabel()
+                        ->dehydrated(false)
+                        ->view('fieldops::filament.infolists.complex-erp-block')
+                        ->viewData(fn (?Complex $record): array => ['erp' => static::erpBlockState($record)])
+                        ->columnSpanFull(),
+                ]),
             Section::make(__('fieldops::resource.complexes.fields.map'))
                 ->columnSpanFull()
                 ->schema([
+                    // CLA-936 (022 D2): no number field. The picker writes map.getZoom() here only when the
+                    // pin is placed or moved; EditComplex::mutateFormDataBeforeSave applies it only then.
+                    Hidden::make('zoom'),
                     Hidden::make('lat')
                         ->default($locationDefaults['lat']),
                     Hidden::make('lng')
@@ -188,6 +162,7 @@ class ComplexResource extends Resource
                             'defaultZoom' => $locationDefaults['zoom'],
                             'latInputId' => 'form.lat',
                             'lngInputId' => 'form.lng',
+                            'zoomInputId' => 'form.zoom',
                             'centerLatInputId' => 'form.map_center_lat',
                             'centerLngInputId' => 'form.map_center_lng',
                         ])
@@ -236,7 +211,6 @@ class ComplexResource extends Resource
                                 'label' => $address,
                                 'color' => 'gray',
                             ] : null,
-                            ['label' => 'zoom '.$record->zoom, 'color' => 'gray'],
                             // CLA-907: say it on the page when LightAtlas does not show this site.
                             $record->is_sports_facility ? null : [
                                 'label' => __('fieldops::resource.complexes.status.hidden_in_lightatlas'),
@@ -265,6 +239,16 @@ class ComplexResource extends Resource
                 ->view('fieldops::filament.infolists.map-panel')
                 ->columnSpanFull(),
 
+            Section::make()
+                ->columnSpanFull()
+                ->schema([
+                    ViewEntry::make('erp_block')
+                        ->hiddenLabel()
+                        ->state(fn (Complex $record): array => static::erpBlockState($record))
+                        ->view('fieldops::filament.infolists.complex-erp-block')
+                        ->columnSpanFull(),
+                ]),
+
             Section::make(__('fieldops::resource.media.section_label'))
                 ->columnSpanFull()
                 ->schema([
@@ -282,6 +266,50 @@ class ComplexResource extends Resource
                 ->collapsible()
                 ->collapsed(fn ($record) => $record->getMedia('photos')->isEmpty() && $record->getMedia('documents')->isEmpty()),
         ]);
+    }
+
+    /**
+     * CLA-936: the «From the ERP» block of the view and edit pages. Name, client and address as read-only text
+     * (a dash when empty) and the sentence that says where to change them.
+     *
+     * @return array{heading: string, note: string, rows: array<int, array{label: string, value: ?string}>}
+     */
+    public static function erpBlockState(?Complex $record): array
+    {
+        $address = collect([$record?->street, $record?->zipcode, $record?->city])->filter()->implode(', ');
+
+        return [
+            'heading' => __('fieldops::resource.complexes.erp.heading'),
+            'note' => __('fieldops::resource.complexes.erp.note'),
+            'rows' => [
+                ['label' => __('fieldops::resource.complexes.fields.name'), 'value' => $record?->name],
+                ['label' => __('fieldops::resource.complexes.fields.client'), 'value' => $record?->client?->name],
+                ['label' => __('fieldops::resource.complexes.fields.address'), 'value' => $address !== '' ? $address : null],
+            ],
+        ];
+    }
+
+    /**
+     * CLA-936: the summary of the site page — fields, poles, luminaires, electrical boards and open requests —
+     * from the same grouped queries as the Sites list (and the LightAtlas map), so both agree.
+     *
+     * @return array<int, array{value: int, label: string}>
+     */
+    protected static function siteSummary(Complex $record): array
+    {
+        $id = (int) $record->id;
+        $counts = app(ComplexCountsService::class);
+        $site = $counts->forComplexes([$id], auth()->user())[$id];
+        $boards = (int) ($counts->boards([$id])[$id] ?? 0);
+        $requests = (int) (app(ComplexMapService::class)->openRequestCountsQuery([$id])->pluck('c', 'complex_id')[$id] ?? 0);
+
+        return [
+            ['value' => $site['terrains'], 'label' => __('fieldops::resource.complexes.summary.fields')],
+            ['value' => $site['structures'], 'label' => __('fieldops::resource.complexes.summary.poles')],
+            ['value' => $site['luminaires'], 'label' => __('fieldops::resource.complexes.summary.luminaires')],
+            ['value' => $boards, 'label' => __('fieldops::resource.complexes.summary.electrical_boards')],
+            ['value' => $requests, 'label' => __('fieldops::resource.complexes.summary.open_requests')],
+        ];
     }
 
     /**
@@ -379,13 +407,10 @@ class ComplexResource extends Resource
 
         return [
             'title' => __('fieldops::resource.complexes.fields.map'),
-            'subtitle' => 'Desktop map overview for this complex and its related FieldOps assets.',
+            'subtitle' => __('fieldops::resource.complexes.map.panel_subtitle'),
             'emptyTitle' => __('fieldops::resource.complexes.no_coordinates'),
-            'emptyDescription' => 'No complex, terrain, or electrical board coordinates are available yet.',
-            'summary' => [
-                ['value' => $activeTerrains->count(), 'label' => __('fieldops::resource.terrains.plural_label')],
-                ['value' => $record->electricalBoards->count(), 'label' => __('fieldops::resource.electrical_boards.plural_label')],
-            ],
+            'emptyDescription' => __('fieldops::resource.complexes.map.panel_empty_description'),
+            'summary' => static::siteSummary($record),
             'items' => $items,
             'markers' => array_values(array_filter($items, fn ($item) => ! empty($item['hasCoordinates']))),
         ];
@@ -415,18 +440,24 @@ class ComplexResource extends Resource
                             ->where('fo_complexes.name', 'like', $like)
                             ->orWhereHas('client', fn (Builder $client) => $client->where('name', 'like', $like)));
                     })
+                    // CLA-933: long names and cities wrap instead of widening the table past its room.
+                    ->wrap()
                     ->sortable(),
                 // CLA-912: why the site is in «To review» (group C or E of the ERP signals). Only that tab shows it.
+                // CLA-933: it gets a minimum width (a sentence took 5–6 lines); the tab hides «Equipment» to make room.
                 TextColumn::make('sports_facility_review_reason')
                     ->label(__('fieldops::resource.complexes.fields.review_reason'))
                     ->state(fn (Complex $record): ?string => $record->isToReview() ? $record->sports_facility_review_reason : null)
                     ->formatStateUsing(fn (?string $state): ?string => SportsReviewReason::label($state))
                     ->placeholder('—')
                     ->wrap()
-                    ->visible(fn (\Livewire\Component $livewire): bool => ($livewire->activeTab ?? null) === ListComplexes::TAB_TO_REVIEW),
+                    ->extraHeaderAttributes(['style' => 'min-width: '.self::REVIEW_REASON_MIN_WIDTH])
+                    ->extraCellAttributes(['style' => 'min-width: '.self::REVIEW_REASON_MIN_WIDTH])
+                    ->visible(fn (\Livewire\Component $livewire): bool => SportsSiteActions::isToReviewTab($livewire)),
                 TextColumn::make('city')
                     ->label(__('fieldops::resource.complexes.fields.city'))
                     ->placeholder('—')
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('location_state')
@@ -455,6 +486,9 @@ class ComplexResource extends Resource
                         ['count' => $count],
                     ))
                     ->placeholder(__('fieldops::resource.complexes.equipment.none'))
+                    // CLA-933: the badges wrap under each other when the room is short, and «To review» leaves the column out.
+                    ->wrap()
+                    ->visible(fn (\Livewire\Component $livewire): bool => ! SportsSiteActions::isToReviewTab($livewire))
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query
                         ->orderByRaw(ComplexListQuery::equipmentSql().' '.($direction === 'desc' ? 'desc' : 'asc'))),
                 TextColumn::make('open_requests_count')
@@ -469,6 +503,8 @@ class ComplexResource extends Resource
                     ->boolean()
                     ->sortable()
                     // Click = the same action as the row/page button; it asks first only when hiding a site that holds something.
+                    // CLA-933: not in «To review», where the row has «Sports site» / «Not a sports site» instead.
+                    ->disabledClick(fn (\Livewire\Component $livewire): bool => SportsSiteActions::isToReviewTab($livewire))
                     ->action(SportsSiteActions::toggle()),
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -510,11 +546,19 @@ class ComplexResource extends Resource
                         blank: fn (Builder $query) => $query,
                     ),
             ])
+            // CLA-933: icon buttons (the label is the tooltip). With the words «Open» / «Edit» the row was wider than the
+            // room at 1440 px with the menu open and both were cut off.
             ->recordActions([
-                ViewAction::make()->label(__('fieldops::resource.complexes.actions.open')),
-                EditAction::make(),
+                ViewAction::make()->label(__('fieldops::resource.complexes.actions.open'))->iconButton()
+                    ->tooltip(fn (Action $action): ?string => $action->getLabel()),
+                EditAction::make()->iconButton()
+                    ->tooltip(fn (Action $action): ?string => $action->getLabel()),
                 // Only for a site deleted before: S14 (8) removes the delete actions, not the way back.
-                RestoreAction::make(),
+                RestoreAction::make()->iconButton()
+                    ->tooltip(fn (Action $action): ?string => $action->getLabel()),
+                // «To review» tab only: the two decisions (the same as the bulk ones).
+                SportsSiteActions::confirmSportsRow(),
+                SportsSiteActions::confirmNotSportsRow(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -522,7 +566,9 @@ class ComplexResource extends Resource
                     SportsSiteActions::confirmNotSportsBulk(),
                     SportsSiteActions::hideBulk(),
                     SportsSiteActions::showBulk(),
-                    RestoreBulkAction::make(),
+                    // CLA-933: «To review» never lists a deleted site, so it keeps only the two confirm actions.
+                    RestoreBulkAction::make()
+                        ->visible(fn (\Livewire\Component $livewire): bool => ! SportsSiteActions::isToReviewTab($livewire)),
                 ]),
             ]);
     }

@@ -21,7 +21,6 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -50,7 +49,9 @@ class StructureResource extends Resource
 {
     protected static ?string $model = Structure::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBoltSlash;
+    // CLA-935: the approved conical-pole drawing (resources/icons/pole-conical.svg, icon set
+    // `fieldops` registered in FieldOpsServiceProvider). Heroicon's bolt-slash meant "no power".
+    protected static string|BackedEnum|null $navigationIcon = 'fieldops-pole-conical';
 
     // Structure has no "name" column — the closest thing to an identifying label
     // is its type + id, same format already used for Select options elsewhere.
@@ -147,6 +148,8 @@ class StructureResource extends Resource
                         ->label(__('fieldops::resource.terrains.plural_label'))
                         ->multiple()
                         ->searchable()
+                        // CreateStructure moves a pin the user has not moved yet to the picked terrain's centre.
+                        ->live()
                         ->visible(fn (string $operation): bool => $operation === 'create')
                         ->required(fn (string $operation): bool => $operation === 'create')
                         ->default(fn () => Arr::wrap(request()->input('terrain_ids', [])))
@@ -159,11 +162,26 @@ class StructureResource extends Resource
                                 $terrain->id => TranslatedName::of($terrain, 'name'),
                             ])
                             ->all()),
-                    TextInput::make('height_cm')
+                    // 022 A2: the office types metres («18,5» or «18.5»); the database keeps height_cm, converted
+                    // by StructureHeightSync when the page saves (Create/EditStructure).
+                    TextInput::make('height_m')
                         ->label(__('fieldops::resource.structures.fields.height'))
-                        ->integer()
-                        ->minValue(StructureHeightSync::MIN_HEIGHT_CM)
-                        ->maxValue(StructureHeightSync::MAX_HEIGHT_CM)
+                        ->inputMode('decimal')
+                        ->rule(fn (): \Closure => static function (string $attribute, mixed $value, \Closure $fail): void {
+                            $message = match (StructureHeightSync::metresError($value)) {
+                                StructureHeightSync::METRES_ERROR_INVALID => __('fieldops::resource.structures.validation.height_invalid'),
+                                StructureHeightSync::METRES_ERROR_DECIMALS => __('fieldops::resource.structures.validation.height_decimals'),
+                                StructureHeightSync::METRES_ERROR_RANGE => __('fieldops::resource.structures.validation.height_range', [
+                                    'min' => StructureHeightSync::formatMetresNumber(StructureHeightSync::MIN_HEIGHT_CM),
+                                    'max' => StructureHeightSync::formatMetresNumber(StructureHeightSync::MAX_HEIGHT_CM),
+                                ]),
+                                default => null,
+                            };
+
+                            if ($message !== null) {
+                                $fail($message);
+                            }
+                        })
                         ->nullable(),
                     Select::make('access_type_id')
                         ->label(__('fieldops::resource.structures.fields.access_type'))
@@ -211,7 +229,10 @@ class StructureResource extends Resource
                         ->hiddenLabel()
                         ->dehydrated(false)
                         ->view('fieldops::filament.forms.structure-location-picker')
-                        ->viewData([
+                        ->viewData(fn ($livewire): array => [
+                            // Unique per page load: the Livewire component id is regenerated on every mount
+                            // (and stays stable across the component's own requests).
+                            'storageNonce' => $livewire->getId(),
                             'terrainLabel' => $locationDefaults['terrain_label'],
                             'defaultLat' => $locationDefaults['lat'],
                             'defaultLng' => $locationDefaults['lng'],
@@ -289,7 +310,7 @@ class StructureResource extends Resource
      * @param  array<int, int|string>  $terrainIds
      * @return array{lat: float, lng: float, zoom: int, terrain_label: ?string}
      */
-    protected static function resolveLocationDefaults(array $terrainIds = []): array
+    public static function resolveLocationDefaults(array $terrainIds = []): array
     {
         $fallbackLat = (float) config('fieldops.default_map.lat');
         $fallbackLng = (float) config('fieldops.default_map.lng');
@@ -362,7 +383,7 @@ class StructureResource extends Resource
                         ] : null,
                     ])),
                     'stat' => [
-                        'value' => $record->height_cm ?? '—',
+                        'value' => StructureHeightSync::formatMetres($record->height_cm) ?? '—',
                         'label' => __('fieldops::resource.structures.fields.height'),
                     ],
                 ])
@@ -414,7 +435,7 @@ class StructureResource extends Resource
                 'label' => $record->structureType?->getTranslation('name', app()->getLocale(), false)
                     ?: $record->structureType?->getTranslation('name', 'nl', false)
                     ?: '#'.$record->id,
-                'description' => $record->height_cm ? __('fieldops::resource.structures.fields.height').': '.$record->height_cm.' cm' : null,
+                'description' => $record->height_cm ? __('fieldops::resource.structures.fields.height_short').': '.StructureHeightSync::formatMetres($record->height_cm) : null,
                 'structureTypeCode' => $record->structureType?->code,
                 'structureTypeColor' => $record->structureType?->pin_color,
                 'lat' => $record->lat,
@@ -464,10 +485,10 @@ class StructureResource extends Resource
             ->all();
 
         return [
-            'title' => 'Map overview',
-            'subtitle' => 'Desktop location map for this structure, its terrains, and its electrical boards.',
-            'emptyTitle' => 'No coordinates available yet',
-            'emptyDescription' => 'Add coordinates to this structure or one of its related records to show the map.',
+            'title' => __('fieldops::resource.structures.map.panel_title'),
+            'subtitle' => __('fieldops::resource.structures.map.panel_subtitle'),
+            'emptyTitle' => __('fieldops::resource.map_panel.empty_title'),
+            'emptyDescription' => __('fieldops::resource.structures.map.panel_empty_description'),
             'summary' => [
                 ['value' => 1, 'label' => __('fieldops::resource.structures.model_label')],
                 ['value' => $record->terrains->count(), 'label' => __('fieldops::resource.terrains.plural_label')],
@@ -499,7 +520,7 @@ class StructureResource extends Resource
                     ->color('info'),
                 TextColumn::make('height_cm')
                     ->label(__('fieldops::resource.structures.fields.height'))
-                    ->suffix(' cm')
+                    ->formatStateUsing(fn (mixed $state): ?string => StructureHeightSync::formatMetres(is_numeric($state) ? (int) $state : null))
                     ->sortable(),
                 TextColumn::make('terrains_count')
                     ->label(__('fieldops::resource.structures.fields.terrains_count'))

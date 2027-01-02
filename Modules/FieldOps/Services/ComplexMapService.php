@@ -51,7 +51,7 @@ class ComplexMapService
     {
         $complexes = $this->tenants
             ->scopeForUser(Complex::query(), $user, Complex::class)
-            ->sportsFacilities()
+            ->visibleOnMap()
             ->select(['id', 'client_id', 'name', 'city', 'country_code', 'lat', 'lng', 'location_confirmed_at', 'version'])
             ->with('client:id,name')
             ->orderBy('name')

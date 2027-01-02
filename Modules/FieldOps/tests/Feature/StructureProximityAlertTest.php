@@ -53,7 +53,7 @@ class StructureProximityAlertTest extends TestCase
         Livewire::test(CreateStructure::class)
             ->set('terrainIds', [$terrain->id])
             ->set('data.structure_type_id', StructureType::factory()->create()->id)
-            ->set('data.height_cm', 900)
+            ->set('data.height_m', '9')
             ->set('data.lat', 51.163500)
             ->set('data.lng', 5.163500)
             ->call('create')
@@ -63,7 +63,7 @@ class StructureProximityAlertTest extends TestCase
             ->assertSet('pendingFormData.lng', 5.163500)
             ->assertSet('data.lat', 51.163500)
             ->assertSet('data.lng', 5.163500)
-            ->assertSet('data.height_cm', 900)
+            ->assertSet('data.height_m', '9')
             ->assertSee(__('fieldops::resource.structures.validation.proximity_warning_title'));
 
         $this->assertDatabaseCount('fo_structures', 1);
@@ -85,7 +85,7 @@ class StructureProximityAlertTest extends TestCase
 
         Livewire::test(CreateStructure::class)
             ->set('terrainIds', [$terrain->id])
-            ->set('data.height_cm', 900)
+            ->set('data.height_m', '9')
             ->set('data.lat', 51.163500)
             ->set('data.lng', 5.163500)
             ->call('create')
@@ -103,7 +103,7 @@ class StructureProximityAlertTest extends TestCase
 
         Livewire::test(CreateStructure::class)
             ->set('data.structure_type_id', StructureType::factory()->create()->id)
-            ->set('data.height_cm', 900)
+            ->set('data.height_m', '9')
             ->set('data.lat', 51.163500)
             ->set('data.lng', 5.163500)
             ->call('create')
@@ -136,7 +136,7 @@ class StructureProximityAlertTest extends TestCase
         Livewire::test(CreateStructure::class)
             ->set('terrainIds', [$terrain->id])
             ->set('data.structure_type_id', StructureType::factory()->create()->id)
-            ->set('data.height_cm', 900)
+            ->set('data.height_m', '9')
             ->set('data.lat', 51.163500)
             ->set('data.lng', 51.163500)
             ->call('create')
@@ -172,7 +172,7 @@ class StructureProximityAlertTest extends TestCase
         Livewire::test(CreateStructure::class)
             ->set('terrainIds', [$terrain->id])
             ->set('data.structure_type_id', $type->id)
-            ->set('data.height_cm', 900)
+            ->set('data.height_m', '9')
             ->set('data.lat', 51.163500)
             ->set('data.lng', 5.163500)
             ->call('create')

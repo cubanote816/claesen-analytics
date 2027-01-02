@@ -336,7 +336,7 @@ return [
         ],
 
         'filters' => [
-            'fieldops' => 'FieldOps (catalogs)',
+            'fieldops' => 'LightAtlas (catalogs)',
         ],
 
         'actions' => [

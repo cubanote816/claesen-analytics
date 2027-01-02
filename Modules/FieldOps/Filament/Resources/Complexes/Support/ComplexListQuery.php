@@ -73,6 +73,7 @@ final class ComplexListQuery
      */
     public static function toReviewSql(string $table = 'fo_complexes'): string
     {
-        return "({$table}.sports_facility_review_reason is not null and {$table}.sports_facility_decided_at is null and {$table}.deleted_at is null)";
+        // Same rule as Complex::scopeToReview(): duplicates (CLA-938) are left out.
+        return "({$table}.sports_facility_review_reason is not null and {$table}.sports_facility_decided_at is null and {$table}.deleted_at is null and {$table}.duplicate_of_complex_id is null)";
     }
 }

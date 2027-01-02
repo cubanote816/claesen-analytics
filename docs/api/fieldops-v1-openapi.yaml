@@ -259,7 +259,8 @@ paths:
       x-status: implemented
       description: >-
         Registered before `/complexes/{complexId}`. Complexes without a location arrive with lat/lng null. Complexes marked as not a sports facility
-        (`is_sports_facility` = false, CLA-906) are left out; marking one again brings it back unchanged.
+        (`is_sports_facility` = false, CLA-906) are left out; marking one again brings it back unchanged. Complexes marked as the duplicate of another
+        one (`duplicate_of_complex_id` not null, CLA-938) are left out as well, independently of `is_sports_facility`; unmarking brings them back.
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       responses:
         '200':
@@ -278,7 +279,8 @@ paths:
       description: >-
         Not filtered by `is_sports_facility`: complexes marked as not a sports facility (CLA-906) are returned like any other, with
         `is_sports_facility` = false, and count in `search`/`client_id` results and in `meta.total`. Only the LightAtlas map endpoints
-        (`GET /complexes/map`, `GET /complexes/{complexId}/map`) hide them; `GET /complexes/{complexId}` answers 200.
+        (`GET /complexes/map`, `GET /complexes/{complexId}/map`) hide them; `GET /complexes/{complexId}` answers 200. The same holds for complexes marked as the
+        duplicate of another one (CLA-938): they are listed, with `duplicate_of_complex_id` set to the complex that stays.
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       x-pagination: paginate(50); data + meta {current_page, last_page, per_page, total}
       parameters:
@@ -309,7 +311,9 @@ paths:
       x-status: implemented
       description: >-
         A complex marked as not a sports facility (`is_sports_facility` = false, CLA-906) answers 404 for every role, the same answer as an id that
-        does not exist; its work orders and the other endpoints keep working. Marking it again makes it answer 200 unchanged.
+        does not exist; its work orders and the other endpoints keep working. Marking it again makes it answer 200 unchanged. A complex marked as the
+        duplicate of another one (`duplicate_of_complex_id` not null, CLA-938) answers 404 in the same way, whatever `is_sports_facility` says; unmarking it
+        restores the previous state.
       x-permissions: {technician: assigned clients only (plus equipment of their open orders), project_manager: 'yes', admin: 'yes', read_only: 'yes'}
       parameters:
       - {$ref: '#/components/parameters/complexId'}
@@ -333,7 +337,7 @@ paths:
       - {$ref: '#/components/parameters/complexId'}
       responses:
         '200':
-          description: Complex with counts. Also answers 200 for a complex hidden from LightAtlas; `is_sports_facility` says which.
+          description: Complex with counts. Also answers 200 for a complex hidden from LightAtlas; `is_sports_facility` and `duplicate_of_complex_id` say why.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ComplexResponse'}
@@ -3209,6 +3213,15 @@ components:
             CLA-906. true (default) = shown in LightAtlas. false = hidden from `GET /complexes/map` and `GET /complexes/{id}/map`
             (404); nothing else changes (`GET /complexes` still lists it with this flag, and so do detail, writes, retries, work orders, client portal). Not writable through the API: PUT/PATCH ignore it.
             Set only from the backoffice. The CAFCA sync never changes it.
+        duplicate_of_complex_id:
+          type: [integer, 'null']
+          readOnly: true
+          description: >-
+            CLA-938. null (default) = not a duplicate. An id = a person marked this complex as the duplicate of that other complex (the one that
+            stays): it is hidden from `GET /complexes/map` and `GET /complexes/{id}/map` (404) whatever `is_sports_facility` says, and left out of the
+            backoffice «To review». `GET /complexes`, detail, writes, retries, work orders and the client portal are unaffected. Independent of
+            `is_sports_facility`: unmarking restores the previous state. Not writable through the API: PUT/PATCH ignore it. Set only from the
+            backoffice (ComplexDuplicateService); the CAFCA sync never changes it. Who marked it and when are not exposed.
         client: {$ref: '#/components/schemas/FoClient'}
         counts: {$ref: '#/components/schemas/ComplexCounts'}
         photos:
@@ -3246,6 +3259,7 @@ components:
       - zoom
       - location_confirmed_at
       - is_sports_facility
+      - duplicate_of_complex_id
       - version
       - photos
       - documents
@@ -3253,7 +3267,7 @@ components:
       type: object
       description: >-
         All keys optional (`sometimes`). client_id, name, street, city and zipcode are accepted without error and silently ignored (CAFCA owns
-        them, D3). Only lat, lng and zoom are stored. `is_sports_facility` and its decision columns (CLA-906) are not accepted either: they are ignored.
+        them, D3). Only lat, lng and zoom are stored. `is_sports_facility` and its decision columns (CLA-906), and `duplicate_of_complex_id` with its who/when columns (CLA-938), are not accepted either: they are ignored.
       properties:
         name:
           type: string

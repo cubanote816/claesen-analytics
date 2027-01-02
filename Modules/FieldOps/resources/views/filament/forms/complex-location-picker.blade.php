@@ -7,6 +7,7 @@
      *     defaultZoom: int,
      *     latInputId: string,
      *     lngInputId: string,
+     *     zoomInputId?: ?string,
      *     centerLatInputId: string,
      *     centerLngInputId: string,
      * } $data
@@ -18,6 +19,7 @@
         'defaultZoom' => config('fieldops.default_map.zoom'),
         'latInputId' => 'form.lat',
         'lngInputId' => 'form.lng',
+        'zoomInputId' => null,
         'centerLatInputId' => 'form.map_center_lat',
         'centerLngInputId' => 'form.map_center_lng',
     ], $getViewData());
@@ -32,6 +34,7 @@
     x-data="fieldopsComplexLocationPicker({
         latInputId: @js($data['latInputId']),
         lngInputId: @js($data['lngInputId']),
+        zoomInputId: @js($data['zoomInputId']),
         centerLatInputId: @js($data['centerLatInputId']),
         centerLngInputId: @js($data['centerLngInputId']),
         defaultLat: @js($data['defaultLat']),
@@ -224,9 +227,9 @@
     <div class="fieldops-complex-location-picker__header">
         <div>
             <div class="fieldops-complex-location-picker__eyebrow">{{ __('fieldops::resource.complexes.fields.map') }}</div>
-            <div class="fieldops-complex-location-picker__title">Adjust the complex location</div>
+            <div class="fieldops-complex-location-picker__title">{{ __('fieldops::resource.complexes.map.title') }}</div>
             <div class="fieldops-complex-location-picker__description">
-                Click on the map or drag the pin to update the complex coordinates.
+                {{ __('fieldops::resource.complexes.map.description') }}
             </div>
         </div>
 
@@ -234,10 +237,10 @@
             <div class="fieldops-complex-location-picker__coords-pill" x-text="coordsLabel"></div>
             <div class="fieldops-complex-location-picker__hint">
                 <template x-if="complexLabel">
-                    <span>Starting from <span x-text="complexLabel"></span>.</span>
+                    <span>{{ __('fieldops::resource.complexes.map.starting_from') }} <span x-text="complexLabel"></span>.</span>
                 </template>
                 <template x-if="! complexLabel">
-                    <span>Starting from the default site center.</span>
+                    <span>{{ __('fieldops::resource.complexes.map.default_center') }}</span>
                 </template>
             </div>
         </div>
@@ -246,8 +249,8 @@
     <div x-ref="map" class="fieldops-complex-location-picker__map"></div>
 
     <div class="fieldops-complex-location-picker__footer">
-        <span>Coordinates stay synchronized automatically.</span>
-        <span>Move the pin before saving.</span>
+        <span>{{ __('fieldops::resource.complexes.map.footer_sync') }}</span>
+        <span>{{ __('fieldops::resource.complexes.map.footer_move') }}</span>
     </div>
 
     @script
@@ -296,6 +299,7 @@
                 marker: null,
                 latInput: null,
                 lngInput: null,
+                zoomInput: null,
                 centerLatInput: null,
                 centerLngInput: null,
                 coordsLabel: '',
@@ -308,6 +312,7 @@
                 async init() {
                     this.latInput = document.getElementById(this.config.latInputId);
                     this.lngInput = document.getElementById(this.config.lngInputId);
+                    this.zoomInput = this.config.zoomInputId ? document.getElementById(this.config.zoomInputId) : null;
                     this.centerLatInput = document.getElementById(this.config.centerLatInputId);
                     this.centerLngInput = document.getElementById(this.config.centerLngInputId);
 
@@ -343,8 +348,10 @@
                     }).addTo(this.map);
 
                     this.map.setView([initial.lat, initial.lng], Number(this.config.defaultZoom || 16));
-                    this.marker.on('dragend', () => this.syncFromLatLng(this.marker.getLatLng(), false, true));
-                    this.map.on('click', (event) => this.syncFromLatLng(event.latlng, true, true));
+                    // CLA-936: the map's zoom is saved only when the user places or moves the pin (drag or click),
+                    // never on load or when the centre fields are synced from outside.
+                    this.marker.on('dragend', () => this.syncFromLatLng(this.marker.getLatLng(), false, true, true));
+                    this.map.on('click', (event) => this.syncFromLatLng(event.latlng, true, true, true));
 
                     this.syncFromLatLng(initial, false, false);
                     this.bindStateObservers();
@@ -412,7 +419,17 @@
                     }
                 },
 
-                syncFromLatLng(latlng, moveMap = true, syncCenterFields = false) {
+                writeZoom() {
+                    if (! this.zoomInput || ! this.map) {
+                        return;
+                    }
+
+                    this.zoomInput.value = String(this.map.getZoom());
+                    this.zoomInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    this.zoomInput.dispatchEvent(new Event('change', { bubbles: true }));
+                },
+
+                syncFromLatLng(latlng, moveMap = true, syncCenterFields = false, placedByUser = false) {
                     const lat = Number.parseFloat(latlng.lat).toFixed(6);
                     const lng = Number.parseFloat(latlng.lng).toFixed(6);
                     const parsedLat = Number.parseFloat(lat);
@@ -458,6 +475,10 @@
 
                     if (moveMap) {
                         this.map.setView(position, this.map.getZoom(), { animate: true });
+                    }
+
+                    if (placedByUser) {
+                        this.writeZoom();
                     }
                 },
 

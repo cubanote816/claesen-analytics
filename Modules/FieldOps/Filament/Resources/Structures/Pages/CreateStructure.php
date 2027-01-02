@@ -38,6 +38,14 @@ class CreateStructure extends CreateRecord
 
     public ?array $pendingFormData = null;
 
+    /**
+     * Where the pin was last placed by the server (form defaults, a picked terrain's centre). A pin
+     * still sitting here has not been moved by the user, so a terrain pick may move it.
+     *
+     * @var array{lat: float, lng: float}|null
+     */
+    public ?array $pinBaseline = null;
+
     public ?array $proximityMatch = null;
 
     public ?int $proximityBypassedStructureId = null;
@@ -53,14 +61,107 @@ class CreateStructure extends CreateRecord
 
         $this->syncTerrainIdsToForm();
         $this->rememberSelectedLocation();
+        $this->pinBaseline = $this->currentPin();
+    }
+
+    /**
+     * «Create & create another» is a Livewire request: `request()->input('terrain_ids')` (which the form
+     * defaults read) only exists on the initial page load. Keep the terrain(s) and start the new pin at
+     * their centre, the same logic as a fresh /structures/create?terrain_ids[0]=X.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function preserveFormDataWhenCreatingAnother(array $data): array
+    {
+        $terrainIds = $this->normalizeTerrainIds($data['terrain_ids'] ?? []);
+
+        if ($terrainIds === []) {
+            return [];
+        }
+
+        $centre = StructureResource::resolveLocationDefaults($terrainIds);
+
+        return [
+            'terrain_ids' => $terrainIds,
+            'lat' => $centre['lat'],
+            'lng' => $centre['lng'],
+            'map_center_lat' => $centre['lat'],
+            'map_center_lng' => $centre['lng'],
+        ];
+    }
+
+    /**
+     * @return list<int|string>
+     */
+    protected function normalizeTerrainIds(mixed $terrainIds): array
+    {
+        return array_values(array_filter(
+            Arr::wrap($terrainIds),
+            fn ($value) => $value !== null && $value !== '',
+        ));
+    }
+
+    /**
+     * @return array{lat: float, lng: float}|null
+     */
+    protected function currentPin(): ?array
+    {
+        if (! isset($this->data['lat'], $this->data['lng'])) {
+            return null;
+        }
+
+        return ['lat' => (float) $this->data['lat'], 'lng' => (float) $this->data['lng']];
+    }
+
+    /**
+     * Picking a terrain moves the pin to that terrain's centre, unless the user already moved it.
+     */
+    protected function moveUnmovedPinToSelectedTerrain(): void
+    {
+        $terrainIds = $this->normalizeTerrainIds($this->data['terrain_ids'] ?? []);
+
+        if ($terrainIds === [] || ! isset($this->form)) {
+            return;
+        }
+
+        $baselineKey = $this->selectedLocationKey($this->pinBaseline);
+        $currentKey = $this->selectedLocationKey($this->currentPin());
+
+        if ($baselineKey !== null && $currentKey !== null && $baselineKey !== $currentKey) {
+            return;
+        }
+
+        $centre = StructureResource::resolveLocationDefaults($terrainIds);
+        $this->pinBaseline = ['lat' => $centre['lat'], 'lng' => $centre['lng']];
+
+        if ($this->selectedLocationKey($this->pinBaseline) === $currentKey) {
+            return;
+        }
+
+        $this->placePin($centre['lat'], $centre['lng']);
+    }
+
+    /**
+     * Writes the pin and the map centre fields; the picker follows the centre fields (and recentres the map).
+     */
+    protected function placePin(float $lat, float $lng): void
+    {
+        $pin = [
+            'lat' => $lat,
+            'lng' => $lng,
+            'map_center_lat' => $lat,
+            'map_center_lng' => $lng,
+        ];
+
+        $this->data = [...($this->data ?? []), ...$pin];
+        $this->form->rawState([...$this->form->getRawState(), ...$pin]);
+        $this->lastSelectedLocation = ['lat' => $lat, 'lng' => $lng];
     }
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        $this->terrainIds = array_values(array_filter(
-            Arr::wrap($data['terrain_ids'] ?? $this->terrainIds ?? []),
-            fn ($value) => $value !== null && $value !== '',
-        ));
+        $this->terrainIds = $this->normalizeTerrainIds($data['terrain_ids'] ?? $this->terrainIds ?? []);
 
         $this->pendingFormData = [
             ...$data,
@@ -76,7 +177,7 @@ class CreateStructure extends CreateRecord
             }
         }
 
-        $data = StructureHeightSync::applyToPayload($data);
+        $data = StructureHeightSync::applyToPayload(StructureHeightSync::applyMetresToPayload($data));
         $data['created_by_user_id'] = auth()->id();
 
         $nearbyStructure = $this->detectNearbyStructure($data);
@@ -101,6 +202,12 @@ class CreateStructure extends CreateRecord
         }
 
         $this->dispatch('fieldops-structure-location-clear');
+
+        // A following «create another» form starts at the terrain's centre (see preserveFormDataWhenCreatingAnother()).
+        $centre = StructureResource::resolveLocationDefaults($this->terrainIds ?? []);
+        $this->pinBaseline = ['lat' => $centre['lat'], 'lng' => $centre['lng']];
+        $this->lastSelectedLocation = $this->pinBaseline;
+
         $this->pendingFormData = null;
         $this->proximityMatch = null;
         $this->proximityBypassedStructureId = null;
@@ -185,6 +292,12 @@ class CreateStructure extends CreateRecord
     {
         if ($name === 'terrainIds') {
             $this->syncTerrainIdsToForm();
+
+            return;
+        }
+
+        if (str_starts_with($name, 'data.terrain_ids')) {
+            $this->moveUnmovedPinToSelectedTerrain();
 
             return;
         }

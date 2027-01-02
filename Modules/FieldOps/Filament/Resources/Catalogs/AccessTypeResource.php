@@ -19,6 +19,7 @@ use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\FieldOps\Filament\Navigation\CatalogsNavigation;
 use Modules\FieldOps\Filament\Resources\Catalogs\AccessTypes\Pages\CreateAccessType;
 use Modules\FieldOps\Filament\Resources\Catalogs\AccessTypes\Pages\EditAccessType;
 use Modules\FieldOps\Filament\Resources\Catalogs\AccessTypes\Pages\ListAccessTypes;
@@ -30,7 +31,9 @@ class AccessTypeResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
-    protected static ?int $navigationSort = 15;
+    protected static ?int $navigationSort = 16;
+
+    protected static ?string $navigationParentItem = CatalogsNavigation::KEY;
 
     public static function canAccess(): bool
     {

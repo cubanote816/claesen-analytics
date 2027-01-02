@@ -64,10 +64,10 @@
     ];
 
     $typeStyles = [
-        'complex' => ['label' => 'Complex', 'color' => '#00aeef', 'text' => '#ffffff'],
-        'terrain' => ['label' => 'Terrain', 'color' => '#a5d610', 'text' => '#102014', 'initial' => 'T'],
-        'structure' => ['label' => 'Structure', 'color' => '#f59e0b', 'text' => '#111827', 'initial' => 'S'],
-        'electrical-board' => ['label' => 'Electrical board', 'color' => '#00aeef', 'text' => '#ffffff', 'initial' => 'E'],
+        'complex' => ['label' => __('fieldops::resource.map_panel.types.complex'), 'color' => '#00aeef', 'text' => '#ffffff'],
+        'terrain' => ['label' => __('fieldops::resource.map_panel.types.terrain'), 'color' => '#a5d610', 'text' => '#102014', 'initial' => 'T'],
+        'structure' => ['label' => __('fieldops::resource.map_panel.types.structure'), 'color' => '#f59e0b', 'text' => '#111827', 'initial' => 'S'],
+        'electrical-board' => ['label' => __('fieldops::resource.map_panel.types.electrical-board'), 'color' => '#00aeef', 'text' => '#ffffff', 'initial' => 'E'],
     ];
 
 @endphp
@@ -480,7 +480,7 @@
         <div class="fieldops-map-panel__header-copy">
             <div class="fieldops-map-panel__eyebrow">
                 <span class="fieldops-map-panel__eyebrow-bar"></span>
-                FieldOps map
+                {{ __('fieldops::resource.map_panel.eyebrow') }}
             </div>
             <h3 class="fieldops-map-panel__title">{{ $data['title'] }}</h3>
             @if (! empty($data['subtitle']))
@@ -512,9 +512,9 @@
             @else
                 <div class="fieldops-map-panel__empty">
                     <div class="fieldops-map-panel__empty-copy">
-                        <div class="fieldops-map-panel__empty-title">{{ $data['emptyTitle'] ?? 'No coordinates available yet' }}</div>
+                        <div class="fieldops-map-panel__empty-title">{{ $data['emptyTitle'] ?? __('fieldops::resource.map_panel.empty_title') }}</div>
                         <p class="fieldops-map-panel__empty-text">
-                            {{ $data['emptyDescription'] ?? 'Add coordinates to this record or one of its related records to show the map.' }}
+                            {{ $data['emptyDescription'] ?? __('fieldops::resource.map_panel.empty_description') }}
                         </p>
                     </div>
                 </div>
@@ -523,8 +523,8 @@
 
         <div class="fieldops-map-panel__rail">
             <div class="fieldops-map-panel__rail-header">
-                <div class="fieldops-map-panel__rail-title">Map objects</div>
-                <div class="fieldops-map-panel__rail-subtitle">Everything related to this record, including items without coordinates.</div>
+                <div class="fieldops-map-panel__rail-title">{{ __('fieldops::resource.map_panel.rail_title') }}</div>
+                <div class="fieldops-map-panel__rail-subtitle">{{ __('fieldops::resource.map_panel.rail_subtitle') }}</div>
             </div>
             <div class="fieldops-map-panel__rail-list">
                 @foreach ($items as $item)
@@ -557,11 +557,11 @@
                                     @if ($hasCoordinates)
                                         {{ number_format((float) $item['lat'], 6) }}, {{ number_format((float) $item['lng'], 6) }}
                                     @else
-                                        No coordinates yet
+                                        {{ __('fieldops::resource.map_panel.no_location') }}
                                     @endif
                                 </span>
                                 <span class="fieldops-map-panel__state {{ $hasCoordinates ? 'is-pinned' : 'is-unmapped' }}">
-                                    {{ $hasCoordinates ? 'Pinned' : 'Unmapped' }}
+                                    {{ $hasCoordinates ? __('fieldops::resource.map_panel.state_pinned') : __('fieldops::resource.map_panel.state_unmapped') }}
                                 </span>
                             </div>
                     @if (! empty($item['url']))
