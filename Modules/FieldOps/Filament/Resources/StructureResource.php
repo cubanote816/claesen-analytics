@@ -151,11 +151,26 @@ class StructureResource extends Resource
                                 $terrain->id => TranslatedName::of($terrain, 'name'),
                             ])
                             ->all()),
-                    TextInput::make('height_cm')
+                    // 022 A2: the office types metres («18,5» or «18.5»); the database keeps height_cm, converted
+                    // by StructureHeightSync when the page saves (Create/EditStructure).
+                    TextInput::make('height_m')
                         ->label(__('fieldops::resource.structures.fields.height'))
-                        ->integer()
-                        ->minValue(StructureHeightSync::MIN_HEIGHT_CM)
-                        ->maxValue(StructureHeightSync::MAX_HEIGHT_CM)
+                        ->inputMode('decimal')
+                        ->rule(fn (): \Closure => static function (string $attribute, mixed $value, \Closure $fail): void {
+                            $message = match (StructureHeightSync::metresError($value)) {
+                                StructureHeightSync::METRES_ERROR_INVALID => __('fieldops::resource.structures.validation.height_invalid'),
+                                StructureHeightSync::METRES_ERROR_DECIMALS => __('fieldops::resource.structures.validation.height_decimals'),
+                                StructureHeightSync::METRES_ERROR_RANGE => __('fieldops::resource.structures.validation.height_range', [
+                                    'min' => StructureHeightSync::formatMetresNumber(StructureHeightSync::MIN_HEIGHT_CM),
+                                    'max' => StructureHeightSync::formatMetresNumber(StructureHeightSync::MAX_HEIGHT_CM),
+                                ]),
+                                default => null,
+                            };
+
+                            if ($message !== null) {
+                                $fail($message);
+                            }
+                        })
                         ->nullable(),
                     Select::make('access_type_id')
                         ->label(__('fieldops::resource.structures.fields.access_type'))
@@ -326,7 +341,7 @@ class StructureResource extends Resource
                         ] : null,
                     ])),
                     'stat' => [
-                        'value' => $record->height_cm ?? '—',
+                        'value' => StructureHeightSync::formatMetres($record->height_cm) ?? '—',
                         'label' => __('fieldops::resource.structures.fields.height'),
                     ],
                 ])
@@ -378,7 +393,7 @@ class StructureResource extends Resource
                 'label' => $record->structureType?->getTranslation('name', app()->getLocale(), false)
                     ?: $record->structureType?->getTranslation('name', 'nl', false)
                     ?: '#'.$record->id,
-                'description' => $record->height_cm ? __('fieldops::resource.structures.fields.height').': '.$record->height_cm.' cm' : null,
+                'description' => $record->height_cm ? __('fieldops::resource.structures.fields.height_short').': '.StructureHeightSync::formatMetres($record->height_cm) : null,
                 'structureTypeCode' => $record->structureType?->code,
                 'structureTypeColor' => $record->structureType?->pin_color,
                 'lat' => $record->lat,
@@ -463,7 +478,7 @@ class StructureResource extends Resource
                     ->color('info'),
                 TextColumn::make('height_cm')
                     ->label(__('fieldops::resource.structures.fields.height'))
-                    ->suffix(' cm')
+                    ->formatStateUsing(fn (mixed $state): ?string => StructureHeightSync::formatMetres(is_numeric($state) ? (int) $state : null))
                     ->sortable(),
                 TextColumn::make('terrains_count')
                     ->label(__('fieldops::resource.structures.fields.terrains_count'))
