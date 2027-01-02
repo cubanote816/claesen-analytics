@@ -175,7 +175,8 @@ return [
         'fields' => [
             'code' => 'Code',
             'structure_type' => 'Strukturtyp',
-            'height' => 'Höhe (cm)',
+            'height' => 'Höhe (m)',
+            'height_short' => 'Höhe',
             'lat' => 'Breitengrad',
             'lng' => 'Längengrad',
             'info' => 'Info',
@@ -209,6 +210,9 @@ return [
             'proximity_create_anyway' => 'Trotzdem anlegen',
             'proximity_within_radius' => 'Innerhalb von :radius m',
             'proximity_attach_success' => 'Die ausgewählten Spielfelder wurden :label zugeordnet.',
+            'height_invalid' => 'Geben Sie die Höhe in Metern ein, zum Beispiel 18,5.',
+            'height_decimals' => 'Die Höhe darf höchstens 2 Dezimalstellen haben (zum Beispiel 18,5 oder 18,55).',
+            'height_range' => 'Die Höhe muss zwischen :min und :max Metern liegen.',
         ],
     ],
 

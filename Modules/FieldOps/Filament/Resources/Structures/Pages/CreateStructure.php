@@ -177,7 +177,7 @@ class CreateStructure extends CreateRecord
             }
         }
 
-        $data = StructureHeightSync::applyToPayload($data);
+        $data = StructureHeightSync::applyToPayload(StructureHeightSync::applyMetresToPayload($data));
         $data['created_by_user_id'] = auth()->id();
 
         $nearbyStructure = $this->detectNearbyStructure($data);

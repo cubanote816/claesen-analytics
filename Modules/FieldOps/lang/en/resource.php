@@ -175,7 +175,8 @@ return [
         'fields' => [
             'code' => 'Code',
             'structure_type' => 'Structure type',
-            'height' => 'Height (cm)',
+            'height' => 'Height (m)',
+            'height_short' => 'Height',
             'lat' => 'Latitude',
             'lng' => 'Longitude',
             'info' => 'Info',
@@ -209,6 +210,9 @@ return [
             'proximity_create_anyway' => 'Create anyway',
             'proximity_within_radius' => 'Within :radius m',
             'proximity_attach_success' => 'The selected terrains were attached to :label.',
+            'height_invalid' => 'Enter the height in metres, for example 18.5.',
+            'height_decimals' => 'The height can have at most 2 decimals (for example 18.5 or 18.55).',
+            'height_range' => 'The height must be between :min and :max metres.',
         ],
     ],
 
