@@ -92,7 +92,7 @@
         }
 
         .fieldops-structure-pin-selector__preview { width: 40px; height: 58px; }
-        .fieldops-structure-pin-selector__preview svg { width: 100%; height: 100%; }
+        .fieldops-structure-pin-selector__preview img { display: block; width: 100%; height: 100%; object-fit: contain; }
 
         .fieldops-structure-pin-selector__title {
             font-size: 0.78rem;
@@ -142,7 +142,7 @@
             >
             <label for="{{ $genericInputId }}" class="fieldops-structure-pin-selector__card">
                 <div class="fieldops-structure-pin-selector__preview">
-                    {!! \Modules\FieldOps\Support\StructurePinCatalog::fallbackSvg() !!}
+                    <img src="{{ \Modules\FieldOps\Support\LightAtlasPinDrawings::dataUri(\Modules\FieldOps\Support\LightAtlasPinDrawings::pole(null)) }}" alt="" aria-hidden="true">
                 </div>
                 <div class="fieldops-structure-pin-selector__title">{{ $genericLabel }}</div>
             </label>
@@ -165,7 +165,7 @@
                 >
                 <label for="{{ $inputId }}" class="fieldops-structure-pin-selector__card">
                     <div class="fieldops-structure-pin-selector__preview">
-                        {!! $pin['svg'] !!}
+                        <img src="{{ \Modules\FieldOps\Support\LightAtlasPinDrawings::dataUri(\Modules\FieldOps\Support\LightAtlasPinDrawings::pole($pin['code'])) }}" alt="" aria-hidden="true">
                     </div>
                     <div class="fieldops-structure-pin-selector__title">{{ $label }}</div>
                 </label>

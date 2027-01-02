@@ -19,6 +19,7 @@ use Filament\Forms\Components\ViewField;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
@@ -41,6 +42,7 @@ use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\StructureType;
 use Modules\FieldOps\Models\Terrain;
 use Modules\FieldOps\Services\StructureHeightSync;
+use Modules\FieldOps\Support\LightAtlasPinDrawings;
 use Modules\FieldOps\Support\TranslatedName;
 
 class StructureResource extends Resource
@@ -108,6 +110,7 @@ class StructureResource extends Resource
     {
         $terrainIds = Arr::wrap(request()->input('terrain_ids', []));
         $locationDefaults = static::resolveLocationDefaults($terrainIds);
+        $structurePinIcons = static::resolveStructurePinIcons();
 
         return $schema->components([
             Section::make()
@@ -132,6 +135,14 @@ class StructureResource extends Resource
                                 ?: $t->getTranslation('name', 'nl', false),
                         ]))
                         ->searchable()
+                        ->live()
+                        // CLA-937 (E1b): the draggable pin of the location picker follows the chosen type.
+                        ->afterStateHydrated(function (Set $set, $state): void {
+                            $set('structure_pin_variant', static::resolveStructurePinVariant($state));
+                        })
+                        ->afterStateUpdated(function (Set $set, $state): void {
+                            $set('structure_pin_variant', static::resolveStructurePinVariant($state));
+                        })
                         ->required(),
                     Select::make('terrain_ids')
                         ->label(__('fieldops::resource.terrains.plural_label'))
@@ -211,6 +222,9 @@ class StructureResource extends Resource
                     Hidden::make('map_center_lng')
                         ->dehydrated(false)
                         ->default($locationDefaults['lng']),
+                    Hidden::make('structure_pin_variant')
+                        ->dehydrated(false)
+                        ->default('generic'),
                     ViewField::make('location_map')
                         ->hiddenLabel()
                         ->dehydrated(false)
@@ -227,6 +241,8 @@ class StructureResource extends Resource
                             'lngInputId' => 'form.lng',
                             'centerLatInputId' => 'form.map_center_lat',
                             'centerLngInputId' => 'form.map_center_lng',
+                            'variantInputId' => 'form.structure_pin_variant',
+                            'pinIcons' => $structurePinIcons,
                         ])
                         ->columnSpanFull(),
                 ]),
@@ -262,6 +278,32 @@ class StructureResource extends Resource
                 ->collapsible()
                 ->collapsed(),
         ]);
+    }
+
+    /**
+     * CLA-937 (E1b): the LightAtlas pole drawing of every structure type for the location picker, keyed by
+     * type id; «generic» (no type, or a type without a known code) is the fallback pole. Backoffice only.
+     *
+     * @return array<string, array{url: string, size: array{0: int, 1: int}, anchor: array{0: int, 1: int}, popupAnchor: array{0: int, 1: int}}>
+     */
+    protected static function resolveStructurePinIcons(): array
+    {
+        $icons = ['generic' => LightAtlasPinDrawings::icon('pole', null)];
+
+        foreach (StructureType::query()->orderBy('id')->get(['id', 'code']) as $type) {
+            $icons[(string) $type->id] = LightAtlasPinDrawings::icon('pole', $type->code);
+        }
+
+        return $icons;
+    }
+
+    protected static function resolveStructurePinVariant(mixed $structureTypeId): string
+    {
+        if (! is_numeric($structureTypeId)) {
+            return 'generic';
+        }
+
+        return StructureType::query()->whereKey((int) $structureTypeId)->exists() ? (string) (int) $structureTypeId : 'generic';
     }
 
     /**

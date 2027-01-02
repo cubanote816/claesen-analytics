@@ -207,6 +207,39 @@ final class LightAtlasPinDrawings
     }
 
     /**
+     * Everything a Leaflet `L.icon` needs for one marker (CLA-937 E1b): the `data:` URI, the rendered size and
+     * the anchor in PIXELS of that size (the pole's foot = the real position; field and board = the centre).
+     * The pixel anchor follows the SVG's default `meet` fit of the viewBox into width×height.
+     * `popupAnchor` is the top of the icon, used for tooltips and popups.
+     *
+     * @param  string  $kind  «pole», «field» or «board»
+     * @param  ?string  $code  pole type code or sport code; ignored for «board». Unknown/empty → the fallback drawing
+     * @return array{url: string, size: array{0: int, 1: int}, anchor: array{0: int, 1: int}, popupAnchor: array{0: int, 1: int}}
+     */
+    public static function icon(string $kind, ?string $code = null, string $state = self::STATE_OK): array
+    {
+        $svg = match ($kind) {
+            'pole' => self::pole($code, $state),
+            'field' => self::field($code, $state),
+            'board' => self::board($state),
+            default => throw new RuntimeException("Unknown pin kind [{$kind}]."),
+        };
+
+        [$width, $height] = self::size($kind);
+        $anchor = self::anchor($kind);
+        $scale = min($width / $anchor['width'], $height / $anchor['height']);
+        $x = (int) round(($width - $anchor['width'] * $scale) / 2 + $anchor['x'] * $scale);
+        $y = (int) round(($height - $anchor['height'] * $scale) / 2 + $anchor['y'] * $scale);
+
+        return [
+            'url' => self::dataUri($svg),
+            'size' => [$width, $height],
+            'anchor' => [$x, $y],
+            'popupAnchor' => [0, -$y],
+        ];
+    }
+
+    /**
      * `data:` URI (base64) for use in an `<img>`.
      */
     public static function dataUri(string $svg): string

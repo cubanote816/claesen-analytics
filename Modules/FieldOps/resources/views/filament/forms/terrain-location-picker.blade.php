@@ -1,5 +1,5 @@
 @php
-    use Modules\FieldOps\Support\TerrainPinCatalog;
+    use Modules\FieldOps\Support\LightAtlasPinDrawings;
 
     /**
      * @var array{
@@ -29,6 +29,13 @@
         'pinVariants' => [],
         'defaultPinVariant' => 'generic',
     ], $getViewData());
+
+    // CLA-937 (E1b): the draggable marker is the LightAtlas field drawing of the selected type (plain tile
+    // when the type has no sport code), anchored at its centre = the real point. One entry per variant key.
+    $pinIcons = collect($data['pinVariants'])
+        ->map(fn ($variant) => LightAtlasPinDrawings::icon('field', is_string($variant['code'] ?? null) ? $variant['code'] : null))
+        ->all();
+    $pinIcons['generic'] ??= LightAtlasPinDrawings::icon('field', null);
 @endphp
 
 @assets
@@ -255,6 +262,7 @@
         defaultZoom: @js($data['defaultZoom']),
         complexLabel: @js($data['complexLabel']),
         pinVariants: @js($data['pinVariants']),
+        pinIcons: @js($pinIcons),
         defaultPinVariant: @js($data['defaultPinVariant']),
     })"
     x-init="init()"
@@ -320,28 +328,6 @@
             });
 
             return window.__fieldopsLeafletPromise;
-        };
-
-        const buildTerrainMarkerSvg = (code, color) => {
-            const fill = color || '#e6007e';
-
-            switch (code) {
-@foreach (TerrainPinCatalog::definitions() as $pin)
-                case '{{ $pin['code'] }}':
-                    return `{!! trim($pin['svg']) !!}`;
-@endforeach
-                default:
-                    return `
-                        <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M20 4C14.48 4 10 8.48 10 14C10 21.5 20 36 20 36C20 36 30 21.5 30 14C30 8.48 25.52 4 20 4Z"
-                                  fill="${fill}"
-                                  stroke="white"
-                                  stroke-width="1"/>
-                            <line x1="16.5" y1="10" x2="16.5" y2="21" stroke="white" stroke-width="1.6" stroke-linecap="round"/>
-                            <path d="M16.5,10 L23,12.7 L16.5,15.4 Z" fill="white"/>
-                        </svg>
-                    `;
-            }
         };
 
         window.Alpine.data('fieldopsTerrainLocationPicker', (config) => ({
@@ -564,16 +550,14 @@
                 },
 
                 buildMarkerIcon(L, variant) {
-                    const style = this.getVariantData(variant);
-                    const svg = style.code
-                        ? buildTerrainMarkerSvg(style.code, style.color)
-                        : buildTerrainMarkerSvg(null, style.color);
+                    const icons = this.config.pinIcons || {};
+                    const pin = icons[this.resolveVariantKey(variant)] ?? icons.generic ?? Object.values(icons)[0];
 
                     return L.icon({
-                        iconUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
-                        iconSize: [40, 40],
-                        iconAnchor: [20, 40],
-                        popupAnchor: [0, -40],
+                        iconUrl: pin.url,
+                        iconSize: pin.size,
+                        iconAnchor: pin.anchor,
+                        popupAnchor: pin.popupAnchor,
                     });
                 },
 

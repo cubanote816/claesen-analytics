@@ -21,6 +21,9 @@
         'centerLatInputId' => 'form.map_center_lat',
         'centerLngInputId' => 'form.map_center_lng',
     ], $getViewData());
+
+    // CLA-937 (E1b): the draggable marker is the LightAtlas board drawing, anchored at its centre = the real point.
+    $pinIcon = \Modules\FieldOps\Support\LightAtlasPinDrawings::icon('board');
 @endphp
 
 <div
@@ -35,6 +38,7 @@
         defaultLng: @js($data['defaultLng']),
         defaultZoom: @js($data['defaultZoom']),
         complexLabel: @js($data['complexLabel']),
+        pinIcon: @js($pinIcon),
     })"
     x-init="init()"
 >
@@ -361,11 +365,11 @@
 
                     this.marker = L.marker([initial.lat, initial.lng], {
                         draggable: true,
-                        icon: L.divIcon({
-                            className: '',
-                            html: '<div class="fieldops-electrical-board-location-picker__pin"></div>',
-                            iconSize: [24, 24],
-                            iconAnchor: [12, 24],
+                        icon: L.icon({
+                            iconUrl: this.config.pinIcon.url,
+                            iconSize: this.config.pinIcon.size,
+                            iconAnchor: this.config.pinIcon.anchor,
+                            popupAnchor: this.config.pinIcon.popupAnchor,
                         }),
                     }).addTo(this.map);
 

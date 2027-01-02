@@ -10,6 +10,8 @@
      *     lngInputId: string,
      *     centerLatInputId: string,
      *     centerLngInputId: string,
+     *     variantInputId: string,
+     *     pinIcons: array<string, array{url: string, size: array{0: int, 1: int}, anchor: array{0: int, 1: int}, popupAnchor: array{0: int, 1: int}}>,
      * } $data
      */
     $data = array_merge([
@@ -22,7 +24,14 @@
         'lngInputId' => 'form.lng',
         'centerLatInputId' => 'form.map_center_lat',
         'centerLngInputId' => 'form.map_center_lng',
+        'variantInputId' => 'form.structure_pin_variant',
+        'pinIcons' => [],
     ], $getViewData());
+
+    // CLA-937 (E1b): the draggable marker is the LightAtlas pole of the selected structure type, anchored at
+    // the pole's foot = the real point. «generic» is the fallback pole and always exists.
+    $pinIcons = $data['pinIcons'];
+    $pinIcons['generic'] ??= \Modules\FieldOps\Support\LightAtlasPinDrawings::icon('pole', null);
 @endphp
 
     @assets
@@ -242,6 +251,8 @@
         defaultLng: @js($data['defaultLng']),
         defaultZoom: @js($data['defaultZoom']),
         terrainLabel: @js($data['terrainLabel']),
+        variantInputId: @js($data['variantInputId']),
+        pinIcons: @js($pinIcons),
         storageNonce: @js($data['storageNonce']),
     })"
     x-init="init()"
@@ -314,6 +325,8 @@
                 lngInput: null,
                 centerLatInput: null,
                 centerLngInput: null,
+                variantInput: null,
+                currentVariant: null,
                 coordsLabel: '',
                 terrainLabel: config.terrainLabel,
                 currentPinCoords: null,
@@ -336,6 +349,7 @@
                     this.lngInput = document.getElementById(this.config.lngInputId);
                     this.centerLatInput = document.getElementById(this.config.centerLatInputId);
                     this.centerLngInput = document.getElementById(this.config.centerLngInputId);
+                    this.variantInput = document.getElementById(this.config.variantInputId);
 
                     await window.fieldopsLoadLeaflet();
 
@@ -360,12 +374,7 @@
 
                     this.marker = L.marker([initial.lat, initial.lng], {
                         draggable: true,
-                        icon: L.divIcon({
-                            className: '',
-                            html: '<div class="fieldops-structure-location-picker__pin"></div>',
-                            iconSize: [24, 24],
-                            iconAnchor: [12, 24],
-                        }),
+                        icon: this.buildMarkerIcon(L, this.readVariant()),
                     }).addTo(this.map);
 
                     this.map.setView([initial.lat, initial.lng], Number(this.config.defaultZoom || 16));
@@ -376,6 +385,7 @@
                     this.marker.on('dragend', () => this.persistCoords(this.marker.getLatLng().lat, this.marker.getLatLng().lng));
                     this.map.on('click', (event) => this.persistCoords(event.latlng.lat, event.latlng.lng));
 
+                    this.currentVariant = this.resolveVariantKey(this.readVariant());
                     this.syncFromLatLng(initial, false, false);
                     this.bindStateObservers();
                     this.bindLivewireCommitListener();
@@ -433,7 +443,7 @@
                         this.syncExternalState(false);
                     };
 
-                    [this.centerLatInput, this.centerLngInput].forEach((input) => {
+                    [this.centerLatInput, this.centerLngInput, this.variantInput].forEach((input) => {
                         if (! input) {
                             return;
                         }
@@ -592,7 +602,43 @@
                     return Number.isFinite(parsed) ? parsed : Number.parseFloat(fallback);
                 },
 
+                readVariant() {
+                    return String(this.variantInput?.value ?? '').trim() || 'generic';
+                },
+
+                resolveVariantKey(variant) {
+                    return (this.config.pinIcons || {})[variant] ? variant : 'generic';
+                },
+
+                buildMarkerIcon(L, variant) {
+                    const icons = this.config.pinIcons || {};
+                    const pin = icons[this.resolveVariantKey(variant)] ?? Object.values(icons)[0];
+
+                    return L.icon({
+                        iconUrl: pin.url,
+                        iconSize: pin.size,
+                        iconAnchor: pin.anchor,
+                        popupAnchor: pin.popupAnchor,
+                    });
+                },
+
+                syncMarkerVariant() {
+                    const variant = this.resolveVariantKey(this.readVariant());
+
+                    if (variant === this.currentVariant) {
+                        return;
+                    }
+
+                    this.currentVariant = variant;
+
+                    if (this.marker && window.L) {
+                        this.marker.setIcon(this.buildMarkerIcon(window.L, variant));
+                    }
+                },
+
                 syncExternalState(force = false) {
+                    this.syncMarkerVariant();
+
                     const persisted = this.readPersistedCoords();
                     const livePin = this.readPinCoords();
 
