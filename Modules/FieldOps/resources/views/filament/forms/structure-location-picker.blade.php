@@ -2,6 +2,7 @@
     /**
      * @var array{
      *     terrainLabel?: ?string,
+     *     storageNonce?: ?string,
      *     defaultLat: float|int|string,
      *     defaultLng: float|int|string,
      *     defaultZoom: int,
@@ -13,6 +14,7 @@
      */
     $data = array_merge([
         'terrainLabel' => null,
+        'storageNonce' => null,
         'defaultLat' => config('fieldops.default_map.lat'),
         'defaultLng' => config('fieldops.default_map.lng'),
         'defaultZoom' => config('fieldops.default_map.zoom'),
@@ -240,6 +242,7 @@
         defaultLng: @js($data['defaultLng']),
         defaultZoom: @js($data['defaultZoom']),
         terrainLabel: @js($data['terrainLabel']),
+        storageNonce: @js($data['storageNonce']),
     })"
     x-init="init()"
 >
@@ -318,8 +321,14 @@
                 lastCenterKey: null,
                 statePoller: null,
                 locationRestoredHandler: null,
+                locationClearHandler: null,
                 livewireCommitHandler: null,
+                stateInputHandler: null,
+                // True while syncFromLatLng() dispatches input/change on the fields: the centre-field
+                // listener must not treat its own events as an external change (stack overflow).
+                dispatchingStateEvents: false,
                 storageKey: null,
+                destroyed: false,
 
                 async init() {
                     this.storageKey = this.buildStorageKey();
@@ -330,7 +339,7 @@
 
                     await window.fieldopsLoadLeaflet();
 
-                    if (! this.$refs.map || this.$refs.map.dataset.fieldopsInitialized === '1') {
+                    if (this.destroyed || ! this.$refs.map || this.$refs.map.dataset.fieldopsInitialized === '1') {
                         return;
                     }
 
@@ -362,6 +371,10 @@
                     this.map.setView([initial.lat, initial.lng], Number(this.config.defaultZoom || 16));
                     this.marker.on('dragend', () => this.syncFromLatLng(this.marker.getLatLng(), false, true));
                     this.map.on('click', (event) => this.syncFromLatLng(event.latlng, true, true));
+                    // Only a deliberate user action (drag end, click) or a server `restored` event
+                    // is remembered; the generic sync (poller, Livewire commits) never writes storage.
+                    this.marker.on('dragend', () => this.persistCoords(this.marker.getLatLng().lat, this.marker.getLatLng().lng));
+                    this.map.on('click', (event) => this.persistCoords(event.latlng.lat, event.latlng.lng));
 
                     this.syncFromLatLng(initial, false, false);
                     this.bindStateObservers();
@@ -372,16 +385,61 @@
                     setTimeout(() => this.map.invalidateSize(), 0);
                 },
 
+                destroy() {
+                    this.destroyed = true;
+
+                    if (this.statePoller) {
+                        window.clearInterval(this.statePoller);
+                        this.statePoller = null;
+                    }
+
+                    [this.centerLatInput, this.centerLngInput].forEach((input) => {
+                        if (! input || ! this.stateInputHandler) {
+                            return;
+                        }
+
+                        input.removeEventListener('input', this.stateInputHandler);
+                        input.removeEventListener('change', this.stateInputHandler);
+                    });
+
+                    if (this.locationRestoredHandler) {
+                        window.removeEventListener('fieldops-structure-location-restored', this.locationRestoredHandler);
+                        this.locationRestoredHandler = null;
+                    }
+
+                    if (this.locationClearHandler) {
+                        window.removeEventListener('fieldops-structure-location-clear', this.locationClearHandler);
+                        this.locationClearHandler = null;
+                    }
+
+                    if (this.livewireCommitHandler) {
+                        window.removeEventListener('fieldops-structure-location-commit', this.livewireCommitHandler);
+                        this.livewireCommitHandler = null;
+                    }
+
+                    if (this.map) {
+                        this.map.remove();
+                        this.map = null;
+                        this.marker = null;
+                    }
+                },
+
                 bindStateObservers() {
-                    const handler = () => this.syncExternalState(false);
+                    this.stateInputHandler = () => {
+                        if (this.dispatchingStateEvents) {
+                            return;
+                        }
+
+                        this.syncExternalState(false);
+                    };
 
                     [this.centerLatInput, this.centerLngInput].forEach((input) => {
                         if (! input) {
                             return;
                         }
 
-                        input.addEventListener('input', handler);
-                        input.addEventListener('change', handler);
+                        input.addEventListener('input', this.stateInputHandler);
+                        input.addEventListener('change', this.stateInputHandler);
                     });
 
                     this.statePoller = window.setInterval(() => this.syncExternalState(false), 350);
@@ -407,13 +465,16 @@
                     };
 
                     window.addEventListener('fieldops-structure-location-restored', this.locationRestoredHandler);
-                    window.addEventListener('fieldops-structure-location-clear', () => {
+
+                    this.locationClearHandler = () => {
                         try {
                             window.sessionStorage.removeItem(this.storageKey);
                         } catch (error) {
                             // Ignore storage failures.
                         }
-                    }, { once: false });
+                    };
+
+                    window.addEventListener('fieldops-structure-location-clear', this.locationClearHandler);
                 },
 
                 bindLivewireCommitListener() {
@@ -426,8 +487,15 @@
                 },
 
                 buildStorageKey() {
+                    // Unique per page load (server nonce, Livewire component id as fallback), so a
+                    // later create page for the same URL never restores the previous pole's position.
+                    const nonce = this.config.storageNonce
+                        || this.$wire?.$id
+                        || Math.random().toString(36).slice(2);
+
                     return [
                         'fieldops-structure-location',
+                        nonce,
                         window.location.pathname,
                         window.location.search,
                     ].join(':');
@@ -529,8 +597,9 @@
                     const livePin = this.readPinCoords();
 
                     if (persisted && this.needsPersistedCoords(livePin, persisted)) {
-                        this.syncFromLatLng(persisted, true, true);
+                        // Remember the key BEFORE syncFromLatLng() dispatches events that call back in here.
                         this.lastCenterKey = `${persisted.lat.toFixed(6)},${persisted.lng.toFixed(6)}`;
+                        this.syncFromLatLng(persisted, true, true);
                         return;
                     }
 
@@ -538,8 +607,9 @@
                     const centerKey = `${center.lat.toFixed(6)},${center.lng.toFixed(6)}`;
 
                     if (force || centerKey !== this.lastCenterKey) {
-                        this.syncFromLatLng(center, true, true);
+                        // Remember the key BEFORE syncFromLatLng() dispatches events that call back in here.
                         this.lastCenterKey = centerKey;
+                        this.syncFromLatLng(center, true, true);
                     }
                 },
 
@@ -558,34 +628,39 @@
 
                     this.currentPinCoords = { lat: parsedLat, lng: parsedLng };
                     this.coordsLabel = `${lat}, ${lng}`;
-                    this.persistCoords(parsedLat, parsedLng);
 
-                    if (this.latInput) {
-                        this.latInput.value = lat;
-                        this.latInput.dispatchEvent(new Event('input', { bubbles: true }));
-                        this.latInput.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
+                    this.dispatchingStateEvents = true;
 
-                    if (this.lngInput) {
-                        this.lngInput.value = lng;
-                        this.lngInput.dispatchEvent(new Event('input', { bubbles: true }));
-                        this.lngInput.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
-
-                    if (syncCenterFields) {
-                        if (this.centerLatInput) {
-                            this.centerLatInput.value = lat;
-                            this.centerLatInput.dispatchEvent(new Event('input', { bubbles: true }));
-                            this.centerLatInput.dispatchEvent(new Event('change', { bubbles: true }));
+                    try {
+                        if (this.latInput) {
+                            this.latInput.value = lat;
+                            this.latInput.dispatchEvent(new Event('input', { bubbles: true }));
+                            this.latInput.dispatchEvent(new Event('change', { bubbles: true }));
                         }
 
-                        if (this.centerLngInput) {
-                            this.centerLngInput.value = lng;
-                            this.centerLngInput.dispatchEvent(new Event('input', { bubbles: true }));
-                            this.centerLngInput.dispatchEvent(new Event('change', { bubbles: true }));
+                        if (this.lngInput) {
+                            this.lngInput.value = lng;
+                            this.lngInput.dispatchEvent(new Event('input', { bubbles: true }));
+                            this.lngInput.dispatchEvent(new Event('change', { bubbles: true }));
                         }
 
-                        this.currentCenterCoords = { lat: parsedLat, lng: parsedLng };
+                        if (syncCenterFields) {
+                            if (this.centerLatInput) {
+                                this.centerLatInput.value = lat;
+                                this.centerLatInput.dispatchEvent(new Event('input', { bubbles: true }));
+                                this.centerLatInput.dispatchEvent(new Event('change', { bubbles: true }));
+                            }
+
+                            if (this.centerLngInput) {
+                                this.centerLngInput.value = lng;
+                                this.centerLngInput.dispatchEvent(new Event('input', { bubbles: true }));
+                                this.centerLngInput.dispatchEvent(new Event('change', { bubbles: true }));
+                            }
+
+                            this.currentCenterCoords = { lat: parsedLat, lng: parsedLng };
+                        }
+                    } finally {
+                        this.dispatchingStateEvents = false;
                     }
 
                     if (! this.map || ! this.marker) {

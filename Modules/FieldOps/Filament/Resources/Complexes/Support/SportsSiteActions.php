@@ -22,6 +22,11 @@ use Modules\FieldOps\Services\ComplexSportsFacilityService;
  * CLA-912 adds the two «confirm» bulk actions of the «To review» tab: «Sports site» and «Not a sports site». They
  * record the manual decision through the same service (who and when), which takes the site out of «To review»; the
  * second one hides it and warns with the same impact text as hiding. They only act on sites that are in «To review».
+ *
+ * CLA-933: in the «To review» tab those two are the ONLY actions, in bulk and on the row (they used to sit next to
+ * «Hide in LightAtlas», which does the same as «Not a sports site»). So there «Hide / Show in LightAtlas» (bulk), the
+ * restore bulk action and the click on the «Sports site» column are off; the row gets the two confirm actions as icon
+ * buttons. Every other tab keeps what it had.
  */
 final class SportsSiteActions
 {
@@ -34,6 +39,10 @@ final class SportsSiteActions
     public const CONFIRM_SPORTS_BULK = 'confirmSportsSite';
 
     public const CONFIRM_NOT_SPORTS_BULK = 'confirmNotSportsSite';
+
+    public const CONFIRM_SPORTS_ROW = 'confirmSportsSiteRow';
+
+    public const CONFIRM_NOT_SPORTS_ROW = 'confirmNotSportsSiteRow';
 
     public static function toggle(): Action
     {
@@ -50,7 +59,9 @@ final class SportsSiteActions
                 : __('fieldops::resource.complexes.actions.show'))
             ->icon(fn (?Complex $record): string => $hiding($record) ? 'heroicon-o-eye-slash' : 'heroicon-o-eye')
             ->color(fn (?Complex $record): string => $hiding($record) ? 'warning' : 'success')
-            ->visible(fn (?Complex $record): bool => ComplexResource::canAccess() && ! $record?->trashed())
+            ->visible(fn (?Complex $record, \Livewire\Component $livewire): bool => ComplexResource::canAccess()
+                && ! $record?->trashed()
+                && ! self::isToReviewTab($livewire))
             // Only hiding a site that holds something asks first; showing it again never does. A modal heading or
             // description opens the dialog by itself, so it is hidden explicitly when there is nothing to warn about.
             ->modalHidden(fn (?Complex $record): bool => ! ($hiding($record) && ! $impactOf($record)->isEmpty()))
@@ -74,7 +85,7 @@ final class SportsSiteActions
             ->label(__('fieldops::resource.complexes.actions.hide'))
             ->icon('heroicon-o-eye-slash')
             ->color('warning')
-            ->visible(fn (): bool => ComplexResource::canAccess())
+            ->visible(fn (\Livewire\Component $livewire): bool => ComplexResource::canAccess() && ! self::isToReviewTab($livewire))
             ->accessSelectedRecords()
             ->requiresConfirmation()
             ->modalHeading(__('fieldops::resource.complexes.sports_site.hide_heading'))
@@ -95,7 +106,7 @@ final class SportsSiteActions
             ->label(__('fieldops::resource.complexes.actions.show'))
             ->icon('heroicon-o-eye')
             ->color('success')
-            ->visible(fn (): bool => ComplexResource::canAccess())
+            ->visible(fn (\Livewire\Component $livewire): bool => ComplexResource::canAccess() && ! self::isToReviewTab($livewire))
             ->accessSelectedRecords()
             ->action(fn (Collection $records) => self::applyBulk($records, hide: false))
             ->deselectRecordsAfterCompletion();
@@ -136,9 +147,54 @@ final class SportsSiteActions
             ->deselectRecordsAfterCompletion();
     }
 
+    /** «To review» tab: the row version of «Sports site» (icon button; the label is its tooltip). */
+    public static function confirmSportsRow(): Action
+    {
+        $label = __('fieldops::resource.complexes.actions.confirm_sports');
+
+        return Action::make(self::CONFIRM_SPORTS_ROW)
+            ->label($label)
+            ->tooltip($label)
+            ->icon('heroicon-o-check-circle')
+            ->color('success')
+            ->iconButton()
+            ->visible(fn (Complex $record, \Livewire\Component $livewire): bool => self::inToReviewTab($livewire) && $record->isToReview())
+            ->action(fn (Complex $record) => self::applyConfirm(collect([$record]), sports: true));
+    }
+
+    /** «To review» tab: the row version of «Not a sports site»; it warns first with the impact text of hiding. */
+    public static function confirmNotSportsRow(): Action
+    {
+        $label = __('fieldops::resource.complexes.actions.confirm_not_sports');
+
+        return Action::make(self::CONFIRM_NOT_SPORTS_ROW)
+            ->label($label)
+            ->tooltip($label)
+            ->icon('heroicon-o-eye-slash')
+            ->color('warning')
+            ->iconButton()
+            ->visible(fn (Complex $record, \Livewire\Component $livewire): bool => self::inToReviewTab($livewire) && $record->isToReview())
+            ->requiresConfirmation()
+            ->modalHeading(__('fieldops::resource.complexes.sports_site.confirm_not_sports_heading'))
+            ->modalDescription(function (Complex $record): string {
+                $ids = self::idsToConfirm(collect([$record]));
+
+                return SportsSiteImpact::for($ids)->describe()
+                    ?? trans_choice('fieldops::resource.complexes.sports_site.hide_plain', count($ids), ['count' => count($ids)]);
+            })
+            ->modalSubmitActionLabel($label)
+            ->action(fn (Complex $record) => self::applyConfirm(collect([$record]), sports: false));
+    }
+
+    /** True on the list page while its «To review» tab is open (no access check: see inToReviewTab()). */
+    public static function isToReviewTab(\Livewire\Component $livewire): bool
+    {
+        return $livewire instanceof ListComplexes && $livewire->activeTab === ListComplexes::TAB_TO_REVIEW;
+    }
+
     private static function inToReviewTab(\Livewire\Component $livewire): bool
     {
-        return ComplexResource::canAccess() && ($livewire->activeTab ?? null) === ListComplexes::TAB_TO_REVIEW;
+        return ComplexResource::canAccess() && self::isToReviewTab($livewire);
     }
 
     /**

@@ -52,6 +52,9 @@ class ComplexResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    /** Minimum width of the «Why review» column of the «To review» tab (CLA-933). */
+    private const REVIEW_REASON_MIN_WIDTH = '18rem';
+
     public static function canAccess(): bool
     {
         return auth()->user()?->hasAnyRole(['super_admin', 'admin']) ?? false;
@@ -414,18 +417,24 @@ class ComplexResource extends Resource
                             ->where('fo_complexes.name', 'like', $like)
                             ->orWhereHas('client', fn (Builder $client) => $client->where('name', 'like', $like)));
                     })
+                    // CLA-933: long names and cities wrap instead of widening the table past its room.
+                    ->wrap()
                     ->sortable(),
                 // CLA-912: why the site is in «To review» (group C or E of the ERP signals). Only that tab shows it.
+                // CLA-933: it gets a minimum width (a sentence took 5–6 lines); the tab hides «Equipment» to make room.
                 TextColumn::make('sports_facility_review_reason')
                     ->label(__('fieldops::resource.complexes.fields.review_reason'))
                     ->state(fn (Complex $record): ?string => $record->isToReview() ? $record->sports_facility_review_reason : null)
                     ->formatStateUsing(fn (?string $state): ?string => SportsReviewReason::label($state))
                     ->placeholder('—')
                     ->wrap()
-                    ->visible(fn (\Livewire\Component $livewire): bool => ($livewire->activeTab ?? null) === ListComplexes::TAB_TO_REVIEW),
+                    ->extraHeaderAttributes(['style' => 'min-width: '.self::REVIEW_REASON_MIN_WIDTH])
+                    ->extraCellAttributes(['style' => 'min-width: '.self::REVIEW_REASON_MIN_WIDTH])
+                    ->visible(fn (\Livewire\Component $livewire): bool => SportsSiteActions::isToReviewTab($livewire)),
                 TextColumn::make('city')
                     ->label(__('fieldops::resource.complexes.fields.city'))
                     ->placeholder('—')
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('location_state')
@@ -454,6 +463,9 @@ class ComplexResource extends Resource
                         ['count' => $count],
                     ))
                     ->placeholder(__('fieldops::resource.complexes.equipment.none'))
+                    // CLA-933: the badges wrap under each other when the room is short, and «To review» leaves the column out.
+                    ->wrap()
+                    ->visible(fn (\Livewire\Component $livewire): bool => ! SportsSiteActions::isToReviewTab($livewire))
                     ->sortable(query: fn (Builder $query, string $direction): Builder => $query
                         ->orderByRaw(ComplexListQuery::equipmentSql().' '.($direction === 'desc' ? 'desc' : 'asc'))),
                 TextColumn::make('open_requests_count')
@@ -468,6 +480,8 @@ class ComplexResource extends Resource
                     ->boolean()
                     ->sortable()
                     // Click = the same action as the row/page button; it asks first only when hiding a site that holds something.
+                    // CLA-933: not in «To review», where the row has «Sports site» / «Not a sports site» instead.
+                    ->disabledClick(fn (\Livewire\Component $livewire): bool => SportsSiteActions::isToReviewTab($livewire))
                     ->action(SportsSiteActions::toggle()),
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -509,11 +523,19 @@ class ComplexResource extends Resource
                         blank: fn (Builder $query) => $query,
                     ),
             ])
+            // CLA-933: icon buttons (the label is the tooltip). With the words «Open» / «Edit» the row was wider than the
+            // room at 1440 px with the menu open and both were cut off.
             ->recordActions([
-                ViewAction::make()->label(__('fieldops::resource.complexes.actions.open')),
-                EditAction::make(),
+                ViewAction::make()->label(__('fieldops::resource.complexes.actions.open'))->iconButton()
+                    ->tooltip(fn (Action $action): ?string => $action->getLabel()),
+                EditAction::make()->iconButton()
+                    ->tooltip(fn (Action $action): ?string => $action->getLabel()),
                 // Only for a site deleted before: S14 (8) removes the delete actions, not the way back.
-                RestoreAction::make(),
+                RestoreAction::make()->iconButton()
+                    ->tooltip(fn (Action $action): ?string => $action->getLabel()),
+                // «To review» tab only: the two decisions (the same as the bulk ones).
+                SportsSiteActions::confirmSportsRow(),
+                SportsSiteActions::confirmNotSportsRow(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -521,7 +543,9 @@ class ComplexResource extends Resource
                     SportsSiteActions::confirmNotSportsBulk(),
                     SportsSiteActions::hideBulk(),
                     SportsSiteActions::showBulk(),
-                    RestoreBulkAction::make(),
+                    // CLA-933: «To review» never lists a deleted site, so it keeps only the two confirm actions.
+                    RestoreBulkAction::make()
+                        ->visible(fn (\Livewire\Component $livewire): bool => ! SportsSiteActions::isToReviewTab($livewire)),
                 ]),
             ]);
     }
