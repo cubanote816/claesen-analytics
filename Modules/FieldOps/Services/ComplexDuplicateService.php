@@ -20,7 +20,8 @@ use Modules\FieldOps\Support\AddressText;
  * unmarking restores everything as it was. Nothing is moved, merged or deleted, the CAFCA sync never writes these
  * columns and the API cannot. Marking is allowed across different clients.
  *
- * Rules (every refusal is a ValidationException on `duplicate_of_complex_id`, nothing is written):
+ * Rules (every refusal is a ValidationException on `duplicate_of_complex_id`, nothing is written; the messages are lang
+ * keys `fieldops::resource.complexes.duplicates.errors.*` in en/nl/fr/de, CLA-938 R2):
  *  - a complex cannot be its own duplicate;
  *  - neither complex may be soft-deleted;
  *  - no chains, no cycles: the kept complex cannot itself be a duplicate, and a complex that others are marked as
@@ -54,7 +55,7 @@ class ComplexDuplicateService
     {
         DB::transaction(function () use ($duplicate, $kept, $by): void {
             if ($duplicate->getKey() === $kept->getKey()) {
-                $this->refuse('A site cannot be marked as a duplicate of itself.');
+                $this->refuse('itself');
             }
 
             // Lock both rows and judge the state as it is now, not the one the caller loaded.
@@ -69,7 +70,7 @@ class ComplexDuplicateService
             $stay = $rows->get($kept->getKey());
 
             if ($dup === null || $stay === null || $dup->trashed() || $stay->trashed()) {
-                $this->refuse('A deleted site cannot be marked as a duplicate or kept as the main site.');
+                $this->refuse('deleted');
             }
 
             if ($dup->duplicate_of_complex_id === $stay->getKey()) {
@@ -77,19 +78,16 @@ class ComplexDuplicateService
             }
 
             if ($stay->duplicate_of_complex_id !== null) {
-                $this->refuse('The site that stays is already a duplicate of another site. Unmark it first, or choose the main site instead.');
+                $this->refuse('kept_is_duplicate');
             }
 
             if (Complex::query()->where('duplicate_of_complex_id', $dup->getKey())->exists()) {
-                $this->refuse('Other sites are marked as duplicates of this site. Unmark them first, or choose another site to stay.');
+                $this->refuse('has_duplicates');
             }
 
             $equipment = $this->equipmentTotals([$dup->getKey(), $stay->getKey()]);
             if ($equipment[$dup->getKey()] > 0 && $equipment[$stay->getKey()] > 0) {
-                $this->refuse(
-                    'Both sites have equipment (fields, poles or electrical boards). Choose which site stays and move or remove '
-                    .'the equipment of the other one first; nothing is moved or deleted automatically.'
-                );
+$this->refuse('both_have_equipment');
             }
 
             $now = now();
@@ -207,8 +205,11 @@ class ComplexDuplicateService
         return $totals;
     }
 
-    private function refuse(string $message): never
+    /**
+     * @param  string  $error  key under `fieldops::resource.complexes.duplicates.errors` (the text is in the language of the person)
+     */
+    private function refuse(string $error): never
     {
-        throw ValidationException::withMessages([self::ERROR_KEY => $message]);
+        throw ValidationException::withMessages([self::ERROR_KEY => __("fieldops::resource.complexes.duplicates.errors.{$error}")]);
     }
 }

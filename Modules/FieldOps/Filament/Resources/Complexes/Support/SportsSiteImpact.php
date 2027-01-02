@@ -13,7 +13,7 @@ use Modules\FieldOps\Services\ComplexSportsFacilityService;
 final class SportsSiteImpact
 {
     /** impactFor() key => language key under fieldops::resource.complexes.sports_site.counts */
-    private const COUNTS = [
+    public const COUNTS = [
         'terrains' => 'fields',
         'structures' => 'poles',
         'electrical_boards' => 'electrical_boards',
