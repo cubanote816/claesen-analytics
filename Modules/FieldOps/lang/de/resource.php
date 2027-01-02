@@ -1,7 +1,24 @@
 <?php
 
 return [
-    'nav_group' => 'Außendienst',
+    'nav_group' => 'LightAtlas',
+
+    'map_panel' => [
+        'eyebrow' => 'LightAtlas-Karte',
+        'rail_title' => 'Objekte auf der Karte',
+        'rail_subtitle' => 'Alles, was zu diesem Datensatz gehört, auch Einträge ohne Koordinaten.',
+        'no_location' => 'Noch keine Position',
+        'state_pinned' => 'Verortet',
+        'state_unmapped' => 'Zu verorten',
+        'empty_title' => 'Noch keine Koordinaten verfügbar',
+        'empty_description' => 'Fügen Sie diesem Datensatz oder einem verknüpften Datensatz Koordinaten hinzu, um die Karte anzuzeigen.',
+        'types' => [
+            'complex' => 'Anlage',
+            'terrain' => 'Platz',
+            'structure' => 'Mast',
+            'electrical-board' => 'Schaltschrank',
+        ],
+    ],
 
     'clients' => [
         'navigation' => 'Kunden',
@@ -23,6 +40,16 @@ return [
     ],
 
     'complexes' => [
+        'map' => [
+            'title' => 'Position der Anlage anpassen',
+            'description' => 'Klicken Sie auf die Karte oder ziehen Sie die Markierung, um die Koordinaten der Anlage zu aktualisieren.',
+            'starting_from' => 'Ausgangspunkt',
+            'default_center' => 'Ausgangspunkt ist die Standardmitte der Karte.',
+            'footer_sync' => 'Die Koordinaten bleiben automatisch synchron.',
+            'footer_move' => 'Prüfen Sie die Markierung vor dem Speichern.',
+            'panel_subtitle' => 'Kartenübersicht dieser Anlage, ihrer Plätze und Schaltschränke.',
+            'panel_empty_description' => 'Für diese Anlage, ihre Plätze oder Schaltschränke liegen noch keine Koordinaten vor.',
+        ],
         'navigation' => 'Anlagen',
         'model_label' => 'Anlage',
         'plural_label' => 'Anlagen',
@@ -125,6 +152,18 @@ return [
     ],
 
     'terrains' => [
+        'map' => [
+            'section_label' => 'Standort',
+            'title' => 'Markierung des Platzes anpassen',
+            'description' => 'Klicken Sie auf die Karte oder ziehen Sie die Markierung, um die genauen Koordinaten des Platzes festzulegen.',
+            'starting_from' => 'Ausgangspunkt',
+            'default_center' => 'Ausgangspunkt ist die Standardmitte der Karte.',
+            'footer_sync' => 'Breiten- und Längengrad bleiben automatisch synchron.',
+            'footer_move' => 'Prüfen Sie die Markierung vor dem Speichern.',
+            'panel_title' => 'Kartenübersicht',
+            'panel_subtitle' => 'Kartenübersicht dieses Platzes, seiner Masten und Schaltschränke.',
+            'panel_empty_description' => 'Für diesen Platz, seine Masten oder Schaltschränke liegen noch keine Koordinaten vor.',
+        ],
         'navigation' => 'Spielfelder',
         'model_label' => 'Spielfeld',
         'plural_label' => 'Spielfelder',
@@ -165,6 +204,18 @@ return [
     ],
 
     'structures' => [
+        'map' => [
+            'section_label' => 'Standort',
+            'title' => 'Markierung des Masts anpassen',
+            'description' => 'Klicken Sie auf die Karte oder ziehen Sie die Markierung, um die genauen Koordinaten des Masts festzulegen.',
+            'starting_from' => 'Ausgangspunkt',
+            'default_center' => 'Ausgangspunkt ist die Standardmitte der Karte.',
+            'footer_sync' => 'Die Koordinaten bleiben automatisch synchron.',
+            'footer_move' => 'Prüfen Sie die Markierung vor dem Speichern.',
+            'panel_title' => 'Kartenübersicht',
+            'panel_subtitle' => 'Kartenübersicht dieses Masts, seiner Plätze und Schaltschränke.',
+            'panel_empty_description' => 'Fügen Sie diesem Mast oder einem verknüpften Datensatz Koordinaten hinzu, um die Karte anzuzeigen.',
+        ],
         'navigation' => 'Strukturen',
         'model_label' => 'Struktur',
         'plural_label' => 'Strukturen',
@@ -450,6 +501,8 @@ return [
             'default_center' => 'Ausgangspunkt ist die Standardmitte des Standorts.',
             'footer_sync' => 'Breiten- und Längengrad bleiben automatisch synchron.',
             'footer_move' => 'Verschieben Sie die Markierung vor dem Speichern.',
+            'panel_subtitle' => 'Kartenübersicht dieses Schaltschranks und der Orte, an denen er verwendet wird.',
+            'panel_empty_description' => 'Fügen Sie diesem Schaltschrank oder einem Ort, an dem er verwendet wird, Koordinaten hinzu, um die Karte anzuzeigen.',
         ],
         'fields' => [
             'electrical_board_type' => 'Schaltschranktyp',
@@ -530,7 +583,7 @@ return [
         ],
         'sections' => [
             'context' => 'Ausrüstungskontext',
-            'context_copy' => 'Ausrüstung, Kunde, Standort und physische Position stammen aus FieldOps und können hier nicht neu zugewiesen werden.',
+            'context_copy' => 'Ausrüstung, Kunde, Standort und physische Position stammen aus dem Datensatz der Ausrüstung und können hier nicht neu zugewiesen werden.',
             'planning' => 'Planung und Zuweisung',
             'review' => 'Prüfung des Einsatzberichts',
             'review_copy' => 'Korrigieren oder ergänzen Sie die Angaben des Technikers, bevor Sie diesen Arbeitsauftrag freigeben und abschließen.',
@@ -629,8 +682,8 @@ return [
             'invalid_equipment' => 'Für diesen Ausrüstungstyp können keine Wartungsarbeitsaufträge erstellt werden.',
             'terrain_archived' => 'Dieses Spielfeld ist archiviert und kann keine neuen Wartungsanfragen oder Wartungsarbeitsaufträge mehr erhalten.',
             'context_required' => 'Starten Sie die Wartungsplanung von einer Leuchte, einem Schaltschrank, einer Struktur oder einem Spielfeld aus.',
-            'missing_client' => 'Diese Ausrüstung ist keinem Kundenstandort zugeordnet. Korrigieren Sie die FieldOps-Topologie, bevor Sie eine Wartung planen.',
-            'multiple_clients' => 'Diese Ausrüstung ist mit mehr als einem Kunden verbunden. Korrigieren Sie die FieldOps-Topologie, bevor Sie eine Wartung planen.',
+            'missing_client' => 'Diese Ausrüstung ist keinem Kundenstandort zugeordnet. Korrigieren Sie zuerst die Zuordnung zur Anlage, bevor Sie eine Wartung planen.',
+            'multiple_clients' => 'Diese Ausrüstung ist mit mehr als einem Kunden verbunden. Korrigieren Sie zuerst die Zuordnung zur Anlage, bevor Sie eine Wartung planen.',
             'cannot_start' => 'Nur geplante oder zugewiesene Arbeiten können gestartet werden.',
             'cannot_submit' => 'Nur laufende Arbeiten können vor Ort eingereicht werden.',
             'completion_before_start' => 'Der Abschlusszeitpunkt darf nicht vor dem Beginn der Arbeiten vor Ort liegen.',

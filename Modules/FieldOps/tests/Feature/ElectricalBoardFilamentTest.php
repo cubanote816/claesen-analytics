@@ -61,9 +61,9 @@ class ElectricalBoardFilamentTest extends TestCase
         $this->get("/electrical-boards/{$board->id}")
             ->assertOk()
             ->assertSee('data-fieldops-map-panel', false)
-            ->assertSee('Desktop location map')
-            ->assertSee('Unmapped')
-            ->assertSee('No coordinates yet');
+            ->assertSee(__('fieldops::resource.electrical_boards.map.panel_subtitle'))
+            ->assertSee(__('fieldops::resource.map_panel.state_unmapped'))
+            ->assertSee(__('fieldops::resource.map_panel.no_location'));
         $this->get("/electrical-boards/{$board->id}/edit")->assertOk();
     }
 

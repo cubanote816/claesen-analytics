@@ -381,9 +381,9 @@ class ComplexResource extends Resource
 
         return [
             'title' => __('fieldops::resource.complexes.fields.map'),
-            'subtitle' => 'Desktop map overview for this complex and its related FieldOps assets.',
+            'subtitle' => __('fieldops::resource.complexes.map.panel_subtitle'),
             'emptyTitle' => __('fieldops::resource.complexes.no_coordinates'),
-            'emptyDescription' => 'No complex, terrain, or electrical board coordinates are available yet.',
+            'emptyDescription' => __('fieldops::resource.complexes.map.panel_empty_description'),
             'summary' => [
                 ['value' => $activeTerrains->count(), 'label' => __('fieldops::resource.terrains.plural_label')],
                 ['value' => $record->electricalBoards->count(), 'label' => __('fieldops::resource.electrical_boards.plural_label')],
