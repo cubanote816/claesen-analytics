@@ -15,6 +15,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Modules\FieldOps\Filament\Navigation\CatalogsNavigation;
 use Modules\FieldOps\Filament\Resources\Catalogs\LuminaireSubgroups\Pages\CreateLuminaireSubgroup;
 use Modules\FieldOps\Filament\Resources\Catalogs\LuminaireSubgroups\Pages\EditLuminaireSubgroup;
 use Modules\FieldOps\Filament\Resources\Catalogs\LuminaireSubgroups\Pages\ListLuminaireSubgroups;
@@ -26,7 +27,9 @@ class LuminaireSubgroupResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
-    protected static ?int $navigationSort = 13;
+    protected static ?int $navigationSort = 14;
+
+    protected static ?string $navigationParentItem = CatalogsNavigation::KEY;
 
     public static function canAccess(): bool
     {

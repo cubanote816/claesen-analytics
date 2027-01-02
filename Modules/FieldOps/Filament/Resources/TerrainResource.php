@@ -317,10 +317,10 @@ class TerrainResource extends Resource
             ->all();
 
         return [
-            'title' => 'Map overview',
-            'subtitle' => 'Desktop map overview for this terrain, its structures, and its electrical boards.',
-            'emptyTitle' => 'No coordinates available yet',
-            'emptyDescription' => 'No terrain, structure, or electrical board coordinates are available yet.',
+            'title' => __('fieldops::resource.terrains.map.panel_title'),
+            'subtitle' => __('fieldops::resource.terrains.map.panel_subtitle'),
+            'emptyTitle' => __('fieldops::resource.map_panel.empty_title'),
+            'emptyDescription' => __('fieldops::resource.terrains.map.panel_empty_description'),
             'summary' => [
                 ['value' => $record->structures->count(), 'label' => __('fieldops::resource.structures.plural_label')],
                 ['value' => $record->electricalBoards->count(), 'label' => __('fieldops::resource.electrical_boards.plural_label')],

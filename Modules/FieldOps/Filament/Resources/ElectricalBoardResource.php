@@ -437,9 +437,9 @@ class ElectricalBoardResource extends Resource
 
         return [
             'title' => __('fieldops::resource.complexes.fields.map'),
-            'subtitle' => 'Desktop location map for this electrical board and related FieldOps assets.',
-            'emptyTitle' => 'No coordinates available yet',
-            'emptyDescription' => 'Add coordinates to this electrical board or one of its used-by records to show the map.',
+            'subtitle' => __('fieldops::resource.electrical_boards.map.panel_subtitle'),
+            'emptyTitle' => __('fieldops::resource.map_panel.empty_title'),
+            'emptyDescription' => __('fieldops::resource.electrical_boards.map.panel_empty_description'),
             'summary' => [
                 ['value' => 1, 'label' => __('fieldops::resource.electrical_boards.model_label')],
                 ['value' => $record->complexes->count() + $record->terrains->count() + $record->structures->count(), 'label' => __('fieldops::resource.electrical_boards.used_by_label')],

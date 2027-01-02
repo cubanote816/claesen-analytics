@@ -52,6 +52,8 @@ class TerrainsRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('id')
+            ->modelLabel(__('fieldops::resource.terrains.model_label'))
+            ->pluralModelLabel(__('fieldops::resource.terrains.plural_label'))
             ->columns([
                 TextColumn::make('name')
                     ->label(__('fieldops::resource.terrains.fields.name'))

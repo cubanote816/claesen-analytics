@@ -10,7 +10,7 @@ return [
         'analyse_intelligentie' => 'Analyse & Intelligenz',
         'safety_vca' => 'Sicherheit & VCA',
         'mailing' => 'Mailing',
-        'field_operations' => 'Feldeinsätze',
+        'field_operations' => 'LightAtlas',
         'guides_procedures' => 'Anleitungen & Verfahren',
         'magazijn' => 'Lager',
         'documentation' => 'Dokumentation',

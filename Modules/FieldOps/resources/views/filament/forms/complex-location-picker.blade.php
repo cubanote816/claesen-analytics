@@ -245,9 +245,9 @@
     <div class="fieldops-complex-location-picker__header">
         <div>
             <div class="fieldops-complex-location-picker__eyebrow">{{ __('fieldops::resource.complexes.fields.map') }}</div>
-            <div class="fieldops-complex-location-picker__title">Adjust the complex location</div>
+            <div class="fieldops-complex-location-picker__title">{{ __('fieldops::resource.complexes.map.title') }}</div>
             <div class="fieldops-complex-location-picker__description">
-                Click on the map or drag the pin to update the complex coordinates.
+                {{ __('fieldops::resource.complexes.map.description') }}
             </div>
         </div>
 
@@ -255,10 +255,10 @@
             <div class="fieldops-complex-location-picker__coords-pill" x-text="coordsLabel"></div>
             <div class="fieldops-complex-location-picker__hint">
                 <template x-if="complexLabel">
-                    <span>Starting from <span x-text="complexLabel"></span>.</span>
+                    <span>{{ __('fieldops::resource.complexes.map.starting_from') }} <span x-text="complexLabel"></span>.</span>
                 </template>
                 <template x-if="! complexLabel">
-                    <span>Starting from the default site center.</span>
+                    <span>{{ __('fieldops::resource.complexes.map.default_center') }}</span>
                 </template>
             </div>
         </div>
@@ -267,8 +267,8 @@
     <div x-ref="map" class="fieldops-complex-location-picker__map"></div>
 
     <div class="fieldops-complex-location-picker__footer">
-        <span>Coordinates stay synchronized automatically.</span>
-        <span>Move the pin before saving.</span>
+        <span>{{ __('fieldops::resource.complexes.map.footer_sync') }}</span>
+        <span>{{ __('fieldops::resource.complexes.map.footer_move') }}</span>
     </div>
 
     @script

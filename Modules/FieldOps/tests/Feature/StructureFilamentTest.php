@@ -74,11 +74,11 @@ class StructureFilamentTest extends TestCase
         $this->get("/structures/{$structure->id}")
             ->assertOk()
             ->assertSee('data-fieldops-map-panel', false)
-            ->assertSee('Map objects')
+            ->assertSee(__('fieldops::resource.map_panel.rail_title'))
             ->assertSee(__('fieldops::resource.terrains.actions.attach'))
             ->assertDontSee('Create terrain')
-            ->assertSee('Unmapped')
-            ->assertSee('No coordinates yet')
+            ->assertSee(__('fieldops::resource.map_panel.state_unmapped'))
+            ->assertSee(__('fieldops::resource.map_panel.no_location'))
             ->assertSee(ElectricalBoardResource::getUrl('view', [
                 'record' => $board,
                 'via_structure' => $structure->id,
@@ -103,7 +103,7 @@ class StructureFilamentTest extends TestCase
             ->assertOk()
             ->assertSee('fieldops-structure-location-picker', false)
             ->assertSee('fieldopsStructureLocationPicker', false)
-            ->assertSee('Adjust the structure pin')
+            ->assertSee(__('fieldops::resource.structures.map.title'))
             ->assertDontSee('Latitude')
             ->assertDontSee('Longitude');
 

@@ -2,6 +2,7 @@
 
 namespace Modules\FieldOps\Providers;
 
+use BladeUI\Icons\Factory as BladeIconsFactory;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -36,6 +37,21 @@ class FieldOpsServiceProvider extends ServiceProvider
         $this->registerCommands();
         $this->registerCommandSchedules();
         $this->registerPolicies();
+        $this->registerIcons();
+    }
+
+    /**
+     * CLA-935: icon set `fieldops` (resources/icons/*.svg), used as `fieldops-<file name>` wherever
+     * Filament takes an icon name, e.g. StructureResource's `fieldops-pole-conical`.
+     */
+    protected function registerIcons(): void
+    {
+        $this->callAfterResolving(BladeIconsFactory::class, function (BladeIconsFactory $factory): void {
+            $factory->add($this->nameLower, [
+                'path' => module_path($this->name, 'resources/icons'),
+                'prefix' => $this->nameLower,
+            ]);
+        });
     }
 
     protected function registerPolicies(): void
