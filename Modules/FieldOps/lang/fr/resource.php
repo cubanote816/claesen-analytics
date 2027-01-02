@@ -226,7 +226,8 @@ return [
         'fields' => [
             'code' => 'Code',
             'structure_type' => 'Type de mât',
-            'height' => 'Hauteur (cm)',
+            'height' => 'Hauteur (m)',
+            'height_short' => 'Hauteur',
             'lat' => 'Latitude',
             'lng' => 'Longitude',
             'info' => 'Informations',
@@ -260,6 +261,9 @@ return [
             'proximity_create_anyway' => 'Créer quand même',
             'proximity_within_radius' => 'Dans un rayon de :radius m',
             'proximity_attach_success' => 'Les terrains sélectionnés ont été associés à :label.',
+            'height_invalid' => 'Saisissez la hauteur en mètres, par exemple 18,5.',
+            'height_decimals' => 'La hauteur peut avoir au plus 2 décimales (par exemple 18,5 ou 18,55).',
+            'height_range' => 'La hauteur doit être comprise entre :min et :max mètres.',
         ],
     ],
 
