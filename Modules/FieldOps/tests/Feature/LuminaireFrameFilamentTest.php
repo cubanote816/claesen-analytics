@@ -135,7 +135,7 @@ class LuminaireFrameFilamentTest extends TestCase
 
         $this->withHeader('Accept-Language', 'nl-BE')->get("/luminaire-frames/{$frame->id}")
             ->assertOk()
-            ->assertSee('Frameoverzicht')
+            ->assertSee(trans('fieldops::resource.luminaire_frames.view.canvas_label', [], 'nl'))
             ->assertSee('Technische indeling')
             ->assertSee('Open onderhoudsmeldingen')
             ->assertSee('Laatst geverifieerd')

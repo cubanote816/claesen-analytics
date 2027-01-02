@@ -19,6 +19,7 @@ use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\FieldOps\Filament\Navigation\CatalogsNavigation;
 use Modules\FieldOps\Filament\Resources\Catalogs\FoMaintenanceTypes\Pages\CreateFoMaintenanceType;
 use Modules\FieldOps\Filament\Resources\Catalogs\FoMaintenanceTypes\Pages\EditFoMaintenanceType;
 use Modules\FieldOps\Filament\Resources\Catalogs\FoMaintenanceTypes\Pages\ListFoMaintenanceTypes;
@@ -31,6 +32,8 @@ class FoMaintenanceTypeResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWrenchScrewdriver;
 
     protected static ?int $navigationSort = 12;
+
+    protected static ?string $navigationParentItem = CatalogsNavigation::KEY;
 
     public static function canAccess(): bool
     {

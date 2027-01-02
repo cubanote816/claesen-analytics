@@ -1,7 +1,24 @@
 <?php
 
 return [
-    'nav_group' => 'Opérations de terrain',
+    'nav_group' => 'LightAtlas',
+
+    'map_panel' => [
+        'eyebrow' => 'Carte LightAtlas',
+        'rail_title' => 'Objets sur la carte',
+        'rail_subtitle' => 'Tout ce qui se rapporte à cet enregistrement, y compris les éléments sans coordonnées.',
+        'no_location' => 'Pas encore de position',
+        'state_pinned' => 'Localisé',
+        'state_unmapped' => 'À localiser',
+        'empty_title' => 'Aucune coordonnée disponible pour le moment',
+        'empty_description' => 'Ajoutez des coordonnées à cet enregistrement ou à l\'un de ses enregistrements liés pour afficher la carte.',
+        'types' => [
+            'complex' => 'Complexe',
+            'terrain' => 'Terrain',
+            'structure' => 'Mât',
+            'electrical-board' => 'Armoire électrique',
+        ],
+    ],
 
     'clients' => [
         'navigation' => 'Clients',
@@ -23,6 +40,16 @@ return [
     ],
 
     'complexes' => [
+        'map' => [
+            'title' => 'Ajuster la position du complexe',
+            'description' => 'Cliquez sur la carte ou faites glisser le repère pour mettre à jour les coordonnées du complexe.',
+            'starting_from' => 'Point de départ',
+            'default_center' => 'Point de départ : centre par défaut de la carte.',
+            'footer_sync' => 'Les coordonnées restent synchronisées automatiquement.',
+            'footer_move' => 'Vérifiez le repère avant d\'enregistrer.',
+            'panel_subtitle' => 'Vue d\'ensemble de la carte de ce complexe, de ses terrains et de ses armoires électriques.',
+            'panel_empty_description' => 'Aucune coordonnée n\'est encore disponible pour ce complexe, ses terrains ou ses armoires électriques.',
+        ],
         'navigation' => 'Complexes',
         'model_label' => 'Complexe',
         'plural_label' => 'Complexes',
@@ -125,6 +152,18 @@ return [
     ],
 
     'terrains' => [
+        'map' => [
+            'section_label' => 'Emplacement',
+            'title' => 'Ajuster le repère du terrain',
+            'description' => 'Cliquez sur la carte ou faites glisser le repère pour définir les coordonnées exactes du terrain.',
+            'starting_from' => 'Point de départ',
+            'default_center' => 'Point de départ : centre par défaut de la carte.',
+            'footer_sync' => 'La latitude et la longitude restent synchronisées automatiquement.',
+            'footer_move' => 'Vérifiez le repère avant d\'enregistrer.',
+            'panel_title' => 'Vue d\'ensemble de la carte',
+            'panel_subtitle' => 'Vue d\'ensemble de la carte de ce terrain, de ses mâts et de ses armoires électriques.',
+            'panel_empty_description' => 'Aucune coordonnée n\'est encore disponible pour ce terrain, ses mâts ou ses armoires électriques.',
+        ],
         'navigation' => 'Terrains',
         'model_label' => 'Terrain',
         'plural_label' => 'Terrains',
@@ -148,7 +187,7 @@ return [
             'terrain_type' => 'Type de terrain',
             'lat' => 'Latitude',
             'lng' => 'Longitude',
-            'structures_count' => 'Structures',
+            'structures_count' => 'Mâts',
             'status' => 'Statut',
             'archived_at' => 'Archivé le',
         ],
@@ -165,16 +204,28 @@ return [
     ],
 
     'structures' => [
-        'navigation' => 'Structures',
-        'model_label' => 'Structure',
-        'plural_label' => 'Structures',
+        'map' => [
+            'section_label' => 'Emplacement',
+            'title' => 'Ajuster le repère du mât',
+            'description' => 'Cliquez sur la carte ou faites glisser le repère pour définir les coordonnées exactes du mât.',
+            'starting_from' => 'Point de départ',
+            'default_center' => 'Point de départ : centre par défaut de la carte.',
+            'footer_sync' => 'Les coordonnées restent synchronisées automatiquement.',
+            'footer_move' => 'Vérifiez le repère avant d\'enregistrer.',
+            'panel_title' => 'Vue d\'ensemble de la carte',
+            'panel_subtitle' => 'Vue d\'ensemble de la carte de ce mât, de ses terrains et de ses armoires électriques.',
+            'panel_empty_description' => 'Ajoutez des coordonnées à ce mât ou à l\'un de ses enregistrements liés pour afficher la carte.',
+        ],
+        'navigation' => 'Mâts',
+        'model_label' => 'Mât',
+        'plural_label' => 'Mâts',
         'actions' => [
-            'create' => 'Créer une structure',
-            'attach' => 'Associer une structure',
+            'create' => 'Créer un mât',
+            'attach' => 'Associer un mât',
         ],
         'fields' => [
             'code' => 'Code',
-            'structure_type' => 'Type de structure',
+            'structure_type' => 'Type de mât',
             'height' => 'Hauteur (m)',
             'height_short' => 'Hauteur',
             'lat' => 'Latitude',
@@ -199,13 +250,13 @@ return [
         ],
         'validation' => [
             'terrain_helper' => 'Choisissez un ou plusieurs terrains. Tous les terrains doivent appartenir au même complexe.',
-            'min_terrain' => 'Une structure doit toujours rester associée à au moins un terrain.',
+            'min_terrain' => 'Un mât doit toujours rester associé à au moins un terrain.',
             'terrain_same_complex' => 'Tous les terrains sélectionnés doivent appartenir au même complexe.',
-            'complex_or_terrain_required' => 'Une structure doit appartenir à un complexe ou à au moins un terrain.',
-            'terrain_required_without_complex' => 'Une structure sans complexe doit rester associée à au moins un terrain.',
-            'proximity_warning_title' => 'Doublon possible de structure',
-            'proximity_warning_body' => 'Une structure existante se trouve à moins de :distance m de la position que vous avez saisie. Il peut s\'agir de la même structure. Relisez-la, associez-lui les terrains sélectionnés, ou poursuivez la création d\'une nouvelle structure.',
-            'proximity_review' => 'Relire la structure',
+            'complex_or_terrain_required' => 'Un mât doit appartenir à un complexe ou à au moins un terrain.',
+            'terrain_required_without_complex' => 'Un mât sans complexe doit rester associé à au moins un terrain.',
+            'proximity_warning_title' => 'Doublon possible de mât',
+            'proximity_warning_body' => 'Un mât existant se trouve à moins de :distance m de la position que vous avez saisie. Il peut s\'agir du même mât. Relisez-le, associez-lui les terrains sélectionnés, ou poursuivez la création d\'un nouveau mât.',
+            'proximity_review' => 'Relire le mât',
             'proximity_attach' => 'Associer les terrains',
             'proximity_create_anyway' => 'Créer quand même',
             'proximity_within_radius' => 'Dans un rayon de :radius m',
@@ -217,11 +268,11 @@ return [
     ],
 
     'luminaire_frames' => [
-        'navigation' => 'Cadres d\'éclairage',
-        'model_label' => 'Cadre d\'éclairage',
-        'plural_label' => 'Cadres d\'éclairage',
+        'navigation' => 'Cadres',
+        'model_label' => 'Cadre',
+        'plural_label' => 'Cadres',
         'actions' => [
-            'create' => 'Créer un cadre d\'éclairage',
+            'create' => 'Créer un cadre',
         ],
         'no_luminaires' => 'Aucun luminaire n\'est encore placé sur ce cadre.',
         'no_type' => 'Type de cadre inconnu',
@@ -240,22 +291,22 @@ return [
         'fields' => [
             'frame_type' => 'Type de cadre',
             'luminaires_count' => 'Luminaires',
-            'structures_count' => 'Structures',
+            'structures_count' => 'Mâts',
             'complex' => 'Complexe',
             'terrain' => 'Terrain',
             'default_terrain' => 'Terrain par défaut',
             'sort_order' => 'Ordre',
-            'structures' => 'Structures',
+            'structures' => 'Mâts',
         ],
         'sections' => [
             'location' => 'Emplacement',
-            'location_description' => 'Un cadre d\'éclairage doit correspondre à une structure physique réelle — choisissez le complexe et les structures sur lesquelles il est monté.',
+            'location_description' => 'Un cadre doit correspondre à un mât physique réel — choisissez le complexe et les mâts sur lesquels il est monté.',
         ],
         'validation' => [
-            'terrain_not_on_structures' => 'Le terrain sélectionné doit appartenir à au moins une des structures de ce cadre.',
+            'terrain_not_on_structures' => 'Le terrain sélectionné doit appartenir à au moins un des mâts de ce cadre.',
         ],
         'view' => [
-            'eyebrow' => 'Plan du cadre d\'éclairage',
+            'eyebrow' => 'Plan du cadre',
             'subtitle' => 'Vue de gestion de l\'exhaustivité des emplacements et des problèmes de maintenance ouverts.',
             'overview_tab' => 'Aperçu',
             'technical_tab' => 'Plan technique',
@@ -335,7 +386,7 @@ return [
         'view_full_history' => 'Voir l\'historique complet',
         'position_conflict' => 'Un autre utilisateur a modifié cette position. La dernière position enregistrée a été rétablie.',
         'validation' => [
-            'terrain_override_not_on_frame' => 'L\'exception de terrain doit appartenir à une des structures de ce cadre.',
+            'terrain_override_not_on_frame' => 'L\'exception de terrain doit appartenir à un des mâts de ce cadre.',
             'maintenance_at_future' => 'La date ne peut pas être dans le futur.',
         ],
         'sections' => [
@@ -395,7 +446,7 @@ return [
             'maintenance_title' => 'Historique de maintenance',
             'maintenance_copy' => 'Consultez les problèmes en cours et les derniers travaux effectués sur ce luminaire.',
             'open_work_orders' => 'Bons de travail ouverts',
-            'frame_copy' => 'Position exacte dans son cadre d\'éclairage.',
+            'frame_copy' => 'Position exacte dans son cadre.',
             'product_title' => 'Détails du produit',
             'product_copy' => 'Référence commerciale et application prévue du luminaire installé.',
             'technical_copy' => 'Coordonnées, échelle et données de vérification utilisées par les éditeurs de cadre.',
@@ -408,7 +459,7 @@ return [
             'subgroup' => 'Sous-groupe',
             'complex' => 'Complexe',
             'terrain' => 'Terrain',
-            'structure' => 'Structure',
+            'structure' => 'Mât',
             'frame' => 'Cadre',
             'frame_position' => 'Position dans le cadre',
             'frame_position_free' => 'Aucune position n\'est encore occupée sur ce cadre.',
@@ -437,26 +488,28 @@ return [
     ],
 
     'electrical_boards' => [
-        'navigation' => 'Tableaux électriques',
-        'model_label' => 'Tableau électrique',
-        'plural_label' => 'Tableaux électriques',
+        'navigation' => 'Armoires électriques',
+        'model_label' => 'Armoire électrique',
+        'plural_label' => 'Armoires électriques',
         'used_by_label' => 'Utilisé par',
         'actions' => [
-            'attach' => 'Associer un tableau électrique',
-            'create' => 'Créer un tableau électrique',
+            'attach' => 'Associer une armoire électrique',
+            'create' => 'Créer une armoire électrique',
             'schedule_maintenance' => 'Planifier une maintenance',
         ],
         'map' => [
             'section_label' => 'Emplacement',
-            'title' => 'Ajuster le repère du tableau électrique',
-            'description' => 'Cliquez sur la carte ou faites glisser le repère pour définir les coordonnées exactes du tableau électrique.',
+            'title' => 'Ajuster le repère de l\'armoire électrique',
+            'description' => 'Cliquez sur la carte ou faites glisser le repère pour définir les coordonnées exactes de l\'armoire électrique.',
             'starting_from' => 'Point de départ',
             'default_center' => 'Point de départ : centre par défaut du site.',
             'footer_sync' => 'La latitude et la longitude restent synchronisées automatiquement.',
             'footer_move' => 'Déplacez le repère avant d\'enregistrer.',
+            'panel_subtitle' => 'Vue d\'ensemble de la carte de cette armoire électrique et des lieux où elle est utilisée.',
+            'panel_empty_description' => 'Ajoutez des coordonnées à cette armoire électrique ou à l\'un des lieux où elle est utilisée pour afficher la carte.',
         ],
         'fields' => [
-            'electrical_board_type' => 'Type de tableau',
+            'electrical_board_type' => 'Type d\'armoire',
             'lat' => 'Latitude',
             'lng' => 'Longitude',
             'location_description' => 'Description de l\'emplacement',
@@ -466,7 +519,7 @@ return [
             'location_description_de' => 'Description de l\'emplacement (DE)',
             'complexes_count' => 'Complexes',
             'terrains_count' => 'Terrains',
-            'structures_count' => 'Structures',
+            'structures_count' => 'Mâts',
         ],
     ],
 
@@ -534,7 +587,7 @@ return [
         ],
         'sections' => [
             'context' => 'Contexte de l\'équipement',
-            'context_copy' => 'L\'équipement, le client, le site et la position physique proviennent de FieldOps et ne peuvent pas être réaffectés ici.',
+            'context_copy' => 'L\'équipement, le client, le site et la position physique proviennent de la fiche de l\'équipement et ne peuvent pas être réaffectés ici.',
             'planning' => 'Planification et affectation',
             'review' => 'Relecture du rapport de terrain',
             'review_copy' => 'Corrigez ou complétez ce que le technicien de terrain a soumis avant de valider et de clôturer ce bon de travail.',
@@ -632,9 +685,9 @@ return [
         'validation' => [
             'invalid_equipment' => 'Ce type d\'équipement ne peut pas recevoir de bons de travail de maintenance.',
             'terrain_archived' => 'Ce terrain est archivé et ne peut plus recevoir de nouvelles demandes de maintenance ni de nouveaux bons de travail.',
-            'context_required' => 'Démarrez la planification de la maintenance depuis un luminaire, un tableau électrique, une structure ou un terrain.',
-            'missing_client' => 'Cet équipement n\'est relié à aucun site client. Corrigez sa topologie FieldOps avant de planifier une maintenance.',
-            'multiple_clients' => 'Cet équipement est relié à plusieurs clients. Corrigez sa topologie FieldOps avant de planifier une maintenance.',
+            'context_required' => 'Démarrez la planification de la maintenance depuis un luminaire, une armoire électrique, un mât ou un terrain.',
+            'missing_client' => 'Cet équipement n\'est relié à aucun site client. Corrigez d\'abord sa liaison avec le complexe avant de planifier une maintenance.',
+            'multiple_clients' => 'Cet équipement est relié à plusieurs clients. Corrigez d\'abord sa liaison avec le complexe avant de planifier une maintenance.',
             'cannot_start' => 'Seuls les travaux planifiés ou assignés peuvent être démarrés.',
             'cannot_submit' => 'Seuls les travaux en cours peuvent être soumis depuis le terrain.',
             'completion_before_start' => 'L\'heure de fin ne peut pas précéder le début des travaux sur le terrain.',
@@ -717,10 +770,10 @@ return [
     'catalogs' => [
         'navigation' => 'Catalogues',
         'terrain_types' => 'Types de terrain',
-        'structure_types' => 'Types de structure',
+        'structure_types' => 'Types de mât',
         'access_types' => 'Types d\'accès',
         'safety_types' => 'Types de sécurité',
-        'electrical_board_types' => 'Types de tableau électrique',
+        'electrical_board_types' => 'Types d\'armoire électrique',
         'frame_types' => 'Types de cadre',
         'luminaire_subgroups' => 'Sous-groupes de luminaires',
         'luminaire_types' => 'Types de luminaire',
@@ -789,8 +842,8 @@ return [
         ],
         'structure_pin_selector' => [
             'label' => 'Repère de carte',
-            'helper' => 'Choisissez l\'icône affichée sur la carte pour ce type de structure. Choisissez « Générique » si aucune icône de mât ne convient.',
-            'search_placeholder' => 'Rechercher une icône de structure...',
+            'helper' => 'Choisissez l\'icône affichée sur la carte pour ce type de mât. Choisissez « Générique » si aucune icône de mât ne convient.',
+            'search_placeholder' => 'Rechercher une icône de mât...',
             'generic_label' => 'Générique',
             'generic_helper' => 'Repère neutre de repli, utilisé pour tout type sans icône dédiée.',
             'selected' => 'Sélectionné',
@@ -844,9 +897,9 @@ return [
     ],
 
     'maintenance_requests' => [
-        'navigation_label' => 'Demandes de service',
-        'model_label' => 'Demande de service',
-        'plural_model_label' => 'Demandes de service',
+        'navigation_label' => 'Demandes',
+        'model_label' => 'Demande',
+        'plural_model_label' => 'Demandes',
         'sections' => [
             'request' => 'Demande',
             'context' => 'Contexte',
@@ -889,9 +942,9 @@ return [
         ],
         'work_order_cancelled_neutral' => 'Nous avons clôturé votre demande sans effectuer l\'intervention. N\'hésitez pas à nous contacter pour toute question.',
         'notifications' => [
-            'updated' => 'Demande de service mise à jour',
+            'updated' => 'Demande mise à jour',
             'work_order_created' => 'Bon de travail créé',
-            'cancelled' => 'Demande de service annulée',
+            'cancelled' => 'Demande annulée',
         ],
         'widget' => [
             'received' => 'Demandes reçues (30 j)',

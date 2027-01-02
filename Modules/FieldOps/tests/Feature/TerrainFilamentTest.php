@@ -65,11 +65,11 @@ class TerrainFilamentTest extends TestCase
         $this->get("/terrains/{$terrain->id}")
             ->assertOk()
             ->assertSee('data-fieldops-map-panel', false)
-            ->assertSee('Desktop map overview')
+            ->assertSee(__('fieldops::resource.terrains.map.panel_subtitle'))
             ->assertDontSee(__('fieldops::resource.terrains.actions.attach'))
             ->assertDontSee(__('fieldops::resource.structures.actions.create'))
-            ->assertSee('Unmapped')
-            ->assertSee('No coordinates yet')
+            ->assertSee(__('fieldops::resource.map_panel.state_unmapped'))
+            ->assertSee(__('fieldops::resource.map_panel.no_location'))
             ->assertSee(ElectricalBoardResource::getUrl('view', [
                 'record' => $board,
                 'via_terrain' => $terrain->id,

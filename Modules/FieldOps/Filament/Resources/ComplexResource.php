@@ -50,7 +50,7 @@ class ComplexResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedMapPin;
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 1;
 
     /** Minimum width of the «Why review» column of the «To review» tab (CLA-933). */
     private const REVIEW_REASON_MIN_WIDTH = '18rem';
@@ -381,9 +381,9 @@ class ComplexResource extends Resource
 
         return [
             'title' => __('fieldops::resource.complexes.fields.map'),
-            'subtitle' => 'Desktop map overview for this complex and its related FieldOps assets.',
+            'subtitle' => __('fieldops::resource.complexes.map.panel_subtitle'),
             'emptyTitle' => __('fieldops::resource.complexes.no_coordinates'),
-            'emptyDescription' => 'No complex, terrain, or electrical board coordinates are available yet.',
+            'emptyDescription' => __('fieldops::resource.complexes.map.panel_empty_description'),
             'summary' => [
                 ['value' => $activeTerrains->count(), 'label' => __('fieldops::resource.terrains.plural_label')],
                 ['value' => $record->electricalBoards->count(), 'label' => __('fieldops::resource.electrical_boards.plural_label')],

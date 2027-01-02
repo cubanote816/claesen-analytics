@@ -252,7 +252,7 @@ return [
             'failed' => 'Échec',
         ],
         'filters' => [
-            'fieldops' => 'FieldOps (catalogues)',
+            'fieldops' => 'LightAtlas (catalogues)',
         ],
 
         'actions' => [

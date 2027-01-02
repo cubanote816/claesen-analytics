@@ -682,10 +682,10 @@
 
     <div class="fieldops-structure-location-picker__header">
         <div>
-            <div class="fieldops-structure-location-picker__eyebrow">Location</div>
-            <div class="fieldops-structure-location-picker__title">Adjust the structure pin</div>
+            <div class="fieldops-structure-location-picker__eyebrow">{{ __('fieldops::resource.structures.map.section_label') }}</div>
+            <div class="fieldops-structure-location-picker__title">{{ __('fieldops::resource.structures.map.title') }}</div>
             <div class="fieldops-structure-location-picker__description">
-                Click on the map or drag the pin to set the exact structure coordinates.
+                {{ __('fieldops::resource.structures.map.description') }}
             </div>
         </div>
 
@@ -693,10 +693,10 @@
             <div class="fieldops-structure-location-picker__coords-pill" x-text="coordsLabel"></div>
             <div class="fieldops-structure-location-picker__hint">
                 <template x-if="terrainLabel">
-                    <span>Starting from <span x-text="terrainLabel"></span>.</span>
+                    <span>{{ __('fieldops::resource.structures.map.starting_from') }} <span x-text="terrainLabel"></span>.</span>
                 </template>
                 <template x-if="! terrainLabel">
-                    <span>Starting from the default site center.</span>
+                    <span>{{ __('fieldops::resource.structures.map.default_center') }}</span>
                 </template>
             </div>
         </div>
@@ -705,7 +705,7 @@
     <div x-ref="map" class="fieldops-structure-location-picker__map"></div>
 
     <div class="fieldops-structure-location-picker__footer">
-        <span>Coordinates stay synchronized automatically.</span>
-        <span>Move the pin before saving.</span>
+        <span>{{ __('fieldops::resource.structures.map.footer_sync') }}</span>
+        <span>{{ __('fieldops::resource.structures.map.footer_move') }}</span>
     </div>
 </div>
