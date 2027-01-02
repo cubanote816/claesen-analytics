@@ -40,6 +40,10 @@ class EditStructure extends EditRecord
                 ?? null;
         }
 
+        $data['height_m'] = StructureHeightSync::formatMetresNumber(
+            isset($data['height_cm']) ? (int) $data['height_cm'] : null,
+        );
+
         if (is_numeric($data['lat'] ?? null) && is_numeric($data['lng'] ?? null)) {
             $data['map_center_lat'] = $data['lat'];
             $data['map_center_lng'] = $data['lng'];
@@ -50,7 +54,7 @@ class EditStructure extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        return StructureHeightSync::applyToPayload($data);
+        return StructureHeightSync::applyToPayload(StructureHeightSync::applyMetresToPayload($data));
     }
 
     protected function afterSave(): void

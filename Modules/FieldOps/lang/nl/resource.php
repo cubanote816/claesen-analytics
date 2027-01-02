@@ -237,7 +237,8 @@ return [
         'fields' => [
             'code' => 'Code',
             'structure_type' => 'Masttype',
-            'height' => 'Hoogte (cm)',
+            'height' => 'Hoogte (m)',
+            'height_short' => 'Hoogte',
             'lat' => 'Breedtegraad',
             'lng' => 'Lengtegraad',
             'info' => 'Info',
@@ -271,6 +272,9 @@ return [
             'proximity_create_anyway' => 'Toch aanmaken',
             'proximity_within_radius' => 'Binnen :radius m',
             'proximity_attach_success' => 'De geselecteerde terreinen zijn gekoppeld aan :label.',
+            'height_invalid' => 'Vul de hoogte in meters in, bijvoorbeeld 18,5.',
+            'height_decimals' => 'De hoogte mag hoogstens 2 decimalen hebben (bijvoorbeeld 18,5 of 18,55).',
+            'height_range' => 'De hoogte moet tussen :min en :max meter liggen.',
         ],
     ],
 
