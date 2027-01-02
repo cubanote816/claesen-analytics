@@ -140,6 +140,16 @@ sudo systemctl reload php8.4-fpm   # obligatorio — ver nota opcache abajo
 
 ---
 
+## Checklist específico — FieldOps: «Open in LightAtlas» (CLA-936, 022 D2)
+
+El botón «Open in LightAtlas» de la ficha y la edición del complejo abre `{origen}/map/sites/{id}` en una pestaña nueva. El origen sale de `fieldops.lightatlas_url` (env `LIGHTATLAS_URL`); si no está definida, de `fieldops.field_app_url` (env `FRONTEND_URL`); sin ninguna, el botón no se muestra.
+
+1. **Paso del dueño tras el deploy** (solo nombre de variable; el valor no va al repo): en `shared/.env` de prod-priv-01 poner `LIGHTATLAS_URL=` con el origen de la app de LightAtlas (esquema + dominio, sin ruta; una barra final se ignora) y ejecutar `infrastructure/scripts/reload-config.sh` (regla 7: sin ese reload, PHP-FPM sigue viendo el valor viejo). Comprobar en una ficha de complejo que el botón abre `{origen}/map/sites/{id}` en LightAtlas.
+2. **Si no se define:** el botón usa `FRONTEND_URL`. No está verificado que `FRONTEND_URL` de producción sea el origen de LightAtlas (en `decisions-log.md` aparece ligado a otras apps); si no lo es, el botón llevaría a otra app: definir `LIGHTATLAS_URL` antes de usarlo.
+3. **Rollback:** quitar `LIGHTATLAS_URL` y recargar config; vuelve al origen de `FRONTEND_URL`. Sin migraciones ni datos afectados.
+
+---
+
 ## Checklist específico — Módulo Mailing
 
 ### Migraciones Fase 2 (ya aplicadas si estás en `main`)

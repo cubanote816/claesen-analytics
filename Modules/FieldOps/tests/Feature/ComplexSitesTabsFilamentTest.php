@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Modules\Core\Models\User;
 use Modules\FieldOps\Filament\Resources\ComplexResource;
 use Modules\FieldOps\Filament\Resources\Complexes\Pages\EditComplex;
@@ -353,16 +354,162 @@ class ComplexSitesTabsFilamentTest extends TestCase
     {
         $this->site(['is_sports_facility' => false]);
         $this->toLocate();
-        $page = $this->list()->instance();
+        $page = new ListComplexes(); // a page that has not counted anything yet
 
         DB::enableQueryLog();
         DB::flushQueryLog();
+        // CLA-933: the badges are read when the tabs are drawn (after the action of the request), not when they are built.
         $tabs = $page->getTabs();
+        $badges = collect($tabs)->map(fn ($tab) => $tab->getBadge())->all();
         $queries = DB::getQueryLog();
 
         $this->assertCount(4, $tabs);
+        $this->assertSame(['all' => 2, 'to_review' => 0, 'location_to_check' => 1, 'hidden' => 1], array_map('intval', $badges));
         $this->assertCount(1, $queries, 'the four badges must come from one query: '.json_encode(array_column($queries, 'query')));
         $this->assertStringContainsString('fo_complexes', $queries[0]['query']);
+    }
+
+    // ---------------------------------------------------------------- CLA-933: language and badges after an update
+
+    /** @var array<int, string> */
+    private const ENGLISH_TABS = ['All', 'To review', 'Location to check', 'Hidden in LightAtlas'];
+
+    /** @var array<int, string> */
+    private const DUTCH_TABS = ['Alle', 'Te beoordelen', 'Locatie controleren', 'Verborgen in LightAtlas'];
+
+    /** @return array<int, string> */
+    private function tabLabels(Testable $component): array
+    {
+        return collect($component->instance()->getCachedTabs())->map(fn ($tab) => $tab->getLabel())->values()->all();
+    }
+
+    /** The page as the browser got it: English (the locale middleware ran on that request). */
+    private function englishList(): Testable
+    {
+        app()->setLocale('en');
+
+        return $this->list();
+    }
+
+    /**
+     * A Livewire update is a new request: the locale middleware of the panel does not run on it (Livewire puts the
+     * language of the page back only while it hydrates the component), so it starts in the application default.
+     */
+    private function startANewRequest(): void
+    {
+        app()->setLocale('nl');
+    }
+
+    private function assertTabsAreEnglish(Testable $component): void
+    {
+        $this->assertSame(self::ENGLISH_TABS, $this->tabLabels($component));
+        $component->assertSee(self::ENGLISH_TABS[1])->assertSee(self::ENGLISH_TABS[2]);
+        foreach (self::DUTCH_TABS as $dutch) {
+            $component->assertDontSee($dutch);
+        }
+    }
+
+    public function test_the_tab_labels_stay_in_the_language_of_the_page_after_changing_tab(): void
+    {
+        $this->site(['is_sports_facility' => false]);
+        $component = $this->englishList();
+        $this->assertTabsAreEnglish($component);
+
+        foreach (['hidden', 'to_review', 'location_to_check', 'all'] as $tab) {
+            $this->startANewRequest();
+            $component->set('activeTab', $tab);
+
+            $this->assertTabsAreEnglish($component);
+        }
+    }
+
+    public function test_the_tab_labels_stay_in_the_language_of_the_page_after_a_table_action(): void
+    {
+        $site = $this->confirmed();
+        $component = $this->englishList();
+
+        $this->startANewRequest();
+        $component->callTableAction('toggleSportsSite', $site)->assertHasNoTableActionErrors();
+
+        $this->assertTabsAreEnglish($component);
+    }
+
+    public function test_the_tab_labels_follow_another_language_of_the_page_too(): void
+    {
+        app()->setLocale('nl');
+        $component = $this->list();
+
+        app()->setLocale('en'); // the update starts in another language than the page
+        $component->set('activeTab', 'hidden');
+
+        $this->assertSame(self::DUTCH_TABS, $this->tabLabels($component));
+    }
+
+    public function test_a_real_livewire_update_draws_the_tabs_in_the_language_of_the_page(): void
+    {
+        $html = $this->withHeaders(['Accept-Language' => 'en'])->get('/complexes')->assertOk()->getContent();
+        preg_match_all('/wire:snapshot="([^"]+)"/', $html, $matches);
+        $snapshot = collect($matches[1])->map(fn (string $raw): string => html_entity_decode($raw, ENT_QUOTES))
+            ->first(fn (string $json): bool => str_contains((string) data_get(json_decode($json, true), 'memo.name'), 'ListComplexes'));
+        $this->assertNotNull($snapshot, 'the page snapshot was not found');
+
+        $this->startANewRequest();
+        $payload = ['components' => [['snapshot' => $snapshot, 'updates' => ['activeTab' => 'hidden'], 'calls' => []]]];
+        $response = $this->postJson(app(HandleRequests::class)->getUpdateUri(), $payload, ['X-Livewire' => 'true'])->assertOk();
+
+        $drawn = (string) data_get($response->json(), 'components.0.effects.html');
+        $this->assertStringContainsString('To review', $drawn);
+        $this->assertStringContainsString('Location to check', $drawn);
+        foreach (['Alle', 'Te beoordelen', 'Locatie controleren'] as $dutch) {
+            $this->assertStringNotContainsString($dutch, $drawn);
+        }
+    }
+
+    public function test_the_hidden_badge_counts_a_site_hidden_in_the_same_session(): void
+    {
+        $site = $this->confirmed();
+        $other = $this->confirmed();
+        $component = $this->list();
+        $this->assertSame(['all' => 2, 'to_review' => 0, 'location_to_check' => 0, 'hidden' => 0], $this->badges($component));
+
+        $component->callTableAction('toggleSportsSite', $site)->assertHasNoTableActionErrors();
+
+        $this->assertFalse($site->fresh()->is_sports_facility);
+        $this->assertSame(['all' => 2, 'to_review' => 0, 'location_to_check' => 0, 'hidden' => 1], $this->badges($component));
+
+        $component->callTableAction('toggleSportsSite', $site)->assertHasNoTableActionErrors();
+
+        $this->assertSame(['all' => 2, 'to_review' => 0, 'location_to_check' => 0, 'hidden' => 0], $this->badges($component));
+        $this->assertTrue($other->fresh()->is_sports_facility);
+    }
+
+    public function test_the_badges_count_after_a_bulk_action_and_after_confirming_a_site_to_review(): void
+    {
+        $a = $this->confirmed();
+        $b = $this->confirmed();
+        $review = $this->confirmed(['sports_facility_review_reason' => 'only_non_sports_projects_at_complex']);
+        $component = $this->list();
+        $this->assertSame(['all' => 3, 'to_review' => 1, 'location_to_check' => 0, 'hidden' => 0], $this->badges($component));
+
+        $component->callTableBulkAction('hideInLightAtlas', [$a, $b])->assertHasNoTableBulkActionErrors();
+        $this->assertSame(['all' => 3, 'to_review' => 1, 'location_to_check' => 0, 'hidden' => 2], $this->badges($component));
+
+        $component->set('activeTab', ListComplexes::TAB_TO_REVIEW)
+            ->callTableBulkAction('confirmNotSportsSite', [$review])->assertHasNoTableBulkActionErrors();
+        $this->assertSame(['all' => 3, 'to_review' => 0, 'location_to_check' => 0, 'hidden' => 3], $this->badges($component));
+    }
+
+    public function test_the_badges_are_still_one_aggregate_query_per_render_after_an_action(): void
+    {
+        $site = $this->confirmed();
+        $component = $this->list();
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $component->callTableAction('toggleSportsSite', $site)->assertHasNoTableActionErrors();
+        $aggregates = collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'as all_count'));
+
+        $this->assertCount(1, $aggregates, 'the badges must be counted once per request: '.json_encode($aggregates->pluck('query')->all()));
     }
 
     public function test_the_queries_of_the_page_do_not_depend_on_the_number_of_sites_or_the_tab(): void
@@ -636,7 +783,7 @@ class ComplexSitesTabsFilamentTest extends TestCase
             $this->assertNull($column->getHiddenFrom(), "{$name} must not be hidden on mobile");
             $this->assertNull($column->getVisibleFrom(), "{$name} must not wait for a wider screen");
         }
-        $component->assertSeeInOrder(['Terreinen', 'Bocholt VV'])->assertSee('Approximate');
+        $component->assertSeeInOrder(['Terreinen', 'Bocholt VV'])->assertSee(__('fieldops::resource.complexes.location_state.approximate'));
     }
 
     // ---------------------------------------------------------------- access

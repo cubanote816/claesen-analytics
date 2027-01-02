@@ -82,7 +82,8 @@ class MaintenanceRequestTranslationsTest extends TestCase
         ], $this->headerActionLabels());
 
         $texts = $this->screenTexts();
-        foreach (['Service requests', 'Service request', '#', 'Client', 'Asset', 'Context', 'Public conversation',
+        // 022 part A (CLA-934): «Service request(s)» is now «Request(s)»; the rest is as it was.
+        foreach (['Requests', 'Request', '#', 'Client', 'Asset', 'Context', 'Public conversation',
             'Internal notes', 'Attachments', 'Requests received (30d)', 'Avg. first response', 'Reopen rate', 'Open alerts'] as $text) {
             $this->assertContains($text, $texts, "English text changed: {$text}");
         }

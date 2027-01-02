@@ -446,6 +446,21 @@ class ComplexSportsSiteFilamentTest extends TestCase
         $this->get('/complexes')->assertOk();
     }
 
+    public function test_open_and_edit_are_icon_buttons_so_the_row_fits(): void
+    {
+        // CLA-933: «Open» and «Edit» were cut at 1440 px with the menu open. They keep their labels as tooltips.
+        $complex = Complex::factory()->create();
+
+        $table = $this->list()->assertTableActionVisible('view', $complex)->assertTableActionVisible('edit', $complex)->instance()->getTable();
+
+        foreach (['view' => 'Open', 'edit' => 'Edit'] as $name => $label) {
+            $action = $table->getAction($name);
+            $this->assertTrue($action->isIconButton(), "{$name} must be an icon button");
+            $this->assertSame($label, $action->getLabel());
+            $this->assertSame($label, $action->getTooltip());
+        }
+    }
+
     // ---------------------------------------------------------------- texts
 
     public function test_every_new_text_exists_in_en_nl_fr_and_de(): void

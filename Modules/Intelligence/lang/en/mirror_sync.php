@@ -3,7 +3,7 @@
 return [
     'navigation_label' => 'Mirror Sync Status',
     'title' => 'Mirror Sync Status',
-    'description' => 'The mirror keeps a local copy of the CAFCA ERP data used across the panel (Safety, Performance, FieldOps). It refreshes automatically every day at 04:00, and can also be refreshed manually here.',
+    'description' => 'The mirror keeps a local copy of the CAFCA ERP data used across the panel (Safety, Performance, LightAtlas). It refreshes automatically every day at 04:00, and can also be refreshed manually here.',
     'labels' => [
         'last_sync' => 'Last successful sync',
         'never_synced' => 'Never synced',

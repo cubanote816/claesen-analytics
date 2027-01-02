@@ -3,7 +3,7 @@
 return [
     'navigation_label' => 'Status der Spiegel-Synchronisierung',
     'title' => 'Status der Spiegel-Synchronisierung',
-    'description' => 'Der Spiegel hält eine lokale Kopie der CAFCA-ERP-Daten vor, die im gesamten Panel verwendet werden (Safety, Performance, FieldOps). Er wird täglich um 04:00 Uhr automatisch aktualisiert und kann hier auch manuell aktualisiert werden.',
+    'description' => 'Der Spiegel hält eine lokale Kopie der CAFCA-ERP-Daten vor, die im gesamten Panel verwendet werden (Safety, Performance, LightAtlas). Er wird täglich um 04:00 Uhr automatisch aktualisiert und kann hier auch manuell aktualisiert werden.',
     'labels' => [
         'last_sync' => 'Letzte erfolgreiche Synchronisierung',
         'never_synced' => 'Noch nie synchronisiert',
