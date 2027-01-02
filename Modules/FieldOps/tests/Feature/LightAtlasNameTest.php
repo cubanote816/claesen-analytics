@@ -210,7 +210,9 @@ class LightAtlasNameTest extends TestCase
 
         $problems = [];
         app()->setLocale($locale);
-        $guideEntry = FieldOpsDocumentation::getNavigationLabel();
+
+        // Slice A4: the guide entry of the menu reads LightAtlas too.
+        $this->assertSame('LightAtlas', FieldOpsDocumentation::getNavigationLabel(), "guide entry [{$locale}]");
 
         foreach ($this->seedScreens() as $url) {
             $response = $this->withHeader('Accept-Language', $locale)->get($url)->assertOk();
@@ -232,16 +234,13 @@ class LightAtlasNameTest extends TestCase
                 }
             }
 
-            // The menu shows the group as LightAtlas. The only old name it may still carry is the
-            // guide's own entry, whose label comes from the guide front matter (slice A4).
+            // The menu shows the group as LightAtlas and no old name anywhere, the guide entry included.
             if (! str_contains($sidebar, 'LightAtlas')) {
                 $problems[] = "{$url} [{$locale}] menu does not show LightAtlas";
             }
 
-            $menuWithoutGuideEntry = str_replace($guideEntry, '', $sidebar);
-
             foreach (['Field Operations', 'FieldOps'] as $old) {
-                if (str_contains($menuWithoutGuideEntry, $old)) {
+                if (str_contains($sidebar, $old)) {
                     $problems[] = "{$url} [{$locale}] menu keeps «{$old}»";
                 }
             }
