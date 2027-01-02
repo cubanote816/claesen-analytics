@@ -119,6 +119,17 @@ return [
             'confirm_sports_notification' => '{0} No site to confirm.|{1} :count site confirmed as a sports site.|[2,*] :count sites confirmed as sports sites.',
             'confirm_not_sports_notification' => '{0} No site to confirm.|{1} :count site confirmed as not a sports site and hidden in LightAtlas.|[2,*] :count sites confirmed as not sports sites and hidden in LightAtlas.',
         ],
+        'erp' => [
+            'heading' => 'From the ERP',
+            'note' => 'Changed in the ERP. The nightly update brings it here.',
+        ],
+        'summary' => [
+            'fields' => 'Fields',
+            'poles' => 'Poles',
+            'luminaires' => 'Luminaires',
+            'electrical_boards' => 'Electrical boards',
+            'open_requests' => 'Open requests',
+        ],
         'notifications' => [
             'location_confirmed' => 'Location confirmed.',
         ],

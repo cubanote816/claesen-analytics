@@ -119,6 +119,17 @@ return [
             'confirm_sports_notification' => '{0} Keine Anlage zu bestätigen.|{1} :count Anlage als Sportanlage bestätigt.|[2,*] :count Anlagen als Sportanlagen bestätigt.',
             'confirm_not_sports_notification' => '{0} Keine Anlage zu bestätigen.|{1} :count Anlage als Nicht-Sportanlage bestätigt und in LightAtlas ausgeblendet.|[2,*] :count Anlagen als Nicht-Sportanlagen bestätigt und in LightAtlas ausgeblendet.',
         ],
+        'erp' => [
+            'heading' => 'Aus dem ERP',
+            'note' => 'Im ERP geändert. Die nächtliche Aktualisierung übernimmt es hier.',
+        ],
+        'summary' => [
+            'fields' => 'Plätze',
+            'poles' => 'Masten',
+            'luminaires' => 'Leuchten',
+            'electrical_boards' => 'Schaltschränke',
+            'open_requests' => 'Offene Meldungen',
+        ],
         'notifications' => [
             'location_confirmed' => 'Position bestätigt.',
         ],

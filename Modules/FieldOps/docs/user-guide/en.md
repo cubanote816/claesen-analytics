@@ -51,11 +51,11 @@ The [[label:fieldops::resource.complexes.tabs.to_review]] tab lists the sites wh
 
 ### [[action:filament-actions::view.single.label]] {#action-complex-view}
 
-Opens the complex with its map and its tabs.
+Opens the complex with its map and its tabs. At the top of the map it summarises what the site holds: [[label:fieldops::resource.complexes.summary.fields]], [[label:fieldops::resource.complexes.summary.poles]], [[label:fieldops::resource.complexes.summary.luminaires]], [[label:fieldops::resource.complexes.summary.electrical_boards]] and [[label:fieldops::resource.complexes.summary.open_requests]]. The block [[label:fieldops::resource.complexes.erp.heading]] shows the name, the client and the address as plain text: they are changed in the ERP and the nightly update brings them here.
 
 ### [[action:filament-actions::edit.single.label]] {#action-complex-edit}
 
-Change the [[label:fieldops::resource.complexes.fields.name]], the map position and zoom, and the photos and documents. Moving the pin on the map and saving marks the complex as [[label:fieldops::resource.complexes.status.location_confirmed]] (nightly imports never overwrite confirmed coordinates). Saving without moving the pin leaves the location as it was; to confirm the current position as it is, use [[action:fieldops::resource.complexes.actions.confirm_location]].
+Change the map position and zoom, and the photos and documents. The name, the client and the address are not editable: the block [[label:fieldops::resource.complexes.erp.heading]] shows them as plain text, they are changed in the ERP and the nightly update brings them here (a name typed here would be overwritten), so saving never changes them. Moving the pin on the map and saving marks the complex as [[label:fieldops::resource.complexes.status.location_confirmed]] (nightly imports never overwrite confirmed coordinates). Saving without moving the pin leaves the location as it was; to confirm the current position as it is, use [[action:fieldops::resource.complexes.actions.confirm_location]].
 
 ### [[action:fieldops::resource.complexes.actions.confirm_location]] {#action-complex-confirmLocation}
 

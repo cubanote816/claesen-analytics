@@ -51,11 +51,11 @@ Het tabblad [[label:fieldops::resource.complexes.tabs.to_review]] toont de compl
 
 ### [[action:filament-actions::view.single.label]] {#action-complex-view}
 
-Opent het complex met de kaart en de tabbladen.
+Opent het complex met de kaart en de tabbladen. Bovenaan de kaart staat een samenvatting van wat het complex bevat: [[label:fieldops::resource.complexes.summary.fields]], [[label:fieldops::resource.complexes.summary.poles]], [[label:fieldops::resource.complexes.summary.luminaires]], [[label:fieldops::resource.complexes.summary.electrical_boards]] en [[label:fieldops::resource.complexes.summary.open_requests]]. Het blok [[label:fieldops::resource.complexes.erp.heading]] toont de naam, de klant en het adres als gewone tekst: die worden in het ERP gewijzigd en de nachtelijke update brengt ze hier.
 
 ### [[action:filament-actions::edit.single.label]] {#action-complex-edit}
 
-Wijzig de [[label:fieldops::resource.complexes.fields.name]], de positie en zoom op de kaart, en de foto's en documenten. Wanneer je de pin op de kaart verplaatst en bewaart, krijgt het complex de status [[label:fieldops::resource.complexes.status.location_confirmed]] (nachtelijke synchronisaties overschrijven bevestigde coördinaten nooit). Bewaren zonder de pin te verplaatsen laat de locatie zoals ze was; om de huidige positie ongewijzigd te bevestigen gebruik je [[action:fieldops::resource.complexes.actions.confirm_location]].
+Wijzig de positie en zoom op de kaart, en de foto's en documenten. De naam, de klant en het adres zijn niet bewerkbaar: het blok [[label:fieldops::resource.complexes.erp.heading]] toont ze als gewone tekst, ze worden in het ERP gewijzigd en de nachtelijke update brengt ze hier (een hier ingetypte naam zou worden overschreven), dus bewaren wijzigt ze nooit. Wanneer je de pin op de kaart verplaatst en bewaart, krijgt het complex de status [[label:fieldops::resource.complexes.status.location_confirmed]] (nachtelijke synchronisaties overschrijven bevestigde coördinaten nooit). Bewaren zonder de pin te verplaatsen laat de locatie zoals ze was; om de huidige positie ongewijzigd te bevestigen gebruik je [[action:fieldops::resource.complexes.actions.confirm_location]].
 
 ### [[action:fieldops::resource.complexes.actions.confirm_location]] {#action-complex-confirmLocation}
 
