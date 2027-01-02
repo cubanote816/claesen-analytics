@@ -159,7 +159,7 @@ class ComplexSitesListFilamentTest extends TestCase
             ->assertTableColumnStateSet('location_state', 'to_locate', $noLng)
             ->assertTableColumnStateSet('location_state', 'to_locate', $confirmedWithoutPoint)
             ->assertSee('Confirmed')
-            ->assertSee('Approximate')
+            ->assertSee(__('fieldops::resource.complexes.location_state.approximate'))
             ->assertSee('To locate');
     }
 
@@ -170,7 +170,7 @@ class ComplexSitesListFilamentTest extends TestCase
 
         foreach ([
             'confirmed' => 'Confirmed',
-            'approximate' => 'Approximate',
+            'approximate' => __('fieldops::resource.complexes.location_state.approximate'),
             'to_locate' => 'To locate',
         ] as $state => $text) {
             $this->assertSame($text, $column->formatState($state), "text of {$state}");
@@ -505,7 +505,7 @@ class ComplexSitesListFilamentTest extends TestCase
         }
 
         // Part A words.
-        $this->assertSame('Approximate', trans('fieldops::resource.complexes.location_state.approximate', [], 'en'));
+        $this->assertSame('Approximate location', trans('fieldops::resource.complexes.location_state.approximate', [], 'en'));
         $this->assertSame('To locate', trans('fieldops::resource.complexes.location_state.to_locate', [], 'en'));
         $this->assertSame('Te lokaliseren', trans('fieldops::resource.complexes.location_state.to_locate', [], 'nl'));
         $this->assertSame('À localiser', trans('fieldops::resource.complexes.location_state.to_locate', [], 'fr'));

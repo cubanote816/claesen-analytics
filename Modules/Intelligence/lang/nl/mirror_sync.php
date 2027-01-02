@@ -3,7 +3,7 @@
 return [
     'navigation_label' => 'Mirror synchronisatiestatus',
     'title' => 'Mirror synchronisatiestatus',
-    'description' => 'De mirror bevat een lokale kopie van de CAFCA ERP-gegevens die in het paneel worden gebruikt (Safety, Performance, FieldOps). Dit wordt elke dag automatisch om 04:00 vernieuwd, en kan hier ook handmatig worden vernieuwd.',
+    'description' => 'De mirror bevat een lokale kopie van de CAFCA ERP-gegevens die in het paneel worden gebruikt (Safety, Performance, LightAtlas). Dit wordt elke dag automatisch om 04:00 vernieuwd, en kan hier ook handmatig worden vernieuwd.',
     'labels' => [
         'last_sync' => 'Laatste geslaagde synchronisatie',
         'never_synced' => 'Nog nooit gesynchroniseerd',
