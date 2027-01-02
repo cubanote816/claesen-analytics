@@ -38,7 +38,6 @@ return [
             'client' => 'Klant',
             'lat' => 'Breedtegraad',
             'lng' => 'Lengtegraad',
-            'zoom' => 'Zoomniveau',
             'location_confirmed' => 'Locatiestatus',
             'terrains_count' => 'Terreinen',
             'is_sports_facility' => 'Sportcomplex',
@@ -100,6 +99,7 @@ return [
             'confirm_sports' => 'Sportcomplex',
             'confirm_not_sports' => 'Geen sportcomplex',
             'confirm_location' => 'Locatie bevestigen',
+            'open_in_lightatlas' => 'Openen in LightAtlas',
         ],
         'sports_site' => [
             'hide_heading' => 'Verbergen in LightAtlas?',

@@ -11,7 +11,6 @@ use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ViewField;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Notifications\Notification;
@@ -139,11 +138,9 @@ class ComplexResource extends Resource
             Section::make(__('fieldops::resource.complexes.fields.map'))
                 ->columnSpanFull()
                 ->schema([
-                    TextInput::make('zoom')
-                        ->label(__('fieldops::resource.complexes.fields.zoom'))
-                        ->numeric()
-                        ->default(17.0)
-                        ->nullable(),
+                    // CLA-936 (022 D2): no number field. The picker writes map.getZoom() here only when the
+                    // pin is placed or moved; EditComplex::mutateFormDataBeforeSave applies it only then.
+                    Hidden::make('zoom'),
                     Hidden::make('lat')
                         ->default($locationDefaults['lat']),
                     Hidden::make('lng')
@@ -165,6 +162,7 @@ class ComplexResource extends Resource
                             'defaultZoom' => $locationDefaults['zoom'],
                             'latInputId' => 'form.lat',
                             'lngInputId' => 'form.lng',
+                            'zoomInputId' => 'form.zoom',
                             'centerLatInputId' => 'form.map_center_lat',
                             'centerLngInputId' => 'form.map_center_lng',
                         ])
