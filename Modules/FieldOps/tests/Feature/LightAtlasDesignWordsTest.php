@@ -20,10 +20,10 @@ final class LightAtlasDesignWordsTest extends TestCase
 
     public function test_dutch_open_issues_are_maintenance_problems_not_requests(): void
     {
-        $this->assertSame('Openstaande onderhoudsproblemen', trans('fieldops::resource.luminaires.view.summary_open_issues', [], 'nl'));
-        $this->assertSame('Geen openstaande problemen', trans('fieldops::resource.luminaires.view.no_open_issues', [], 'nl'));
-        $this->assertSame('1 openstaand probleem', trans_choice('fieldops::resource.luminaires.view.open_issues', 1, [], 'nl'));
-        $this->assertSame('3 openstaande problemen', trans_choice('fieldops::resource.luminaires.view.open_issues', 3, [], 'nl'));
-        $this->assertSame('Bekijk actuele problemen en de laatste werkzaamheden aan dit armatuur.', trans('fieldops::resource.luminaires.view.maintenance_copy', [], 'nl'));
+        $this->assertSame('Openstaande onderhoudsproblemen', trans('fieldops::resource.luminaire_frames.view.summary_open_issues', [], 'nl'));
+        $this->assertSame('Geen openstaande problemen', trans('fieldops::resource.luminaire_frames.view.no_open_issues', [], 'nl'));
+        $this->assertSame('1 openstaand probleem', trans_choice('fieldops::resource.luminaires.detail.open_issues', 1, [], 'nl'));
+        $this->assertSame('3 openstaande problemen', trans_choice('fieldops::resource.luminaires.detail.open_issues', 3, [], 'nl'));
+        $this->assertSame('Bekijk actuele problemen en de laatste werkzaamheden aan dit armatuur.', trans('fieldops::resource.luminaires.detail.maintenance_copy', [], 'nl'));
     }
 }

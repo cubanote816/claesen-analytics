@@ -921,7 +921,7 @@ return [
         'fields' => [
             'number' => '#',
             'client' => 'Kunde',
-            'asset' => 'Anlage',
+            'asset' => 'Ausrüstung',
         ],
         'empty' => [
             'no_attachments' => 'Keine Anhänge.',
