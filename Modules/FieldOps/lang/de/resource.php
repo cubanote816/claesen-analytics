@@ -65,7 +65,6 @@ return [
             'client' => 'Kunde',
             'lat' => 'Breitengrad',
             'lng' => 'Längengrad',
-            'zoom' => 'Zoomstufe',
             'location_confirmed' => 'Standortstatus',
             'terrains_count' => 'Plätze',
             'is_sports_facility' => 'Sportanlage',
@@ -127,6 +126,7 @@ return [
             'confirm_sports' => 'Sportanlage',
             'confirm_not_sports' => 'Keine Sportanlage',
             'confirm_location' => 'Position bestätigen',
+            'open_in_lightatlas' => 'In LightAtlas öffnen',
         ],
         'sports_site' => [
             'hide_heading' => 'In LightAtlas ausblenden?',

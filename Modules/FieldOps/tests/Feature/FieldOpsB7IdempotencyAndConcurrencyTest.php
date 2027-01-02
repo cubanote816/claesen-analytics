@@ -540,8 +540,9 @@ class FieldOpsB7IdempotencyAndConcurrencyTest extends TestCase
         ]);
         $this->assertSame(1, $complex->version);
 
-        // Filament edit bumps version
+        // Filament edit bumps version (CLA-936: the zoom is only saved when the pin moves)
         Livewire::test(EditComplex::class, ['record' => $complex->getRouteKey()])
+            ->set('data.lat', 50.97)
             ->set('data.zoom', 18)
             ->call('save')
             ->assertHasNoFormErrors();

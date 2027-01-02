@@ -55,7 +55,11 @@ Opens the site with its map and its tabs. At the top of the map it summarises wh
 
 ### [[action:filament-actions::edit.single.label]] {#action-complex-edit}
 
-Change the map position and zoom, and the photos and documents. The name, the client and the address are not editable: the block [[label:fieldops::resource.complexes.erp.heading]] shows them as plain text, they are changed in the ERP and the nightly update brings them here (a name typed here would be overwritten), so saving never changes them. Moving the pin on the map and saving marks the site as [[label:fieldops::resource.complexes.status.location_confirmed]] (nightly imports never overwrite confirmed coordinates). Saving without moving the pin leaves the location as it was; to confirm the current position as it is, use [[action:fieldops::resource.complexes.actions.confirm_location]].
+Change the map position and the photos and documents. There is no zoom field: when you place or move the pin, the zoom of the map at that moment is saved with it, and saving without moving the pin keeps the zoom that was stored. The name, the client and the address are not editable: the block [[label:fieldops::resource.complexes.erp.heading]] shows them as plain text, they are changed in the ERP and the nightly update brings them here (a name typed here would be overwritten), so saving never changes them. Moving the pin on the map and saving marks the site as [[label:fieldops::resource.complexes.status.location_confirmed]] (nightly imports never overwrite confirmed coordinates). Saving without moving the pin leaves the location as it was; to confirm the current position as it is, use [[action:fieldops::resource.complexes.actions.confirm_location]].
+
+### [[action:fieldops::resource.complexes.actions.open_in_lightatlas]] {#action-complex-openInLightAtlas}
+
+On the site page and on its edit page: opens the site in the LightAtlas app (`/map/sites/` followed by the site number) in a new tab. It is not shown when the address of the LightAtlas app has not been configured.
 
 ### [[action:fieldops::resource.complexes.actions.confirm_location]] {#action-complex-confirmLocation}
 

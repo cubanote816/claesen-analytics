@@ -61,7 +61,7 @@ class ComplexEditLocationConfirmTest extends TestCase
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $this->assertEquals(18, $complex->refresh()->zoom);
+        $this->assertEquals(17, $complex->refresh()->zoom);
         $this->assertNull($complex->location_confirmed_at);
         $this->assertSame([$lat, $lng], array_slice($this->stored($complex), 0, 2));
     }
@@ -86,7 +86,7 @@ class ComplexEditLocationConfirmTest extends TestCase
             ->assertHasNoFormErrors();
 
         $complex->refresh();
-        $this->assertEquals(18, $complex->zoom);
+        $this->assertEquals(17, $complex->zoom);
         $this->assertNull($complex->location_confirmed_at);
         $this->assertSame(['50.8292083', '4.7488961'], array_slice($this->stored($complex), 0, 2));
     }
@@ -107,7 +107,7 @@ class ComplexEditLocationConfirmTest extends TestCase
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $this->assertEquals(18, $complex->refresh()->zoom);
+        $this->assertEquals(17, $complex->refresh()->zoom);
         $this->assertSame([null, null, null], $this->stored($complex));
     }
 
@@ -184,7 +184,7 @@ class ComplexEditLocationConfirmTest extends TestCase
             ->assertHasNoFormErrors();
 
         $complex->refresh();
-        $this->assertEquals(18, $complex->zoom);
+        $this->assertEquals(17, $complex->zoom);
         $this->assertTrue($complex->location_confirmed_at->equalTo($confirmedAt));
         $this->assertSame([$lat, $lng], array_slice($this->stored($complex), 0, 2));
     }

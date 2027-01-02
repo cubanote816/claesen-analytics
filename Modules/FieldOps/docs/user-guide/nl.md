@@ -55,7 +55,11 @@ Opent het complex met de kaart en de tabbladen. Bovenaan de kaart staat een same
 
 ### [[action:filament-actions::edit.single.label]] {#action-complex-edit}
 
-Wijzig de positie en zoom op de kaart, en de foto's en documenten. De naam, de klant en het adres zijn niet bewerkbaar: het blok [[label:fieldops::resource.complexes.erp.heading]] toont ze als gewone tekst, ze worden in het ERP gewijzigd en de nachtelijke update brengt ze hier (een hier ingetypte naam zou worden overschreven), dus bewaren wijzigt ze nooit. Wanneer je de pin op de kaart verplaatst en bewaart, krijgt het complex de status [[label:fieldops::resource.complexes.status.location_confirmed]] (nachtelijke synchronisaties overschrijven bevestigde coördinaten nooit). Bewaren zonder de pin te verplaatsen laat de locatie zoals ze was; om de huidige positie ongewijzigd te bevestigen gebruik je [[action:fieldops::resource.complexes.actions.confirm_location]].
+Wijzig de positie op de kaart, en de foto's en documenten. Er is geen zoomveld: wanneer je de pin plaatst of verplaatst, wordt de zoom van de kaart op dat moment mee bewaard, en bewaren zonder de pin te verplaatsen laat de opgeslagen zoom zoals ze was. De naam, de klant en het adres zijn niet bewerkbaar: het blok [[label:fieldops::resource.complexes.erp.heading]] toont ze als gewone tekst, ze worden in het ERP gewijzigd en de nachtelijke update brengt ze hier (een hier ingetypte naam zou worden overschreven), dus bewaren wijzigt ze nooit. Wanneer je de pin op de kaart verplaatst en bewaart, krijgt het complex de status [[label:fieldops::resource.complexes.status.location_confirmed]] (nachtelijke synchronisaties overschrijven bevestigde coördinaten nooit). Bewaren zonder de pin te verplaatsen laat de locatie zoals ze was; om de huidige positie ongewijzigd te bevestigen gebruik je [[action:fieldops::resource.complexes.actions.confirm_location]].
+
+### [[action:fieldops::resource.complexes.actions.open_in_lightatlas]] {#action-complex-openInLightAtlas}
+
+Op de complexpagina en op de bewerkpagina: opent het complex in de LightAtlas-app (`/map/sites/` gevolgd door het nummer van het complex) in een nieuw tabblad. De knop wordt niet getoond zolang het adres van de LightAtlas-app niet is ingesteld.
 
 ### [[action:fieldops::resource.complexes.actions.confirm_location]] {#action-complex-confirmLocation}
 

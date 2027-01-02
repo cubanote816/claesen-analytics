@@ -82,12 +82,15 @@ class ComplexSiteDetailTest extends TestCase
 
     // ------------------------------------------------- the edit never changes the ERP data
 
-    public function test_saving_another_zoom_never_changes_name_client_or_address(): void
+    public function test_saving_another_zoom_with_a_moved_pin_never_changes_name_client_or_address(): void
     {
         $complex = $this->site();
         $before = $this->erpValues($complex);
 
+        // CLA-936: the zoom is saved only together with a moved pin.
         Livewire::test(EditComplex::class, ['record' => $complex->getRouteKey()])
+            ->set('data.lat', 50.9123)
+            ->set('data.lng', 5.3456)
             ->set('data.zoom', 18)
             ->call('save')
             ->assertHasNoFormErrors();
@@ -125,6 +128,8 @@ class ComplexSiteDetailTest extends TestCase
             ->set('data.street', 'Elsewhere 1')
             ->set('data.city', 'Nowhere')
             ->set('data.zipcode', 'XX0000')
+            ->set('data.lat', 50.9123)
+            ->set('data.lng', 5.3456)
             ->set('data.zoom', 18)
             ->call('save');
 
@@ -141,7 +146,8 @@ class ComplexSiteDetailTest extends TestCase
         foreach (['name', 'client_id', 'street', 'city', 'zipcode'] as $field) {
             $page->assertFormFieldDoesNotExist($field);
         }
-        $page->assertFormFieldExists('zoom');
+        // CLA-936: the zoom is a hidden field the map writes, not an input.
+        $page->assertFormFieldExists('zoom', fn ($field): bool => $field instanceof \Filament\Forms\Components\Hidden);
     }
 
     // ------------------------------------------------------------------- the ERP block

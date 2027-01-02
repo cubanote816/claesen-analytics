@@ -65,7 +65,6 @@ return [
             'client' => 'Client',
             'lat' => 'Latitude',
             'lng' => 'Longitude',
-            'zoom' => 'Zoom level',
             'location_confirmed' => 'Location status',
             'terrains_count' => 'Fields',
             'is_sports_facility' => 'Sports site',
@@ -127,6 +126,7 @@ return [
             'confirm_sports' => 'Sports site',
             'confirm_not_sports' => 'Not a sports site',
             'confirm_location' => 'Confirm location',
+            'open_in_lightatlas' => 'Open in LightAtlas',
         ],
         'sports_site' => [
             'hide_heading' => 'Hide in LightAtlas?',
