@@ -783,7 +783,7 @@ class ComplexSitesTabsFilamentTest extends TestCase
             $this->assertNull($column->getHiddenFrom(), "{$name} must not be hidden on mobile");
             $this->assertNull($column->getVisibleFrom(), "{$name} must not wait for a wider screen");
         }
-        $component->assertSeeInOrder(['Terreinen', 'Bocholt VV'])->assertSee('Approximate');
+        $component->assertSeeInOrder(['Terreinen', 'Bocholt VV'])->assertSee(__('fieldops::resource.complexes.location_state.approximate'));
     }
 
     // ---------------------------------------------------------------- access
