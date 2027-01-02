@@ -146,6 +146,17 @@ return [
             'confirm_sports_notification' => '{0} Geen complex om te bevestigen.|{1} :count complex bevestigd als sportcomplex.|[2,*] :count complexen bevestigd als sportcomplex.',
             'confirm_not_sports_notification' => '{0} Geen complex om te bevestigen.|{1} :count complex bevestigd als geen sportcomplex en verborgen in LightAtlas.|[2,*] :count complexen bevestigd als geen sportcomplex en verborgen in LightAtlas.',
         ],
+        'erp' => [
+            'heading' => 'Uit het ERP',
+            'note' => 'Gewijzigd in het ERP. De nachtelijke update brengt het hier.',
+        ],
+        'summary' => [
+            'fields' => 'Terreinen',
+            'poles' => 'Masten',
+            'luminaires' => 'Armaturen',
+            'electrical_boards' => 'Elektrische kasten',
+            'open_requests' => 'Openstaande meldingen',
+        ],
         'notifications' => [
             'location_confirmed' => 'Locatie bevestigd.',
         ],

@@ -146,6 +146,17 @@ return [
             'confirm_sports_notification' => '{0} Aucun site à confirmer.|{1} :count site confirmé comme site sportif.|[2,*] :count sites confirmés comme sites sportifs.',
             'confirm_not_sports_notification' => '{0} Aucun site à confirmer.|{1} :count site confirmé comme non sportif et masqué dans LightAtlas.|[2,*] :count sites confirmés comme non sportifs et masqués dans LightAtlas.',
         ],
+        'erp' => [
+            'heading' => 'Depuis l\'ERP',
+            'note' => 'Modifié dans l\'ERP. La mise à jour nocturne le répercute ici.',
+        ],
+        'summary' => [
+            'fields' => 'Terrains',
+            'poles' => 'Mâts',
+            'luminaires' => 'Luminaires',
+            'electrical_boards' => 'Armoires électriques',
+            'open_requests' => 'Demandes ouvertes',
+        ],
         'notifications' => [
             'location_confirmed' => 'Position confirmée.',
         ],
