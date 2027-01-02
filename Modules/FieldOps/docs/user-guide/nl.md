@@ -1,13 +1,13 @@
 ---
 module: FieldOps
-title: Field Operations
-navigation_label: Field Operations
+title: LightAtlas
+navigation_label: LightAtlas
 locale: nl
-summary: Hoe de installaties van elke klant worden bijgehouden, hoe servicemeldingen en werkorders van melding tot validatie worden afgehandeld, en hoe de catalogi worden beheerd.
+summary: Hoe de installaties van elke klant worden bijgehouden, hoe meldingen en werkorders van melding tot validatie worden afgehandeld, en hoe de catalogi worden beheerd.
 ---
 ## Overzicht {#overview}
 
-FieldOps houdt de verlichtingsinstallaties bij die voor klanten worden onderhouden: van de complexen en terreinen tot elk armatuur en elektriciteitsbord, met hun volledige onderhoudsgeschiedenis. Klanten zullen problemen melden via het klantenportaal (nog niet in gebruik); de backoffice maakt van problemen werkorders, en techniekers voeren ze uit en rapporteren terug.
+LightAtlas houdt de verlichtingsinstallaties bij die voor klanten worden onderhouden: van de complexen en terreinen tot elk armatuur en elektrische kast, met hun volledige onderhoudsgeschiedenis. Klanten zullen problemen melden via het klantenportaal (nog niet in gebruik); de backoffice maakt van problemen werkorders, en techniekers voeren ze uit en rapporteren terug.
 
 Je vindt de module onder [[nav:navigation.groups.field_operations > fieldops::resource.complexes.navigation]] en de andere items van die groep.
 
@@ -15,25 +15,25 @@ Kort samengevat: een klant [meldt een probleem](#service-requests), jij [maakt e
 
 ## Wie mag wat {#access}
 
-- Beheerders en superbeheerders gebruiken elk FieldOps-scherm behalve de catalogi.
+- Beheerders en superbeheerders gebruiken elk LightAtlas-scherm behalve de catalogi.
 - Alleen een superbeheerder ziet de [catalogi](#catalogs).
 - Techniekers zien alleen [[label:fieldops::resource.work_orders.my_work_orders.navigation]] en deze handleiding. Beheerders zien dat scherm niet, tenzij ze ook de rol technieker hebben. In de veldapp ziet een technieker alleen de installaties van de aan hem toegewezen klanten (plus de uitrusting van zijn eigen openstaande werkbonnen), leest hij hun meldingen en historiek zonder ze te wijzigen en ziet hij alleen zijn eigen werkbonnen. Een beheerder wijst de klanten toe in het gebruikersformulier: zie «Klanten toewijzen aan een technieker» in de handleiding Gebruikers en toegang.
-- Projectmanagers gebruiken het beheerpaneel niet: zij werken in de veldapp. Ze zien de werkorders van de aan hen toegewezen klanten (van alle klanten als ze toegang tot alle klanten hebben) en hun eigen werkorders, en voor die klanten nemen ze servicemeldingen aan en beantwoorden ze, plannen ze werkorders en sturen ze ingediend werk terug. Zie [werkorders in de veldapp](#project-manager-field-app).
+- Projectmanagers gebruiken het beheerpaneel niet: zij werken in de veldapp. Ze zien de werkorders van de aan hen toegewezen klanten (van alle klanten als ze toegang tot alle klanten hebben) en hun eigen werkorders, en voor die klanten nemen ze meldingen aan en beantwoorden ze, plannen ze werkorders en sturen ze ingediend werk terug. Zie [werkorders in de veldapp](#project-manager-field-app).
 - Klanten gebruiken het beheerpaneel niet: zodra het klantenportaal live is, melden en volgen ze daar hun meldingen.
 
 ## Hoe de installaties zijn opgebouwd {#hierarchy}
 
-FieldOps beschrijft elke installatie van boven naar beneden:
+LightAtlas beschrijft elke installatie van boven naar beneden:
 
 - een **complex** (bijvoorbeeld een sportpark) hoort bij één klant en heeft één of meer **terreinen**;
-- een **structuur** (een mast of een dakconstructie) staat op één of meer terreinen van een complex;
-- een structuur draagt een onbeperkt aantal **armatuurframes**;
-- een armatuurframe houdt de **armaturen** vast, elk op een genummerde positie;
-- **elektriciteitsborden** kun je koppelen aan een complex, een terrein of een structuur.
+- een **mast** (of een dakconstructie) staat op één of meer terreinen van een complex;
+- een mast draagt een onbeperkt aantal **rekken**;
+- een rek houdt de **armaturen** vast, elk op een genummerde positie;
+- **elektrische kasten** kun je koppelen aan een complex, een terrein of een mast.
 
-Alleen [[label:fieldops::resource.clients.navigation]] en [[label:fieldops::resource.complexes.navigation]] staan in het menu. Al de rest bereik je door een complex te openen en de tabbladen te volgen, of door op een marker op de kaart te klikken; het kruimelpad bovenaan toont de weg die je volgde.
+[[label:fieldops::resource.clients.navigation]] en [[label:fieldops::resource.complexes.navigation]] zijn je startpunt; het menu bevat ook de meldingen, de werkorders, de onderhoudsplannen en, voor een superbeheerder, de catalogi, die hieronder worden beschreven. Terreinen, masten, rekken, armaturen en elektrische kasten staan niet in het menu: je bereikt ze door een complex te openen en de tabbladen te volgen, of door op een marker op de kaart te klikken; het kruimelpad bovenaan toont de weg die je volgde.
 
-Verwijder je een complex, terrein, structuur, armatuurframe of elektriciteitsbord, dan gaat het naar de prullenbak: het is niet gewist en je kunt het herstellen. Een eerder verwijderd complex blijft in de lijst met complexen staan, maar de lijst heeft geen verwijderknop en geen filter op verwijderde items meer: om een complex uit LightAtlas te halen, zet je [[label:fieldops::resource.complexes.fields.is_sports_facility]] uit. In het beheerpaneel hebben armaturen geen verwijderknop: je [vervangt](#action-luminaire-replaceLuminaire) ze of [neemt ze uit dienst](#action-luminaire-removeLuminaire), zodat hun geschiedenis bewaard blijft. Een armatuur dat elders (bijvoorbeeld in de veldapp) is verwijderd, kun je herstellen.
+Verwijder je een complex, terrein, mast, rek of elektrische kast, dan gaat het naar de prullenbak: het is niet gewist en je kunt het herstellen. Een eerder verwijderd complex blijft in de lijst met complexen staan, maar de lijst heeft geen verwijderknop en geen filter op verwijderde items meer: om een complex uit LightAtlas te halen, zet je [[label:fieldops::resource.complexes.fields.is_sports_facility]] uit. In het beheerpaneel hebben armaturen geen verwijderknop: je [vervangt](#action-luminaire-replaceLuminaire) ze of [neemt ze uit dienst](#action-luminaire-removeLuminaire), zodat hun geschiedenis bewaard blijft. Een armatuur dat elders (bijvoorbeeld in de veldapp) is verwijderd, kun je herstellen.
 
 ## Klanten {#clients}
 
@@ -119,19 +119,19 @@ In het tabblad terreinen: verplaatst het terrein na je bevestiging naar de prull
 
 ### [[action:fieldops::resource.electrical_boards.actions.create]] {#action-complex-electrical-boards-createElectricalBoard}
 
-In het tabblad elektriciteitsborden: maakt een nieuw elektriciteitsbord aan, gekoppeld aan dit complex.
+In het tabblad elektrische kasten: maakt een nieuwe elektrische kast aan, gekoppeld aan dit complex.
 
 ### [[action:fieldops::resource.electrical_boards.actions.attach]] {#action-complex-electrical-boards-attach}
 
-In het tabblad elektriciteitsborden: koppelt een bestaand bord aan dit complex. Zoek het op de beschrijving van de locatie.
+In het tabblad elektrische kasten: koppelt een bestaande kast aan dit complex. Zoek ze op de beschrijving van de locatie.
 
 ### [[action:filament-actions::detach.single.label]] {#action-complex-electrical-boards-detach}
 
-In het tabblad elektriciteitsborden: verwijdert de koppeling. Het bord zelf blijft bestaan.
+In het tabblad elektrische kasten: verwijdert de koppeling. De kast zelf blijft bestaan.
 
 ## Terreinen {#terrains}
 
-Een terrein hoort bij één complex. De pagina heeft een kaart en de tabbladen [[label:fieldops::resource.structures.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]]. Terreinen die niet langer in gebruik zijn, kun je archiveren (met behoud van contourversies, gekoppelde structuren en geschiedenis) in plaats van verwijderen; de lijst toont standaard alleen actieve terreinen en biedt het filter [[label:fieldops::resource.terrains.filters.archived]]. Een gearchiveerd terrein neemt geen nieuwe servicemeldingen of werkorders meer aan: ze worden geweigerd, terwijl de bestaande ongewijzigd blijven. Zijn [onderhoudsplannen](#maintenance-plans) maken niets aan tot je het herstelt. Daarna maakt een plan dat een of meer cycli miste één werkorder met de datum van vandaag aan; een plan dat er geen miste, maakt zijn werkorder vooraf aan, met de toekomstige bezoekdatum.
+Een terrein hoort bij één complex. De pagina heeft een kaart en de tabbladen [[label:fieldops::resource.structures.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]]. Terreinen die niet langer in gebruik zijn, kun je archiveren (met behoud van contourversies, gekoppelde masten en geschiedenis) in plaats van verwijderen; de lijst toont standaard alleen actieve terreinen en biedt het filter [[label:fieldops::resource.terrains.filters.archived]]. Een gearchiveerd terrein neemt geen nieuwe meldingen of werkorders meer aan: ze worden geweigerd, terwijl de bestaande ongewijzigd blijven. Zijn [onderhoudsplannen](#maintenance-plans) maken niets aan tot je het herstelt. Daarna maakt een plan dat een of meer cycli miste één werkorder met de datum van vandaag aan; een plan dat er geen miste, maakt zijn werkorder vooraf aan, met de toekomstige bezoekdatum.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.terrains.model_label]] {#action-terrain-create}
 
@@ -147,7 +147,7 @@ Wijzig de gegevens van het terrein.
 
 ### [[action:fieldops::resource.terrains.actions.archive]] {#action-terrain-archive}
 
-Archiveert een actief terrein na je bevestiging. Het verdwijnt uit de standaardlijsten, de terreintelling van het complex en het klantenportaal, terwijl structuren, frames en contourgeschiedenis bewaard blijven.
+Archiveert een actief terrein na je bevestiging. Het verdwijnt uit de standaardlijsten, de terreintelling van het complex en het klantenportaal, terwijl masten, rekken en contourgeschiedenis bewaard blijven.
 
 ### [[action:fieldops::resource.terrains.actions.restore_archive]] {#action-terrain-restoreArchive}
 
@@ -171,123 +171,123 @@ Haalt de geselecteerde verwijderde terreinen terug.
 
 ### [[action:fieldops::resource.structures.actions.create]] {#action-terrain-structures-createStructure}
 
-In het tabblad structuren: opent een nieuwe structuur op dit terrein.
+In het tabblad masten: opent een nieuwe mast op dit terrein.
 
 ### [[action:filament-actions::detach.single.label]] {#action-terrain-structures-detach}
 
-In het tabblad structuren: verwijdert de koppeling tussen de structuur en dit terrein. De structuur zelf blijft bestaan, ook als dit haar enige terrein was.
+In het tabblad masten: verwijdert de koppeling tussen de mast en dit terrein. De mast zelf blijft bestaan, ook als dit zijn enige terrein was.
 
 ### [[action:fieldops::resource.electrical_boards.actions.create]] {#action-terrain-electrical-boards-createElectricalBoard}
 
-In het tabblad elektriciteitsborden: maakt een nieuw elektriciteitsbord aan, gekoppeld aan dit terrein.
+In het tabblad elektrische kasten: maakt een nieuwe elektrische kast aan, gekoppeld aan dit terrein.
 
 ### [[action:fieldops::resource.electrical_boards.actions.attach]] {#action-terrain-electrical-boards-attach}
 
-In het tabblad elektriciteitsborden: koppelt een bestaand bord aan dit terrein.
+In het tabblad elektrische kasten: koppelt een bestaande kast aan dit terrein.
 
 ### [[action:filament-actions::detach.single.label]] {#action-terrain-electrical-boards-detach}
 
-In het tabblad elektriciteitsborden: verwijdert de koppeling. Het bord zelf blijft bestaan.
+In het tabblad elektrische kasten: verwijdert de koppeling. De kast zelf blijft bestaan.
 
-## Structuren {#structures}
+## Masten {#structures}
 
-Een structuur hoort bij één complex, krijgt automatisch een niet-bewerkbare [[label:fieldops::resource.structures.fields.code]] (`P1`, `P2`, `P3`…) die nooit opnieuw wordt gebruikt, en kan aan nul, één of meer terreinen van dat complex gekoppeld zijn; koppel je nog een terrein, dan worden alleen terreinen van dat complex aangeboden. De [[label:fieldops::resource.structures.fields.height]] wordt in centimeter opgeslagen (300–8000 cm). De pagina heeft de tabbladen [[label:fieldops::resource.terrains.navigation]], [[label:fieldops::resource.luminaire_frames.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]].
+Een mast hoort bij één complex, krijgt automatisch een niet-bewerkbare [[label:fieldops::resource.structures.fields.code]] (`P1`, `P2`, `P3`…) die nooit opnieuw wordt gebruikt, en kan aan nul, één of meer terreinen van dat complex gekoppeld zijn; koppel je nog een terrein, dan worden alleen terreinen van dat complex aangeboden. De [[label:fieldops::resource.structures.fields.height]] wordt in meter ingevoerd en getoond (3–80 m). De pagina heeft de tabbladen [[label:fieldops::resource.terrains.navigation]], [[label:fieldops::resource.luminaire_frames.navigation]] en [[label:fieldops::resource.electrical_boards.navigation]].
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.structures.model_label]] {#action-structure-create}
 
-Kies het [[label:fieldops::resource.structures.fields.structure_type]] en de terreinen (al ingevuld als je vanuit een terrein start), daarna de hoogte, de toegangs- en veiligheidsgegevens, de positie op de kaart en media. Staat er een andere structuur van hetzelfde complex binnen 10 meter van de gekozen positie (de standaardafstand), dan krijg je eerst een waarschuwing: open de bestaande structuur, koppel je terreinen eraan, of maak de nieuwe toch aan.
+Kies het [[label:fieldops::resource.structures.fields.structure_type]] en de terreinen (al ingevuld als je vanuit een terrein start), daarna de hoogte, de toegangs- en beveiligingsgegevens, de positie op de kaart en media. Staat er een andere mast van hetzelfde complex binnen 10 meter van de gekozen positie (de standaardafstand), dan krijg je eerst een waarschuwing: open de bestaande mast, koppel je terreinen eraan, of maak de nieuwe toch aan.
 
 ### [[action:filament-actions::view.single.label]] {#action-structure-view}
 
-Opent de structuur met de kaart en de tabbladen.
+Opent de mast met de kaart en de tabbladen.
 
 ### [[action:filament-actions::edit.single.label]] {#action-structure-edit}
 
-Wijzig de gegevens van de structuur.
+Wijzig de gegevens van de mast.
 
 ### [[action:filament-actions::delete.single.label]] {#action-structure-delete}
 
-Op de bewerkpagina: verplaatst de structuur na je bevestiging naar de prullenbak.
+Op de bewerkpagina: verplaatst de mast na je bevestiging naar de prullenbak.
 
 ### [[action:filament-actions::delete.multiple.label]] {#action-structure-delete_bulk}
 
-Verplaatst de geselecteerde structuren naar de prullenbak.
+Verplaatst de geselecteerde masten naar de prullenbak.
 
 ### [[action:filament-actions::restore.single.label]] {#action-structure-restore}
 
-Haalt een verwijderde structuur terug.
+Haalt een verwijderde mast terug.
 
 ### [[action:filament-actions::restore.multiple.label]] {#action-structure-restore_bulk}
 
-Haalt de geselecteerde verwijderde structuren terug.
+Haalt de geselecteerde verwijderde masten terug.
 
 ### [[action:fieldops::resource.terrains.actions.attach]] {#action-structure-attachTerrain}
 
-Bovenaan de pagina van de structuur: koppelt nog een terrein van hetzelfde complex aan de structuur.
+Bovenaan de pagina van de mast: koppelt nog een terrein van hetzelfde complex aan de mast.
 
 ### [[action:fieldops::resource.terrains.actions.attach]] {#action-structure-terrains-attach}
 
-Hetzelfde, vanuit het tabblad terreinen. In dat tabblad kun je een terrein ook ontkoppelen, maar niet het laatste terrein van de structuur.
+Hetzelfde, vanuit het tabblad terreinen. In dat tabblad kun je een terrein ook ontkoppelen, maar niet het laatste terrein van de mast.
 
 ### [[action:fieldops::resource.luminaire_frames.actions.create]] {#action-structure-luminaire-frames-createLuminaireFrame}
 
-In het tabblad armatuurframes: opent een nieuw armatuurframe op deze structuur. Een structuur kan zoveel frames bevatten als nodig, geordend op [[label:fieldops::resource.luminaire_frames.fields.sort_order]].
+In het tabblad rekken: opent een nieuw rek op deze mast. Een mast kan zoveel rekken bevatten als nodig, geordend op [[label:fieldops::resource.luminaire_frames.fields.sort_order]].
 
 ### [[action:filament-actions::attach.single.label]] {#action-structure-luminaire-frames-attach}
 
-In het tabblad armatuurframes: koppelt een bestaand armatuurframe aan deze structuur, zonder maximum per structuur.
+In het tabblad rekken: koppelt een bestaand rek aan deze mast, zonder maximum per mast.
 
 ### [[action:filament-actions::detach.single.label]] {#action-structure-luminaire-frames-detach}
 
-In het tabblad armatuurframes: verwijdert de koppeling. Het frame zelf blijft bestaan.
+In het tabblad rekken: verwijdert de koppeling. Het rek zelf blijft bestaan.
 
 ### [[action:fieldops::resource.electrical_boards.actions.create]] {#action-structure-electrical-boards-createElectricalBoard}
 
-In het tabblad elektriciteitsborden: maakt een nieuw elektriciteitsbord aan, gekoppeld aan deze structuur.
+In het tabblad elektrische kasten: maakt een nieuwe elektrische kast aan, gekoppeld aan deze mast.
 
 ### [[action:fieldops::resource.electrical_boards.actions.attach]] {#action-structure-electrical-boards-attach}
 
-In het tabblad elektriciteitsborden: koppelt een bestaand bord aan deze structuur.
+In het tabblad elektrische kasten: koppelt een bestaande kast aan deze mast.
 
 ### [[action:filament-actions::detach.single.label]] {#action-structure-electrical-boards-detach}
 
-In het tabblad elektriciteitsborden: verwijdert de koppeling. Het bord zelf blijft bestaan.
+In het tabblad elektrische kasten: verwijdert de koppeling. De kast zelf blijft bestaan.
 
-## Armatuurframes {#luminaire-frames}
+## Rekken {#luminaire-frames}
 
-Een armatuurframe is de drager die de armaturen op een structuur vasthoudt. De pagina toont het frame met de armaturen op hun posities en het tabblad [[label:fieldops::resource.luminaires.navigation]].
+Een rek is de drager die de armaturen op een mast vasthoudt. De pagina toont het rek met de armaturen op hun posities en het tabblad [[label:fieldops::resource.luminaires.navigation]].
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.luminaire_frames.model_label]] {#action-luminaire-frame-create}
 
-Kies het [[label:fieldops::resource.luminaire_frames.fields.frame_type]] in de galerij, daarna het complex en de [[label:fieldops::resource.luminaire_frames.fields.structures]] (al ingevuld als je vanuit een structuur start). Kies optioneel het [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] (moet gekoppeld zijn aan minstens één structuur van het frame) en de [[label:fieldops::resource.luminaire_frames.fields.sort_order]].
+Kies het [[label:fieldops::resource.luminaire_frames.fields.frame_type]] in de galerij, daarna het complex en de [[label:fieldops::resource.luminaire_frames.fields.structures]] (al ingevuld als je vanuit een mast start). Kies optioneel het [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] (moet gekoppeld zijn aan minstens één mast van het rek) en de [[label:fieldops::resource.luminaire_frames.fields.sort_order]].
 
 ### [[action:filament-actions::view.single.label]] {#action-luminaire-frame-view}
 
-Opent het frame met de armaturen.
+Opent het rek met de armaturen.
 
 ### [[action:filament-actions::edit.single.label]] {#action-luminaire-frame-edit}
 
-Wijzig de gegevens van het frame, waaronder het [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] en de [[label:fieldops::resource.luminaire_frames.fields.sort_order]]. Als je een structuur loskoppelt die het gekozen terrein leverde, wordt het ongeldige terrein automatisch gewist.
+Wijzig de gegevens van het rek, waaronder het [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] en de [[label:fieldops::resource.luminaire_frames.fields.sort_order]]. Als je een mast loskoppelt die het gekozen terrein leverde, wordt het ongeldige terrein automatisch gewist.
 
 ### [[action:filament-actions::delete.single.label]] {#action-luminaire-frame-delete}
 
-Op de bewerkpagina: verplaatst het frame na je bevestiging naar de prullenbak.
+Op de bewerkpagina: verplaatst het rek na je bevestiging naar de prullenbak.
 
 ### [[action:filament-actions::delete.multiple.label]] {#action-luminaire-frame-delete_bulk}
 
-Verplaatst de geselecteerde frames naar de prullenbak.
+Verplaatst de geselecteerde rekken naar de prullenbak.
 
 ### [[action:filament-actions::restore.single.label]] {#action-luminaire-frame-restore}
 
-Haalt een verwijderd frame terug.
+Haalt een verwijderd rek terug.
 
 ### [[action:filament-actions::restore.multiple.label]] {#action-luminaire-frame-restore_bulk}
 
-Haalt de geselecteerde verwijderde frames terug.
+Haalt de geselecteerde verwijderde rekken terug.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.luminaires.model_label]] {#action-luminaire-frame-luminaires-create}
 
-In het tabblad armaturen: voegt een armatuur toe aan dit frame. Kies het [[label:fieldops::resource.luminaires.fields.luminaire_type]] en een vrije [[label:fieldops::resource.luminaires.fields.frame_position]]; de subgroep volgt uit het type, en een serienummer wordt voor je aangemaakt als je het leeg laat.
+In het tabblad armaturen: voegt een armatuur toe aan dit rek. Kies het [[label:fieldops::resource.luminaires.fields.luminaire_type]] en een vrije [[label:fieldops::resource.luminaires.fields.frame_position]]; de subgroep volgt uit het type, en een serienummer wordt voor je aangemaakt als je het leeg laat.
 
 ### [[action:filament-actions::edit.single.label]] {#action-luminaire-frame-luminaires-edit}
 
@@ -299,11 +299,11 @@ In het tabblad armaturen: hetzelfde als [een armatuur uit dienst nemen](#action-
 
 ## Armaturen {#luminaires}
 
-Een armatuur zit altijd op een positie van een armatuurframe, en op één positie zit één actueel armatuur. De pagina toont de gegevens, de foto's en de onderhoudsgeschiedenis.
+Een armatuur zit altijd op een positie van een rek, en op één positie zit één actueel armatuur. De pagina toont de gegevens, de foto's en de onderhoudsgeschiedenis.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.luminaires.model_label]] {#action-luminaire-create}
 
-Kies het [[label:fieldops::resource.luminaires.fields.luminaire_type]] in de galerij, daarna het complex, het terrein, de structuur en het frame, en de positie. Stel optioneel een [[label:fieldops::resource.luminaires.fields.terrain_override]] in als deze positie een ander terrein van de structuur verlicht dan het [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] van het frame (opgeslagen op de positie zodat het behouden blijft bij vervanging).
+Kies het [[label:fieldops::resource.luminaires.fields.luminaire_type]] in de galerij, daarna het complex, het terrein, de mast en het rek, en de positie. Stel optioneel een [[label:fieldops::resource.luminaires.fields.terrain_override]] in als deze positie een ander terrein van de mast verlicht dan het [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] van het rek (opgeslagen op de positie zodat het behouden blijft bij vervanging).
 
 ### [[action:filament-actions::view.single.label]] {#action-luminaire-view}
 
@@ -323,7 +323,7 @@ Haalt de geselecteerde verwijderde armaturen terug.
 
 ### [[action:fieldops::resource.luminaires.actions.open_in_frame]] {#action-luminaire-openFrame}
 
-Opent het frame van het armatuur, met dit armatuur gemarkeerd.
+Opent het rek van het armatuur, met dit armatuur gemarkeerd.
 
 ### [[action:fieldops::resource.luminaires.actions.schedule_maintenance]] {#action-luminaire-scheduleMaintenance}
 
@@ -335,43 +335,43 @@ Voor een actueel armatuur. Vul het nieuwe type en het (unieke) serienummer in, d
 
 ### [[action:fieldops::resource.luminaires.actions.remove]] {#action-luminaire-removeLuminaire}
 
-Voor een actueel armatuur. Vul de onderhoudsdatum en de reden in (oorzaak en notities zijn optioneel). Het armatuur wordt uit dienst genomen, er komt een registratie in de onderhoudsgeschiedenis, en de positie op het frame blijft leeg. Je komt op het frame.
+Voor een actueel armatuur. Vul de onderhoudsdatum en de reden in (oorzaak en notities zijn optioneel). Het armatuur wordt uit dienst genomen, er komt een registratie in de onderhoudsgeschiedenis, en de positie op het rek blijft leeg. Je komt op het rek.
 
-## Elektriciteitsborden {#electrical-boards}
+## Elektrische kasten {#electrical-boards}
 
-Een elektriciteitsbord maak je aan en koppel je vanuit het tabblad elektriciteitsborden van een complex, een terrein of een structuur; één bord kan aan meerdere ervan gekoppeld zijn. De pagina toont waar het bord gebruikt wordt en de onderhoudsgeschiedenis.
+Een elektrische kast maak je aan en koppel je vanuit het tabblad elektrische kasten van een complex, een terrein of een mast; één kast kan aan meerdere ervan gekoppeld zijn. De pagina toont waar de kast gebruikt wordt en de onderhoudsgeschiedenis.
 
 ### [[action:filament-actions::view.single.label]] {#action-electrical-board-view}
 
-Opent het bord met de plaatsen waar het gebruikt wordt.
+Opent de kast met de plaatsen waar ze gebruikt wordt.
 
 ### [[action:filament-actions::edit.single.label]] {#action-electrical-board-edit}
 
-Wijzig de gegevens van het bord.
+Wijzig de gegevens van de kast.
 
 ### [[action:filament-actions::delete.single.label]] {#action-electrical-board-delete}
 
-Op de bewerkpagina: verplaatst het bord na je bevestiging naar de prullenbak.
+Op de bewerkpagina: verplaatst de kast na je bevestiging naar de prullenbak.
 
 ### [[action:filament-actions::delete.multiple.label]] {#action-electrical-board-delete_bulk}
 
-Verplaatst de geselecteerde borden naar de prullenbak.
+Verplaatst de geselecteerde kasten naar de prullenbak.
 
 ### [[action:filament-actions::restore.single.label]] {#action-electrical-board-restore}
 
-Haalt een verwijderd bord terug.
+Haalt een verwijderde kast terug.
 
 ### [[action:filament-actions::restore.multiple.label]] {#action-electrical-board-restore_bulk}
 
-Haalt de geselecteerde verwijderde borden terug.
+Haalt de geselecteerde verwijderde kasten terug.
 
 ### [[action:fieldops::resource.electrical_boards.actions.schedule_maintenance]] {#action-electrical-board-scheduleMaintenance}
 
-Opent een nieuwe [werkorder](#work-orders) voor dit bord. De klant wordt niet vanzelf op de hoogte gebracht; zodra de werkorder een datum in de toekomst heeft, kun je zelf de [bezoekmelding](#visit-notice) versturen.
+Opent een nieuwe [werkorder](#work-orders) voor deze kast. De klant wordt niet vanzelf op de hoogte gebracht; zodra de werkorder een datum in de toekomst heeft, kun je zelf de [bezoekmelding](#visit-notice) versturen.
 
-## Servicemeldingen {#service-requests}
+## Meldingen {#service-requests}
 
-Klanten melden een probleem met een armatuur, een elektriciteitsbord, een structuur of een terrein via het klantenportaal. Een gearchiveerd terrein kan niet worden gemeld. Het portaal is nog niet in gebruik; meldingen verschijnen hier pas zodra het live is. Elke melding wordt een servicemelding met de status [[label:fieldops::resource.maintenance_requests.status.received]], en alle actieve beheerders en superbeheerders krijgen een bericht per e-mail en in het paneel.
+Klanten melden een probleem met een armatuur, een elektrische kast, een mast of een terrein via het klantenportaal. Een gearchiveerd terrein kan niet worden gemeld. Het portaal is nog niet in gebruik; meldingen verschijnen hier pas zodra het live is. Elke melding krijgt de status [[label:fieldops::resource.maintenance_requests.status.received]], en alle actieve beheerders en superbeheerders krijgen een bericht per e-mail en in het paneel.
 
 Je vindt ze onder [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_requests.navigation_label]], de nieuwste eerst. De cijfers boven de lijst gaan over de laatste 30 dagen: ontvangen meldingen, de gemiddelde tijd tot een eerste reactie, tot een toegewezen werkorder, tot de oplossing en tot de bevestiging door de klant, en het aandeel heropende meldingen. [[label:fieldops::resource.maintenance_requests.widget.open_alerts]] telt alle openstaande waarschuwingen, hoe oud ze ook zijn.
 
@@ -407,7 +407,7 @@ Voor meldingen met status [[label:fieldops::resource.maintenance_requests.status
 
 ## Werkorders {#work-orders}
 
-Een werkorder is een opdracht op één armatuur, elektriciteitsbord, structuur of terrein. Je vindt ze onder [[nav:navigation.groups.field_operations > fieldops::resource.work_orders.navigation]]. De lijst heeft geen knop om er een aan te maken: een werkorder start vanuit een melding ([[action:fieldops::resource.maintenance_requests.actions.convert]]) of vanuit de installatie ([onderhoud plannen op een armatuur](#action-luminaire-scheduleMaintenance) of [op een elektriciteitsbord](#action-electrical-board-scheduleMaintenance)). Bij het aanmaken kun je de werkorder laten terugkeren; dan ontstaat er een [onderhoudsplan](#maintenance-plans). Werkorders op een structuur of op een heel terrein maak je aan in de veldapp, niet in dit paneel; ze staan in deze lijst zoals de andere.
+Een werkorder is een opdracht op één armatuur, elektrische kast, mast of terrein. Je vindt ze onder [[nav:navigation.groups.field_operations > fieldops::resource.work_orders.navigation]]. De lijst heeft geen knop om er een aan te maken: een werkorder start vanuit een melding ([[action:fieldops::resource.maintenance_requests.actions.convert]]) of vanuit de installatie ([onderhoud plannen op een armatuur](#action-luminaire-scheduleMaintenance) of [op een elektrische kast](#action-electrical-board-scheduleMaintenance)). Bij het aanmaken kun je de werkorder laten terugkeren; dan ontstaat er een [onderhoudsplan](#maintenance-plans). Werkorders op een mast of op een heel terrein maak je aan in de veldapp, niet in dit paneel; ze staan in deze lijst zoals de andere.
 
 Een werkorder doorloopt deze statussen: [[label:fieldops::resource.work_orders.status.planned]] → [[label:fieldops::resource.work_orders.status.assigned]] → [[label:fieldops::resource.work_orders.status.in_progress]] → [[label:fieldops::resource.work_orders.status.awaiting_validation]] → [[label:fieldops::resource.work_orders.status.completed]], of [[label:fieldops::resource.work_orders.status.cancelled]]. De technieker start en dient ze in via [Mijn werkorders](#my-work-orders); de backoffice controleert het resultaat en sluit ze af. Komt de werkorder uit een klantmelding, dan volgt de melding mee: ze wordt [[label:fieldops::resource.maintenance_requests.status.in_progress]] zodra de technieker start.
 
@@ -424,7 +424,7 @@ Beschikbaar zolang de werkorder [[label:fieldops::resource.work_orders.status.pl
 
 ### [[action:fieldops::resource.work_orders.actions.open_equipment]] {#action-fo-maintenance-work-order-openEquipment}
 
-Opent het armatuur, het elektriciteitsbord, de structuur of het terrein van de werkorder.
+Opent het armatuur, de elektrische kast, de mast of het terrein van de werkorder.
 
 ### [[action:fieldops::resource.work_orders.actions.view_record]] {#action-fo-maintenance-work-order-viewMaintenanceRecord}
 
@@ -461,8 +461,8 @@ De veldapp (LightAtlas) werkt via de API met dezelfde werkorders als dit paneel.
 
 Voor de werkorders van hun klanten kan een projectmanager:
 
-- een servicemelding aannemen, waardoor er een werkorder van wordt gemaakt, en ze beantwoorden;
-- een werkorder aanmaken op een armatuur, een elektriciteitsbord, een structuur of een terrein van die klanten;
+- een melding aannemen, waardoor er een werkorder van wordt gemaakt, en ze beantwoorden;
+- een werkorder aanmaken op een armatuur, een elektrische kast, een mast of een terrein van die klanten;
 - een werkorder plannen die [[label:fieldops::resource.work_orders.status.planned]] of [[label:fieldops::resource.work_orders.status.assigned]] is: de technieker, de datum, de vervaldatum, de prioriteit, het type en de teksten wijzigen. Wat hij weglaat, blijft zoals het is, en een lege technieker doorsturen verwijdert de technieker. Alleen werknemers die actief zijn en een actieve gebruiker hebben, kunnen worden gekozen;
 - werk dat [[label:fieldops::resource.work_orders.status.awaiting_validation]] is, terugsturen voor correctie, zoals met [[action:fieldops::resource.work_orders.actions.return_for_correction]], en het valideren of afsluiten;
 - de klant op de hoogte brengen van het bezoek met [[action:fieldops::resource.work_orders.actions.notify_client]], zie de [bezoekmelding](#visit-notice).
@@ -481,7 +481,7 @@ Het systeem brengt de klant nooit zelf op de hoogte van een bezoek: niet wanneer
 
 ## Onderhoudsregistraties {#maintenance-records}
 
-Een onderhoudsregistratie is de blijvende geschiedenis van wat er aan een installatie gebeurde: een werkorder afsluiten, een armatuur vervangen of verwijderen voegt er telkens een toe. Registraties kun je niet met de hand aanmaken, wijzigen of verwijderen. Ze staan niet in het menu; je bereikt ze vanuit een werkorder, een armatuur of een elektriciteitsbord.
+Een onderhoudsregistratie is de blijvende geschiedenis van wat er aan een installatie gebeurde: een werkorder afsluiten, een armatuur vervangen of verwijderen voegt er telkens een toe. Registraties kun je niet met de hand aanmaken, wijzigen of verwijderen. Ze staan niet in het menu; je bereikt ze vanuit een werkorder, een armatuur of een elektrische kast.
 
 ### [[action:filament-actions::view.single.label]] {#action-fo-maintenance-record-view}
 
@@ -515,7 +515,7 @@ Voor een geplande of toegewezen werkorder, na je bevestiging: ze wordt [[label:f
 
 Voor een werkorder die bezig is. Drie stappen:
 
-1. **[[label:fieldops::resource.work_orders.sections.tasks_performed]]** — vink aan wat je deed; de lijst hangt af van het type: armatuur of elektriciteitsbord.
+1. **[[label:fieldops::resource.work_orders.sections.tasks_performed]]** — vink aan wat je deed; de lijst hangt af van het type: armatuur of elektrische kast.
 2. **[[label:fieldops::resource.work_orders.sections.review]]** — de oorzaak, de toegepaste oplossing (verplicht), notities en wanneer je klaar was (niet vóór je start).
 3. **[[label:fieldops::resource.work_orders.my_work_orders.photos_step]]** — ze komen bij de foto's van de installatie, niet bij de werkorder.
 
@@ -523,7 +523,7 @@ De werkorder wordt [[label:fieldops::resource.work_orders.status.awaiting_valida
 
 ## Catalogi {#catalogs}
 
-De catalogi zijn de lijsten waaruit de rest van FieldOps kiest: de typen terrein, structuur, frame en armatuur, de onderhoudstypen, en de toegangs-, veiligheids- en elektriciteitsbordtypen. Alleen een superbeheerder ziet ze; ze zitten achter één item, [[nav:navigation.groups.field_operations > fieldops::resource.catalogs.navigation]]; open het om de catalogi eronder te zien.
+De catalogi zijn de lijsten waaruit de rest van LightAtlas kiest: de typen terrein, mast, rek en armatuur, de onderhoudstypen, en de toegangs-, beveiligings- en elektrische kasttypen. Alleen een superbeheerder ziet ze; ze zitten achter één item, [[nav:navigation.groups.field_operations > fieldops::resource.catalogs.navigation]]; open het om de catalogi eronder te zien.
 
 Ze werken allemaal op dezelfde manier: voeg een item toe met de knop bovenaan de lijst, wijzig het met de bewerkknop op de rij, en verwijder het vanaf de bewerkpagina of door rijen te selecteren. Verwijderen verplaatst de meeste items naar de prullenbak, waar ze zichtbaar blijven in de lijst en je ze kunt herstellen. Armatuurtypen en armatuursubgroepen zijn de uitzondering: die worden definitief verwijderd, en alleen als niets ze nog gebruikt.
 
@@ -557,7 +557,7 @@ Haalt de geselecteerde verwijderde items terug.
 
 ## [[label:fieldops::resource.catalogs.structure_types]] {#catalog-structure-types}
 
-De soorten structuur. Elk heeft een [[label:fieldops::resource.catalogs.fields.name]], een [[label:fieldops::resource.catalogs.fields.pin_color]] en de marker op de kaarten (conische mast, vakwerkmast, kantelmast of dakconstructie).
+De soorten mast. Elk heeft een [[label:fieldops::resource.catalogs.fields.name]], een [[label:fieldops::resource.catalogs.fields.pin_color]] en de marker op de kaarten (conische mast, vakwerkmast, kantelmast of dakconstructie).
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.structure_types]] {#action-structure-type-create}
 
@@ -613,7 +613,7 @@ Haalt de geselecteerde verwijderde items terug.
 
 ## [[label:fieldops::resource.catalogs.frame_types]] {#catalog-frame-types}
 
-De modellen van armatuurframes, elk met een [[label:fieldops::resource.catalogs.fields.name]] en een [[label:fieldops::resource.catalogs.fields.image]] die je oplaadt of tekent. De lijst toont hoeveel frames elk model gebruiken.
+De rekmodellen, elk met een [[label:fieldops::resource.catalogs.fields.name]] en een [[label:fieldops::resource.catalogs.fields.image]] die je oplaadt of tekent. De lijst toont hoeveel rekken elk model gebruiken.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.frame_types]] {#action-luminaire-frame-type-create}
 
@@ -693,7 +693,7 @@ Voor een item met [[label:fieldops::resource.catalogs.unverified]]: zie [AI-sugg
 
 ## [[label:fieldops::resource.catalogs.access_types]] {#catalog-access-types}
 
-Hoe een structuur bereikbaar is. Alleen een [[label:fieldops::resource.catalogs.fields.name]]: typ die in je eigen taal, kort na het bewaren wordt ze automatisch naar de andere talen vertaald.
+Hoe een mast bereikbaar is. Alleen een [[label:fieldops::resource.catalogs.fields.name]]: typ die in je eigen taal, kort na het bewaren wordt ze automatisch naar de andere talen vertaald.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.access_types]] {#action-access-type-create}
 
@@ -721,7 +721,7 @@ Haalt de geselecteerde verwijderde items terug.
 
 ## [[label:fieldops::resource.catalogs.safety_types]] {#catalog-safety-types}
 
-De veiligheidsvoorzieningen die een structuur kan hebben. Alleen een [[label:fieldops::resource.catalogs.fields.name]], die kort na het bewaren automatisch naar de andere talen wordt vertaald.
+De beveiligingen die een mast kan hebben. Alleen een [[label:fieldops::resource.catalogs.fields.name]], die kort na het bewaren automatisch naar de andere talen wordt vertaald.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.safety_types]] {#action-safety-type-create}
 
@@ -749,7 +749,7 @@ Haalt de geselecteerde verwijderde items terug.
 
 ## [[label:fieldops::resource.catalogs.electrical_board_types]] {#catalog-electrical-board-types}
 
-De soorten elektriciteitsbord. Alleen een [[label:fieldops::resource.catalogs.fields.name]], die kort na het bewaren automatisch naar de andere talen wordt vertaald.
+De soorten elektrische kast. Alleen een [[label:fieldops::resource.catalogs.fields.name]], die kort na het bewaren automatisch naar de andere talen wordt vertaald.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.electrical_board_types]] {#action-electrical-board-type-create}
 
@@ -777,7 +777,7 @@ Haalt de geselecteerde verwijderde items terug.
 
 ## AI-suggesties verifiëren {#ai-verification}
 
-Identificeert iemand in de veldapp een armatuur met de AI-fotoherkenning en stelt die een model voor dat nog niet in de catalogus staat, dan kan die persoon het ter plaatse toevoegen. Daardoor ontstaat een armatuurtype (en, voor een nieuw merk, een armatuursubgroep met de naam LED) gemarkeerd als [[label:fieldops::resource.catalogs.source_ai_suggestion]]. Frametypen die de AI aanmaakte, staan als [[label:fieldops::resource.catalogs.source_ai_generated]]. Alleen gebruikers die de AI-hulpmiddelen mogen gebruiken, kunnen dit.
+Identificeert iemand in de veldapp een armatuur met de AI-fotoherkenning en stelt die een model voor dat nog niet in de catalogus staat, dan kan die persoon het ter plaatse toevoegen. Daardoor ontstaat een armatuurtype (en, voor een nieuw merk, een armatuursubgroep met de naam LED) gemarkeerd als [[label:fieldops::resource.catalogs.source_ai_suggestion]]. Rektypen die de AI aanmaakte, staan als [[label:fieldops::resource.catalogs.source_ai_generated]]. Alleen gebruikers die de AI-hulpmiddelen mogen gebruiken, kunnen dit.
 
 Die items zijn meteen bruikbaar. Tot een superbeheerder ze controleert, toont de kolom [[label:fieldops::resource.catalogs.fields.verified_by]] in het oranje [[label:fieldops::resource.catalogs.unverified]], in [[label:fieldops::resource.catalogs.luminaire_types]], [[label:fieldops::resource.catalogs.luminaire_subgroups]] en [[label:fieldops::resource.catalogs.frame_types]].
 
