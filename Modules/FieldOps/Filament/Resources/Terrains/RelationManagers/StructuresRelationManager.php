@@ -42,6 +42,8 @@ class StructuresRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('id')
+            ->modelLabel(__('fieldops::resource.structures.model_label'))
+            ->pluralModelLabel(__('fieldops::resource.structures.plural_label'))
             // via_terrain: so the Structure page's breadcrumb reflects the terrain the
             // user actually navigated through (Structure<->Terrain is a real M:N).
             ->recordUrl(fn ($record) => StructureResource::getUrl('view', [
