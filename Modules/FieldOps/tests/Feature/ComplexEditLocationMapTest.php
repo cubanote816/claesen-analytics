@@ -59,7 +59,7 @@ class ComplexEditLocationMapTest extends TestCase
             ->assertSee(__('fieldops::resource.complexes.map.title'))
             ->assertDontSee('Delete', false)
             ->assertDontSee('fi-sc-tabs', false)
-            ->assertDontSee('Terrains', false)
+            ->assertDontSee(__('fieldops::resource.terrains.actions.create'), false)
             ->assertSee('name', false)
             ->assertSee('zoom', false)
             ->assertDontSee('Latitude')

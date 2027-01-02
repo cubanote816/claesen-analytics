@@ -44,6 +44,8 @@ class LuminaireFramesRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('id')
+            ->modelLabel(__('fieldops::resource.luminaire_frames.model_label'))
+            ->pluralModelLabel(__('fieldops::resource.luminaire_frames.plural_label'))
             // via_structure: completes the browse-down navigation flow (this tab had no
             // row link before — CLA-278) and lets the Frame page's breadcrumb reflect the
             // structure the user actually navigated through (a real M:N relation).
