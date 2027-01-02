@@ -61,8 +61,9 @@ class ComplexController extends Controller
     public function detailMap(Request $request, Complex $complex, ComplexMapService $maps): JsonResponse
     {
         // CLA-906 (S14.2): a complex marked "not a sports facility" has no map for any role.
+        // Same for a complex marked as the duplicate of another one (CLA-938).
         // Same exception as a missing id, so the answer does not reveal that it exists.
-        if (! $complex->is_sports_facility) {
+        if ($complex->isHiddenFromMap()) {
             throw (new ModelNotFoundException)->setModel(Complex::class, [$complex->getKey()]);
         }
 

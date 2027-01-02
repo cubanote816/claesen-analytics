@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\FieldOps\Services;
 
-use Illuminate\Support\Str;
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Models\FoClient;
+use Modules\FieldOps\Support\AddressText;
 use Modules\FieldOps\Support\ComplexSportsSignal;
 use Modules\FieldOps\Support\ComplexSportsSignalLinks as Link;
 use Modules\FieldOps\Support\SportsSignalGroup;
@@ -99,7 +99,7 @@ class ComplexSportsSignalClassifier
         $streets = [];
         foreach ($complexesByClient as $clientId => $list) {
             foreach ($list as $complex) {
-                $street = $this->normalize((string) $complex->street);
+                $street = AddressText::normalize((string) $complex->street);
                 if (strlen($street) >= self::MIN_STREET_LENGTH) {
                     $streets[$clientId][$complex->id] = ' '.$street.' ';
                 }
@@ -272,7 +272,7 @@ class ComplexSportsSignalClassifier
             }
         }
 
-        $text = $this->normalize((string) $project->project_address_text);
+        $text = AddressText::normalize((string) $project->project_address_text);
         if ($text !== '' && isset($streets[$clientId])) {
             $haystack = ' '.$text.' ';
             $matches = [];
@@ -299,13 +299,5 @@ class ComplexSportsSignalClassifier
         $order = array_flip(Link::ALL);
 
         return $order[$candidate] < $order[$current] ? $candidate : $current;
-    }
-
-    /** Lower-case ASCII words separated by single spaces. */
-    private function normalize(string $text): string
-    {
-        $ascii = Str::lower(Str::ascii($text));
-
-        return trim((string) preg_replace('/[^a-z0-9]+/', ' ', $ascii));
     }
 }

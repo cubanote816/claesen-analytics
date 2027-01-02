@@ -24,6 +24,7 @@ class ComplexResource extends JsonResource
             'zoom' => $this->zoom ?? 17.0,
             'location_confirmed_at' => $this->location_confirmed_at?->toIso8601String(),
             'is_sports_facility' => (bool) ($this->is_sports_facility ?? true),
+            'duplicate_of_complex_id' => $this->duplicate_of_complex_id !== null ? (int) $this->duplicate_of_complex_id : null,
             'client' => $this->whenLoaded('client', fn () => new FoClientResource($this->client)),
             'counts' => $this->when($this->getAttribute('counts') !== null, fn () => $this->getAttribute('counts')),
             'photos' => $this->photosPayload(),
