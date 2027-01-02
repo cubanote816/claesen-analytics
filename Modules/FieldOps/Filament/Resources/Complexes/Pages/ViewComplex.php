@@ -8,6 +8,7 @@ use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Modules\FieldOps\Filament\Resources\ComplexResource;
 use Modules\FieldOps\Filament\Resources\Complexes\Support\DuplicateSiteActions;
+use Modules\FieldOps\Filament\Resources\Complexes\Support\LightAtlasLink;
 use Modules\FieldOps\Filament\Resources\Complexes\Support\SportsSiteActions;
 
 class ViewComplex extends ViewRecord
@@ -31,6 +32,7 @@ class ViewComplex extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            LightAtlasLink::action(),
             ComplexResource::confirmLocationAction(),
             SportsSiteActions::toggle(),
             DuplicateSiteActions::mark(),

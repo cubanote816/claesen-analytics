@@ -58,9 +58,9 @@ class ComplexFilamentTest extends TestCase
         $this->get("/complexes/{$complex->id}")
             ->assertOk()
             ->assertSee('data-fieldops-map-panel', false)
-            ->assertSee('Desktop map overview')
-            ->assertSee('Unmapped')
-            ->assertSee('No coordinates yet')
+            ->assertSee(__('fieldops::resource.complexes.map.panel_subtitle'))
+            ->assertSee(__('fieldops::resource.map_panel.state_unmapped'))
+            ->assertSee(__('fieldops::resource.map_panel.no_location'))
             ->assertSee(ElectricalBoardResource::getUrl('view', [
                 'record' => $board,
                 'via_complex' => $complex->id,

@@ -44,6 +44,8 @@ class ElectricalBoardsRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('id')
+            ->modelLabel(__('fieldops::resource.electrical_boards.model_label'))
+            ->pluralModelLabel(__('fieldops::resource.electrical_boards.plural_label'))
             ->recordUrl(fn ($record) => ElectricalBoardResource::getUrl('view', [
                 'record' => $record,
                 'via_structure' => $this->getOwnerRecord()->getKey(),

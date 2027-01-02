@@ -21,6 +21,27 @@ class FieldOpsDocumentation extends ModuleDocumentationPage
         return 'FieldOps';
     }
 
+    /**
+     * «LightAtlas» is the module's public name (022 A1). module() stays 'FieldOps' on purpose:
+     * it is the guide folder and the slug. Only the fallback shown when the guide has no
+     * title or cannot be read changes.
+     */
+    private const FALLBACK_TITLE = 'LightAtlas';
+
+    public static function getNavigationLabel(): string
+    {
+        $label = parent::getNavigationLabel();
+
+        return $label === static::module() ? self::FALLBACK_TITLE : $label;
+    }
+
+    public function getTitle(): string
+    {
+        $title = parent::getTitle();
+
+        return $title === static::module() ? self::FALLBACK_TITLE : $title;
+    }
+
     public static function accessFollows(): string
     {
         return ComplexResource::class;

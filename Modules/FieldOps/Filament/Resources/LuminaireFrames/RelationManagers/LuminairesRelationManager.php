@@ -107,6 +107,8 @@ class LuminairesRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('serial_number')
+            ->modelLabel(__('fieldops::resource.luminaires.model_label'))
+            ->pluralModelLabel(__('fieldops::resource.luminaires.plural_label'))
             ->columns([
                 TextColumn::make('frame_position')
                     ->label(__('fieldops::resource.luminaires.fields.frame_position'))
