@@ -6,6 +6,7 @@ use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Enums\Width;
 use Modules\FieldOps\Filament\Resources\ComplexResource;
+use Modules\FieldOps\Filament\Resources\Complexes\Support\DuplicateSiteActions;
 use Modules\FieldOps\Filament\Resources\Complexes\Support\LightAtlasLink;
 use Modules\FieldOps\Filament\Resources\Complexes\Support\SportsSiteActions;
 
@@ -116,6 +117,8 @@ class EditComplex extends EditRecord
             LightAtlasLink::action(),
             ComplexResource::confirmLocationAction(),
             SportsSiteActions::toggle(),
+            DuplicateSiteActions::mark(),
+            DuplicateSiteActions::unmark(),
             RestoreAction::make(),
         ];
     }

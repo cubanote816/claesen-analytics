@@ -126,6 +126,8 @@ return [
             'confirm_sports' => 'Sportcomplex',
             'confirm_not_sports' => 'Geen sportcomplex',
             'confirm_location' => 'Locatie bevestigen',
+            'mark_duplicate' => 'Duplicaat van…',
+            'unmark_duplicate' => 'Geen duplicaat',
             'open_in_lightatlas' => 'Openen in LightAtlas',
         ],
         'sports_site' => [
@@ -145,6 +147,37 @@ return [
             'confirm_not_sports_heading' => 'Geen sportcomplex?',
             'confirm_sports_notification' => '{0} Geen complex om te bevestigen.|{1} :count complex bevestigd als sportcomplex.|[2,*] :count complexen bevestigd als sportcomplex.',
             'confirm_not_sports_notification' => '{0} Geen complex om te bevestigen.|{1} :count complex bevestigd als geen sportcomplex en verborgen in LightAtlas.|[2,*] :count complexen bevestigd als geen sportcomplex en verborgen in LightAtlas.',
+        ],
+        // CLA-938 (019 phase 3, R2): «Duplicate of…» on the site pages, the list badge, filter and chips, and the
+        // messages ComplexDuplicateService refuses with.
+        'duplicates' => [
+            'refused' => 'Niet als duplicaat gemarkeerd',
+            'kept_label' => 'Complex dat blijft',
+            'kept_help' => 'Complexen op hetzelfde adres staan bovenaan. Typ om een ander complex te zoeken op naam, straat, stad of klant.',
+            'mark_heading' => 'Als duplicaat markeren?',
+            'impact' => 'Dit complex wordt in LightAtlas verborgen als duplicaat van het complex dat je kiest. Het heeft :items; die worden mee verborgen. Er wordt niets verplaatst of verwijderd en «Geen duplicaat» brengt alles terug. Hebben beide complexen uitrusting, dan gebeurt er niets: kies eerst welk complex blijft.',
+            'impact_none' => 'Dit complex wordt in LightAtlas verborgen als duplicaat van het complex dat je kiest. Er wordt niets verplaatst of verwijderd en «Geen duplicaat» brengt het terug.',
+            'marked_notification' => ':name is gemarkeerd als duplicaat van :kept en verborgen in LightAtlas.',
+            'unmark_heading' => 'Geen duplicaat?',
+            'unmark_description' => 'De duplicaatmarkering wordt van dit complex weggehaald. LightAtlas toont het weer zoals voorheen (tenzij het om een andere reden verborgen is).',
+            'unmarked_notification' => ':name is niet langer als duplicaat gemarkeerd.',
+            'chip_of' => 'Duplicaat van :name',
+            'chip_has' => 'Duplicaat: :name',
+            'chip_more' => '{1} +:count ander duplicaat|[2,*] +:count andere duplicaten',
+            'badge' => 'Duplicaat',
+            'filter' => [
+                'label' => 'Duplicaten',
+                'all' => 'Alle',
+                'only' => 'Alleen duplicaten',
+                'exclude' => 'Zonder duplicaten',
+            ],
+            'errors' => [
+                'itself' => 'Een complex kan geen duplicaat van zichzelf zijn.',
+                'deleted' => 'Een verwijderd complex kan niet als duplicaat worden gemarkeerd of als hoofdcomplex blijven.',
+                'kept_is_duplicate' => 'Het complex dat blijft is zelf al een duplicaat van een ander complex. Haal eerst die markering weg of kies het hoofdcomplex.',
+                'has_duplicates' => 'Andere complexen zijn als duplicaat van dit complex gemarkeerd. Haal eerst hun markering weg of kies een ander complex dat blijft.',
+                'both_have_equipment' => 'Beide complexen hebben uitrusting (terreinen, masten of elektrische kasten). Kies welk complex blijft en verplaats of verwijder eerst de uitrusting van het andere; er wordt niets automatisch verplaatst of verwijderd.',
+            ],
         ],
         'erp' => [
             'heading' => 'Uit het ERP',

@@ -33,6 +33,7 @@ use Modules\FieldOps\Filament\Resources\Complexes\RelationManagers\ElectricalBoa
 use Modules\FieldOps\Filament\Resources\Complexes\RelationManagers\TerrainsRelationManager;
 use Modules\FieldOps\Filament\Resources\Complexes\Support\ComplexListQuery;
 use Modules\FieldOps\Filament\Resources\Complexes\Support\ComplexLocationState;
+use Modules\FieldOps\Filament\Resources\Complexes\Support\DuplicateSiteActions;
 use Modules\FieldOps\Filament\Resources\Complexes\Support\SportsSiteActions;
 use Modules\FieldOps\Models\Complex;
 use Modules\FieldOps\Services\ComplexCountsService;
@@ -216,6 +217,8 @@ class ComplexResource extends Resource
                                 'label' => __('fieldops::resource.complexes.status.hidden_in_lightatlas'),
                                 'color' => 'danger',
                             ],
+                            // CLA-938: «Duplicate of <kept>» (link) on a duplicate; its duplicates (links) on the site that stays.
+                            ...DuplicateSiteActions::chips($record),
                             [
                                 'label' => $record->location_confirmed_at
                                     ? __('fieldops::resource.complexes.status.location_confirmed')
@@ -430,7 +433,8 @@ class ComplexResource extends Resource
                 TextColumn::make('name')
                     ->label(__('fieldops::resource.complexes.fields.name'))
                     ->weight(FontWeight::SemiBold)
-                    ->description(fn (Complex $record): ?string => $record->client?->name)
+                    // CLA-938: a small «Duplicate» badge under it when the site is marked as a duplicate.
+                    ->description(fn (Complex $record) => DuplicateSiteActions::listDescription($record))
                     // The client is shown under the name, so it is searched with the name (and the city, below).
                     ->searchable(query: function (Builder $query, string $search): Builder {
                         $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
@@ -542,6 +546,17 @@ class ComplexResource extends Resource
                     ->queries(
                         true: fn (Builder $query) => $query->where('is_sports_facility', true),
                         false: fn (Builder $query) => $query->where('is_sports_facility', false),
+                        blank: fn (Builder $query) => $query,
+                    ),
+                // CLA-938 (019 phase 3): only the sites marked as a duplicate, none of them, or all (the default).
+                TernaryFilter::make('duplicates')
+                    ->label(fn (): string => __('fieldops::resource.complexes.duplicates.filter.label'))
+                    ->placeholder(fn (): string => __('fieldops::resource.complexes.duplicates.filter.all'))
+                    ->trueLabel(fn (): string => __('fieldops::resource.complexes.duplicates.filter.only'))
+                    ->falseLabel(fn (): string => __('fieldops::resource.complexes.duplicates.filter.exclude'))
+                    ->queries(
+                        true: fn (Builder $query) => $query->whereNotNull('fo_complexes.duplicate_of_complex_id'),
+                        false: fn (Builder $query) => $query->whereNull('fo_complexes.duplicate_of_complex_id'),
                         blank: fn (Builder $query) => $query,
                     ),
             ])
