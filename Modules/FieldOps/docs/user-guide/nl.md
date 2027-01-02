@@ -523,7 +523,7 @@ De werkorder wordt [[label:fieldops::resource.work_orders.status.awaiting_valida
 
 ## Catalogi {#catalogs}
 
-De catalogi zijn de lijsten waaruit de rest van FieldOps kiest: de typen terrein, structuur, frame en armatuur, de onderhoudstypen, en de toegangs-, veiligheids- en elektriciteitsbordtypen. Alleen een superbeheerder ziet ze; elk is een eigen item in [[nav:navigation.groups.field_operations > fieldops::resource.catalogs.terrain_types]] en de items eronder.
+De catalogi zijn de lijsten waaruit de rest van FieldOps kiest: de typen terrein, structuur, frame en armatuur, de onderhoudstypen, en de toegangs-, veiligheids- en elektriciteitsbordtypen. Alleen een superbeheerder ziet ze; ze zitten achter één item, [[nav:navigation.groups.field_operations > fieldops::resource.catalogs.navigation]]; open het om de catalogi eronder te zien.
 
 Ze werken allemaal op dezelfde manier: voeg een item toe met de knop bovenaan de lijst, wijzig het met de bewerkknop op de rij, en verwijder het vanaf de bewerkpagina of door rijen te selecteren. Verwijderen verplaatst de meeste items naar de prullenbak, waar ze zichtbaar blijven in de lijst en je ze kunt herstellen. Armatuurtypen en armatuursubgroepen zijn de uitzondering: die worden definitief verwijderd, en alleen als niets ze nog gebruikt.
 
