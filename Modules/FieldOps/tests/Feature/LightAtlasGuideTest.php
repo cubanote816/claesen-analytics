@@ -118,8 +118,13 @@ class LightAtlasGuideTest extends TestCase
 
         $markdown = (string) file_get_contents($this->directory()."/{$locale}.md");
         preg_match_all('/\{#([^}]+)\}/', $markdown, $matches);
+        $anchors = $matches[1];
 
-        $this->assertSame($pinned, $matches[1], "anchors of {$locale}.md");
+        // Every pinned anchor is still there, spelled the same and in the same order; later features may add
+        // new anchors between them (e.g. «Open in LightAtlas», the duplicate actions).
+        $this->assertSame($anchors, array_values(array_unique($anchors)), "duplicate anchors in {$locale}.md");
+        $kept = array_values(array_intersect($anchors, $pinned));
+        $this->assertSame($pinned, $kept, "anchors of {$locale}.md");
     }
 
     #[DataProvider('locales')]
