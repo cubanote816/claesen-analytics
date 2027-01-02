@@ -23,6 +23,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Storage;
+use Modules\FieldOps\Filament\Navigation\CatalogsNavigation;
 use Modules\FieldOps\Filament\Resources\Catalogs\LuminaireFrameTypes\Pages\CreateLuminaireFrameType;
 use Modules\FieldOps\Filament\Resources\Catalogs\LuminaireFrameTypes\Pages\EditLuminaireFrameType;
 use Modules\FieldOps\Filament\Resources\Catalogs\LuminaireFrameTypes\Pages\ListLuminaireFrameTypes;
@@ -34,7 +35,9 @@ class LuminaireFrameTypeResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;
 
-    protected static ?int $navigationSort = 12;
+    protected static ?int $navigationSort = 13;
+
+    protected static ?string $navigationParentItem = CatalogsNavigation::KEY;
 
     public static function canAccess(): bool
     {
