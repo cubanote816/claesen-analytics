@@ -65,7 +65,6 @@ return [
             'client' => 'Client',
             'lat' => 'Latitude',
             'lng' => 'Longitude',
-            'zoom' => 'Zoom level',
             'location_confirmed' => 'Location status',
             'terrains_count' => 'Fields',
             'is_sports_facility' => 'Sports site',
@@ -127,6 +126,7 @@ return [
             'confirm_sports' => 'Sports site',
             'confirm_not_sports' => 'Not a sports site',
             'confirm_location' => 'Confirm location',
+            'open_in_lightatlas' => 'Open in LightAtlas',
         ],
         'sports_site' => [
             'hide_heading' => 'Hide in LightAtlas?',
@@ -145,6 +145,17 @@ return [
             'confirm_not_sports_heading' => 'Not a sports site?',
             'confirm_sports_notification' => '{0} No site to confirm.|{1} :count site confirmed as a sports site.|[2,*] :count sites confirmed as sports sites.',
             'confirm_not_sports_notification' => '{0} No site to confirm.|{1} :count site confirmed as not a sports site and hidden in LightAtlas.|[2,*] :count sites confirmed as not sports sites and hidden in LightAtlas.',
+        ],
+        'erp' => [
+            'heading' => 'From the ERP',
+            'note' => 'Changed in the ERP. The nightly update brings it here.',
+        ],
+        'summary' => [
+            'fields' => 'Fields',
+            'poles' => 'Poles',
+            'luminaires' => 'Luminaires',
+            'electrical_boards' => 'Electrical boards',
+            'open_requests' => 'Open requests',
         ],
         'notifications' => [
             'location_confirmed' => 'Location confirmed.',
@@ -226,7 +237,8 @@ return [
         'fields' => [
             'code' => 'Code',
             'structure_type' => 'Pole type',
-            'height' => 'Height (cm)',
+            'height' => 'Height (m)',
+            'height_short' => 'Height',
             'lat' => 'Latitude',
             'lng' => 'Longitude',
             'info' => 'Info',
@@ -260,6 +272,9 @@ return [
             'proximity_create_anyway' => 'Create anyway',
             'proximity_within_radius' => 'Within :radius m',
             'proximity_attach_success' => 'The selected fields were attached to :label.',
+            'height_invalid' => 'Enter the height in metres, for example 18.5.',
+            'height_decimals' => 'The height can have at most 2 decimals (for example 18.5 or 18.55).',
+            'height_range' => 'The height must be between :min and :max metres.',
         ],
     ],
 

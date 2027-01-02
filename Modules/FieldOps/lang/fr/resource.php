@@ -65,7 +65,6 @@ return [
             'client' => 'Client',
             'lat' => 'Latitude',
             'lng' => 'Longitude',
-            'zoom' => 'Niveau de zoom',
             'location_confirmed' => 'Statut de localisation',
             'terrains_count' => 'Terrains',
             'is_sports_facility' => 'Site sportif',
@@ -127,6 +126,7 @@ return [
             'confirm_sports' => 'Site sportif',
             'confirm_not_sports' => 'Pas un site sportif',
             'confirm_location' => 'Confirmer la position',
+            'open_in_lightatlas' => 'Ouvrir dans LightAtlas',
         ],
         'sports_site' => [
             'hide_heading' => 'Masquer dans LightAtlas ?',
@@ -145,6 +145,17 @@ return [
             'confirm_not_sports_heading' => 'Pas un site sportif ?',
             'confirm_sports_notification' => '{0} Aucun site à confirmer.|{1} :count site confirmé comme site sportif.|[2,*] :count sites confirmés comme sites sportifs.',
             'confirm_not_sports_notification' => '{0} Aucun site à confirmer.|{1} :count site confirmé comme non sportif et masqué dans LightAtlas.|[2,*] :count sites confirmés comme non sportifs et masqués dans LightAtlas.',
+        ],
+        'erp' => [
+            'heading' => 'Depuis l\'ERP',
+            'note' => 'Modifié dans l\'ERP. La mise à jour nocturne le répercute ici.',
+        ],
+        'summary' => [
+            'fields' => 'Terrains',
+            'poles' => 'Mâts',
+            'luminaires' => 'Luminaires',
+            'electrical_boards' => 'Armoires électriques',
+            'open_requests' => 'Demandes ouvertes',
         ],
         'notifications' => [
             'location_confirmed' => 'Position confirmée.',
@@ -226,7 +237,8 @@ return [
         'fields' => [
             'code' => 'Code',
             'structure_type' => 'Type de mât',
-            'height' => 'Hauteur (cm)',
+            'height' => 'Hauteur (m)',
+            'height_short' => 'Hauteur',
             'lat' => 'Latitude',
             'lng' => 'Longitude',
             'info' => 'Informations',
@@ -260,6 +272,9 @@ return [
             'proximity_create_anyway' => 'Créer quand même',
             'proximity_within_radius' => 'Dans un rayon de :radius m',
             'proximity_attach_success' => 'Les terrains sélectionnés ont été associés à :label.',
+            'height_invalid' => 'Saisissez la hauteur en mètres, par exemple 18,5.',
+            'height_decimals' => 'La hauteur peut avoir au plus 2 décimales (par exemple 18,5 ou 18,55).',
+            'height_range' => 'La hauteur doit être comprise entre :min et :max mètres.',
         ],
     ],
 

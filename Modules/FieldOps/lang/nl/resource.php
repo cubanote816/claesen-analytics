@@ -65,7 +65,6 @@ return [
             'client' => 'Klant',
             'lat' => 'Breedtegraad',
             'lng' => 'Lengtegraad',
-            'zoom' => 'Zoomniveau',
             'location_confirmed' => 'Locatiestatus',
             'terrains_count' => 'Terreinen',
             'is_sports_facility' => 'Sportcomplex',
@@ -127,6 +126,7 @@ return [
             'confirm_sports' => 'Sportcomplex',
             'confirm_not_sports' => 'Geen sportcomplex',
             'confirm_location' => 'Locatie bevestigen',
+            'open_in_lightatlas' => 'Openen in LightAtlas',
         ],
         'sports_site' => [
             'hide_heading' => 'Verbergen in LightAtlas?',
@@ -145,6 +145,17 @@ return [
             'confirm_not_sports_heading' => 'Geen sportcomplex?',
             'confirm_sports_notification' => '{0} Geen complex om te bevestigen.|{1} :count complex bevestigd als sportcomplex.|[2,*] :count complexen bevestigd als sportcomplex.',
             'confirm_not_sports_notification' => '{0} Geen complex om te bevestigen.|{1} :count complex bevestigd als geen sportcomplex en verborgen in LightAtlas.|[2,*] :count complexen bevestigd als geen sportcomplex en verborgen in LightAtlas.',
+        ],
+        'erp' => [
+            'heading' => 'Uit het ERP',
+            'note' => 'Gewijzigd in het ERP. De nachtelijke update brengt het hier.',
+        ],
+        'summary' => [
+            'fields' => 'Terreinen',
+            'poles' => 'Masten',
+            'luminaires' => 'Armaturen',
+            'electrical_boards' => 'Elektrische kasten',
+            'open_requests' => 'Openstaande meldingen',
         ],
         'notifications' => [
             'location_confirmed' => 'Locatie bevestigd.',
@@ -226,7 +237,8 @@ return [
         'fields' => [
             'code' => 'Code',
             'structure_type' => 'Masttype',
-            'height' => 'Hoogte (cm)',
+            'height' => 'Hoogte (m)',
+            'height_short' => 'Hoogte',
             'lat' => 'Breedtegraad',
             'lng' => 'Lengtegraad',
             'info' => 'Info',
@@ -260,6 +272,9 @@ return [
             'proximity_create_anyway' => 'Toch aanmaken',
             'proximity_within_radius' => 'Binnen :radius m',
             'proximity_attach_success' => 'De geselecteerde terreinen zijn gekoppeld aan :label.',
+            'height_invalid' => 'Vul de hoogte in meters in, bijvoorbeeld 18,5.',
+            'height_decimals' => 'De hoogte mag hoogstens 2 decimalen hebben (bijvoorbeeld 18,5 of 18,55).',
+            'height_range' => 'De hoogte moet tussen :min en :max meter liggen.',
         ],
     ],
 

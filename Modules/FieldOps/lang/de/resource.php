@@ -65,7 +65,6 @@ return [
             'client' => 'Kunde',
             'lat' => 'Breitengrad',
             'lng' => 'Längengrad',
-            'zoom' => 'Zoomstufe',
             'location_confirmed' => 'Standortstatus',
             'terrains_count' => 'Plätze',
             'is_sports_facility' => 'Sportanlage',
@@ -127,6 +126,7 @@ return [
             'confirm_sports' => 'Sportanlage',
             'confirm_not_sports' => 'Keine Sportanlage',
             'confirm_location' => 'Position bestätigen',
+            'open_in_lightatlas' => 'In LightAtlas öffnen',
         ],
         'sports_site' => [
             'hide_heading' => 'In LightAtlas ausblenden?',
@@ -145,6 +145,17 @@ return [
             'confirm_not_sports_heading' => 'Keine Sportanlage?',
             'confirm_sports_notification' => '{0} Keine Anlage zu bestätigen.|{1} :count Anlage als Sportanlage bestätigt.|[2,*] :count Anlagen als Sportanlagen bestätigt.',
             'confirm_not_sports_notification' => '{0} Keine Anlage zu bestätigen.|{1} :count Anlage als Nicht-Sportanlage bestätigt und in LightAtlas ausgeblendet.|[2,*] :count Anlagen als Nicht-Sportanlagen bestätigt und in LightAtlas ausgeblendet.',
+        ],
+        'erp' => [
+            'heading' => 'Aus dem ERP',
+            'note' => 'Im ERP geändert. Die nächtliche Aktualisierung übernimmt es hier.',
+        ],
+        'summary' => [
+            'fields' => 'Plätze',
+            'poles' => 'Masten',
+            'luminaires' => 'Leuchten',
+            'electrical_boards' => 'Schaltschränke',
+            'open_requests' => 'Offene Meldungen',
         ],
         'notifications' => [
             'location_confirmed' => 'Position bestätigt.',
@@ -226,7 +237,8 @@ return [
         'fields' => [
             'code' => 'Code',
             'structure_type' => 'Masttyp',
-            'height' => 'Höhe (cm)',
+            'height' => 'Höhe (m)',
+            'height_short' => 'Höhe',
             'lat' => 'Breitengrad',
             'lng' => 'Längengrad',
             'info' => 'Info',
@@ -260,6 +272,9 @@ return [
             'proximity_create_anyway' => 'Trotzdem anlegen',
             'proximity_within_radius' => 'Innerhalb von :radius m',
             'proximity_attach_success' => 'Die ausgewählten Plätze wurden :label zugeordnet.',
+            'height_invalid' => 'Geben Sie die Höhe in Metern ein, zum Beispiel 18,5.',
+            'height_decimals' => 'Die Höhe darf höchstens 2 Dezimalstellen haben (zum Beispiel 18,5 oder 18,55).',
+            'height_range' => 'Die Höhe muss zwischen :min und :max Metern liegen.',
         ],
     ],
 

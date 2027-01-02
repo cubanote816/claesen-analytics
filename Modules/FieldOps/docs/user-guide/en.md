@@ -1,13 +1,13 @@
 ---
 module: FieldOps
-title: Field Operations
-navigation_label: Field Operations
+title: LightAtlas
+navigation_label: LightAtlas
 locale: en
-summary: How each client's installations are recorded, how service requests and work orders are handled from the report to the validation, and how the catalogs are kept.
+summary: How each client's installations are recorded, how requests and work orders are handled from the report to the validation, and how the catalogs are kept.
 ---
 ## Overview {#overview}
 
-FieldOps keeps the lighting installations maintained for clients: from the complexes and terrains down to every luminaire and electrical board, with their full maintenance history. Clients will report problems through the client portal (not live yet); the office turns problems into work orders, and technicians carry them out and report back.
+LightAtlas keeps the lighting installations maintained for clients: from the sites and fields down to every luminaire and electrical board, with their full maintenance history. Clients will report problems through the client portal (not live yet); the office turns problems into work orders, and technicians carry them out and report back.
 
 You find the module in [[nav:navigation.groups.field_operations > fieldops::resource.complexes.navigation]] and the other items of that group.
 
@@ -15,55 +15,59 @@ The short version: a client [reports a problem](#service-requests), you [create 
 
 ## Who can do what {#access}
 
-- Admins and super admins use every FieldOps screen except the catalogs.
+- Admins and super admins use every LightAtlas screen except the catalogs.
 - Only a super admin sees the [catalogs](#catalogs).
 - Technicians only see [[label:fieldops::resource.work_orders.my_work_orders.navigation]] and this guide. Admins do not see that screen unless they also have the technician role. In the field app a technician sees only the installations of the clients assigned to them (plus the equipment of their own open work orders), reads their requests and history without changing them, and sees only their own work orders. An administrator assigns the clients in the user form: see «Assigning clients to a technician» in the Users and access guide.
-- Project managers do not use the admin panel: they work in the field app. They see the work orders of the clients assigned to them (of every client when they have access to all clients) and their own, and for those clients they accept and answer service requests, plan work orders and return submitted work. See [work orders in the field app](#project-manager-field-app).
+- Project managers do not use the admin panel: they work in the field app. They see the work orders of the clients assigned to them (of every client when they have access to all clients) and their own, and for those clients they accept and answer requests, plan work orders and return submitted work. See [work orders in the field app](#project-manager-field-app).
 - Clients do not use the admin panel: they will report and follow their requests in the client portal once it is live.
 
 ## How the installations are organised {#hierarchy}
 
-FieldOps describes every installation from the top down:
+LightAtlas describes every installation from the top down:
 
-- a **complex** (a sports park, for example) belongs to one client and has one or more **terrains**;
-- a **structure** (a mast or a roof mount) stands on one or more terrains of a complex;
-- a structure carries any number of **luminaire frames**;
-- a luminaire frame holds the **luminaires**, each on a numbered position;
-- **electrical boards** can be linked to a complex, a terrain or a structure.
+- a **site** (a sports park, for example) belongs to one client and has one or more **fields**;
+- a **pole** (a mast or a roof mount) stands on one or more fields of a site;
+- a pole carries any number of **frames**;
+- a frame holds the **luminaires**, each on a numbered position;
+- **electrical boards** can be linked to a site, a field or a pole.
 
-Only [[label:fieldops::resource.clients.navigation]] and [[label:fieldops::resource.complexes.navigation]] are in the menu. You reach everything else by opening a complex and following its tabs, or by clicking a marker on the map; the breadcrumb at the top shows the path you took.
+[[label:fieldops::resource.clients.navigation]] and [[label:fieldops::resource.complexes.navigation]] are where you start; the menu also holds the requests, the work orders, the maintenance plans and, for a super admin, the catalogs, all described below. Fields, poles, frames, luminaires and electrical boards are not in the menu: you reach them by opening a site and following its tabs, or by clicking a marker on the map; the breadcrumb at the top shows the path you took.
 
-Deleting a complex, terrain, structure, luminaire frame or electrical board moves it to the bin: it is not erased and can be restored. A complex deleted before stays in the complexes list, but the list has no delete button and no trashed filter any more: to take a site out of LightAtlas, switch its [[label:fieldops::resource.complexes.fields.is_sports_facility]] off. In the admin panel luminaires have no delete button: you [replace](#action-luminaire-replaceLuminaire) or [retire](#action-luminaire-removeLuminaire) them, so their history stays. A luminaire deleted elsewhere (in the field app, for example) can be restored.
+Deleting a site, field, pole, frame or electrical board moves it to the bin: it is not erased and can be restored. A site deleted before stays in the sites list, but the list has no delete button and no trashed filter any more: to take a site out of LightAtlas, switch its [[label:fieldops::resource.complexes.fields.is_sports_facility]] off. In the admin panel luminaires have no delete button: you [replace](#action-luminaire-replaceLuminaire) or [retire](#action-luminaire-removeLuminaire) them, so their history stays. A luminaire deleted elsewhere (in the field app, for example) can be restored.
 
 ## Clients {#clients}
 
-[[nav:navigation.groups.field_operations > fieldops::resource.clients.navigation]] lists the clients with their contact details and number of complexes. This screen is read-only: clients are kept up to date elsewhere. A client's page shows the contact details and the client's complexes; click a complex to open it.
+[[nav:navigation.groups.field_operations > fieldops::resource.clients.navigation]] lists the clients with their contact details and number of sites. This screen is read-only: clients are kept up to date elsewhere. A client's page shows the contact details and the client's sites; click a site to open it.
 
-## Complexes {#complexes}
+## Sites {#complexes}
 
-[[nav:navigation.groups.field_operations > fieldops::resource.complexes.navigation]] lists the complexes. They come from the company's other systems, so there is no button to create one, and the client and address cannot be changed here. A complex page has a map and the tabs [[label:fieldops::resource.terrains.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]].
+[[nav:navigation.groups.field_operations > fieldops::resource.complexes.navigation]] lists the sites. They come from the company's other systems, so there is no button to create one, and the client and address cannot be changed here. A site page has a map and the tabs [[label:fieldops::resource.terrains.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]].
 
 The list shows one row per site: the [[label:fieldops::resource.complexes.fields.name]] with the client underneath, the [[label:fieldops::resource.complexes.fields.city]], the [[label:fieldops::resource.complexes.fields.location]] ([[label:fieldops::resource.complexes.location_state.confirmed]]: a point someone placed or confirmed; [[label:fieldops::resource.complexes.location_state.approximate]]: a point found from the address that nobody confirmed; [[label:fieldops::resource.complexes.location_state.to_locate]]: no point yet), the [[label:fieldops::resource.complexes.fields.equipment]] (fields, poles and electrical boards), the [[label:fieldops::resource.complexes.fields.open_requests]] and the [[label:fieldops::resource.complexes.fields.is_sports_facility]] switch. Search by name, client or city. The filters narrow the list by [[label:fieldops::resource.complexes.filters.client]], by [[label:fieldops::resource.complexes.filters.equipment.label]] (with or without) and by open requests ([[label:fieldops::resource.complexes.filters.open_requests.with]] or [[label:fieldops::resource.complexes.filters.open_requests.without]]). The list shows 25 sites per page. At the end of each row, icon buttons open or edit the site (point at one to see its name). On a phone each site is a card that keeps the client and the location in view. Above the list, tabs split the sites and show how many each holds: [[label:fieldops::resource.complexes.tabs.all]] (every site, the hidden ones too), [[label:fieldops::resource.complexes.tabs.to_review]] (sites the company's other systems cannot confirm as sports sites; see below), [[label:fieldops::resource.complexes.tabs.location_to_check]] (the sites with no coordinates, or at the placeholder point 50.503887, 4.469936, or with no street, or with a street that has no house number, such as «z/n»; a site someone confirmed is not left out of it for that reason alone) and [[label:fieldops::resource.complexes.tabs.hidden]] (the sites LightAtlas does not show). A tab works together with the search and the filters: it narrows the same list. The numbers on the tabs count all sites and do not change with the search or the filters.
 
-Not every complex is a sports site. The [[label:fieldops::resource.complexes.fields.is_sports_facility]] column of the list tells which ones LightAtlas shows: a sports site is shown (everything starts like that), one that is [[label:fieldops::resource.complexes.status.hidden_in_lightatlas]] is left out of the map and the list of sites in LightAtlas. Nothing is deleted when you hide a site, and showing it again brings it back exactly as it was. Clients, work orders and offline changes already on a technician's phone are not affected. Use the [[label:fieldops::resource.complexes.filters.sports_site.label]] filter to see only sports sites, only the hidden ones, or all of them (the default). Only admins and super admins can change it.
+Not every site is a sports site. The [[label:fieldops::resource.complexes.fields.is_sports_facility]] column of the list tells which ones LightAtlas shows: a sports site is shown (everything starts like that), one that is [[label:fieldops::resource.complexes.status.hidden_in_lightatlas]] is left out of the map and the list of sites in LightAtlas. Nothing is deleted when you hide a site, and showing it again brings it back exactly as it was. Clients, work orders and offline changes already on a technician's phone are not affected. Use the [[label:fieldops::resource.complexes.filters.sports_site.label]] filter to see only sports sites, only the hidden ones, or all of them (the default). Only admins and super admins can change it.
 
 The [[label:fieldops::resource.complexes.tabs.to_review]] tab lists the sites where the company's other systems suggest the site may not be a sports site: the only projects they hold for the site, or for its client, are not sports projects. The column [[label:fieldops::resource.complexes.fields.review_reason]] says why. Nothing is hidden by itself and the name of a site is never used: those sites keep showing in LightAtlas until someone decides. On a row, or on several selected sites, use [[action:fieldops::resource.complexes.actions.confirm_sports]] (they stay shown) or [[action:fieldops::resource.complexes.actions.confirm_not_sports]] (they are hidden in LightAtlas, after the same warning as hiding). These are the only two actions in this tab: the hide and show actions of the other tabs are not offered here, because [[action:fieldops::resource.complexes.actions.confirm_not_sports]] already hides the site; the [[label:fieldops::resource.complexes.fields.equipment]] column is left out to give [[label:fieldops::resource.complexes.fields.review_reason]] more room. The decision is recorded with who and when, and the site leaves the tab. A site somebody already decided by hand is never put back in the tab. New sites that arrive from the company's other systems start as sports sites. Every night the suggestion is checked again for all the sites nobody decided by hand, new and existing: a site can enter the tab, and it leaves it by itself when the suggestion no longer applies. This only proposes: nothing is hidden by itself and a decision made by hand is never touched.
 
 ### [[action:filament-actions::view.single.label]] {#action-complex-view}
 
-Opens the complex with its map and its tabs.
+Opens the site with its map and its tabs. At the top of the map it summarises what the site holds: [[label:fieldops::resource.complexes.summary.fields]], [[label:fieldops::resource.complexes.summary.poles]], [[label:fieldops::resource.complexes.summary.luminaires]], [[label:fieldops::resource.complexes.summary.electrical_boards]] and [[label:fieldops::resource.complexes.summary.open_requests]]. The block [[label:fieldops::resource.complexes.erp.heading]] shows the name, the client and the address as plain text: they are changed in the ERP and the nightly update brings them here.
 
 ### [[action:filament-actions::edit.single.label]] {#action-complex-edit}
 
-Change the [[label:fieldops::resource.complexes.fields.name]], the map position and zoom, and the photos and documents. Moving the pin on the map and saving marks the complex as [[label:fieldops::resource.complexes.status.location_confirmed]] (nightly imports never overwrite confirmed coordinates). Saving without moving the pin leaves the location as it was; to confirm the current position as it is, use [[action:fieldops::resource.complexes.actions.confirm_location]].
+Change the map position and the photos and documents. There is no zoom field: when you place or move the pin, the zoom of the map at that moment is saved with it, and saving without moving the pin keeps the zoom that was stored. The name, the client and the address are not editable: the block [[label:fieldops::resource.complexes.erp.heading]] shows them as plain text, they are changed in the ERP and the nightly update brings them here (a name typed here would be overwritten), so saving never changes them. Moving the pin on the map and saving marks the site as [[label:fieldops::resource.complexes.status.location_confirmed]] (nightly imports never overwrite confirmed coordinates). Saving without moving the pin leaves the location as it was; to confirm the current position as it is, use [[action:fieldops::resource.complexes.actions.confirm_location]].
+
+### [[action:fieldops::resource.complexes.actions.open_in_lightatlas]] {#action-complex-openInLightAtlas}
+
+On the site page and on its edit page: opens the site in the LightAtlas app (`/map/sites/` followed by the site number) in a new tab. It is not shown when the address of the LightAtlas app has not been configured.
 
 ### [[action:fieldops::resource.complexes.actions.confirm_location]] {#action-complex-confirmLocation}
 
-On the complex page and on its edit page, only while the complex has a position and is not yet [[label:fieldops::resource.complexes.status.location_confirmed]]: confirms the position it already has, without moving the pin. Use it when the approximate position is already right. A complex without a position (not geocoded yet) does not offer it: place the pin and save instead.
+On the site page and on its edit page, only while the site has a position and is not yet [[label:fieldops::resource.complexes.status.location_confirmed]]: confirms the position it already has, without moving the pin. Use it when the approximate position is already right. A site without a position (not geocoded yet) does not offer it: place the pin and save instead.
 
 ### [[action:fieldops::resource.complexes.actions.hide]] / [[action:fieldops::resource.complexes.actions.show]] {#action-complex-toggleSportsSite}
 
-Click the [[label:fieldops::resource.complexes.fields.is_sports_facility]] icon in the list (in every tab except [[label:fieldops::resource.complexes.tabs.to_review]]), or use the button on the complex page, to hide a site in LightAtlas or to show it again. The record keeps who decided and when. When the site you hide has fields, poles, electrical boards, open requests or open work orders, a dialog first shows how many of each; confirm to hide it. Showing a site again never asks. Deleted complexes cannot be hidden or shown.
+Click the [[label:fieldops::resource.complexes.fields.is_sports_facility]] icon in the list (in every tab except [[label:fieldops::resource.complexes.tabs.to_review]]), or use the button on the site page, to hide a site in LightAtlas or to show it again. The record keeps who decided and when. When the site you hide has fields, poles, electrical boards, open requests or open work orders, a dialog first shows how many of each; confirm to hide it. Showing a site again never asks. Deleted sites cannot be hidden or shown.
 
 ### [[action:fieldops::resource.complexes.actions.hide]] {#action-complex-hideInLightAtlas_bulk}
 
@@ -91,175 +95,175 @@ Select sites in the list and show them again in LightAtlas, unchanged.
 
 ### [[action:filament-actions::restore.single.label]] {#action-complex-restore}
 
-Brings back a deleted complex.
+Brings back a deleted site.
 
 ### [[action:filament-actions::restore.multiple.label]] {#action-complex-restore_bulk}
 
-Brings back the selected deleted complexes.
+Brings back the selected deleted sites.
 
 ### [[action:fieldops::resource.terrains.actions.create]] {#action-complex-terrains-createTerrain}
 
-In the terrains tab: opens a new terrain with this complex already filled in.
+In the fields tab: opens a new field with this site already filled in.
 
 ### [[action:filament-actions::edit.single.label]] {#action-complex-terrains-edit}
 
-In the terrains tab: change a terrain's name, type and position without leaving the complex.
+In the fields tab: change a field's name, type and position without leaving the site.
 
 ### [[action:fieldops::resource.terrains.actions.archive]] {#action-complex-terrains-archive}
 
-In the terrains tab: marks an active terrain as archived without deleting it or breaking its history. Archived terrains are hidden from the default list until you switch the [[label:fieldops::resource.terrains.filters.archived]] filter.
+In the fields tab: marks an active field as archived without deleting it or breaking its history. Archived fields are hidden from the default list until you switch the [[label:fieldops::resource.terrains.filters.archived]] filter.
 
 ### [[action:fieldops::resource.terrains.actions.restore_archive]] {#action-complex-terrains-restoreArchive}
 
-In the terrains tab: brings an archived terrain back to active status.
+In the fields tab: brings an archived field back to active status.
 
 ### [[action:filament-actions::delete.single.label]] {#action-complex-terrains-delete}
 
-In the terrains tab: moves the terrain to the bin, after you confirm.
+In the fields tab: moves the field to the bin, after you confirm.
 
 ### [[action:fieldops::resource.electrical_boards.actions.create]] {#action-complex-electrical-boards-createElectricalBoard}
 
-In the electrical boards tab: creates a new electrical board linked to this complex.
+In the electrical boards tab: creates a new electrical board linked to this site.
 
 ### [[action:fieldops::resource.electrical_boards.actions.attach]] {#action-complex-electrical-boards-attach}
 
-In the electrical boards tab: links an existing board to this complex. Search it by its location description.
+In the electrical boards tab: links an existing board to this site. Search it by its location description.
 
 ### [[action:filament-actions::detach.single.label]] {#action-complex-electrical-boards-detach}
 
 In the electrical boards tab: removes the link. The board itself stays.
 
-## Terrains {#terrains}
+## Fields {#terrains}
 
-A terrain belongs to one complex. Its page has a map and the tabs [[label:fieldops::resource.structures.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]]. Terrains that are no longer in use can be archived (keeping their outline versions, linked structures and history) instead of deleted; the list shows active terrains by default and includes the [[label:fieldops::resource.terrains.filters.archived]] filter. An archived terrain no longer accepts new service requests or work orders: they are refused, while the ones it already has stay as they are. Its [maintenance plans](#maintenance-plans) create nothing until you restore it. After that, a plan that missed one or more cycles creates a single work order dated today; a plan that did not miss any creates its work order ahead of time, with the future visit date.
+A field belongs to one site. Its page has a map and the tabs [[label:fieldops::resource.structures.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]]. Fields that are no longer in use can be archived (keeping their outline versions, linked poles and history) instead of deleted; the list shows active fields by default and includes the [[label:fieldops::resource.terrains.filters.archived]] filter. An archived field no longer accepts new requests or work orders: they are refused, while the ones it already has stay as they are. Its [maintenance plans](#maintenance-plans) create nothing until you restore it. After that, a plan that missed one or more cycles creates a single work order dated today; a plan that did not miss any creates its work order ahead of time, with the future visit date.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.terrains.model_label]] {#action-terrain-create}
 
-Enter the [[label:fieldops::resource.terrains.fields.name]] and the [[label:fieldops::resource.terrains.fields.complex]] (filled in when you start from a complex), and optionally the [[label:fieldops::resource.terrains.fields.terrain_type]], the map position and media.
+Enter the [[label:fieldops::resource.terrains.fields.name]] and the [[label:fieldops::resource.terrains.fields.complex]] (filled in when you start from a site), and optionally the [[label:fieldops::resource.terrains.fields.terrain_type]], the map position and media.
 
 ### [[action:filament-actions::view.single.label]] {#action-terrain-view}
 
-Opens the terrain with its map and its tabs.
+Opens the field with its map and its tabs.
 
 ### [[action:filament-actions::edit.single.label]] {#action-terrain-edit}
 
-Change the terrain's details.
+Change the field's details.
 
 ### [[action:fieldops::resource.terrains.actions.archive]] {#action-terrain-archive}
 
-Marks an active terrain as archived after you confirm. It is hidden from default lists, complex terrain counts and the client portal while preserving its structures, frames and outline history.
+Marks an active field as archived after you confirm. It is hidden from default lists, site field counts and the client portal while preserving its poles, frames and outline history.
 
 ### [[action:fieldops::resource.terrains.actions.restore_archive]] {#action-terrain-restoreArchive}
 
-Brings an archived terrain back to active status after you confirm. A maintenance plan on it that came due while it was archived creates one work order, already overdue, the next time due plans are run.
+Brings an archived field back to active status after you confirm. A maintenance plan on it that came due while it was archived creates one work order, already overdue, the next time due plans are run.
 
 ### [[action:filament-actions::delete.single.label]] {#action-terrain-delete}
 
-On the edit page: moves the terrain to the bin, after you confirm.
+On the edit page: moves the field to the bin, after you confirm.
 
 ### [[action:filament-actions::delete.multiple.label]] {#action-terrain-delete_bulk}
 
-Moves the selected terrains to the bin.
+Moves the selected fields to the bin.
 
 ### [[action:filament-actions::restore.single.label]] {#action-terrain-restore}
 
-Brings back a deleted terrain.
+Brings back a deleted field.
 
 ### [[action:filament-actions::restore.multiple.label]] {#action-terrain-restore_bulk}
 
-Brings back the selected deleted terrains.
+Brings back the selected deleted fields.
 
 ### [[action:fieldops::resource.structures.actions.create]] {#action-terrain-structures-createStructure}
 
-In the structures tab: opens a new structure on this terrain.
+In the poles tab: opens a new pole on this field.
 
 ### [[action:filament-actions::detach.single.label]] {#action-terrain-structures-detach}
 
-In the structures tab: removes the link between the structure and this terrain. The structure itself stays, even if this was its only terrain.
+In the poles tab: removes the link between the pole and this field. The pole itself stays, even if this was its only field.
 
 ### [[action:fieldops::resource.electrical_boards.actions.create]] {#action-terrain-electrical-boards-createElectricalBoard}
 
-In the electrical boards tab: creates a new electrical board linked to this terrain.
+In the electrical boards tab: creates a new electrical board linked to this field.
 
 ### [[action:fieldops::resource.electrical_boards.actions.attach]] {#action-terrain-electrical-boards-attach}
 
-In the electrical boards tab: links an existing board to this terrain.
+In the electrical boards tab: links an existing board to this field.
 
 ### [[action:filament-actions::detach.single.label]] {#action-terrain-electrical-boards-detach}
 
 In the electrical boards tab: removes the link. The board itself stays.
 
-## Structures {#structures}
+## Poles {#structures}
 
-A structure belongs to one complex, receives an automatic read-only [[label:fieldops::resource.structures.fields.code]] (`P1`, `P2`, `P3`…) that is never reused, and can be linked to zero, one or more terrains of that complex; when you link another terrain, only terrains of that complex are offered. Its [[label:fieldops::resource.structures.fields.height]] is stored in centimetres (300–8000 cm). Its page has the tabs [[label:fieldops::resource.terrains.navigation]], [[label:fieldops::resource.luminaire_frames.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]].
+A pole belongs to one site, receives an automatic read-only [[label:fieldops::resource.structures.fields.code]] (`P1`, `P2`, `P3`…) that is never reused, and can be linked to zero, one or more fields of that site; when you link another field, only fields of that site are offered. Its [[label:fieldops::resource.structures.fields.height]] is entered and shown in metres (3–80 m). Its page has the tabs [[label:fieldops::resource.terrains.navigation]], [[label:fieldops::resource.luminaire_frames.navigation]] and [[label:fieldops::resource.electrical_boards.navigation]].
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.structures.model_label]] {#action-structure-create}
 
-Choose the [[label:fieldops::resource.structures.fields.structure_type]] and the terrains (filled in when you start from a terrain), then the height, access and safety details, the map position and media. If another structure of the same complex stands within 10 metres of the position you chose (the default distance), you are warned first: open the existing one, link your terrains to it, or create the new one anyway.
+Choose the [[label:fieldops::resource.structures.fields.structure_type]] and the fields (filled in when you start from a field), then the height, the access and protection details, the map position and media. If another pole of the same site stands within 10 metres of the position you chose (the default distance), you are warned first: open the existing one, link your fields to it, or create the new one anyway.
 
 ### [[action:filament-actions::view.single.label]] {#action-structure-view}
 
-Opens the structure with its map and its tabs.
+Opens the pole with its map and its tabs.
 
 ### [[action:filament-actions::edit.single.label]] {#action-structure-edit}
 
-Change the structure's details.
+Change the pole's details.
 
 ### [[action:filament-actions::delete.single.label]] {#action-structure-delete}
 
-On the edit page: moves the structure to the bin, after you confirm.
+On the edit page: moves the pole to the bin, after you confirm.
 
 ### [[action:filament-actions::delete.multiple.label]] {#action-structure-delete_bulk}
 
-Moves the selected structures to the bin.
+Moves the selected poles to the bin.
 
 ### [[action:filament-actions::restore.single.label]] {#action-structure-restore}
 
-Brings back a deleted structure.
+Brings back a deleted pole.
 
 ### [[action:filament-actions::restore.multiple.label]] {#action-structure-restore_bulk}
 
-Brings back the selected deleted structures.
+Brings back the selected deleted poles.
 
 ### [[action:fieldops::resource.terrains.actions.attach]] {#action-structure-attachTerrain}
 
-At the top of the structure page: links one more terrain of the same complex to the structure.
+At the top of the pole page: links one more field of the same site to the pole.
 
 ### [[action:fieldops::resource.terrains.actions.attach]] {#action-structure-terrains-attach}
 
-The same, from the terrains tab. In that tab you can also unlink a terrain, but not the structure's last one.
+The same, from the fields tab. In that tab you can also unlink a field, but not the pole's last one.
 
 ### [[action:fieldops::resource.luminaire_frames.actions.create]] {#action-structure-luminaire-frames-createLuminaireFrame}
 
-In the luminaire frames tab: opens a new luminaire frame on this structure. A structure can hold as many frames as needed, ordered by [[label:fieldops::resource.luminaire_frames.fields.sort_order]].
+In the frames tab: opens a new frame on this pole. A pole can hold as many frames as needed, ordered by [[label:fieldops::resource.luminaire_frames.fields.sort_order]].
 
 ### [[action:filament-actions::attach.single.label]] {#action-structure-luminaire-frames-attach}
 
-In the luminaire frames tab: links an existing luminaire frame to this structure, with no maximum per structure.
+In the frames tab: links an existing frame to this pole, with no maximum per pole.
 
 ### [[action:filament-actions::detach.single.label]] {#action-structure-luminaire-frames-detach}
 
-In the luminaire frames tab: removes the link. The frame itself stays.
+In the frames tab: removes the link. The frame itself stays.
 
 ### [[action:fieldops::resource.electrical_boards.actions.create]] {#action-structure-electrical-boards-createElectricalBoard}
 
-In the electrical boards tab: creates a new electrical board linked to this structure.
+In the electrical boards tab: creates a new electrical board linked to this pole.
 
 ### [[action:fieldops::resource.electrical_boards.actions.attach]] {#action-structure-electrical-boards-attach}
 
-In the electrical boards tab: links an existing board to this structure.
+In the electrical boards tab: links an existing board to this pole.
 
 ### [[action:filament-actions::detach.single.label]] {#action-structure-electrical-boards-detach}
 
 In the electrical boards tab: removes the link. The board itself stays.
 
-## Luminaire frames {#luminaire-frames}
+## Frames {#luminaire-frames}
 
-A luminaire frame is the support that holds the luminaires on a structure. Its page shows the frame with the luminaires on their positions and the tab [[label:fieldops::resource.luminaires.navigation]].
+A frame is the support that holds the luminaires on a pole. Its page shows the frame with the luminaires on their positions and the tab [[label:fieldops::resource.luminaires.navigation]].
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.luminaire_frames.model_label]] {#action-luminaire-frame-create}
 
-Pick the [[label:fieldops::resource.luminaire_frames.fields.frame_type]] from the gallery, then the complex and [[label:fieldops::resource.luminaire_frames.fields.structures]] (filled in when you start from a structure). Optionally choose the [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] (must belong to at least one of the frame's structures) and [[label:fieldops::resource.luminaire_frames.fields.sort_order]].
+Pick the [[label:fieldops::resource.luminaire_frames.fields.frame_type]] from the gallery, then the site and [[label:fieldops::resource.luminaire_frames.fields.structures]] (filled in when you start from a pole). Optionally choose the [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] (must belong to at least one of the frame's poles) and [[label:fieldops::resource.luminaire_frames.fields.sort_order]].
 
 ### [[action:filament-actions::view.single.label]] {#action-luminaire-frame-view}
 
@@ -267,7 +271,7 @@ Opens the frame with its luminaires.
 
 ### [[action:filament-actions::edit.single.label]] {#action-luminaire-frame-edit}
 
-Change the frame's details, including its [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] and [[label:fieldops::resource.luminaire_frames.fields.sort_order]]. Removing a structure that provided the selected terrain clears the invalid terrain automatically.
+Change the frame's details, including its [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] and [[label:fieldops::resource.luminaire_frames.fields.sort_order]]. Removing a pole that provided the selected field clears the invalid field automatically.
 
 ### [[action:filament-actions::delete.single.label]] {#action-luminaire-frame-delete}
 
@@ -299,11 +303,11 @@ In the luminaires tab: the same as [retiring a luminaire](#action-luminaire-remo
 
 ## Luminaires {#luminaires}
 
-A luminaire always sits on a position of a luminaire frame, and one position holds one current luminaire. Its page shows its details, photos and maintenance history.
+A luminaire always sits on a position of a frame, and one position holds one current luminaire. Its page shows its details, photos and maintenance history.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.luminaires.model_label]] {#action-luminaire-create}
 
-Pick the [[label:fieldops::resource.luminaires.fields.luminaire_type]] from the gallery, then the complex, terrain, structure and frame, and the position. Optionally set a [[label:fieldops::resource.luminaires.fields.terrain_override]] when this position lights a different terrain of the pole than the frame's [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] (stored on the position so it survives replacements).
+Pick the [[label:fieldops::resource.luminaires.fields.luminaire_type]] from the gallery, then the site, field, pole and frame, and the position. Optionally set a [[label:fieldops::resource.luminaires.fields.terrain_override]] when this position lights a different field of the pole than the frame's [[label:fieldops::resource.luminaire_frames.fields.default_terrain]] (stored on the position so it survives replacements).
 
 ### [[action:filament-actions::view.single.label]] {#action-luminaire-view}
 
@@ -339,7 +343,7 @@ For a current luminaire. Enter the maintenance date and the reason (the root cau
 
 ## Electrical boards {#electrical-boards}
 
-An electrical board is created and linked from the electrical boards tab of a complex, a terrain or a structure; one board can be linked to several of them. Its page shows where it is used and its maintenance history.
+An electrical board is created and linked from the electrical boards tab of a site, a field or a pole; one board can be linked to several of them. Its page shows where it is used and its maintenance history.
 
 ### [[action:filament-actions::view.single.label]] {#action-electrical-board-view}
 
@@ -369,9 +373,9 @@ Brings back the selected deleted boards.
 
 Opens a new [work order](#work-orders) for this board. The client is not told by itself; you can send the [visit notice](#visit-notice) yourself once the work order has a date in the future.
 
-## Service requests {#service-requests}
+## Requests {#service-requests}
 
-Clients report a problem with a luminaire, an electrical board, a structure or a terrain through the client portal. A terrain that is archived cannot be reported. The portal is not live yet, so requests only appear here once it is. Every report becomes a service request with the status [[label:fieldops::resource.maintenance_requests.status.received]], and all active admins and super admins get a notice by email and in the panel.
+Clients report a problem with a luminaire, an electrical board, a pole or a field through the client portal. A field that is archived cannot be reported. The portal is not live yet, so requests only appear here once it is. Every report becomes a request with the status [[label:fieldops::resource.maintenance_requests.status.received]], and all active admins and super admins get a notice by email and in the panel.
 
 You find them in [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_requests.navigation_label]], newest first. The figures above the list cover the last 30 days: requests received, the average time to a first response, to an assigned work order, to resolution and to the client's confirmation, and the share of requests that were reopened. [[label:fieldops::resource.maintenance_requests.widget.open_alerts]] counts every open alert, whatever its age.
 
@@ -395,7 +399,7 @@ Answer the client, leave a note for colleagues, or change the status. The first 
 
 Turns the request into a work order on the same equipment, after you confirm. It works for requests that are [[label:fieldops::resource.maintenance_requests.status.received]], [[label:fieldops::resource.maintenance_requests.status.in_review]] or [[label:fieldops::resource.maintenance_requests.status.reopened]]; for other statuses it is refused.
 
-The work order is an emergency with high priority when the client reported an emergency impact, otherwise corrective with medium priority, and it takes the client's description. The request becomes [[label:fieldops::resource.maintenance_requests.status.planned]] and a system message in the public conversation tells the client a work order was created. You land on the work order's edit page to [assign a technician and the dates](#action-fo-maintenance-work-order-edit). The conversion is refused when the terrain of the request was archived in the meantime. The client is not told about the visit by itself: once the work order has a date in the future you can [notify the client](#action-fo-maintenance-work-order-notifyClient).
+The work order is an emergency with high priority when the client reported an emergency impact, otherwise corrective with medium priority, and it takes the client's description. The request becomes [[label:fieldops::resource.maintenance_requests.status.planned]] and a system message in the public conversation tells the client a work order was created. You land on the work order's edit page to [assign a technician and the dates](#action-fo-maintenance-work-order-edit). The conversion is refused when the field of the request was archived in the meantime. The client is not told about the visit by itself: once the work order has a date in the future you can [notify the client](#action-fo-maintenance-work-order-notifyClient).
 
 ### [[action:fieldops::resource.maintenance_requests.actions.open_work_order]] {#action-fo-maintenance-request-openWorkOrder}
 
@@ -407,7 +411,7 @@ For requests that are [[label:fieldops::resource.maintenance_requests.status.rec
 
 ## Work orders {#work-orders}
 
-A work order is a job on one luminaire, electrical board, structure or terrain. You find them in [[nav:navigation.groups.field_operations > fieldops::resource.work_orders.navigation]]. The list has no create button: a work order starts from a request ([[action:fieldops::resource.maintenance_requests.actions.convert]]) or from the equipment ([schedule maintenance on a luminaire](#action-luminaire-scheduleMaintenance) or [on an electrical board](#action-electrical-board-scheduleMaintenance)). When you create one you can make it recurring; that creates a [maintenance plan](#maintenance-plans). Work orders on a structure or on a whole terrain are created in the field app, not in this panel; they appear in this list like the others.
+A work order is a job on one luminaire, electrical board, pole or field. You find them in [[nav:navigation.groups.field_operations > fieldops::resource.work_orders.navigation]]. The list has no create button: a work order starts from a request ([[action:fieldops::resource.maintenance_requests.actions.convert]]) or from the equipment ([schedule maintenance on a luminaire](#action-luminaire-scheduleMaintenance) or [on an electrical board](#action-electrical-board-scheduleMaintenance)). When you create one you can make it recurring; that creates a [maintenance plan](#maintenance-plans). Work orders on a pole or on a whole field are created in the field app, not in this panel; they appear in this list like the others.
 
 A work order goes through these statuses: [[label:fieldops::resource.work_orders.status.planned]] → [[label:fieldops::resource.work_orders.status.assigned]] → [[label:fieldops::resource.work_orders.status.in_progress]] → [[label:fieldops::resource.work_orders.status.awaiting_validation]] → [[label:fieldops::resource.work_orders.status.completed]], or [[label:fieldops::resource.work_orders.status.cancelled]]. The technician starts and submits it in [My work orders](#my-work-orders); the office checks the result and closes it. If the work order came from a client request, the request follows: it becomes [[label:fieldops::resource.maintenance_requests.status.in_progress]] when the technician starts.
 
@@ -424,7 +428,7 @@ Available while the work order is [[label:fieldops::resource.work_orders.status.
 
 ### [[action:fieldops::resource.work_orders.actions.open_equipment]] {#action-fo-maintenance-work-order-openEquipment}
 
-Opens the luminaire, electrical board, structure or terrain the work order is about.
+Opens the luminaire, electrical board, pole or field the work order is about.
 
 ### [[action:fieldops::resource.work_orders.actions.view_record]] {#action-fo-maintenance-work-order-viewMaintenanceRecord}
 
@@ -461,8 +465,8 @@ The field app (LightAtlas) works with the same work orders as this panel, throug
 
 For the work orders of their clients, a project manager can:
 
-- accept a service request, which turns it into a work order, and answer it;
-- create a work order on a luminaire, an electrical board, a structure or a terrain of those clients;
+- accept a request, which turns it into a work order, and answer it;
+- create a work order on a luminaire, an electrical board, a pole or a field of those clients;
 - plan a work order that is [[label:fieldops::resource.work_orders.status.planned]] or [[label:fieldops::resource.work_orders.status.assigned]]: change the technician, the date, the due date, the priority, the type and the texts. What they leave out stays as it is, and sending an empty technician removes the technician. Only employees that are active and have an active user can be chosen;
 - return work that is [[label:fieldops::resource.work_orders.status.awaiting_validation]] for correction, as with [[action:fieldops::resource.work_orders.actions.return_for_correction]], and validate or close it;
 - tell the client about the visit with [[action:fieldops::resource.work_orders.actions.notify_client]], see the [visit notice](#visit-notice).
@@ -497,7 +501,7 @@ When you opened the list of records from a luminaire, this button takes you back
 
 ## Maintenance plans {#maintenance-plans}
 
-A maintenance plan repeats a work order on a schedule. Plans are made when you create a work order and choose a recurrence. You find them in [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_plans.navigation]]; there is no create button. When a plan comes round, the next work order is created for you up to 14 days before the visit (configurable, and never more than one cycle ahead: a weekly plan creates it at most 7 days before), so you can plan it and tell the client in advance. If a plan has missed several cycles, you get one work order dated today, and the plan continues with its next cycle. A plan on an archived terrain is skipped until the terrain is restored.
+A maintenance plan repeats a work order on a schedule. Plans are made when you create a work order and choose a recurrence. You find them in [[nav:navigation.groups.field_operations > fieldops::resource.maintenance_plans.navigation]]; there is no create button. When a plan comes round, the next work order is created for you up to 14 days before the visit (configurable, and never more than one cycle ahead: a weekly plan creates it at most 7 days before), so you can plan it and tell the client in advance. If a plan has missed several cycles, you get one work order dated today, and the plan continues with its next cycle. A plan on an archived field is skipped until the field is restored.
 
 ### [[action:filament-actions::edit.single.label]] {#action-fo-maintenance-plan-edit}
 
@@ -523,13 +527,13 @@ The work order becomes [[label:fieldops::resource.work_orders.status.awaiting_va
 
 ## Catalogs {#catalogs}
 
-The catalogs are the lists the rest of FieldOps chooses from: the types of terrain, structure, frame and luminaire, maintenance types, and the access, safety and electrical board types. Only a super admin sees them; they sit behind one item, [[nav:navigation.groups.field_operations > fieldops::resource.catalogs.navigation]]; open it to see the catalogs listed below it.
+The catalogs are the lists the rest of LightAtlas chooses from: the types of field, pole, frame and luminaire, maintenance types, and the access, protection and electrical board types. Only a super admin sees them; they sit behind one item, [[nav:navigation.groups.field_operations > fieldops::resource.catalogs.navigation]]; open it to see the catalogs listed below it.
 
 They all work the same way: add an entry with the button at the top of the list, change it with the edit button on its row, and delete it from its edit page or by selecting rows. Deleting moves most entries to the bin, where they stay visible in the list and can be restored. Luminaire types and luminaire subgroups are the exception: they are deleted permanently, and only when nothing uses them anymore.
 
 ## [[label:fieldops::resource.catalogs.terrain_types]] {#catalog-terrain-types}
 
-The kinds of terrain (football, tennis, …). Each has a [[label:fieldops::resource.catalogs.fields.type]], a [[label:fieldops::resource.catalogs.fields.pin_color]], the marker shown for it on the maps, and optional [[label:fieldops::resource.catalogs.fields.default_length_m]] and [[label:fieldops::resource.catalogs.fields.default_width_m]] used as initial outline dimensions for rectangular sports.
+The kinds of field (football, tennis, …). Each has a [[label:fieldops::resource.catalogs.fields.type]], a [[label:fieldops::resource.catalogs.fields.pin_color]], the marker shown for it on the maps, and optional [[label:fieldops::resource.catalogs.fields.default_length_m]] and [[label:fieldops::resource.catalogs.fields.default_width_m]] used as initial outline dimensions for rectangular sports.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.terrain_types]] {#action-terrain-type-create}
 
@@ -557,7 +561,7 @@ Brings back the selected deleted entries.
 
 ## [[label:fieldops::resource.catalogs.structure_types]] {#catalog-structure-types}
 
-The kinds of structure. Each has a [[label:fieldops::resource.catalogs.fields.name]], a [[label:fieldops::resource.catalogs.fields.pin_color]] and its marker on the maps (conical mast, lattice mast, hinged mast or roof mount).
+The kinds of pole. Each has a [[label:fieldops::resource.catalogs.fields.name]], a [[label:fieldops::resource.catalogs.fields.pin_color]] and its marker on the maps (conical mast, lattice mast, hinged mast or roof mount).
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.structure_types]] {#action-structure-type-create}
 
@@ -613,7 +617,7 @@ Brings back the selected deleted entries.
 
 ## [[label:fieldops::resource.catalogs.frame_types]] {#catalog-frame-types}
 
-The models of luminaire frame, each with a [[label:fieldops::resource.catalogs.fields.name]] and an [[label:fieldops::resource.catalogs.fields.image]] that you upload or draw. The list shows how many frames use each model.
+The frame models, each with a [[label:fieldops::resource.catalogs.fields.name]] and an [[label:fieldops::resource.catalogs.fields.image]] that you upload or draw. The list shows how many frames use each model.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.frame_types]] {#action-luminaire-frame-type-create}
 
@@ -693,7 +697,7 @@ For an [[label:fieldops::resource.catalogs.unverified]] entry: see [Verifying AI
 
 ## [[label:fieldops::resource.catalogs.access_types]] {#catalog-access-types}
 
-How a structure can be reached. Only a [[label:fieldops::resource.catalogs.fields.name]]: type it in your own language and it is translated into the other languages automatically, shortly after you save.
+How a pole can be reached. Only a [[label:fieldops::resource.catalogs.fields.name]]: type it in your own language and it is translated into the other languages automatically, shortly after you save.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.access_types]] {#action-access-type-create}
 
@@ -721,7 +725,7 @@ Brings back the selected deleted entries.
 
 ## [[label:fieldops::resource.catalogs.safety_types]] {#catalog-safety-types}
 
-The safety provisions a structure can have. Only a [[label:fieldops::resource.catalogs.fields.name]], translated into the other languages automatically, shortly after you save.
+The protections a pole can have. Only a [[label:fieldops::resource.catalogs.fields.name]], translated into the other languages automatically, shortly after you save.
 
 ### [[action:filament-actions::create.single.label?label=fieldops::resource.catalogs.safety_types]] {#action-safety-type-create}
 

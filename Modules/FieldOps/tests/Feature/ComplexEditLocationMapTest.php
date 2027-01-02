@@ -60,7 +60,9 @@ class ComplexEditLocationMapTest extends TestCase
             ->assertDontSee('Delete', false)
             ->assertDontSee('fi-sc-tabs', false)
             ->assertDontSee(__('fieldops::resource.terrains.actions.create'), false)
-            ->assertSee('name', false)
+            // CLA-936: the name is text in the «From the ERP» block, not an input.
+            ->assertSee('data-fieldops-erp-block', false)
+            ->assertDontSee('wire:model="data.name"', false)
             ->assertSee('zoom', false)
             ->assertDontSee('Latitude')
             ->assertDontSee('Longitude');
@@ -98,8 +100,10 @@ class ComplexEditLocationMapTest extends TestCase
 
         $this->get("/complexes/{$complex->id}/edit")
             ->assertOk()
-            ->assertSee("this.marker.on('dragend', () => this.syncFromLatLng(this.marker.getLatLng(), false, true));")
-            ->assertSee("this.map.on('click', (event) => this.syncFromLatLng(event.latlng, true, true));")
+            ->assertSee("this.marker.on('dragend', () => this.syncFromLatLng(this.marker.getLatLng(), false, true, true));")
+            ->assertSee("this.map.on('click', (event) => this.syncFromLatLng(event.latlng, true, true, true));")
+            // CLA-936: only the drag and the click write the map zoom; the load sync does not.
+            ->assertSee("this.syncFromLatLng(initial, false, false);")
             ->assertSee("this.centerLatInput.dispatchEvent(new Event('input', { bubbles: true }));")
             ->assertSee("this.centerLngInput.dispatchEvent(new Event('input', { bubbles: true }));");
     }
