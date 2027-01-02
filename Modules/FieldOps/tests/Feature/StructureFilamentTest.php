@@ -177,7 +177,7 @@ class StructureFilamentTest extends TestCase
         Livewire::test(CreateStructure::class)
             ->set('terrainIds', [$terrain->id])
             ->set('data.structure_type_id', StructureType::factory()->create()->id)
-            ->set('data.height_cm', 900)
+            ->set('data.height_m', '9')
             ->set('data.lat', 51.1)
             ->set('data.lng', 5.1)
             ->call('create')
@@ -202,7 +202,7 @@ class StructureFilamentTest extends TestCase
         // The pin was moved (lat/lng set) but the required structure type is missing.
         $component = Livewire::test(CreateStructure::class)
             ->set('terrainIds', [$terrain->id])
-            ->set('data.height_cm', 900)
+            ->set('data.height_m', '9')
             ->set('data.lat', 50.829208)
             ->set('data.lng', 4.748896)
             ->call('create')
@@ -250,7 +250,7 @@ class StructureFilamentTest extends TestCase
             ->test(CreateStructure::class)
             ->assertSet('data.lat', 50.868377)
             ->set('data.structure_type_id', StructureType::factory()->create()->id)
-            ->set('data.height_cm', 900)
+            ->set('data.height_m', '9')
             ->set('data.lat', 50.871)
             ->set('data.lng', 4.699)
             ->call('createAnother')
@@ -270,7 +270,7 @@ class StructureFilamentTest extends TestCase
         $this->assertNotEqualsWithDelta($defaultLat, (float) $component->get('data.lat'), 0.01);
         $this->assertNotEqualsWithDelta($defaultLng, (float) $component->get('data.lng'), 0.01);
         // What the user typed for the first pole is cleared, the terrain is not.
-        $this->assertNull($component->get('data.height_cm'));
+        $this->assertNull($component->get('data.height_m'));
         $this->assertNull($component->get('data.structure_type_id'));
     }
 
@@ -285,7 +285,7 @@ class StructureFilamentTest extends TestCase
         $component = Livewire::test(CreateStructure::class)
             ->set('data.terrain_ids', [$first->id])
             ->set('data.structure_type_id', StructureType::factory()->create()->id)
-            ->set('data.height_cm', 900)
+            ->set('data.height_m', '9')
             ->call('createAnother')
             ->assertHasNoFormErrors();
 
@@ -562,7 +562,7 @@ class StructureFilamentTest extends TestCase
             ->assertSee("this.centerLngInput.dispatchEvent(new Event('input', { bubbles: true }));");
     }
 
-    public function test_structure_create_and_edit_sync_height_cm_and_assign_code(): void
+    public function test_structure_create_and_edit_sync_height_cm_from_metres_and_assign_code(): void
     {
         $user = User::factory()->create();
         $user->assignRole('super_admin');
@@ -578,7 +578,7 @@ class StructureFilamentTest extends TestCase
             ->fillForm([
                 'structure_type_id' => $type->id,
                 'terrain_ids' => [$terrain->id],
-                'height_cm' => 850,
+                'height_m' => '8,5',
             ])
             ->call('create')
             ->assertHasNoFormErrors();
@@ -590,7 +590,7 @@ class StructureFilamentTest extends TestCase
         $this->assertSame(9, $created->height);
 
         Livewire::test(EditStructure::class, ['record' => $created->getRouteKey()])
-            ->set('data.height_cm', 1200)
+            ->set('data.height_m', '12')
             ->call('save')
             ->assertHasNoFormErrors();
 
@@ -599,7 +599,7 @@ class StructureFilamentTest extends TestCase
         $this->assertSame(12, $created->height);
 
         Livewire::test(EditStructure::class, ['record' => $created->getRouteKey()])
-            ->set('data.height_cm', null)
+            ->set('data.height_m', null)
             ->call('save')
             ->assertHasNoFormErrors();
 

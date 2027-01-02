@@ -36,6 +36,7 @@ use Modules\FieldOps\Models\ElectricalBoard;
 use Modules\FieldOps\Models\ElectricalBoardType;
 use Modules\FieldOps\Models\Structure;
 use Modules\FieldOps\Models\Terrain;
+use Modules\FieldOps\Services\StructureHeightSync;
 use Modules\FieldOps\Support\TranslatedName;
 
 class ElectricalBoardResource extends Resource
@@ -421,7 +422,7 @@ class ElectricalBoardResource extends Resource
                 'label' => $structure->structureType?->getTranslation('name', app()->getLocale(), false)
                     ?: $structure->structureType?->getTranslation('name', 'nl', false)
                     ?: '#'.$structure->id,
-                'description' => $structure->height ? __('fieldops::resource.structures.fields.height').': '.$structure->height.'m' : null,
+                'description' => $structure->height_cm ? __('fieldops::resource.structures.fields.height_short').': '.StructureHeightSync::formatMetres($structure->height_cm) : null,
                 'lat' => $structure->lat,
                 'lng' => $structure->lng,
                 'hasCoordinates' => static::hasCoordinates($structure),
