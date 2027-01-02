@@ -100,6 +100,8 @@ return [
             'confirm_sports' => 'Sportanlage',
             'confirm_not_sports' => 'Keine Sportanlage',
             'confirm_location' => 'Position bestätigen',
+            'mark_duplicate' => 'Duplikat von…',
+            'unmark_duplicate' => 'Kein Duplikat',
         ],
         'sports_site' => [
             'hide_heading' => 'In LightAtlas ausblenden?',
@@ -118,6 +120,37 @@ return [
             'confirm_not_sports_heading' => 'Keine Sportanlage?',
             'confirm_sports_notification' => '{0} Keine Anlage zu bestätigen.|{1} :count Anlage als Sportanlage bestätigt.|[2,*] :count Anlagen als Sportanlagen bestätigt.',
             'confirm_not_sports_notification' => '{0} Keine Anlage zu bestätigen.|{1} :count Anlage als Nicht-Sportanlage bestätigt und in LightAtlas ausgeblendet.|[2,*] :count Anlagen als Nicht-Sportanlagen bestätigt und in LightAtlas ausgeblendet.',
+        ],
+        // CLA-938 (019 phase 3, R2): «Duplicate of…» on the site pages, the list badge, filter and chips, and the
+        // messages ComplexDuplicateService refuses with.
+        'duplicates' => [
+            'refused' => 'Nicht als Duplikat markiert',
+            'kept_label' => 'Anlage, die bleibt',
+            'kept_help' => 'Anlagen an derselben Adresse stehen zuerst. Tippen Sie, um eine andere Anlage nach Name, Straße, Ort oder Kunde zu suchen.',
+            'mark_heading' => 'Als Duplikat markieren?',
+            'impact' => 'Diese Anlage wird in LightAtlas als Duplikat der gewählten Anlage ausgeblendet. Sie hat :items, die mit ausgeblendet werden. Nichts wird verschoben oder gelöscht, und „Kein Duplikat“ stellt alles wieder her. Haben beide Anlagen Ausstattung, geschieht nichts: Wählen Sie zuerst, welche Anlage bleibt.',
+            'impact_none' => 'Diese Anlage wird in LightAtlas als Duplikat der gewählten Anlage ausgeblendet. Nichts wird verschoben oder gelöscht, und „Kein Duplikat“ stellt sie wieder her.',
+            'marked_notification' => ':name ist als Duplikat von :kept markiert und in LightAtlas ausgeblendet.',
+            'unmark_heading' => 'Kein Duplikat?',
+            'unmark_description' => 'Die Duplikat-Markierung wird von dieser Anlage entfernt. LightAtlas zeigt sie wieder wie zuvor an (außer sie ist aus einem anderen Grund ausgeblendet).',
+            'unmarked_notification' => ':name ist nicht mehr als Duplikat markiert.',
+            'chip_of' => 'Duplikat von :name',
+            'chip_has' => 'Duplikat: :name',
+            'chip_more' => '{1} +:count weiteres Duplikat|[2,*] +:count weitere Duplikate',
+            'badge' => 'Duplikat',
+            'filter' => [
+                'label' => 'Duplikate',
+                'all' => 'Alle',
+                'only' => 'Nur Duplikate',
+                'exclude' => 'Ohne Duplikate',
+            ],
+            'errors' => [
+                'itself' => 'Eine Anlage kann nicht als Duplikat ihrer selbst markiert werden.',
+                'deleted' => 'Eine gelöschte Anlage kann weder als Duplikat markiert werden noch als Hauptanlage bleiben.',
+                'kept_is_duplicate' => 'Die Anlage, die bleibt, ist selbst schon ein Duplikat einer anderen Anlage. Entfernen Sie zuerst deren Markierung oder wählen Sie die Hauptanlage.',
+                'has_duplicates' => 'Andere Anlagen sind als Duplikate dieser Anlage markiert. Entfernen Sie zuerst deren Markierung oder wählen Sie eine andere Anlage, die bleibt.',
+                'both_have_equipment' => 'Beide Anlagen haben Ausstattung (Plätze, Masten oder Schaltschränke). Wählen Sie, welche Anlage bleibt, und verschieben oder entfernen Sie zuerst die Ausstattung der anderen; nichts wird automatisch verschoben oder gelöscht.',
+            ],
         ],
         'notifications' => [
             'location_confirmed' => 'Position bestätigt.',

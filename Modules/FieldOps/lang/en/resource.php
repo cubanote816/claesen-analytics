@@ -100,6 +100,8 @@ return [
             'confirm_sports' => 'Sports site',
             'confirm_not_sports' => 'Not a sports site',
             'confirm_location' => 'Confirm location',
+            'mark_duplicate' => 'Duplicate of…',
+            'unmark_duplicate' => 'Not a duplicate',
         ],
         'sports_site' => [
             'hide_heading' => 'Hide in LightAtlas?',
@@ -118,6 +120,37 @@ return [
             'confirm_not_sports_heading' => 'Not a sports site?',
             'confirm_sports_notification' => '{0} No site to confirm.|{1} :count site confirmed as a sports site.|[2,*] :count sites confirmed as sports sites.',
             'confirm_not_sports_notification' => '{0} No site to confirm.|{1} :count site confirmed as not a sports site and hidden in LightAtlas.|[2,*] :count sites confirmed as not sports sites and hidden in LightAtlas.',
+        ],
+        // CLA-938 (019 phase 3, R2): «Duplicate of…» on the site pages, the list badge, filter and chips, and the
+        // messages ComplexDuplicateService refuses with.
+        'duplicates' => [
+            'refused' => 'Not marked as a duplicate',
+            'kept_label' => 'Site that stays',
+            'kept_help' => 'Sites at the same address come first. Type to search any other site by name, street, city or client.',
+            'mark_heading' => 'Mark as a duplicate?',
+            'impact' => 'This site will be hidden from LightAtlas as a duplicate of the site you choose. It holds :items, which will be hidden with it. Nothing is moved or deleted, and «Not a duplicate» brings everything back. If both sites have equipment, nothing is done: choose which site stays first.',
+            'impact_none' => 'This site will be hidden from LightAtlas as a duplicate of the site you choose. Nothing is moved or deleted, and «Not a duplicate» brings it back.',
+            'marked_notification' => ':name is now marked as a duplicate of :kept and hidden from LightAtlas.',
+            'unmark_heading' => 'Not a duplicate?',
+            'unmark_description' => 'The duplicate mark is removed from this site. LightAtlas shows it again as before (unless it is hidden for another reason).',
+            'unmarked_notification' => ':name is no longer marked as a duplicate.',
+            'chip_of' => 'Duplicate of :name',
+            'chip_has' => 'Duplicate: :name',
+            'chip_more' => '{1} +:count more duplicate|[2,*] +:count more duplicates',
+            'badge' => 'Duplicate',
+            'filter' => [
+                'label' => 'Duplicates',
+                'all' => 'All',
+                'only' => 'Only duplicates',
+                'exclude' => 'Without duplicates',
+            ],
+            'errors' => [
+                'itself' => 'A site cannot be marked as a duplicate of itself.',
+                'deleted' => 'A deleted site cannot be marked as a duplicate or kept as the main site.',
+                'kept_is_duplicate' => 'The site that stays is already a duplicate of another site. Unmark it first, or choose the main site instead.',
+                'has_duplicates' => 'Other sites are marked as duplicates of this site. Unmark them first, or choose another site to stay.',
+                'both_have_equipment' => 'Both sites have equipment (fields, poles or electrical boards). Choose which site stays and move or remove the equipment of the other one first; nothing is moved or deleted automatically.',
+            ],
         ],
         'notifications' => [
             'location_confirmed' => 'Location confirmed.',

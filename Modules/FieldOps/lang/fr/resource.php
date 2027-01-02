@@ -100,6 +100,8 @@ return [
             'confirm_sports' => 'Site sportif',
             'confirm_not_sports' => 'Pas un site sportif',
             'confirm_location' => 'Confirmer la position',
+            'mark_duplicate' => 'Doublon de…',
+            'unmark_duplicate' => 'Pas un doublon',
         ],
         'sports_site' => [
             'hide_heading' => 'Masquer dans LightAtlas ?',
@@ -118,6 +120,37 @@ return [
             'confirm_not_sports_heading' => 'Pas un site sportif ?',
             'confirm_sports_notification' => '{0} Aucun site à confirmer.|{1} :count site confirmé comme site sportif.|[2,*] :count sites confirmés comme sites sportifs.',
             'confirm_not_sports_notification' => '{0} Aucun site à confirmer.|{1} :count site confirmé comme non sportif et masqué dans LightAtlas.|[2,*] :count sites confirmés comme non sportifs et masqués dans LightAtlas.',
+        ],
+        // CLA-938 (019 phase 3, R2): «Duplicate of…» on the site pages, the list badge, filter and chips, and the
+        // messages ComplexDuplicateService refuses with.
+        'duplicates' => [
+            'refused' => 'Pas marqué comme doublon',
+            'kept_label' => 'Site qui reste',
+            'kept_help' => 'Les sites à la même adresse viennent en premier. Tapez pour chercher un autre site par nom, rue, ville ou client.',
+            'mark_heading' => 'Marquer comme doublon ?',
+            'impact' => 'Ce site sera masqué dans LightAtlas comme doublon du site que vous choisissez. Il a :items, qui seront masqués avec lui. Rien n’est déplacé ni supprimé, et « Pas un doublon » remet tout comme avant. Si les deux sites ont des équipements, rien n’est fait : choisissez d’abord quel site reste.',
+            'impact_none' => 'Ce site sera masqué dans LightAtlas comme doublon du site que vous choisissez. Rien n’est déplacé ni supprimé, et « Pas un doublon » le remet comme avant.',
+            'marked_notification' => ':name est marqué comme doublon de :kept et masqué dans LightAtlas.',
+            'unmark_heading' => 'Pas un doublon ?',
+            'unmark_description' => 'La marque de doublon est retirée de ce site. LightAtlas l’affiche de nouveau comme avant (sauf s’il est masqué pour une autre raison).',
+            'unmarked_notification' => ':name n’est plus marqué comme doublon.',
+            'chip_of' => 'Doublon de :name',
+            'chip_has' => 'Doublon : :name',
+            'chip_more' => '{1} +:count autre doublon|[2,*] +:count autres doublons',
+            'badge' => 'Doublon',
+            'filter' => [
+                'label' => 'Doublons',
+                'all' => 'Tous',
+                'only' => 'Seulement les doublons',
+                'exclude' => 'Sans les doublons',
+            ],
+            'errors' => [
+                'itself' => 'Un site ne peut pas être marqué comme doublon de lui-même.',
+                'deleted' => 'Un site supprimé ne peut pas être marqué comme doublon ni rester comme site principal.',
+                'kept_is_duplicate' => 'Le site qui reste est déjà un doublon d’un autre site. Retirez d’abord sa marque, ou choisissez le site principal.',
+                'has_duplicates' => 'D’autres sites sont marqués comme doublons de ce site. Retirez d’abord leur marque, ou choisissez un autre site qui reste.',
+                'both_have_equipment' => 'Les deux sites ont des équipements (terrains, mâts ou armoires électriques). Choisissez quel site reste et déplacez ou retirez d’abord les équipements de l’autre ; rien n’est déplacé ni supprimé automatiquement.',
+            ],
         ],
         'notifications' => [
             'location_confirmed' => 'Position confirmée.',
